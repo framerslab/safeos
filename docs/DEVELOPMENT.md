@@ -179,7 +179,10 @@ alert's picture, box and close-up on the card, the live box, the opened
 picture, History, Keep alert pictures and its notice, the room rule, other
 tabs and profiles, the notification's picture, the privacy page and the
 third-party notices, from the sample clip on Chromium's fake camera and from
-canvas cameras. With `PLAYWRIGHT_BASE_URL` set, Playwright
+canvas cameras. Where it doubles the text it reads a page at rest: the text
+step answers when the transitions the new size starts have ended and the
+page's size holds through three frames, and a row is measured from one
+reading of the page, both boxes in one call. With `PLAYWRIGHT_BASE_URL` set, Playwright
 tests the site at that address and starts no development server. CI runs this
 spec, the sighting walk, the alert walk (`apps/guardian-ui/e2e/alerts-repeat.spec.ts`),
 which hands the monitor a canvas camera whose picture keeps changing and checks
