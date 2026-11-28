@@ -1774,15 +1774,24 @@ export async function checkApp(browser, baseUrl, outDir) {
         check(opens, '/help/ shows no heading "Getting Started with SafeOS"');
         if (!opens) return;
         // Getting Started's headings and sentences read as body text: 18 px
-        // at 12:1 or more.
+        // at 12:1 or more. Its other words (the step numbers, the Setup
+        // link) read at 15 px and 7:1 or more.
         await page.evaluate(() => document.fonts.ready);
         const card = await start.evaluateHandle((heading) => heading.parentElement);
-        const texts = (await page.evaluate(measureText, card)).filter((text) => text.body);
+        const measured = await page.evaluate(measureText, card);
+        const texts = measured.filter((text) => text.body);
         check(texts.length >= 7, `only ${texts.length} of Getting Started's headings and sentences were measured`);
         for (const text of texts) {
           const where = `Getting Started's "${text.words}" (${text.tag})`;
           check(text.size >= 17.5, `${where} is ${text.size} px, under 18`);
           check(text.contrast >= 12, `${where} has contrast ${text.contrast.toFixed(2)}:1, under 12:1`);
+        }
+        const others = measured.filter((text) => !text.body);
+        check(others.length >= 4, `only ${others.length} of Getting Started's other words were measured`);
+        for (const text of others) {
+          const where = `Getting Started's "${text.words}" (${text.tag})`;
+          check(text.size >= 15, `${where} is ${text.size} px, under 15`);
+          check(text.contrast >= 7, `${where} has contrast ${text.contrast.toFixed(2)}:1, under 7:1`);
         }
       });
     }
