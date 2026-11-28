@@ -1772,6 +1772,18 @@ export async function checkApp(browser, baseUrl, outDir) {
         const start = page.getByRole('heading', { name: 'Getting Started with SafeOS', exact: true });
         const opens = await start.waitFor({ state: 'visible', timeout: 10_000 }).then(() => true, () => false);
         check(opens, '/help/ shows no heading "Getting Started with SafeOS"');
+        if (!opens) return;
+        // Getting Started's headings and sentences read as body text: 18 px
+        // at 12:1 or more.
+        await page.evaluate(() => document.fonts.ready);
+        const card = await start.evaluateHandle((heading) => heading.parentElement);
+        const texts = (await page.evaluate(measureText, card)).filter((text) => text.body);
+        check(texts.length >= 7, `only ${texts.length} of Getting Started's headings and sentences were measured`);
+        for (const text of texts) {
+          const where = `Getting Started's "${text.words}" (${text.tag})`;
+          check(text.size >= 17.5, `${where} is ${text.size} px, under 18`);
+          check(text.contrast >= 12, `${where} has contrast ${text.contrast.toFixed(2)}:1, under 12:1`);
+        }
       });
     }
   }
