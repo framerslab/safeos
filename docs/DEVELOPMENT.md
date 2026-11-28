@@ -592,8 +592,13 @@ from a watch on the sample clip. It shows the list for about two seconds,
 opens the movement alert and holds its kept picture through the end of the
 seven-second run. Watching shows the kitten facing the camera and walking
 past it. Motion crosses its line and the watch scrolls to the alert and
-its saved picture for at least 2.5 seconds. Settings records a scroll of
-the actual settings list. The producer captures native frames and encodes silent MP4s and WebP posters, with AVIF
+its saved picture for at least 2.5 seconds. Settings shows the actual
+settings list a screen at a time: each screen arrives in one jump and stands
+still for more than a second. A glide through lines of words darkens and
+lightens the same places frame after frame, and in the light look the flash
+check counts that over a quarter of its 10-degree field at any speed that
+crosses the list within the run; a jump changes each place once.
+The producer captures native frames and encodes silent MP4s and WebP posters, with AVIF
 alternatives when available. It records the source commit, run URL, clip
 credits, visible words, recording positions and file hashes in `runs.json`.
 
@@ -676,8 +681,8 @@ It then reads the encoded frames of each committed Watching recording with
 `scripts/home-run-held.mjs`: the last 2.5 seconds must show the alert the
 watch scrolled to, not the camera from the moment Motion crossed its line,
 and every frame of them must hold still. While recording, the producer moves each held page (the
-opened Dashboard picture, the Watching alert, the first rows and the foot of
-Settings) by the fewest pixels that keep every line of words whole at the
+opened Dashboard picture, the Watching alert and each screen of Settings)
+by the fewest pixels that keep every line of words whole at the
 crop's edges, and fails a held frame that still cuts a word. The Watching
 alert and the Dashboard picture also keep every key, link and switch whole;
 the opened picture narrows in 8 px steps when no scroll position does. It also waits for a recorded
@@ -685,8 +690,11 @@ frame of each held page; when the screencast sends none, because the page
 stopped changing, a DevTools screenshot of the same size is kept as that
 frame.
 The same job runs `scripts/home-run-scripts.test.mjs` with `node --test`:
-tests of the screencast timing, the flash check, the held-alert check and
-the stylesheet inputs, on generated frames and clips.
+tests of the screencast timing, the flash check, the held-alert check, the
+stylesheet inputs and the Settings list's moves, on generated frames and
+clips. The last draws a list of words moved as the recipe says and gives
+the frames to the flash check, with each kept frame made up to three paints
+before its moment.
 A source change requires a new recording. Evidence and documentation edits
 are outside the recording inputs. Pages checks the exported media before
 uploading a deployable build.
