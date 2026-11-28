@@ -130,7 +130,8 @@ export async function checkApp(browser, baseUrl, outDir) {
   const stars = starsHanded();
   // The app header's GitHub link opens a new tab, and its name says so.
   const githubName = `${stars ? `SafeOS on GitHub, ${stars.exact}` : 'SafeOS on GitHub'} (opens in a new tab)`;
-  const rowNames = (look) => ['SafeOS Guardian, dashboard', ...DESTINATION_WORDS, githubName, `Switch to the ${OTHER[look]} look`];
+  // The brand and "Website" open the website's home page; "Website" stands before GitHub.
+  const rowNames = (look) => ['SafeOS Guardian, home', ...DESTINATION_WORDS, 'Website', githubName, `Switch to the ${OTHER[look]} look`];
   const face = (family) => (family || '').split(',')[0].replace(/["']/g, '').trim();
   const isInter = (family) => /Inter/i.test(face(family));
 
@@ -242,7 +243,7 @@ export async function checkApp(browser, baseUrl, outDir) {
       fold: header.getAttribute('data-fold'),
       wordmark: shown(wordmark),
       bar: { top: barBox.top, bottom: barBox.bottom, left: barBox.left, right: barBox.right, height: barBox.height, scroll: bar.scrollWidth - bar.clientWidth },
-      items: [...bar.querySelectorAll('a.app-header__brand--link, span.app-header__brand--plain, a.app-header__link, a.app-header__github, button.app-header__more, button.look-switch, .look-switch-place')]
+      items: [...bar.querySelectorAll('a.app-header__brand--link, a.app-header__link, a.app-header__github, button.app-header__more, button.look-switch, .look-switch-place')]
         .filter(shown)
         .map((node) => {
           const box = node.getBoundingClientRect();
@@ -394,8 +395,9 @@ export async function checkApp(browser, baseUrl, outDir) {
     }, { state });
   }
 
-  // The phone's top bar holds the plain brand and GitHub. From 768 px the
-  // destinations join them on the same line.
+  // The phone's top bar holds the brand, a link to the website's home page,
+  // then "Website" and GitHub. From 768 px the destinations join them on the
+  // same line.
   for (const width of ROW_WIDTHS) {
     for (const look of LOOKS) {
       await open({ name: 'phone top bar', width, look }, async (page, context, check) => {
@@ -413,8 +415,8 @@ export async function checkApp(browser, baseUrl, outDir) {
         if (width >= 768) return;
         const brand = await page.evaluate(() => {
           const header = document.querySelector('header.app-header');
-          const plain = header.querySelector('.app-header__brand--plain');
-          const lines = [...plain.querySelectorAll('.wordmark__first, .wordmark__second')].map((line) => {
+          const brandLink = header.querySelector('.app-header__brand--link');
+          const lines = [...brandLink.querySelectorAll('.wordmark__first, .wordmark__second')].map((line) => {
             const style = getComputedStyle(line);
             const words = line.textContent.trim();
             return { words: style.textTransform === 'uppercase' ? words.toUpperCase() : words, top: line.getBoundingClientRect().top };
@@ -423,17 +425,22 @@ export async function checkApp(browser, baseUrl, outDir) {
             const box = control.getBoundingClientRect();
             return box.width > 0 && box.height > 0 && getComputedStyle(control).visibility !== 'hidden';
           });
-          return { mark: !!plain.querySelector('svg'), lines, controls: links.map((control) => control.getAttribute('aria-label') || control.textContent.trim()) };
+          return { mark: !!brandLink.querySelector('svg'), lines, controls: links.map((control) => control.getAttribute('aria-label') || control.textContent.trim()) };
         });
-        check(row.items.map((item) => item.kind).join(',') === 'brand,github', `the top bar shows ${row.items.map((item) => item.name).join(', ')}`);
+        check(row.items.map((item) => item.kind).join(',') === 'brand,link,github', `the top bar shows ${row.items.map((item) => item.name).join(', ')}`);
         check(brand.mark, 'the top bar has no mark');
         check(brand.lines.map((line) => line.words).join(' / ') === 'SAFEOS / GUARDIAN' && brand.lines.length === 2 && brand.lines[1].top > brand.lines[0].top,
           `the wordmark reads ${brand.lines.map((line) => line.words).join(' / ')}`);
-        check(brand.controls.length === 1 && brand.controls[0] === githubName, `the top bar holds the controls ${brand.controls.join(', ')}`);
-        const before = page.url();
-        await page.locator('header.app-header .app-header__brand--plain').click();
-        await page.waitForTimeout(500);
-        check(page.url() === before, `a press on the brand moved the page from ${before} to ${page.url()}`);
+        const controls = ['SafeOS Guardian, home', 'Website', githubName];
+        check(brand.controls.join(', ') === controls.join(', '), `the top bar holds the controls ${brand.controls.join(', ')}`);
+        try {
+          await Promise.all([
+            page.waitForURL((url) => url.pathname === '/', { timeout: 15_000 }),
+            page.locator('header.app-header .app-header__brand--link').click(),
+          ]);
+        } catch (err) {
+          check(false, `a press on the brand did not open /: ${err.message.split('\n')[0]}`);
+        }
       });
     }
   }
@@ -508,11 +515,11 @@ export async function checkApp(browser, baseUrl, outDir) {
     await visit(page, '/help/');
     try {
       await Promise.all([
-        page.waitForURL((url) => url.pathname === '/dashboard/', { timeout: 15_000 }),
+        page.waitForURL((url) => url.pathname === '/', { timeout: 15_000 }),
         page.locator('header.app-header a.app-header__brand--link').click(),
       ]);
     } catch (err) {
-      check(false, `the mark did not open /dashboard/: ${err.message.split('\n')[0]}`);
+      check(false, `the mark did not open /: ${err.message.split('\n')[0]}`);
     }
   });
   for (const look of LOOKS) {
@@ -649,6 +656,8 @@ export async function checkApp(browser, baseUrl, outDir) {
       const words = rows.map((item) => item.word);
       check(words.includes('Help'), `More's panel holds ${words.join(', ') || 'nothing'}, not Help`);
       if (!links.some((item) => item.name === 'Settings')) check(words.includes('Settings'), 'Settings is neither in the row nor in More\'s panel');
+      // "Website" leaves the row with Help and stands as More's last row.
+      if (!links.some((item) => item.name === 'Website')) check(words[words.length - 1] === 'Website', `"Website" is neither in the row nor More's last row (${words.join(', ')})`);
       for (const item of rows) {
         check(item.height >= 47.5, `More's row ${item.word} is ${item.height} px tall`);
         check(item.onScreen, `More's row ${item.word} runs off the screen (${Math.round(item.left)}, ${Math.round(item.top)} to ${Math.round(item.right)}, ${Math.round(item.bottom)})`);
@@ -1426,7 +1435,7 @@ export async function checkApp(browser, baseUrl, outDir) {
         if (width >= 768) {
           check(names === rowNames(look).join(', '), `the row holds ${names}`);
         } else {
-          check(row.items.map((item) => item.kind).join(',') === 'brand,github', `the top bar shows ${names}`);
+          check(row.items.map((item) => item.kind).join(',') === 'brand,link,github', `the top bar shows ${names}`);
         }
       }, { state: 'new' });
     }
@@ -1907,7 +1916,8 @@ export async function checkApp(browser, baseUrl, outDir) {
     await page.goto(address('/history/'), { waitUntil: 'load', timeout: 60_000 });
     await page.waitForTimeout(2_000);
     const parts = [
-      ['the header\'s brand', 'header.app-header .app-header__brand--plain'],
+      ['the header\'s brand', 'header.app-header .app-header__brand--link'],
+      ['the header\'s "Website"', 'header.app-header .app-header__site'],
       ['Dashboard in the phone bar', 'nav.phone-bar a[href^="/dashboard"]'],
       ['History in the phone bar', 'nav.phone-bar a[href^="/history"]'],
       ['Settings in the phone bar', 'nav.phone-bar a[href^="/settings"]'],

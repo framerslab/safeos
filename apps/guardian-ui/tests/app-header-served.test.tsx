@@ -3,11 +3,11 @@
  * The app's header as it is served
  *
  * Renders the header to the HTML a browser gets before any script runs. It is
- * a banner whose row holds the mark as a link to the dashboard and a
- * navigation named "App" with the four destinations; on a phone the brand
- * shows plain, with its name as text. The page being read is marked, the look
- * switch has only its place held, and History carries the count of new
- * alerts beside the problem glyph.
+ * a banner whose row holds the brand as a link to the website's home page, a
+ * navigation named "App" with the four destinations, and "Website", a second
+ * link to the home page, before GitHub. The brand is one link at every width.
+ * The page being read is marked, the look switch has only its place held, and
+ * History carries the count of new alerts beside the problem glyph.
  */
 
 import React from 'react';
@@ -31,18 +31,24 @@ const historyLink = (props: { newAlerts?: number } = {}) =>
     (link) => bare(link.getAttribute('href')) === '/history'
   );
 
-it('is a banner whose row holds the mark as a link to the dashboard and a navigation named "App" with the four destinations in order', () => {
+it('is a banner whose row holds the brand as a link home, a navigation named "App" with the four destinations, then "Website" and GitHub, in order', () => {
   const page = header();
   expect(page.querySelectorAll('header.app-header')).toHaveLength(1);
   expect(page.querySelector('header nav')?.getAttribute('aria-label')).toBe('App');
-  const row = Array.from(page.querySelectorAll('.app-header__bar a[data-section], .app-header__brand--link'));
+  const row = Array.from(page.querySelectorAll('.app-header__bar a'));
   expect(row.map((item) => `${item.getAttribute('aria-label') || words(item)} ${bare(item.getAttribute('href'))}`)).toEqual([
-    'SafeOS Guardian, dashboard /dashboard',
+    'SafeOS Guardian, home /',
     'Dashboard /dashboard',
     'History /history',
     'Settings /settings',
     'Help /help',
+    'Website /',
+    expect.stringMatching(/^SafeOS on GitHub.* https:\/\/github\.com\/framerslab\/safeos$/),
   ]);
+  // "Website" stands outside the navigation named "App" and opens in the same tab.
+  const site = page.querySelector('.app-header__site');
+  expect(site?.closest('nav')).toBeNull();
+  expect(site?.getAttribute('target')).toBeNull();
   const github = page.querySelector('.app-header__github');
   expect(github?.getAttribute('href')).toBe('https://github.com/framerslab/safeos');
   expect(github?.querySelector('svg')?.getAttribute('aria-hidden')).toBe('true');
@@ -57,16 +63,16 @@ it('opens GitHub in a new tab, so a watch running on the page goes on, and its n
   }
 });
 
-it('shows the brand plain for a phone, with its name as text', () => {
-  const page = header();
-  const plain = page.querySelector('.app-header__brand--plain');
-  expect(plain?.tagName).toBe('SPAN');
-  expect(plain?.querySelector('a')).toBeNull();
-  expect(words(plain?.querySelector('.sr-only'))).toBe('SafeOS Guardian');
-  expect(plain?.querySelector('.sr-only')?.getAttribute('translate')).toBe('no');
-  const brands = Array.from(page.querySelectorAll('.app-header__brand'));
-  expect(brands).toHaveLength(2);
-  for (const brand of brands) {
+it('has one brand at every width, a link home named as the public header names its brand', () => {
+  for (const pathname of ['/monitor/', '/dashboard/', '/history/', '/settings/data/']) {
+    const page = header(pathname);
+    expect(page.querySelector('.app-header__brand--plain')).toBeNull();
+    const brands = Array.from(page.querySelectorAll('.app-header__brand'));
+    expect(brands).toHaveLength(1);
+    const [brand] = brands;
+    expect(brand.tagName).toBe('A');
+    expect(bare(brand.getAttribute('href'))).toBe('/');
+    expect(brand.getAttribute('aria-label')).toBe('SafeOS Guardian, home');
     expect(Array.from(brand.querySelectorAll('.wordmark span')).map(words)).toEqual(['SafeOS', 'Guardian']);
     expect(brand.querySelector('.wordmark')?.getAttribute('translate')).toBe('no');
     expect(brand.querySelector('svg')?.getAttribute('aria-hidden')).toBe('true');
