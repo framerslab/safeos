@@ -253,18 +253,14 @@ html:has(.app-shell) {
   }
 }
 
-/* The brand: on a phone the mark and the wordmark stand plain, since the
-   bar at the foot carries Dashboard; from the tablet width they are a link
-   to the dashboard. */
+/* The brand: the mark and the wordmark, a link to the website's home page
+   at every width, as the public header's brand is. */
 .app-header__brand {
   display: inline-flex;
   align-items: center;
   gap: 10px;
   min-height: 44px;
-}
-
-.app-header__brand--link {
-  display: none;
+  min-width: 44px;
 }
 
 .app-header__brand--link:active {
@@ -277,28 +273,14 @@ html:has(.app-shell) {
   }
 }
 
-@media (min-width: 48em) {
-  .app-header__brand--link {
-    display: inline-flex;
-  }
-
-  .app-header__brand--plain {
-    display: none;
-  }
-}
-
 /* The navigation and the look switch join the row at the tablet width; on a
    phone the bar at the foot of the screen is the navigation and the row holds
-   the brand and GitHub. */
+   the brand, "Website" and GitHub. */
 @media not all and (min-width: 48em) {
   .app-header__bar .app-header__nav,
   .app-header__bar .app-header__more,
   .app-header__actions .look-switch,
   .app-header__actions .look-switch-place {
-    display: none;
-  }
-
-  .app-header:not([data-fold='0']) .app-header__brand--plain .wordmark {
     display: none;
   }
 }
@@ -360,6 +342,13 @@ html:has(.app-shell) {
   transform: translateY(1px);
 }
 
+/* "Website": a link like the destinations, never marked as the page being
+   read, at least 64 px wide. */
+.app-header__site {
+  justify-content: center;
+  min-width: 64px;
+}
+
 .app-header__link[aria-current] {
   color: var(--color-steel-50);
   text-decoration-line: underline;
@@ -369,8 +358,10 @@ html:has(.app-shell) {
 }
 
 /* The fold, set by the header's script when the row runs short: the
-   wordmark leaves first, then Help moves into More, then Settings; at the
-   last fold the row scrolls inside itself with its right edge faded. */
+   wordmark leaves first, then Help and "Website" move into More, then
+   Settings; at the last fold the row scrolls inside itself with its right
+   edge faded. On a phone, where More is not shown, "Website" leaves the top
+   bar and the brand stays the link home. */
 .app-header[data-fold='1'] .app-header__brand--link .wordmark,
 .app-header[data-fold='2'] .app-header__brand--link .wordmark,
 .app-header[data-fold='3'] .app-header__brand--link .wordmark,
@@ -380,7 +371,10 @@ html:has(.app-shell) {
 
 .app-header[data-fold='2'] .app-header__link[data-section='/help'],
 .app-header[data-fold='3'] .app-header__link[data-section='/help'],
-.app-header[data-fold='4'] .app-header__link[data-section='/help'] {
+.app-header[data-fold='4'] .app-header__link[data-section='/help'],
+.app-header[data-fold='2'] .app-header__site,
+.app-header[data-fold='3'] .app-header__site,
+.app-header[data-fold='4'] .app-header__site {
   display: none;
 }
 
@@ -493,6 +487,57 @@ html:has(.app-shell) {
 
 .app-more__row:active {
   transform: translateY(1px);
+}
+
+/* =============================================================================
+   The link back up to the dashboard (People, Wildlife, Nap Mode, Admin)
+   ============================================================================= */
+
+/* The chevron and the word "Dashboard" at every width, 44 px tall: the quiet
+   tone at rest, the ink with a 1 px underline under the pointer, the accent
+   ring 2 px outside it on keyboard focus. These pages keep their own look,
+   so the tones are set here for both looks. */
+.dashboard-back {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 44px;
+  min-width: 96px;
+  padding-right: 8px;
+  color: #e5e7eb;
+  font-size: 1rem;
+  line-height: 1.5rem;
+  white-space: nowrap;
+  border-radius: 4px;
+}
+
+.dashboard-back svg {
+  flex-shrink: 0;
+  color: #9ca3af;
+}
+
+.dashboard-back:hover {
+  color: #ffffff;
+  text-decoration-line: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 6px;
+}
+
+.dashboard-back:focus-visible {
+  outline: 2px solid var(--look-accent);
+  outline-offset: 2px;
+}
+
+html.light .dashboard-back {
+  color: #212529;
+}
+
+html.light .dashboard-back svg {
+  color: #495057;
+}
+
+html.light .dashboard-back:hover {
+  color: #0f1215;
 }
 
 /* =============================================================================

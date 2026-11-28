@@ -2,16 +2,20 @@
  * The app's header
  *
  * One row on every app page: the mark and the wordmark as a link to the
- * dashboard, then a navigation named "App" with the four destinations
- * (Dashboard, History, Settings and Help), then GitHub and the look switch.
- * GitHub opens in a new tab, so a watch running on Monitor, People or
- * Wildlife goes on, and the link's name says so.
- * On a phone the header holds the plain brand and GitHub, and the bar at the
- * foot of the screen is the navigation named "App". When the row runs short
- * (a narrow window or larger text) it folds: the wordmark leaves first, then
- * Help moves into More, then Settings, and only when nothing else is left
- * does the row scroll inside itself. Before script runs every link works and
- * the look switch has only its place held.
+ * website's home page, then a navigation named "App" with the four
+ * destinations (Dashboard, History, Settings and Help), then "Website" (a
+ * second link home), GitHub and the look switch. The brand and "Website" open
+ * / in the same tab; the home page's "Open dashboard" is the way back. GitHub
+ * opens in a new tab, so a watch running on Monitor, People or Wildlife goes
+ * on, and the link's name says so.
+ * On a phone the header holds the brand, "Website" and GitHub, and the bar at
+ * the foot of the screen is the navigation named "App". When the row runs
+ * short (a narrow window or larger text) it folds: the wordmark leaves first,
+ * then Help and "Website" move into More, then Settings, and only when nothing
+ * else is left does the row scroll inside itself. On a phone, where More is
+ * not shown, "Website" leaves the top bar and the brand stays the link home.
+ * Before script runs every link works and the look switch has only its place
+ * held.
  *
  * @module components/app/AppHeader
  */
@@ -30,8 +34,11 @@ import { NewAlertsCount, historyName } from './NewAlertsCount';
 /** How far the row folds: 0 whole; 1 the wordmark leaves; 2 Help is in More; 3 Settings too; 4 as 3, and the row scrolls inside itself. */
 export type Fold = 0 | 1 | 2 | 3 | 4;
 
-// The fold from which each destination sits in More instead of the row.
-const MOVES: Record<string, Fold> = { '/help': 2, '/settings': 3 };
+// The fold from which each link sits in More instead of the row.
+const MOVES: Record<string, Fold> = { '/help': 2, '/website': 2, '/settings': 3 };
+
+// "Website": the website's home page, the brand's address too.
+const SITE = '/website';
 
 // What takes focus when pressed and can be reached with Tab. The main content
 // takes focus on a press too (its tabindex of -1 lets the skip link move focus
@@ -188,23 +195,17 @@ export function AppHeader({ newAlerts = 0 }: { newAlerts?: number }) {
   return (
     <header ref={headerRef} className="app-header look-part" data-fold={fold} data-scrolled={scrolled ? 'true' : undefined}>
       <div ref={barRef} className="app-header__bar">
-        <Link href="/dashboard/" className="app-header__brand app-header__brand--link" aria-label="SafeOS Guardian, dashboard">
+        <Link href="/" className="app-header__brand app-header__brand--link" aria-label="SafeOS Guardian, home">
           <SiteMark />
           <Wordmark />
         </Link>
-        <span className="app-header__brand app-header__brand--plain">
-          <SiteMark />
-          <span className="sr-only" translate="no">
-            SafeOS Guardian
-          </span>
-          <span aria-hidden="true">
-            <Wordmark />
-          </span>
-        </span>
         <nav aria-label="App" className="app-header__nav">
           <div className="app-header__links">{DESTINATIONS.map((d) => link(d, 'app-header__link'))}</div>
         </nav>
         <div className="app-header__actions">
+          <Link href="/" className="app-header__link app-header__site" data-section={SITE}>
+            Website
+          </Link>
           <GitHubIconLink className="app-header__github" newTab />
           {fold >= 2 && (
             <button
@@ -223,6 +224,11 @@ export function AppHeader({ newAlerts = 0 }: { newAlerts?: number }) {
       </div>
       <div id="app-more" className="app-more" hidden={!open}>
         {DESTINATIONS.filter((d) => (MOVES[d.section] ?? 9) <= Math.min(fold, 3)).map((d) => link(d, 'app-more__row', close))}
+        {fold >= MOVES[SITE] && (
+          <Link href="/" className="app-more__row" data-section={SITE} onClick={close}>
+            Website
+          </Link>
+        )}
       </div>
     </header>
   );
