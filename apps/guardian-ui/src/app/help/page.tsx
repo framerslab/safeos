@@ -253,13 +253,13 @@ export default function HelpPage() {
                 <div className="bg-slate-800/50 rounded-xl border border-slate-700/50 p-6">
                   <h2 className="text-2xl font-bold text-white mb-4">Getting Started with SafeOS</h2>
                   <p className="text-lg text-slate-100 mb-6">
-                    Welcome to SafeOS Guardian! <Link href="/setup/" className="text-emerald-400 hover:underline">Setup</Link> takes you through the first two steps, then its last key opens the page where the watch starts.
+                    Welcome to SafeOS Guardian! <Link href="/setup/" className="text-emerald-100 underline">Setup</Link> takes you through the first two steps, then its last key opens the page where the watch starts.
                   </p>
 
                   <div className="space-y-6">
                     {/* Step 1 */}
                     <div className="flex gap-4">
-                      <div className="w-10 h-10 rounded-full bg-emerald-500/20 text-emerald-400 flex items-center justify-center font-bold flex-shrink-0">
+                      <div className="w-10 h-10 rounded-full bg-emerald-500/20 text-emerald-100 text-lg flex items-center justify-center font-bold flex-shrink-0">
                         1
                       </div>
                       <div>
@@ -272,7 +272,7 @@ export default function HelpPage() {
 
                     {/* Step 2 */}
                     <div className="flex gap-4">
-                      <div className="w-10 h-10 rounded-full bg-emerald-500/20 text-emerald-400 flex items-center justify-center font-bold flex-shrink-0">
+                      <div className="w-10 h-10 rounded-full bg-emerald-500/20 text-emerald-100 text-lg flex items-center justify-center font-bold flex-shrink-0">
                         2
                       </div>
                       <div>
@@ -285,7 +285,7 @@ export default function HelpPage() {
 
                     {/* Step 3 */}
                     <div className="flex gap-4">
-                      <div className="w-10 h-10 rounded-full bg-emerald-500/20 text-emerald-400 flex items-center justify-center font-bold flex-shrink-0">
+                      <div className="w-10 h-10 rounded-full bg-emerald-500/20 text-emerald-100 text-lg flex items-center justify-center font-bold flex-shrink-0">
                         3
                       </div>
                       <div>
