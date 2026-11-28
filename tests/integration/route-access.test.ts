@@ -341,6 +341,32 @@ describe('alerts belong to the stream owner', () => {
   });
 });
 
+describe('the owner deletes their own alerts and analysis results, and no one else’s', () => {
+  it('refuse to delete another owner’s alert and leave it; delete the owner’s own', async () => {
+    const alert = await addAlert(aliceStream);
+    expect((await call('DELETE', `/api/alerts/${alert}`)).status).toBe(401);
+    expect((await call('DELETE', `/api/alerts/${alert}`, { token: bob.token })).status).toBe(404);
+    expect(await db.get('SELECT id FROM alerts WHERE id = ?', [alert])).toBeTruthy();
+
+    const gone = await call('DELETE', `/api/alerts/${alert}`, { token: alice.token });
+    expect(gone.status).toBe(200);
+    expect(((await gone.json()) as any).deleted).toBe(alert);
+    expect(await db.get('SELECT id FROM alerts WHERE id = ?', [alert])).toBeFalsy();
+    expect((await call('DELETE', `/api/alerts/${alert}`, { token: alice.token })).status).toBe(404);
+  });
+
+  it('refuse to delete another owner’s analysis result and leave it; delete the owner’s own', async () => {
+    const result = await addAnalysis(aliceStream);
+    expect((await call('DELETE', `/api/analysis/${result}`, { token: bob.token })).status).toBe(404);
+    expect(await db.get('SELECT id FROM analysis_results WHERE id = ?', [result])).toBeTruthy();
+
+    const gone = await call('DELETE', `/api/analysis/${result}`, { token: alice.token });
+    expect(gone.status).toBe(200);
+    expect(((await gone.json()) as any).deleted).toBe(result);
+    expect(await db.get('SELECT id FROM analysis_results WHERE id = ?', [result])).toBeFalsy();
+  });
+});
+
 describe('analysis results belong to the stream owner', () => {
   it('hide another owner’s results', async () => {
     const result = await addAnalysis(aliceStream);
