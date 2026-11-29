@@ -67,7 +67,8 @@ export function slowStartError({ start, press, live }) {
 // The page as a slow runner's recorder meets it. From the moment the watch shows its live picture,
 // when the page starts to compare the camera's frames on its main thread, each answer the page
 // gives the recorder comes `seconds` late, as an answer waits there behind a comparison. Calls
-// that answer at once, as page.locator(), stay as they are. Gives the page to record with.
+// that answer at once, as page.locator(), stay as they are, and so do the objects' own fields,
+// which Playwright compares (a locator's frame). Gives the page to record with.
 export async function answerLate(context, page, seconds) {
   let late = false;
   await context.exposeBinding('homeRunWatchLive', () => { late = true; });
@@ -84,7 +85,7 @@ export async function answerLate(context, page, seconds) {
   const slow = (target) => new Proxy(target, {
     get(object, key) {
       const value = Reflect.get(object, key, object);
-      if (typeof value !== 'function') return wrap(value);
+      if (typeof value !== 'function') return value;
       return (...args) => {
         const result = value.apply(object, args);
         if (!result || typeof result.then !== 'function') return wrap(result);
