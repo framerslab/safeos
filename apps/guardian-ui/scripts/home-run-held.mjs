@@ -12,6 +12,7 @@ import { execFileSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
+import { pictureDifference, SAME_PICTURE } from './home-run-frames.mjs';
 
 export const HELD_SECONDS = 2.5;
 // The watch page's alert list lies on flat page colours, so one band of four
@@ -19,8 +20,9 @@ export const HELD_SECONDS = 2.5;
 // spreads over many bands: a fifth of the frame or less, with the meter strip.
 export const FLAT = 0.3;
 export const FLATTER = 0.08;
-// Mean difference of 0 to 255 grey levels between two frames scaled to 160 × 100.
-export const STILL = 12;
+// Mean difference of 0 to 255 grey levels between two frames scaled to 160 × 100: the bound the
+// recorder holds a Lost and Found run's first held frame to, from the same module.
+export const STILL = SAME_PICTURE;
 const WIDTH = 160;
 const HEIGHT = 100;
 
@@ -44,11 +46,7 @@ export function greyFrames(file, from) {
   return Array.from({ length: bytes.length / size }, (_, index) => bytes.subarray(index * size, (index + 1) * size));
 }
 
-export function difference(a, b) {
-  let sum = 0;
-  for (let i = 0; i < a.length; i += 1) sum += Math.abs(a[i] - b[i]);
-  return sum / a.length;
-}
+export const difference = pictureDifference;
 
 export function flatShare(frame) {
   const bands = new Array(64).fill(0);

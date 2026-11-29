@@ -19,8 +19,8 @@ export function ffmpeg(args, options) {
 }
 
 // Two recorded frames show the same page when their pictures, in grey at 160 by 100, differ by
-// at most this many of 256 grey levels on average: the bound scripts/home-run-held.mjs holds the
-// frames of a held alert to.
+// at most this many of 256 grey levels on average. scripts/home-run-held.mjs holds the frames of
+// a held alert and each Lost and Found poster to this bound, with pictureDifference.
 export const SAME_PICTURE = 12;
 
 // A picture, or a video's first frame, in grey at 160 by 100: with a crop and its scale, the
@@ -68,6 +68,8 @@ export function wideView(id) {
 export async function spool(cdp, directory, view) {
   const frames = [];
   const pending = new Set();
+  // Each frame's file write, by its file name.
+  const written = new Map();
   const frameListeners = new Set();
   const width = Math.round(view.width * view.scale);
   const height = Math.round(view.height * view.scale);
@@ -122,6 +124,7 @@ export async function spool(cdp, directory, view) {
     settleFirst();
     const write = writeFile(path.join(directory, filename), bytes);
     pending.add(write);
+    written.set(filename, write);
     void write.catch((error) => { failure ??= error; }).finally(() => pending.delete(write));
   };
 
@@ -171,15 +174,18 @@ export async function spool(cdp, directory, view) {
       frames.push({ filename, at: stamp });
       const write = writeFile(path.join(directory, filename), bytes);
       pending.add(write);
+      written.set(filename, write);
       void write.catch((error) => { failure ??= error; }).finally(() => pending.delete(write));
       console.log(`Held page read by screenshot at ${stamp.toFixed(3)}`);
       return stamp;
     },
-    // The frames recorded from `after` to `until`, in their order, once their files are written.
+    // The frames recorded from `after` to `until` by the time they are asked for, in their order,
+    // once their files are written. A frame that comes in while they are written is not among them.
     async framesBetween(after, until) {
-      await Promise.allSettled([...pending]);
-      return frames.filter(({ at }) => at >= after && at <= until).sort((a, b) => a.at - b.at)
-        .map(({ filename, at }) => ({ file: path.join(directory, filename), at }));
+      const chosen = frames.filter(({ at }) => at >= after && at <= until).sort((a, b) => a.at - b.at);
+      await Promise.allSettled(chosen.map(({ filename }) => written.get(filename)));
+      if (failure) throw failure;
+      return chosen.map(({ filename, at }) => ({ file: path.join(directory, filename), at }));
     },
     async stop() {
       accepting = false;
