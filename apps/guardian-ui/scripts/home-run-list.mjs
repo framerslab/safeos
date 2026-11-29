@@ -854,7 +854,44 @@ async function holdSighting({ crop, sightingBy, holdAt, latest, savedName, wide,
   return { events: events(), times, card, settled, boxes, read };
 }
 
-async function lostFound({ page, crop, view, whole, nextFrameAfter, captureFrame, framesBetween }) {
+// Diagnostic: where the page's main thread spends its time from the press of Start watching to the
+// hold, by function, from a DevTools CPU profile: own time and time with what it calls.
+async function profileLines(profile) {
+  const byId = new Map(profile.nodes.map((node) => [node.id, node]));
+  const parent = new Map();
+  for (const node of profile.nodes) for (const child of node.children ?? []) parent.set(child, node.id);
+  const own = new Map();
+  profile.samples.forEach((id, index) => own.set(id, (own.get(id) ?? 0) + (profile.timeDeltas[index + 1] ?? 0)));
+  const keyOf = ({ callFrame: { functionName, url, lineNumber, columnNumber } }) => `${functionName || '(anonymous)'}|${url}|${lineNumber}|${columnNumber}`;
+  const ownBy = new Map();
+  const withCalls = new Map();
+  let total = 0;
+  for (const [id, micros] of own) {
+    total += micros;
+    const key = keyOf(byId.get(id));
+    ownBy.set(key, (ownBy.get(key) ?? 0) + micros);
+    const seen = new Set();
+    for (let at = id; at !== undefined; at = parent.get(at)) {
+      const k = keyOf(byId.get(at));
+      if (seen.has(k)) continue;
+      seen.add(k);
+      withCalls.set(k, (withCalls.get(k) ?? 0) + micros);
+    }
+  }
+  const sources = new Map();
+  const snippet = async (url, line, column) => {
+    if (!url.startsWith('http')) return '';
+    if (!sources.has(url)) sources.set(url, await fetch(url).then((answer) => answer.text()).catch(() => ''));
+    return (sources.get(url).split('\n')[line] ?? '').slice(column, column + 70).replace(/\s+/g, ' ');
+  };
+  const top = async (map, count) => (await Promise.all([...map].sort((a, b) => b[1] - a[1]).slice(0, count).map(async ([key, micros]) => {
+    const [name, url, line, column] = key.split('|');
+    return `${(micros / 1e6).toFixed(3)} ${name}@${url.split('/').pop()}:${line}:${column} «${await snippet(url, Number(line), Number(column))}»`;
+  }))).join(' ;; ');
+  return { total: total / 1e6, own: await top(ownBy, 22), withCalls: await top(withCalls, 22) };
+}
+
+async function lostFound({ page, crop, view, whole, nextFrameAfter, captureFrame, framesBetween, cdp }) {
   // The page's own copies of the settling search and the word read, for its longer tasks.
   await page.evaluate(`void (window.homeRunPage = { settle: ${settlePage}, words: ${cropWords} })`);
   // 0–2 seconds: Watch for, Lost and Found chosen, with Toffee's one saved photo.
@@ -911,6 +948,10 @@ async function lostFound({ page, crop, view, whole, nextFrameAfter, captureFrame
     });
     observer.observe(document.body, { subtree: true, childList: true, attributes: true, attributeFilter: ['data-phase'] });
   });
+  // Diagnostic: profile the page's main thread from the press to the hold.
+  await cdp.send('Profiler.enable');
+  await cdp.send('Profiler.setSamplingInterval', { interval: 1000 });
+  await cdp.send('Profiler.start');
   await pose(page, 'Start watching').click({ force: true });
   // One call, answered by the page when the live picture comes or at the latest moment it may.
   const { press: pressAt, live: liveAt } = await page.evaluate((by) => Promise.race([
@@ -929,6 +970,13 @@ async function lostFound({ page, crop, view, whole, nextFrameAfter, captureFrame
     crop, sightingBy, holdAt: start + LOST_FOUND_HOLD_AT, latest,
     savedName: `${PET}’s saved photo`, wide: view.size === 'wide', keep: LOST_FOUND_KEEP[view.size],
   });
+  {
+    // Diagnostic: the profile from the press to the hold.
+    const { profile } = await cdp.send('Profiler.stop');
+    const lines = await profileLines(profile);
+    console.log(`Lost and Found ${view.size}-${view.look} profile: ${lines.total.toFixed(2)} s sampled; own: ${lines.own}`);
+    console.log(`Lost and Found ${view.size}-${view.look} profile with calls: ${lines.withCalls}`);
+  }
   const arrival = held.events.find(({ kind }) => kind === 'sighting');
   assert.ok(arrival && arrival.observedAt <= sightingBy,
     `No possible sighting ${LOST_FOUND_HOLD_AT - LOST_FOUND_START_AT} s after Start watching: ` + JSON.stringify({ liveAt: liveAt - start, events: held.events }));
