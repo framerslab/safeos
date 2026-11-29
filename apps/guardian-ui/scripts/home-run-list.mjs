@@ -55,6 +55,13 @@ export async function recordAgainOnSlowStart(record, log = console.log) {
   }
 }
 
+// The failure of a camera slow to start, marked slowStart. Times are seconds on the page's clock:
+// the run's start, the press of Start watching and the frame's first live picture.
+export function slowStartError({ start, press, live }) {
+  return Object.assign(new Error(`The camera took ${((live ?? Infinity) - start).toFixed(2)} s to start`
+    + ` (Start watching pressed at ${((press ?? Infinity) - start).toFixed(2)} s)`), { slowStart: true });
+}
+
 export const browserTime = (page) => page.evaluate(() => (performance.timeOrigin + performance.now()) / 1000);
 
 function sleepUntil(page, start, offset) {
@@ -715,12 +722,10 @@ async function lostFound({ page, crop, view, sample, whole, nextFrameAfter, capt
     observer.observe(document.body, { subtree: true, childList: true, attributes: true, attributeFilter: ['data-phase'] });
   });
   await pose(page, 'Start watching').click({ force: true });
-  const slowStart = ({ press, live }) => Object.assign(new Error(`The camera took ${((live ?? Infinity) - start).toFixed(2)} s to start`
-    + ` (Start watching pressed at ${((press ?? Infinity) - start).toFixed(2)} s)`), { slowStart: true });
   const live = await page.locator('.watch-frame[data-phase="live"]').waitFor({ timeout: 3 * SECOND }).then(() => true, () => false);
   const { press: pressAt, live: liveAt } = await page.evaluate(() => window.homeStartTimes);
   assert.ok(pressAt, 'Start watching did not receive a click');
-  if (!live || !liveAt || liveAt - start > LOST_FOUND_START_AT + 1.5) throw slowStart({ press: pressAt, live: liveAt });
+  if (!live || !liveAt || liveAt - start > LOST_FOUND_START_AT + 1.5) throw slowStartError({ start, press: pressAt, live: liveAt });
   await whole('The watch’s live picture with the meters', { controls: false });
 
   // 2–5 seconds: the watch compares the clip with Toffee's photo; the possible sighting arrives.

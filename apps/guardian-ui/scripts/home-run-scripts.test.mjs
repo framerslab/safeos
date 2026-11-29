@@ -10,7 +10,7 @@ import { fileURLToPath } from 'node:url';
 import { checkFlashFrames, spool } from './home-run-frames.mjs';
 import { checkHeldAlert } from './home-run-held.mjs';
 import { cssReferences, recordingInputs, verifyBundle } from './home-run-inputs.mjs';
-import { omittedRuns, recipes, recordAgainOnSlowStart, settingsMoves } from './home-run-list.mjs';
+import { omittedRuns, recipes, recordAgainOnSlowStart, settingsMoves, slowStartError } from './home-run-list.mjs';
 import { barredWording } from './home-wording.cjs';
 
 const scripts = path.dirname(fileURLToPath(import.meta.url));
@@ -241,6 +241,14 @@ test('a variant whose camera starts slowly is recorded again, at most twice, and
     throw new Error('The possible sighting left the frame');
   }, () => {}), /left the frame/);
   assert.equal(tries, 1, 'Only a slow camera start is recorded again');
+});
+
+// Start watching pressed 2.8 s into the run and the live picture at 3.6 s: the camera took 0.8 s.
+test('a slow start gives the camera’s time from the press of Start watching, and the press’s time in the run', () => {
+  const start = 1_764_300_000.25;
+  const error = slowStartError({ start, press: start + 2.8, live: start + 3.6 });
+  assert.equal(error.slowStart, true);
+  assert.equal(error.message, 'The camera took 0.80 s to start (Start watching pressed at 2.80 s)');
 });
 
 test('every script the recorder loads for a run is a recording input', () => {
