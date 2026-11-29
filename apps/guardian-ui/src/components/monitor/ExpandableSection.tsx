@@ -48,6 +48,16 @@ export function ExpandableSection({
     }
   }, [children, isExpanded]);
 
+  // The fold follows its content's size: words that grow, as at 200 per cent text, or a part
+  // inside that changes its height, set the height the fold allows, so nothing is hidden.
+  useEffect(() => {
+    const content = contentRef.current;
+    if (!content || typeof ResizeObserver === 'undefined') return;
+    const sizes = new ResizeObserver(() => setContentHeight(content.scrollHeight));
+    sizes.observe(content);
+    return () => sizes.disconnect();
+  }, []);
+
   const toggle = () => {
     const newState = !isExpanded;
     setIsExpanded(newState);
