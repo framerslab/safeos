@@ -531,9 +531,13 @@ earlier version of Lost and Found have no automatic deletion by age. The
 **Delete pictures after** choice applies to the alert pictures described above.
 
 History lists the alerts this device keeps, newest first, on its first tab, **On this device**
-(the tabs show only with a server of your own: **Server alerts** and **Server analysis**). Of the
+(the tabs show only with a server of your own: **Server alerts** and **Server analysis**; on
+safeos.sh or another static host, once its address is saved in Settings, Server, and History's
+requests go to that address with the session token you signed in with). Of the
 frames an earlier version of Lost and Found kept, it shows the newest 250; **Clear history**'s
-**Everything in History** counts and deletes every kept entry, the older frames among them. Above
+**Everything in History** counts and deletes every kept entry, the older frames among them, from
+a full read of the device's stores each time it opens (a read the browser refuses counts nothing
+and offers **Try again**). Above
 the list one line counts the alerts and the alert pictures, beside **Delete all {n} alert
 pictures**. **Show** narrows the list to unacknowledged alerts or one kind (Motion, Sound,
 Picture change, Lost and Found, People, Wildlife) and keeps its choice in the address
@@ -546,7 +550,9 @@ undone; an alert goes with its picture, and settings, pets, sounds and setup sta
 tab the same keys delete on the server (`DELETE /api/alerts/:id`, `DELETE /api/analysis/:id`,
 the signed-in owner's own rows only), and a row leaves only once the server answers.
 When the device or the server refuses a delete, the alerts stay; in the select state they stay
-ticked, and the words name the bar's **Delete {n} alerts** key to try again.
+ticked, and the words name the bar's **Delete {n} alerts** key (an analysis result's **Delete {n}
+results**) to try again. One delete runs at a time: while it is on its way, the other deleting keys
+are inactive.
 **Download a copy**, under the list, saves a file of this device's settings, alerts and saved
 pictures.
 

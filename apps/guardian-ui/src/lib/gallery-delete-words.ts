@@ -39,3 +39,7 @@ export const PICTURE_ALONE_QUESTION = 'Delete this picture? This cannot be undon
 export const PICTURE_WITH_WORDS_QUESTION = 'Delete this picture? The alert’s words stay. This cannot be undone.';
 export const PICTURE_REFUSED = 'The picture could not be deleted. Press Delete picture to try again.';
 export const tickPictureName = (time: string): string => `Select the picture from ${time}`;
+/** The key over a picture in a gallery that opens it, from the keyboard. */
+export const openPictureName = (time: string): string => `Open the picture from ${time}`;
+export const READ_FAILED = 'The saved pictures could not be read on this device.';
+export const TRY_AGAIN = 'Try again';

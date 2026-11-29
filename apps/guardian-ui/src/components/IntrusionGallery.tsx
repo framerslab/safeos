@@ -24,10 +24,11 @@ import { KeyRow } from './alert-pictures/KeyRow';
 import { ProblemGlyph } from './alert-pictures/Glyphs';
 import {
   DELETE_THIS_PICTURE, PICTURE_ALONE_QUESTION, PICTURE_REFUSED, allRefused, deleteAllPicturesKey, deleteSelectedPicturesQuestion,
-  deleteSomePicturesKey, deletedPicturesWords, peopleDeleteAllQuestion, selectionRefused, tickPictureName,
+  READ_FAILED, TRY_AGAIN, deleteSomePicturesKey, deletedPicturesWords, openPictureName, peopleDeleteAllQuestion, selectionRefused,
+  tickPictureName,
 } from '../lib/gallery-delete-words';
 import {
-  getAllIntrusionFrames,
+  readAllIntrusionFrames,
   deleteIntrusionFrame,
   clearAllIntrusionFrames,
   acknowledgeIntrusionFrame,
@@ -52,6 +53,9 @@ interface IntrusionStats {
 // =============================================================================
 // Sub-Components
 // =============================================================================
+
+/** Focus left with a key that is gone: it stands on the page itself. */
+const focusIsLost = () => !document.activeElement || document.activeElement === document.body;
 
 interface FrameCardProps {
   frame: IntrusionFrameDB;
@@ -93,6 +97,15 @@ function FrameCard({
             <IconAlertTriangle size={32} />
           </div>
         )}
+
+        {/* The key that opens the picture from the keyboard. A pointer's press goes through it to the
+            card, as before; Tab reaches it, and Enter or Space opens the picture. */}
+        <button
+          type="button"
+          className="absolute inset-0 w-full h-full pointer-events-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-emerald-400"
+          aria-label={openPictureName(timeWords(frame.timestamp))}
+          onClick={(e) => { e.stopPropagation(); onView(); }}
+        />
 
         {/* Selection: a tick box named for its picture, 24 px in a 44 px target */}
         <label
@@ -160,6 +173,8 @@ function FrameViewer({
 }: FrameViewerProps) {
   const title = useId();
   useEffect(() => { closeRef.current?.focus(); }, [closeRef, frame.id]);
+  // Acknowledge leaves once it is done: focus that stood on it goes to Close, and focus put elsewhere stays.
+  useEffect(() => { if (frame.acknowledged && focusIsLost()) closeRef.current?.focus(); }, [closeRef, frame.acknowledged]);
   return (
     <div
       className="fixed inset-0 z-50 bg-black/90 flex items-center justify-center p-4"
@@ -370,23 +385,27 @@ export function IntrusionGallery({ className = '', limit }: IntrusionGalleryProp
   const [deletingCount, setDeletingCount] = useState<number | null>(null);
   const [viewerFailed, setViewerFailed] = useState(false);
   const [problem, setProblem] = useState<string | null>(null);
+  const [readFailed, setReadFailed] = useState(false);
   const [said, setSaid] = useState('');
   const headingRef = useRef<HTMLHeadingElement>(null);
   const closeRef = useRef<HTMLButtonElement>(null);
   const askedFrom = useRef<HTMLElement | null>(null);
 
   // Load frames
+  // A read the browser refuses is not an empty gallery: the pictures on screen stay, and a line says so.
   const loadFrames = useCallback(async () => {
     setIsLoading(true);
     try {
       const [loadedFrames, loadedStats] = await Promise.all([
-        getAllIntrusionFrames(limit),
+        readAllIntrusionFrames(),
         getIntrusionStats(),
       ]);
-      setFrames(loadedFrames);
+      setFrames(limit ? loadedFrames.slice(0, limit) : loadedFrames);
       setStats(loadedStats);
+      setReadFailed(false);
     } catch (error) {
       console.error('[IntrusionGallery] Failed to load frames:', error);
+      setReadFailed(true);
     } finally {
       setIsLoading(false);
     }
@@ -444,6 +463,8 @@ export function IntrusionGallery({ className = '', limit }: IntrusionGalleryProp
     setDeletingCount(null);
     if (answer === 'failed') {
       setViewerFailed(true);
+      // The question's Delete picture left with it: focus goes to the picture's Close key.
+      requestAnimationFrame(() => { if (focusIsLost()) closeRef.current?.focus(); });
       return;
     }
     setViewerFailed(false);
@@ -528,7 +549,7 @@ export function IntrusionGallery({ className = '', limit }: IntrusionGalleryProp
   };
 
   // Empty state
-  if (!isLoading && frames.length === 0) {
+  if (!isLoading && frames.length === 0 && !readFailed) {
     return (
       <div className={`bg-slate-900 border border-slate-700 rounded-xl p-8 text-center ${className}`}>
         <IconAlertTriangle size={48} className="mx-auto text-slate-600 mb-4" />
@@ -595,6 +616,15 @@ export function IntrusionGallery({ className = '', limit }: IntrusionGalleryProp
           <ProblemGlyph />
           <span>{problem}</span>
         </p>
+      )}
+      {readFailed && (
+        <div className="px-4 py-2 flex flex-wrap items-center gap-3 text-white">
+          <p className="flex items-start gap-2" role="alert">
+            <ProblemGlyph />
+            <span>{READ_FAILED}</span>
+          </p>
+          <button type="button" className="alert-pictures-key" onClick={() => void loadFrames()}>{TRY_AGAIN}</button>
+        </div>
       )}
 
       {/* The ticked pictures: how many, Select all or none, Cancel, and their delete */}

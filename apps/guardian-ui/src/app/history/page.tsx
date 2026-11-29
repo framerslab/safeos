@@ -19,7 +19,8 @@
 
 import React, { useMemo, useState, useEffect, useCallback, useRef } from 'react';
 import Link from 'next/link';
-import { isStaticMode } from '@/lib/env';
+import { getApiUrl, isStaticMode } from '@/lib/env';
+import { useAuthStore } from '@/stores/auth-store';
 import { useMonitoringStore } from '@/stores/monitoring-store';
 import { useAnimalAlertStore } from '@/stores/animal-alert-store';
 import { cardTime } from '@/lib/alert-event';
@@ -54,8 +55,9 @@ import {
   type SubjectProfileDB,
 } from '@/lib/client-db';
 import {
-  CANCEL, CLEAR_FAILED, CLEAR_HISTORY, CLEAR_LEAD, CLEAR_STAYS, DATA_ON_THIS_DEVICE, DELETE_ALERT, DELETE_RESULT, DELETING,
-  ONE_ALONE, ONE_FAILED, ONE_FAILED_SERVER, ONE_OFFLINE, ONE_ON_SERVER, ONE_WITH_PICTURE, RELOAD_FIRST, RESULT_ON_SERVER,
+  CANCEL, CLEAR_COUNT_FAILED, CLEAR_FAILED, CLEAR_HISTORY, CLEAR_LEAD, CLEAR_STAYS, DATA_ON_THIS_DEVICE, DELETE_ALERT, DELETE_RESULT,
+  DELETING, ONE_ALONE, ONE_FAILED, ONE_FAILED_SERVER, ONE_OFFLINE, ONE_ON_SERVER, ONE_RESULT_FAILED_SERVER, ONE_WITH_PICTURE,
+  RELOAD_FIRST, RESULT_ON_SERVER, TRY_AGAIN,
   SELECT, SELECT_NONE, SERVER_OFFLINE, SIGN_IN_TO_DELETE, TICK_TO_DELETE, allChoice, clearRefused, dayChoice,
   deleteAlertsKey, deleteEntries, deleteResultsKey, deleteSelectedOnServer, deleteSelectedQuestion, deletedAlerts, deletingAlerts,
   entriesFor, keepWords, keyOf, listChoice, noneRefused, olderThan, selectAll, selectedWords, someRefused, someRefusedOnServer, tickName,
@@ -139,10 +141,19 @@ interface ServerRow {
   timestamp: number;
 }
 
-const isStaticHost = () => {
-  const hostname = typeof window !== 'undefined' ? window.location.hostname : '';
-  return isStaticMode() || hostname === 'safeos.sh' || hostname.endsWith('.github.io') || hostname.endsWith('.pages.dev');
-};
+/**
+ * One of History's requests to the person's own server: at the address saved in Settings, Server
+ * (or the page's own host when none is saved), with the session token the person signed in with.
+ * A static site with no server saved sends none (isStaticMode).
+ */
+const serverFetch = (path: string, init: RequestInit = {}) =>
+  fetch(`${getApiUrl()}${path}`, {
+    ...init,
+    headers: { ...(init.headers as Record<string, string> | undefined), 'X-Session-Token': useAuthStore.getState().sessionToken || '' },
+  });
+
+/** The tabs' order, for the arrow keys. */
+const VIEW_TABS = [['local', 'On this device'], ['alerts', 'Server alerts'], ['analysis', 'Server analysis']] as const;
 
 const timeWords = (at: number) => (Number.isFinite(at) ? dateAtTime(at) : '');
 /** "Motion, Low, Nov 28, 2026 at 4:38:42 AM": what a row's keys and tick box are named for. */
@@ -214,7 +225,9 @@ export default function HistoryPage() {
   const [deleting, setDeleting] = useState<string[] | null>(null);
   const [clearing, setClearing] = useState(false);
   const [clearScope, setClearScope] = useState<ClearScope>('all');
-  const [kept, setKept] = useState<LocalEvent[] | null>(null);
+  // What the device holds, read in full as the panel opens, and the time its age choices count at.
+  const [kept, setKept] = useState<{ entries: HistoryEntryRef[]; at: number } | 'failed' | null>(null);
+  const clearOpening = useRef(0);
   const statusRef = useRef<HTMLParagraphElement>(null);
   const selectKey = useRef<HTMLButtonElement>(null);
   const selectAllKey = useRef<HTMLButtonElement>(null);
@@ -310,32 +323,43 @@ export default function HistoryPage() {
 
   // A server of the person's own: its tabs show; a static site has none.
   useEffect(() => {
-    const server = !isStaticHost();
+    const server = !isStaticMode();
     setHasServer(server);
     const view = new URLSearchParams(window.location.search).get('view');
     if (server && (view === 'alerts' || view === 'analysis')) setViewMode(view);
   }, []);
 
+  // Each read of a server tab is numbered: only the newest is shown, so a read for a tab the person
+  // left never puts its rows or its error over the tab they are on. A row the server deleted moves
+  // the deletes' count on: a read that began before it may still hold the row, and is set aside.
+  const serverReads = useRef(0);
+  const serverDeletes = useRef(0);
   const fetchServer = useCallback(async (mode: ViewMode) => {
-    if (mode === 'local' || isStaticHost()) return;
+    if (mode === 'local' || isStaticMode()) return;
+    const read = ++serverReads.current;
+    const deletes = serverDeletes.current;
+    const current = () => read === serverReads.current;
     setServerLoading(true);
     setServerError(null);
     try {
-      const response = await fetch(mode === 'alerts' ? '/api/alerts?limit=100' : '/api/analysis?limit=100');
+      const response = await serverFetch(mode === 'alerts' ? '/api/alerts?limit=100' : '/api/analysis?limit=100');
+      if (!current()) return;
       if (response.status === 401) {
         setServerError('Sign in to the server to see its alerts.');
         return;
       }
       if (!response.ok) throw new Error(String(response.status));
       const data = await response.json();
+      if (!current() || deletes !== serverDeletes.current) return;
       if (mode === 'alerts') setServerAlerts(data.alerts ?? data.data ?? []);
       else setAnalysisResults(data.results ?? data.data ?? []);
     } catch {
+      if (!current()) return;
       setServerError(typeof navigator !== 'undefined' && !navigator.onLine
         ? 'No connection to the server. Its alerts show again once you are online.'
         : 'The server’s alerts could not be read.');
     } finally {
-      setServerLoading(false);
+      if (current()) setServerLoading(false);
     }
   }, []);
 
@@ -465,14 +489,14 @@ export default function HistoryPage() {
     requestAnimationFrame(() => {
       const rows = document.querySelectorAll<HTMLElement>('[data-history-list] > [role="listitem"]');
       const row = rows[Math.min(index, rows.length - 1)];
-      const control = row?.querySelector<HTMLElement>('button:not([aria-disabled="true"]), a[href]');
+      const control = row?.querySelector<HTMLElement>('button:not([disabled]):not([aria-disabled="true"]), a[href]');
       (control ?? statusRef.current)?.focus();
     });
   };
 
-  const deleteLocal = async (entries: LocalEvent[]) => {
+  const deleteLocal = async <T extends HistoryEntryRef>(entries: T[]) => {
     const answer = await deleteEntries(entries);
-    const gone = new Set(answer.deleted.map((e) => e.key));
+    const gone = new Set(answer.deleted.map((e) => keyOf(e)));
     // The list follows at once; the quiet read that the stores' news starts confirms it.
     localEdits.current += 1;
     setMatchFrames((prev) => prev.filter((f) => !gone.has(keyOf({ source: 'lost_found', id: f.id }))));
@@ -483,7 +507,7 @@ export default function HistoryPage() {
   /** One server row, deleted on the server: answers deleted, refused, sign-in or offline. */
   const deleteOnServer = async (row: ServerRow): Promise<'deleted' | 'failed' | 'sign-in' | 'offline'> => {
     try {
-      const response = await fetch(`/api/${viewMode === 'alerts' ? 'alerts' : 'analysis'}/${encodeURIComponent(row.id)}`, { method: 'DELETE' });
+      const response = await serverFetch(`/api/${viewMode === 'alerts' ? 'alerts' : 'analysis'}/${encodeURIComponent(row.id)}`, { method: 'DELETE' });
       if (response.status === 401) return 'sign-in';
       return response.ok ? 'deleted' : 'failed';
     } catch {
@@ -492,14 +516,40 @@ export default function HistoryPage() {
   };
 
   const dropServerRows = (keys: Set<string>) => {
+    if (keys.size === 0) return;
+    serverDeletes.current += 1;
     if (viewMode === 'alerts') setServerAlerts((prev) => prev.filter((a) => !keys.has(`server:${a.id}`)));
     else setAnalysisResults((prev) => prev.filter((r) => !keys.has(`analysis:${r.id}`)));
   };
 
+  /** Focus back on the key that asked, where it stands; the status line when it left. */
+  const focusAsker = () => requestAnimationFrame(() => {
+    const from = askedFrom.current;
+    (from?.isConnected ? from : statusRef.current)?.focus();
+  });
+
+  // One delete at a time: while one is on its way every other deleting key is inactive.
+  const deletingNow = useRef(false);
+  const startDeleting = (keys: string[]): boolean => {
+    if (deletingNow.current) return false;
+    deletingNow.current = true;
+    setDeleting(keys);
+    return true;
+  };
+  const doneDeleting = () => {
+    deletingNow.current = false;
+    setDeleting(null);
+  };
+
   const deleteOne = async (key: string) => {
     setAsking(null);
+    // A reload notice that came while the question was open: nothing is deleted on this device.
+    if (blocked && viewMode === 'local') {
+      focusAsker();
+      return;
+    }
     const index = shownKeys.indexOf(key);
-    setDeleting([key]);
+    if (!startDeleting([key])) return;
     try {
       if (viewMode === 'local') {
         const entry = allLocal.find((e) => e.key === key);
@@ -507,6 +557,7 @@ export default function HistoryPage() {
         const answer = await deleteLocal([entry]);
         if (answer.failed.length > 0) {
           setProblem({ key, words: ONE_FAILED });
+          focusAsker();
           return;
         }
       } else {
@@ -514,7 +565,12 @@ export default function HistoryPage() {
         if (!row) return;
         const answer = await deleteOnServer(row);
         if (answer !== 'deleted') {
-          setProblem({ key, words: answer === 'sign-in' ? SIGN_IN_TO_DELETE : answer === 'offline' ? ONE_OFFLINE : ONE_FAILED_SERVER });
+          setProblem({
+            key,
+            words: answer === 'sign-in' ? SIGN_IN_TO_DELETE : answer === 'offline' ? ONE_OFFLINE
+              : viewMode === 'analysis' ? ONE_RESULT_FAILED_SERVER : ONE_FAILED_SERVER,
+          });
+          focusAsker();
           return;
         }
         dropServerRows(new Set([key]));
@@ -522,13 +578,18 @@ export default function HistoryPage() {
       say(deletedAlerts(1));
       focusAfter(index);
     } finally {
-      setDeleting(null);
+      doneDeleting();
     }
   };
 
   const deleteTicked = async (keys: string[]) => {
     setAsking(null);
-    setDeleting(keys);
+    // A reload notice that came while the question was open: nothing is deleted on this device.
+    if (blocked && viewMode === 'local') {
+      focusAsker();
+      return;
+    }
+    if (!startDeleting(keys)) return;
     try {
       if (viewMode === 'local') {
         const entries = allLocal.filter((e) => keys.includes(e.key));
@@ -553,7 +614,7 @@ export default function HistoryPage() {
         if (refused.length > 0) {
           setTicked(new Set(refused));
           setStatus(gone.size > 0 ? deletedAlerts(gone.size) : '');
-          setProblem({ words: reason === 'sign-in' ? SIGN_IN_TO_DELETE : reason === 'offline' && gone.size === 0 ? SERVER_OFFLINE : someRefusedOnServer(refused.length) });
+          setProblem({ words: reason === 'sign-in' ? SIGN_IN_TO_DELETE : reason === 'offline' && gone.size === 0 ? SERVER_OFFLINE : someRefusedOnServer(refused.length, viewMode === 'analysis') });
           return;
         }
         say(deletedAlerts(gone.size));
@@ -562,50 +623,62 @@ export default function HistoryPage() {
       setTicked(new Set());
       requestAnimationFrame(() => statusRef.current?.focus());
     } finally {
-      setDeleting(null);
+      doneDeleting();
     }
   };
 
-  // Clear history: the entries kept on this device, every one, read when the panel opens.
-  const openClear = async () => {
-    if (blocked) return;
-    setClearing(true);
+  // Clear history: every entry kept on this device, read in full when the panel opens. The frames
+  // come from that read, never from the list, which holds the newest 250 and may hold a frame
+  // another tab deleted since; the watch's alerts and the sightings come from their stores. A read
+  // the browser refuses counts nothing, and a read for a panel that has closed since is set aside.
+  const countClear = async () => {
+    const opening = ++clearOpening.current;
     setKept(null);
-    setClearScope(show !== 'all' || query.trim() ? 'list' : 'all');
-    requestAnimationFrame(() => legendRef.current?.focus());
+    const alertsAndSightings: HistoryEntryRef[] = allLocal
+      .filter((e) => e.source === 'alert' || e.source === 'wildlife')
+      .map(({ source, id, timestamp }) => ({ source, id, timestamp }));
     try {
       const [matches, intrusions] = await Promise.all([readAllMatchFrames(), readAllIntrusionFrames()]);
-      const extra: LocalEvent[] = [
-        ...matches.filter((f) => !matchFrames.some((m) => m.id === f.id)).map((f) => ({
-          source: 'lost_found' as HistorySource, id: f.id, key: keyOf({ source: 'lost_found', id: f.id }), timestamp: f.timestamp,
-          acknowledged: f.acknowledged, severity: 'info' as Severity, kind: '', level: '', description: '', show: 'lost-found' as const, hasPicture: true,
-        })),
-        ...intrusions.filter((f) => !intrusionFrames.some((m) => m.id === f.id)).map((f) => ({
-          source: 'intrusion' as HistorySource, id: f.id, key: keyOf({ source: 'intrusion', id: f.id }), timestamp: f.timestamp,
-          acknowledged: f.acknowledged, severity: 'info' as Severity, kind: '', level: '', description: '', show: 'people' as const, hasPicture: true,
-        })),
-      ];
-      setKept([...allLocal, ...extra]);
+      if (opening !== clearOpening.current) return;
+      setKept({
+        entries: [
+          ...alertsAndSightings,
+          ...matches.map((f) => ({ source: 'lost_found' as HistorySource, id: f.id, timestamp: f.timestamp })),
+          ...intrusions.map((f) => ({ source: 'intrusion' as HistorySource, id: f.id, timestamp: f.timestamp })),
+        ],
+        at: Date.now(),
+      });
     } catch {
-      setKept(allLocal);
+      if (opening !== clearOpening.current) return;
+      setKept('failed');
     }
   };
+  const openClear = () => {
+    if (blocked) return;
+    setClearing(true);
+    const filtered = show !== 'all' || query.trim().length > 0;
+    setClearScope(filtered && shownLocal.length > 0 ? 'list' : 'all');
+    requestAnimationFrame(() => legendRef.current?.focus());
+    void countClear();
+  };
   const closeClear = () => {
+    clearOpening.current += 1;
     setClearing(false);
     requestAnimationFrame(() => clearKey.current?.focus());
   };
-  const now = Date.now();
-  const clearCounts = kept ? {
+  const counted = kept !== null && kept !== 'failed' ? kept : null;
+  // The age choices count at the time the panel read the device, and Delete deletes those.
+  const clearCounts = counted ? {
     list: shownLocal.length,
-    day: olderThan(kept, 1, now).length,
-    week: olderThan(kept, 7, now).length,
-    all: kept.length,
+    day: olderThan(counted.entries, 1, counted.at).length,
+    week: olderThan(counted.entries, 7, counted.at).length,
+    all: counted.entries.length,
   } : null;
   const runClear = async () => {
-    if (!kept || blocked || deleting) return;
-    const entries = entriesFor(clearScope, kept, shownLocal, Date.now());
+    if (!counted || blocked || deleting) return;
+    const entries = entriesFor<HistoryEntryRef>(clearScope, counted.entries, shownLocal, counted.at);
     if (entries.length === 0) return;
-    setDeleting(entries.map((e) => e.key));
+    if (!startDeleting(entries.map(keyOf))) return;
     try {
       const answer = await deleteLocal(entries);
       setClearing(false);
@@ -616,7 +689,7 @@ export default function HistoryPage() {
       }
       requestAnimationFrame(() => statusRef.current?.focus());
     } finally {
-      setDeleting(null);
+      doneDeleting();
     }
   };
 
@@ -703,14 +776,15 @@ export default function HistoryPage() {
   });
 
   const askOne = (key: string, from: HTMLElement) => {
-    if (blocked && viewMode === 'local') return;
+    if ((blocked && viewMode === 'local') || deleting !== null) return;
     askedFrom.current = from;
     setAsking({ kind: 'one', key });
   };
 
   const deleteKey = (key: string, described: string) => {
     const busy = deleting?.includes(key) ?? false;
-    const inactive = (blocked && viewMode === 'local') || busy;
+    // While a delete is on its way, every deleting key waits for it.
+    const inactive = (blocked && viewMode === 'local') || deleting !== null;
     return (
       <button
         type="button"
@@ -858,7 +932,7 @@ export default function HistoryPage() {
     const described = [row.kind, level, timeWords(row.timestamp)].filter(Boolean).join(', ');
     const acknowledge = async () => {
       try {
-        const response = await fetch(`/api/alerts/${encodeURIComponent(row.id)}/acknowledge`, { method: 'POST' });
+        const response = await serverFetch(`/api/alerts/${encodeURIComponent(row.id)}/acknowledge`, { method: 'POST' });
         if (!response.ok) throw new Error(String(response.status));
         setServerAlerts((prev) => prev.map((a) => (a.id === row.id ? { ...a, acknowledged: true, acknowledged_at: new Date().toISOString() } : a)));
       } catch {
@@ -920,6 +994,26 @@ export default function HistoryPage() {
     requestAnimationFrame(() => from?.focus());
   };
 
+  const moveBetweenTabs = (event: React.KeyboardEvent<HTMLDivElement>) => {
+    const tabs = Array.from(event.currentTarget.querySelectorAll<HTMLButtonElement>('[role="tab"]'));
+    const at = tabs.indexOf(document.activeElement as HTMLButtonElement);
+    if (at < 0) return;
+    const to = event.key === 'ArrowRight' ? (at + 1) % tabs.length
+      : event.key === 'ArrowLeft' ? (at - 1 + tabs.length) % tabs.length
+        : event.key === 'Home' ? 0 : event.key === 'End' ? tabs.length - 1 : -1;
+    if (to < 0) return;
+    event.preventDefault();
+    tabs[to].focus();
+  };
+
+  // The reload notice closes a question on this device: its delete would act on nothing.
+  useEffect(() => {
+    if (!blocked || viewMode !== 'local' || asking === null) return;
+    setAsking(null);
+    const from = askedFrom.current;
+    requestAnimationFrame(() => from?.focus());
+  }, [blocked, viewMode, asking]);
+
   return (
     <div className="history-page">
       {/* An alert's picture, opened large over History */}
@@ -927,14 +1021,18 @@ export default function HistoryPage() {
       <div className="history-column">
         <h1 className="history-heading">History</h1>
 
+        {/* One Tab stop: the arrow keys, Home and End move between the tabs, and Enter or Space opens one. */}
         {hasServer && (
-          <div role="tablist" aria-label="History" className="history-tabs">
-            {([['local', 'On this device'], ['alerts', 'Server alerts'], ['analysis', 'Server analysis']] as const).map(([mode, words]) => (
+          <div role="tablist" aria-label="History" className="history-tabs" onKeyDown={moveBetweenTabs}>
+            {VIEW_TABS.map(([mode, words]) => (
               <button
                 key={mode}
+                id={`history-tab-${mode}`}
                 type="button"
                 role="tab"
                 aria-selected={viewMode === mode}
+                aria-controls="history-panel"
+                tabIndex={viewMode === mode ? 0 : -1}
                 className="history-tab"
                 onClick={() => { setViewMode(mode); setSelecting(false); setTicked(new Set()); setClearing(false); setProblem(null); }}
               >
@@ -944,6 +1042,10 @@ export default function HistoryPage() {
           </div>
         )}
 
+        <div
+          className="history-panel"
+          {...(hasServer ? { id: 'history-panel', role: 'tabpanel', 'aria-labelledby': `history-tab-${viewMode}` } : {})}
+        >
         {notice && <p id="history-reload-first" className="history-problem"><ProblemGlyph /><span>{RELOAD_FIRST}</span></p>}
 
         {local && !loading && !localError && allLocal.length > 0 && <KeptLine alerts={allLocal.length} blocked={blocked} />}
@@ -986,7 +1088,7 @@ export default function HistoryPage() {
                 </div>
               )}
             </div>
-            {!clearing && rowsShown > 0 && (
+            {!clearing && (rowsShown > 0 || (local && allLocal.length > 0)) && (
               <div className="history-tools__keys" data-tools-row="">
                 {selecting ? (
                   <>
@@ -1012,19 +1114,22 @@ export default function HistoryPage() {
                   </>
                 ) : (
                   <>
-                    <button
-                      ref={selectKey}
-                      type="button"
-                      className="alert-pictures-key"
-                      onClick={() => {
-                        setSelecting(true);
-                        setProblem(null);
-                        // Focus moves to Select all as the select state starts.
-                        requestAnimationFrame(() => selectAllKey.current?.focus());
-                      }}
-                    >
-                      {SELECT}
-                    </button>
+                    {/* Select ticks the rows the list shows; Clear history deletes what the device holds, also under a Show choice that lists none. */}
+                    {rowsShown > 0 && (
+                      <button
+                        ref={selectKey}
+                        type="button"
+                        className="alert-pictures-key"
+                        onClick={() => {
+                          setSelecting(true);
+                          setProblem(null);
+                          // Focus moves to Select all as the select state starts.
+                          requestAnimationFrame(() => selectAllKey.current?.focus());
+                        }}
+                      >
+                        {SELECT}
+                      </button>
+                    )}
                     {local && (
                       <button
                         ref={clearKey}
@@ -1048,13 +1153,24 @@ export default function HistoryPage() {
           <fieldset className="history-clear" onKeyDown={(e) => { if (e.key === 'Escape') { e.preventDefault(); closeClear(); } }}>
             <legend ref={legendRef} tabIndex={-1} className="history-clear__legend">{CLEAR_HISTORY}</legend>
             <p className="history-clear__lead">{CLEAR_LEAD}</p>
-            {clearCounts === null ? (
+            {kept === 'failed' ? (
+              <>
+                <p className="history-problem" role="alert"><ProblemGlyph /><span>{CLEAR_COUNT_FAILED}</span></p>
+                <div className="history-clear__keys">
+                  <button type="button" className="alert-pictures-key" onClick={() => void countClear()}>{TRY_AGAIN}</button>
+                  <button type="button" className="alert-pictures-key" onClick={closeClear}>{CANCEL}</button>
+                </div>
+              </>
+            ) : clearCounts === null ? (
               <p className="history-quiet" role="status">Counting the alerts…</p>
             ) : (
               <>
                 <div className="history-clear__choices">
                   {([
-                    ...(show !== 'all' || searching ? [['list', listChoice(clearCounts.list), clearCounts.list]] : []),
+                    // The list's rows, while a Show choice or a search lists some, and while chosen: a scope
+                    // that is chosen never leaves the screen.
+                    ...(((show !== 'all' || searching) && clearCounts.list > 0) || clearScope === 'list'
+                      ? [['list', listChoice(clearCounts.list), clearCounts.list]] : []),
                     ['day', dayChoice(clearCounts.day), clearCounts.day],
                     ['week', weekChoice(clearCounts.week), clearCounts.week],
                     ['all', allChoice(clearCounts.all), clearCounts.all],
@@ -1159,7 +1275,7 @@ export default function HistoryPage() {
             <div className="history-download__choices">
               <label className="history-check">
                 <input type="checkbox" className="look-tick" checked={exportOnlyUnexportedFrames} onChange={(e) => setExportOnlyUnexportedFrames(e.target.checked)} />
-                <span>Only what was not downloaded before</span>
+                <span>Only saved pictures and sightings not downloaded before</span>
               </label>
               <label className="history-check">
                 <input type="checkbox" className="look-tick" checked={exportIncludeFullFrames} onChange={(e) => setExportIncludeFullFrames(e.target.checked)} />
@@ -1188,6 +1304,7 @@ export default function HistoryPage() {
             </div>
           </section>
         )}
+        </div>
       </div>
 
       {selecting && (
@@ -1203,7 +1320,11 @@ export default function HistoryPage() {
                   className="alert-pictures-key history-bar__key"
                   aria-disabled={(blocked && local) || deleting !== null ? 'true' : undefined}
                   aria-describedby={blocked && local ? 'history-reload-first' : undefined}
-                  onClick={() => { if (!(blocked && local) && deleting === null) setAsking({ kind: 'selected', keys: tickedKeys }); }}
+                  onClick={(event) => {
+                    if ((blocked && local) || deleting !== null) return;
+                    askedFrom.current = event.currentTarget;
+                    setAsking({ kind: 'selected', keys: tickedKeys });
+                  }}
                 >
                   {deleting !== null ? deletingAlerts(deleting.length)
                     : viewMode === 'analysis' ? deleteResultsKey(tickedKeys.length) : deleteAlertsKey(tickedKeys.length)}
@@ -1229,7 +1350,7 @@ export default function HistoryPage() {
           deleteWords={viewMode === 'analysis' ? deleteResultsKey(asking.keys.length) : deleteAlertsKey(asking.keys.length)}
           keepWords={keepWords(asking.keys.length)}
           onDelete={() => void deleteTicked(asking.keys)}
-          onKeep={() => setAsking(null)}
+          onKeep={keep}
         />
       )}
     </div>

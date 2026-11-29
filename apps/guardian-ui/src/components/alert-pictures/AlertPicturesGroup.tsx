@@ -177,7 +177,8 @@ export function AlertPicturesGroup({ place }: AlertPicturesGroupProps) {
   const line = useListLine();
   const [asking, setAsking] = useState(false);
   // The count the failed delete was asked for, or null.
-  const [deleteFailed, setDeleteFailed] = useState<number | null>(null);
+  // A refused Delete all: its line names the key as it reads now, and leaves with the last picture.
+  const [deleteFailed, setDeleteFailed] = useState(false);
   const deleteKey = useRef<HTMLButtonElement>(null);
   const root = useRef<HTMLDivElement>(null);
 
@@ -211,9 +212,8 @@ export function AlertPicturesGroup({ place }: AlertPicturesGroupProps) {
       const here = document.activeElement;
       if (!here || here === document.body) deleteKey.current?.focus();
     });
-    const asked = count ?? 0;
     const answer = await deleteAllPictures();
-    setDeleteFailed(answer === 'failed' ? asked : null);
+    setDeleteFailed(answer.result === 'failed');
     // The key leaves with the last picture: focus that stood on it goes to the control before it,
     // the age's select. Focus the person has moved elsewhere meanwhile stays where they put it.
     requestAnimationFrame(() => {
@@ -266,10 +266,10 @@ export function AlertPicturesGroup({ place }: AlertPicturesGroupProps) {
             )}
           </div>
           <p className="alert-pictures-quiet">{limitLine(MAX_MONITORING_ALERTS)}</p>
-          {deleteFailed !== null && (
+          {deleteFailed && count !== null && count > 0 && (
             <p className="alert-pictures-quiet alert-pictures-problem" role="alert">
               <ProblemGlyph />
-              <span>{deleteAllFailed(deleteFailed)}</span>
+              <span>{deleteAllFailed(count)}</span>
             </p>
           )}
           {count !== null && count > 0 && (

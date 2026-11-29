@@ -37,7 +37,7 @@ import { deletePicture, usePicture } from '../lib/alert-pictures/keeper';
 import { DeleteQuestion } from './history/DeleteQuestion';
 import {
   DELETE_THIS_PICTURE, PICTURE_ALONE_QUESTION, PICTURE_WITH_WORDS_QUESTION, deleteAllPicturesKey, deleteSelectedPicturesQuestion,
-  deleteSomePicturesKey, savedDeleteAllQuestion,
+  deleteSomePicturesKey, savedDeleteAllQuestion, selectionRefused,
 } from '../lib/gallery-delete-words';
 import { onTabMessage } from '../lib/tab-channel';
 import { Moment } from './alert-pictures/PictureBlock';
@@ -521,8 +521,9 @@ export function MatchGallery({ subjectId, onClose }: MatchGalleryProps) {
           </div>
         )}
 
+        {/* A refused selection, or Delete all, stays ticked: its line names the selection's own key. */}
         {undeleted > 0 && !selectedFrame && (
-          <p role="alert" className="mt-3 text-base text-[var(--color-steel-100)]">{deleteFailed(undeleted)}</p>
+          <p role="alert" className="mt-3 text-base text-[var(--color-steel-100)]">{selectionRefused(undeleted)}</p>
         )}
         {unmarked > 0 && (
           <p role="alert" className="mt-3 text-base text-[var(--color-steel-100)]">{marksFailed(unmarked)}</p>
@@ -805,7 +806,7 @@ export function MatchGallery({ subjectId, onClose }: MatchGalleryProps) {
       )}
       {asking?.kind === 'all' && (
         <DeleteQuestion
-          question={savedDeleteAllQuestion(frames.length, filter !== 'all')}
+          question={savedDeleteAllQuestion(frames.length, filteredFrames.length < frames.length)}
           deleteWords={deleteSomePicturesKey(frames.length)}
           keepWords={frames.length === 1 ? 'Keep it' : 'Keep them'}
           onDelete={() => void deleteEvery()}

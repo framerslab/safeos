@@ -133,14 +133,18 @@ export function AppHeader({ newAlerts = 0 }: { newAlerts?: number }) {
   }, [newAlerts, fold]);
 
   // Focus follows Help and Settings into More as the row folds, and back into
-  // the row as it widens; it goes to Help when More leaves the row.
+  // the row as it widens; it goes to Help when More leaves the row. On a
+  // phone, where More is not in the row, it goes to the brand.
   useLayoutEffect(() => {
     const previous = foldingLink.current;
     const back = returning.current;
     foldingLink.current = null;
     returning.current = null;
     if (previous && (document.activeElement === previous || document.activeElement === document.body)) {
-      moreRef.current?.focus();
+      // On a phone More is not in the row: the brand, the phone's link home, takes the focus.
+      const more = moreRef.current;
+      if (more && more.getClientRects().length > 0) more.focus();
+      else headerRef.current?.querySelector<HTMLElement>('.app-header__brand--link')?.focus();
     } else if (back) {
       headerRef.current?.querySelector<HTMLElement>(`.app-header__link[data-section="${back}"]`)?.focus();
     }

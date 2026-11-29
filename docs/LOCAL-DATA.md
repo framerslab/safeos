@@ -26,9 +26,17 @@ store and every open tab at once.
 History's deletes take the watch's alerts (each with its picture), the Lost and Found
 and People frames in `match_frame` and `intrusion_frame` in one transaction of the
 `safeos-guardian` database, and Wildlife's sightings from `safeos-animal-alerts`.
+Each alert's picture leaves the row in `alert_picture` that says the person deleted it,
+as Delete picture does, so a save of that picture that waits (for room, or behind
+another write) writes nothing afterwards; an alert whose own save failed, listed from
+memory, goes with the picture it shows. A sighting whose delete the browser refuses to
+write stays, and History says it could not be deleted.
 A delete names the entries at the press, so an alert a running watch adds meanwhile
-stays. While a reload notice stands (another tab updated SafeOS), every deleting key
-says "Reload this page before deleting." and acts on nothing.
+stays. Clear history counts from a full read of the stores each time it opens, and its
+age choices count at the time of that read: Delete deletes what the panel counted. A
+read the browser refuses counts nothing and offers no choice. While a reload notice
+stands (another tab updated SafeOS), every deleting key says "Reload this page before
+deleting." and acts on nothing, and a delete question open when the notice comes closes.
 
 **Settings → Data on this device → Clear all data on this device** clears the records in both SafeOS
 databases, including microphone recordings and uploaded sounds. It resets local

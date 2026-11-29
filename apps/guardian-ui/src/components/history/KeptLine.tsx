@@ -39,7 +39,8 @@ export function KeptLine({ alerts, blocked }: { alerts: number; blocked: boolean
   const days = useAlertPicturesStore((state) => state.deleteAfterDays);
   const [ready, setReady] = useState(false);
   const [asking, setAsking] = useState(false);
-  const [failed, setFailed] = useState<number | null>(null);
+  // A refused Delete all: its line names the key as it reads now, and leaves with the last picture.
+  const [failed, setFailed] = useState(false);
   const [said, setSaid] = useState('');
   const key = useRef<HTMLButtonElement>(null);
   const lineRef = useRef<HTMLParagraphElement>(null);
@@ -48,16 +49,16 @@ export function KeptLine({ alerts, blocked }: { alerts: number; blocked: boolean
   if (!ready || count === null) return <div className="history-kept history-kept--wait" aria-hidden="true" />;
 
   const remove = async () => {
-    const asked = count;
     setAsking(false);
     const answer = await deleteAllPictures();
-    if (answer === 'failed') {
-      setFailed(asked);
+    if (answer.result === 'failed') {
+      setFailed(true);
       requestAnimationFrame(() => key.current?.focus());
       return;
     }
-    setFailed(null);
-    setSaid(deletedPictures(asked));
+    setFailed(false);
+    // How many it deleted, a picture kept after the question was asked among them.
+    setSaid(deletedPictures(answer.count));
     requestAnimationFrame(() => lineRef.current?.focus());
   };
 
@@ -69,8 +70,8 @@ export function KeptLine({ alerts, blocked }: { alerts: number; blocked: boolean
         {line === 'out-of-room' && (
           <p className="history-problem"><ProblemGlyph /><span>{OUT_OF_ROOM}</span></p>
         )}
-        {failed !== null && (
-          <p className="history-problem" role="alert"><ProblemGlyph /><span>{deleteAllFailed(failed)}</span></p>
+        {failed && count > 0 && (
+          <p className="history-problem" role="alert"><ProblemGlyph /><span>{deleteAllFailed(count)}</span></p>
         )}
       </div>
       {count > 0 && (

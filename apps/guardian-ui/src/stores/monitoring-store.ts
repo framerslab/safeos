@@ -425,7 +425,12 @@ export const useMonitoringStore = create<MonitoringState>()(
             return;
           }
           try {
-            const pictureIds = await deleteHistoryRecords(records);
+            // The pictures the listed alerts show, also of an alert whose own save failed and so is held in memory alone.
+            const asked = new Set(records.alertIds);
+            const alertPictures = get().alerts
+              .filter((alert) => asked.has(alert.id) && typeof alert.pictureId === 'string')
+              .map((alert) => ({ alertId: alert.id, pictureId: alert.pictureId as string, ...(alert.kind ? { kind: alert.kind } : {}) }));
+            const pictureIds = await deleteHistoryRecords({ ...records, alertPictures: [...(records.alertPictures ?? []), ...alertPictures] });
             const gone = new Set(records.alertIds);
             for (const id of gone) unsavedAlerts.delete(id);
             // A deleted card takes no more repeats: the event's next repeat starts a card of its own.

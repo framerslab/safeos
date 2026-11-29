@@ -1006,6 +1006,8 @@ export async function deleteCachedMonitoringAlert(id: string): Promise<void> {
 /** What History deletes from the client store in one transaction. */
 export interface HistoryRecords {
   alertIds: string[];
+  /** The picture sets the listed alerts show, by alert: an alert whose own save failed is listed from memory with its set. */
+  alertPictures?: Array<{ alertId: string; pictureId: string; kind?: AlertKind }>;
   matchFrameIds?: string[];
   intrusionFrameIds?: string[];
 }
@@ -1013,22 +1015,34 @@ export interface HistoryRecords {
 /**
  * Deletes History's entries in one transaction: each watch alert with its picture set, and the
  * Lost and Found and People frames named. Either all leave or none does; every tab is told.
- * Answers the ids of the picture sets that left with their alerts.
+ * Each picture set leaves the row that says the person deleted it, as Delete picture does, so a
+ * save of that set that waits (for room, or behind another write) writes nothing afterwards; a set
+ * with no row yet gets that row too. Answers the ids of the picture sets that left with their alerts.
  */
 export async function deleteHistoryRecords(records: HistoryRecords): Promise<string[]> {
   const db = await getDB();
   const tx = db.transaction(['alert_cache', 'alert_picture', 'match_frame', 'intrusion_frame'], 'readwrite');
   const pictureIds: string[] = [];
+  const listed = new Map((records.alertPictures ?? []).map((held) => [held.alertId, held]));
   try {
     const alerts = tx.objectStore('alert_cache');
+    const pictures = tx.objectStore('alert_picture');
     for (const id of records.alertIds) {
       const alert = await alerts.get(id);
-      if (!alert?.monitoring) continue;
-      await alerts.delete(id);
-      if (alert.pictureId) {
-        await tx.objectStore('alert_picture').delete(alert.pictureId);
-        pictureIds.push(alert.pictureId);
+      // A stored record that is not a watch's alert is not History's to delete.
+      if (alert && !alert.monitoring) continue;
+      if (alert) await alerts.delete(id);
+      const pictureId = alert?.pictureId ?? listed.get(id)?.pictureId;
+      if (!pictureId) continue;
+      const row = await pictures.get(pictureId);
+      if (row?.state === 'kept') {
+        await pictures.put(goneRow(row, 'person'));
+      } else if (!row) {
+        const kind: AlertKind = alert?.kind ?? listed.get(id)?.kind ?? 'motion';
+        const takenAt = recordTime({ id: pictureId }) ?? recordTime(alert ?? { id }) ?? Date.now();
+        await pictures.put({ id: pictureId, state: 'gone', kind, takenAt, gone: 'person' });
       }
+      pictureIds.push(pictureId);
     }
     for (const id of records.matchFrameIds ?? []) await tx.objectStore('match_frame').delete(id);
     for (const id of records.intrusionFrameIds ?? []) await tx.objectStore('intrusion_frame').delete(id);

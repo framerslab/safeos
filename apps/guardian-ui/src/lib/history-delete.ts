@@ -86,8 +86,9 @@ export async function deleteEntries<T extends HistoryEntryRef>(entries: readonly
   const sightings = entries.filter((entry) => entry.source === 'wildlife');
   if (sightings.length > 0) {
     try {
-      useAnimalAlertStore.getState().deleteDetections(sightings.map((entry) => entry.id));
-      deleted.push(...sightings);
+      // False when the browser refused to write the list without them: the saved copy still holds them.
+      if (useAnimalAlertStore.getState().deleteDetections(sightings.map((entry) => entry.id)) === false) failed.push(...sightings);
+      else deleted.push(...sightings);
     } catch {
       failed.push(...sightings);
     }
@@ -128,6 +129,7 @@ export const ONE_ON_SERVER = 'Delete this alert from the server? This cannot be 
 export const RESULT_ON_SERVER = 'Delete this analysis result from the server? This cannot be undone.';
 export const ONE_FAILED = 'This alert could not be deleted on this device. Press Delete alert to try again.';
 export const ONE_FAILED_SERVER = 'This alert could not be deleted on the server. Press Delete alert to try again.';
+export const ONE_RESULT_FAILED_SERVER = 'This analysis result could not be deleted on the server. Press Delete result to try again.';
 export const ONE_OFFLINE = 'No connection to the server. This alert stays on the server.';
 export const SIGN_IN_TO_DELETE = 'Sign in to the server to delete its alerts.';
 
@@ -153,10 +155,17 @@ export const noneRefused = (kept: number): string =>
   kept === 1
     ? '1 alert could not be deleted on this device. It stays ticked. Press Delete 1 alert to try again.'
     : `${kept} alerts could not be deleted on this device. They stay ticked. Press ${deleteAlertsKey(kept)} to try again.`;
-export const someRefusedOnServer = (kept: number): string =>
-  kept === 1
+/** The server refused `kept` of the ticked rows: alerts, or with `results` analysis results, each named by its own key. */
+export const someRefusedOnServer = (kept: number, results = false): string => {
+  if (results) {
+    return kept === 1
+      ? '1 analysis result could not be deleted on the server. It stays ticked. Press Delete 1 result to try again.'
+      : `${kept} analysis results could not be deleted on the server. They stay ticked. Press ${deleteResultsKey(kept)} to try again.`;
+  }
+  return kept === 1
     ? '1 alert could not be deleted on the server. It stays ticked. Press Delete 1 alert to try again.'
     : `${kept} alerts could not be deleted on the server. They stay ticked. Press ${deleteAlertsKey(kept)} to try again.`;
+};
 export const SERVER_OFFLINE = 'No connection to the server. Nothing was deleted.';
 
 // Clear history
@@ -173,3 +182,6 @@ export const DATA_ON_THIS_DEVICE = 'Data on this device';
 export const clearRefused = (deleted: number, kept: number): string =>
   `Deleted ${alertsWord(deleted)}. ${kept} could not be deleted on this device. Press Clear history to try again.`;
 export const CLEAR_FAILED = 'The alerts could not be deleted on this device. Press Clear history to try again.';
+/** A full read of the device's stores that the browser refused: nothing is counted, so nothing is offered. */
+export const CLEAR_COUNT_FAILED = 'History could not be counted on this device.';
+export const TRY_AGAIN = 'Try again';

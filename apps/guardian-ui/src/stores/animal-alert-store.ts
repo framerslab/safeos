@@ -11,7 +11,7 @@ import { create } from 'zustand';
 import { createJSONStorage, persist } from 'zustand/middleware';
 import { mergeFrameSettings } from './merge-frame-settings';
 import type { AnimalDetection, SizeCategory, DangerLevel } from '../lib/animal-detection';
-import { guardedStorage } from '../lib/storage-full';
+import { guardedStorage, lastWriteRefused } from '../lib/storage-full';
 import { alertsChanged } from '../lib/tab-channel';
 import { MAX_WILDLIFE_SIGHTINGS } from '../lib/storage-limits';
 
@@ -107,7 +107,8 @@ export interface AnimalAlertState {
   markDetectionsExported: (ids: string[]) => void;
   deleteDetection: (id: string) => void;
   /** Deletes the named sightings, in every tab. */
-  deleteDetections: (ids: string[]) => void;
+  /** False when the browser refused to write the list without them: they stay, as the saved copy holds them. */
+  deleteDetections: (ids: string[]) => boolean;
   clearHistory: () => void;
   
   setSizeFilter: (sizes: SizeCategory[]) => void;
@@ -331,10 +332,17 @@ export const useAnimalAlertStore = create<AnimalAlertState>()(
 
       deleteDetections: (ids) => {
         const gone = new Set(ids);
+        const before = get().detectionHistory;
         set((state) => ({
           detectionHistory: withStored(state.detectionHistory).filter((d) => !gone.has(d.id)),
         }));
+        // The saved copy still holds them, and the next read would bring them back: they stay.
+        if (lastWriteRefused(STORE_NAME)) {
+          set({ detectionHistory: before });
+          return false;
+        }
         alertsChanged();
+        return true;
       },
 
       clearHistory: () => {

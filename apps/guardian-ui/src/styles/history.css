@@ -43,6 +43,14 @@ html.light .history-page {
   }
 }
 
+/* What a tab shows: the column's own rhythm, 16 px between its parts. */
+.history-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  min-width: 0;
+}
+
 .history-heading {
   margin: 0;
   font-family: var(--font-display);
@@ -341,9 +349,8 @@ html.light .history-page .history-field::placeholder {
 .history-row > .history-row__details,
 .history-row > .history-problem { grid-column: 1 / -1; }
 
-.history-row__keys .alert-pictures-keys__row {
-  justify-content: flex-end;
-}
+/* The keys stand at the row's end by the shared first key's auto margin; keys
+   that do not fit start at the row's start and scroll to its end. */
 
 .history-row__frame {
   display: flex;
@@ -540,12 +547,24 @@ html.light .history-page .history-field::placeholder {
 
   .history-row__tile {
     width: 144px;
+    height: 108px;
+  }
+}
+
+/* A frame's picture steps with a watch alert's (alert-pictures.css): 160 by
+   120 from 1024 px and 200 by 150 from 1440 px, so the words of every row
+   start on one line. */
+@media (min-width: 64em) {
+  .history-row__tile {
+    width: 160px;
+    height: 120px;
   }
 }
 
 @media (min-width: 90em) {
   .history-row__tile {
     width: 200px;
+    height: 150px;
   }
 }
 
@@ -601,6 +620,14 @@ html.light .history-bar {
 
   .history-bar__key {
     width: auto;
+  }
+}
+
+/* From 1440 px the bar's words keep to History's column, as the list does. */
+@media (min-width: 90em) {
+  .history-bar__inner {
+    padding-inline: 64px;
+    margin-inline: max(0px, calc((100% - 1320px) / 2));
   }
 }
 
@@ -679,8 +706,8 @@ html.light .history-clear {
   cursor: pointer;
 }
 
-/* The choices drawn in the look: the edge #9ca3af on the dark panel and
-   #495057 on the light one (7:1 each); the chosen one filled, with a ring
+/* The choices drawn in the look: the edge #adb5bd on the dark panel (8.47:1)
+   and #495057 on the light one (7.35:1); the chosen one filled, with a ring
    of the panel inside its edge. */
 .history-clear__choice input[type='radio'] {
   appearance: none;
@@ -689,7 +716,7 @@ html.light .history-clear {
   width: 24px;
   height: 24px;
   margin: 0;
-  border: 2px solid #9ca3af;
+  border: 2px solid #adb5bd;
   border-radius: 50%;
   background-color: var(--history-panel, #101a24);
   cursor: pointer;

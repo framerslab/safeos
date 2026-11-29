@@ -3,8 +3,9 @@
  *
  * An alert dialog over a veil, named by its question, as the alert pictures'
  * question is: focus starts on the key that keeps, Escape keeps, and Tab
- * moves between its two keys alone. Under 480 px the two keys stand full
- * width, the deleting key first; from 480 px they share one row.
+ * moves between its two keys alone. The page behind it holds still. Under
+ * 480 px the two keys stand full width, the deleting key first; from 480 px
+ * they share one row.
  *
  * @module components/history/DeleteQuestion
  */
@@ -27,6 +28,19 @@ export function DeleteQuestion({ question, deleteWords, keepWords, onDelete, onK
   const keepRef = useRef<HTMLButtonElement>(null);
   const deleteRef = useRef<HTMLButtonElement>(null);
   useEffect(() => { keepRef.current?.focus(); }, []);
+  // The page holds still behind the question: no wheel, touch or key scrolls it, and it scrolls
+  // again once the question closes. The scrollbar's room stays, so nothing behind moves sideways.
+  useEffect(() => {
+    const root = document.documentElement;
+    const before = { overflow: root.style.overflow, paddingRight: root.style.paddingRight };
+    const gutter = window.innerWidth - root.clientWidth;
+    root.style.overflow = 'hidden';
+    if (gutter > 0) root.style.paddingRight = `${gutter}px`;
+    return () => {
+      root.style.overflow = before.overflow;
+      root.style.paddingRight = before.paddingRight;
+    };
+  }, []);
   const onKeyDown = (event: React.KeyboardEvent) => {
     if (event.key === 'Escape') {
       event.preventDefault();
