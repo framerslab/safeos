@@ -8,7 +8,7 @@ import path from 'node:path';
 import { after, test } from 'node:test';
 import { fileURLToPath } from 'node:url';
 import { checkFlashFrames, spool } from './home-run-frames.mjs';
-import { checkHeldAlert } from './home-run-held.mjs';
+import { checkHeldAlert, checkHeldEntry } from './home-run-held.mjs';
 import { cssReferences, recordingInputs, verifyBundle } from './home-run-inputs.mjs';
 import { omittedRuns, recipes, recordAgainOnSlowStart, settingsMoves, slowStartError } from './home-run-list.mjs';
 import { barredWording } from './home-wording.cjs';
@@ -163,6 +163,24 @@ test('an alert held for the last 2.5 seconds passes', () => {
 test('an alert that gives way to the camera inside the last 2.5 seconds fails', () => {
   assert.throws(() => checkHeldAlert(clip('interrupted', 'lt(t,3.5)+between(t,5,6)'), moments),
     /does not hold the alert still/);
+});
+
+// The poster a recording keeps: its frame `at` seconds in, as a picture of its own.
+function posterOf(file, at, name) {
+  const poster = path.join(scratch, name + '.png');
+  execFileSync('ffmpeg', ['-nostdin', '-v', 'error', '-y', '-ss', at.toFixed(3), '-i', file, '-frames:v', '1', poster]);
+  return poster;
+}
+
+test('a Lost and Found poster that shows the held entry passes', () => {
+  const file = clip('entry', 'lt(t,3.5)');
+  assert.doesNotThrow(() => checkHeldEntry(file, posterOf(file, 3.6, 'entry-poster'), { pictureAt: 3.6, seconds: 7 }));
+});
+
+test('a Lost and Found poster that shows the camera from before the entry came in fails', () => {
+  const file = clip('camera-poster', 'lt(t,3.5)');
+  assert.throws(() => checkHeldEntry(file, posterOf(file, 3, 'camera-poster-poster'), { pictureAt: 3.6, seconds: 7 }),
+    /is not the entry/);
 });
 
 test('the held check runs from a folder whose name has a space', () => {
