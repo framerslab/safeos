@@ -637,7 +637,17 @@ that frame, and each run writes the same times to the job's log. Before the
 runs, the job records the wide dark variant once with each answer the page
 gives the recorder 0.25 seconds late from the live picture on
 (`HOME_RUN_LATE_ANSWERS`, which writes no manifest), as answers come on a slow
-runner, and that run must keep the same times. Its Motion
+runner, and that run must keep the same times. The entry's pictures are two
+JPEGs the page encodes from a canvas. On the page's main thread Chromium
+encodes such a JPEG in the thread's idle time and starts it at once only when
+no idle time has come in one second; on a slow runner the comparison left so
+little idle time that the pictures came 2.2 seconds after the page asked for
+them. The recorder's browser (`launchSampleDevice` in
+`scripts/home-run-seed.mjs`) runs with `NoIdleEncodingForWebTests`, the
+setting Chromium's own web tests use, which encodes them on a worker thread,
+and before each Lost and Found run the page encodes a 640 by 480 JPEG while
+it is kept busy with no idle time: one that takes a second or more fails the
+run. Its Motion
 starts at its least sensitive setting and its microphone hears silence, so no
 other alert joins the entry; a run with any other alert fails. The recorder hands the page
 the files the run's `photos` name and nothing else, reads each file once and gives the file
