@@ -72,7 +72,7 @@ export default function BlogArticlePage({
     return (
       <div className="min-h-screen bg-gradient-to-br from-slate-950 via-slate-900 to-slate-950 flex items-center justify-center">
         <div className="text-center">
-          <h1 className="text-4xl font-bold text-white mb-4">Post Not Found</h1>
+          <h1 className="type-headline text-white mb-4">Post Not Found</h1>
           <p className="text-slate-400 mb-8">
             The blog post you&apos;re looking for doesn&apos;t exist.
           </p>

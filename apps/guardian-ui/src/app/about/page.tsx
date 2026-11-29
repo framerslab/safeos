@@ -49,8 +49,8 @@ function ValueCard({
       <div className="w-12 h-12 rounded-lg bg-emerald-500/20 flex items-center justify-center text-emerald-400 mb-4">
         {icon}
       </div>
-      <h3 className="font-semibold text-white mb-2">{title}</h3>
-      <p className="text-sm text-slate-400 leading-relaxed">{description}</p>
+      <h3 className="type-entry text-white mb-2">{title}</h3>
+      <p className="type-word text-slate-400">{description}</p>
     </div>
   );
 }
@@ -66,11 +66,11 @@ function TeamMember({
 }) {
   return (
     <div className="text-center">
-      <div className="w-20 h-20 rounded-full bg-gradient-to-br from-emerald-500 to-blue-500 mx-auto mb-3 flex items-center justify-center text-3xl">
+      <div className="w-20 h-20 rounded-full bg-gradient-to-br from-emerald-500 to-blue-500 mx-auto mb-3 flex items-center justify-center type-numeral">
         {avatar}
       </div>
-      <h4 className="font-medium text-white">{name}</h4>
-      <p className="text-sm text-slate-400">{role}</p>
+      <h4 className="type-entry text-white">{name}</h4>
+      <p className="type-word text-slate-400">{role}</p>
     </div>
   );
 }
@@ -95,8 +95,8 @@ function TechStackItem({
           className="object-contain"
         />
       </div>
-      <span className="text-sm font-medium text-white">{name}</span>
-      <span className="text-xs text-slate-400 text-center">{description}</span>
+      <span className="type-label text-white">{name}</span>
+      <span className="type-word text-slate-400 text-center">{description}</span>
     </div>
   );
 }
@@ -114,7 +114,7 @@ function ArchitectureStep({
 }) {
   return (
     <div className="flex items-start gap-4">
-      <div className="flex-shrink-0 w-10 h-10 rounded-full bg-emerald-500/20 border border-emerald-500/30 flex items-center justify-center text-emerald-400 font-bold">
+      <div className="flex-shrink-0 w-10 h-10 rounded-full bg-emerald-500/20 border border-emerald-500/30 flex items-center justify-center text-emerald-400 type-label">
         {step}
       </div>
       <div>
@@ -122,9 +122,9 @@ function ArchitectureStep({
           <span className="w-7 h-7 rounded-md bg-emerald-500/10 flex items-center justify-center text-emerald-300">
             {icon}
           </span>
-          <h4 className="font-medium text-white">{title}</h4>
+          <h4 className="type-entry text-white">{title}</h4>
         </div>
-        <p className="text-sm text-slate-400">{description}</p>
+        <p className="type-word text-slate-400">{description}</p>
       </div>
     </div>
   );
@@ -151,7 +151,7 @@ export default function AboutPage() {
               </Link>
               <div className="flex items-center gap-2">
                 <IconShield size={22} className="text-emerald-400" />
-                <h1 className="text-xl font-bold text-white">About SafeOS</h1>
+                <h1 className="type-headline text-white">About SafeOS</h1>
               </div>
             </div>
           </div>
@@ -167,32 +167,32 @@ export default function AboutPage() {
               <IconShield size={48} className="text-emerald-400" />
             </div>
           </div>
-          <h2 className="text-3xl font-bold text-white mb-4">
+          <h2 className="type-part text-white mb-4">
             SafeOS Guardian
           </h2>
-          <p className="text-xl text-slate-400 max-w-2xl mx-auto">
+          <p className="type-body text-slate-400 max-w-2xl mx-auto">
             Free motion and sound alerts in your browser, for the people and pets you look after.
           </p>
         </div>
 
         {/* Mission */}
         <section className="mb-16">
-          <h3 className="text-lg font-semibold text-white mb-4 flex items-center gap-2">
+          <h3 className="type-entry text-white mb-4 flex items-center gap-2">
             <span className="text-emerald-400">01</span>
             What It Does
           </h3>
           <div className="p-6 bg-slate-900 border border-slate-700 rounded-xl">
-            <p className="text-slate-300 leading-relaxed mb-4">
+            <p className="text-slate-300 type-body mb-4">
               SafeOS Guardian turns a phone, tablet or laptop into a motion and sound alarm for a room.
               It runs in the browser, and the device that watches is the one that sounds the alert.
             </p>
-            <p className="text-slate-300 leading-relaxed mb-4">
+            <p className="text-slate-300 type-body mb-4">
               On safeos.sh, SafeOS runs in your browser, and its saved frames, settings and alerts stay on
               your device. If you connect a server you run yourself, alerts go to that
               server, and camera frames go to it in a processing mode that uses it. If you also give that server keys for cloud AI providers, it can
               send a frame to each of them in turn when its local analysis is unavailable.
             </p>
-            <p className="text-slate-400 leading-relaxed">
+            <p className="text-slate-400 type-body">
               <strong className="text-emerald-400">Important:</strong> SafeOS is experimental software. It
               adds an alert and does not replace a person nearby, so stay within reach of the people and
               pets in your care.
@@ -202,7 +202,7 @@ export default function AboutPage() {
 
         {/* Values */}
         <section className="mb-16">
-          <h3 className="text-lg font-semibold text-white mb-6 flex items-center gap-2">
+          <h3 className="type-entry text-white mb-6 flex items-center gap-2">
             <span className="text-emerald-400">02</span>
             What You Can Count On
           </h3>
@@ -232,7 +232,7 @@ export default function AboutPage() {
 
         {/* Tech Stack */}
         <section className="mb-16">
-          <h3 className="text-lg font-semibold text-white mb-4 flex items-center gap-2">
+          <h3 className="type-entry text-white mb-4 flex items-center gap-2">
             <span className="text-emerald-400">03</span>
             Tech Stack
           </h3>
@@ -282,8 +282,8 @@ export default function AboutPage() {
             />
           </div>
           <div className="mt-6 p-4 bg-slate-800/30 border border-slate-700/50 rounded-xl">
-            <p className="text-sm text-slate-400">
-              <span className="text-emerald-400 font-medium">Browser-based:</span>{' '}
+            <p className="type-word text-slate-400">
+              <span className="text-emerald-400 type-label">Browser-based:</span>{' '}
               Security and Wildlife run COCO-SSD with TensorFlow.js in your browser. Nothing is
               uploaded unless you connect a server you run yourself.
             </p>
@@ -292,12 +292,12 @@ export default function AboutPage() {
 
         {/* Architecture */}
         <section className="mb-16">
-          <h3 className="text-lg font-semibold text-white mb-4 flex items-center gap-2">
+          <h3 className="type-entry text-white mb-4 flex items-center gap-2">
             <span className="text-emerald-400">04</span>
             How It Works
           </h3>
           <div className="p-6 bg-slate-900 border border-slate-700 rounded-xl">
-            <p className="text-slate-300 leading-relaxed mb-6">
+            <p className="text-slate-300 type-body mb-6">
               Each step runs on the device that watches:
             </p>
             <div className="space-y-6">
@@ -332,7 +332,7 @@ export default function AboutPage() {
                 description="If you connect a server you run yourself, your devices sync through it, and in a processing mode that uses it the monitor sends camera frames to it."
               />
             </div>
-            <p className="text-slate-200 leading-relaxed mt-6">
+            <p className="text-slate-200 type-body mt-6">
               Each step with its code and its limits:{' '}
               <Link
                 href="/how-it-works/"
@@ -347,12 +347,12 @@ export default function AboutPage() {
 
         {/* Lawful use */}
         <section className="mb-16">
-          <h3 className="text-lg font-semibold text-white mb-4 flex items-center gap-2">
+          <h3 className="type-entry text-white mb-4 flex items-center gap-2">
             <span className="text-emerald-400">05</span>
             Use It Lawfully
           </h3>
           <div className="p-6 bg-red-500/10 border border-red-500/30 rounded-xl">
-            <p className="text-slate-300 leading-relaxed mb-4">
+            <p className="text-slate-300 type-body mb-4">
               SafeOS Guardian is for lawful monitoring only:
             </p>
             <ul className="space-y-2 text-slate-400 mb-4">
@@ -365,7 +365,7 @@ export default function AboutPage() {
                 <span>Tell any adult you watch or listen to, and have their agreement first</span>
               </li>
             </ul>
-            <p className="text-sm text-slate-500">
+            <p className="type-body text-slate-500">
               Use SafeOS responsibly. Monitor only those you have legal authority to monitor,
               and always respect privacy laws in your jurisdiction.
             </p>
@@ -374,12 +374,12 @@ export default function AboutPage() {
 
         {/* Contact */}
         <section className="mb-16">
-          <h3 className="text-lg font-semibold text-white mb-4 flex items-center gap-2">
+          <h3 className="type-entry text-white mb-4 flex items-center gap-2">
             <span className="text-emerald-400">06</span>
             Contact
           </h3>
           <div className="p-6 bg-slate-900 border border-slate-700 rounded-xl">
-            <p className="text-slate-300 leading-relaxed mb-4">
+            <p className="text-slate-300 type-body mb-4">
               Ask a question, report a bug or send code:
             </p>
             <div className="space-y-2">
@@ -477,13 +477,13 @@ export default function AboutPage() {
         {/* Free on this site */}
         <section className="text-center">
           <div className="inline-block p-6 bg-gradient-to-br from-emerald-500/10 to-blue-500/10 border border-emerald-500/30 rounded-2xl">
-            <p className="text-lg font-medium text-white mb-2">
+            <p className="type-entry text-white mb-2">
               SafeOS at safeos.sh is free.
             </p>
-            <p className="text-sm text-slate-400">
+            <p className="type-body text-slate-400">
               Using it needs no account. The code is MIT-licensed, so anyone can run it.
             </p>
-            <p className="text-sm text-slate-400 mt-2">
+            <p className="type-body text-slate-400 mt-2">
               The packages it is built with keep their own licences:{' '}
               <a href="/third-party-notices.txt" className="text-emerald-400 hover:text-emerald-300">
                 Third-party notices

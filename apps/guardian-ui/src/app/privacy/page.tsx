@@ -66,18 +66,18 @@ export default function PrivacyPage() {
           <div className="inline-flex items-center justify-center w-16 h-16 rounded-2xl bg-emerald-500/10 border border-emerald-500/20 mb-6">
             <IconShield size={32} className="text-emerald-400" />
           </div>
-          <h1 className="text-3xl md:text-4xl font-bold text-white font-[family-name:var(--font-space-grotesk)] mb-4">
+          <h1 className="type-headline text-white mb-4">
             Privacy Policy
           </h1>
-          <p className="text-lg text-slate-400">
-            <span className="text-emerald-400 font-semibold">safeos.sh runs no tracking and sets no cookies.</span>{' '}
+          <p className="type-body text-slate-400">
+            <span className="text-emerald-400 type-label">safeos.sh runs no tracking and sets no cookies.</span>{' '}
             Its host, GitHub Pages, logs each visitor&apos;s IP address.
           </p>
         </div>
 
         {/* TL;DR Section */}
         <div className="bg-emerald-500/5 border border-emerald-500/20 rounded-xl p-6 mb-10">
-          <h2 className="text-lg font-semibold text-emerald-400 mb-3 font-[family-name:var(--font-space-grotesk)]">
+          <h2 className="type-entry text-emerald-400 mb-3">
             TL;DR
           </h2>
           <ul className="space-y-2">
@@ -110,10 +110,10 @@ export default function PrivacyPage() {
                     <Icon size={24} className="text-emerald-400" />
                   </div>
                   <div>
-                    <h3 className="text-lg font-semibold text-white mb-2 font-[family-name:var(--font-space-grotesk)]">
+                    <h3 className="type-entry text-white mb-2">
                       {feature.title}
                     </h3>
-                    <p className="text-slate-400 leading-relaxed">
+                    <p className="text-slate-400 type-body">
                       {feature.description}
                     </p>
                   </div>
@@ -125,7 +125,7 @@ export default function PrivacyPage() {
 
         {/* Technical Details */}
         <section className="mb-12">
-          <h2 className="text-xl font-semibold text-white mb-4 font-[family-name:var(--font-space-grotesk)]">
+          <h2 className="type-part text-white mb-4">
             Technical Details
           </h2>
           <div className="prose prose-invert prose-slate max-w-none">
@@ -232,7 +232,7 @@ export default function PrivacyPage() {
 
         {/* What leaves this device */}
         <section className="mb-12">
-          <h2 className="text-xl font-semibold text-white mb-4 font-[family-name:var(--font-space-grotesk)]">
+          <h2 className="type-part text-white mb-4">
             What leaves this device
           </h2>
           <p className="text-slate-400 mb-4">
@@ -245,7 +245,7 @@ export default function PrivacyPage() {
 
         {/* What We Don't Do */}
         <section className="mb-12">
-          <h2 className="text-xl font-semibold text-white mb-4 font-[family-name:var(--font-space-grotesk)]">
+          <h2 className="type-part text-white mb-4">
             What We Don&apos;t Do
           </h2>
           <div className="bg-red-500/5 border border-red-500/20 rounded-xl p-6">
@@ -262,7 +262,7 @@ export default function PrivacyPage() {
               ].map((item, i) => (
                 <li key={i} className="flex items-center gap-3 text-slate-300">
                   <span className="w-5 h-5 rounded-full bg-red-500/20 flex items-center justify-center flex-shrink-0">
-                    <span className="text-red-400 text-xs">✕</span>
+                    <span className="text-red-400 type-word">✕</span>
                   </span>
                   {item}
                 </li>
@@ -273,7 +273,7 @@ export default function PrivacyPage() {
 
         {/* Open Source */}
         <section className="mb-12">
-          <h2 className="text-xl font-semibold text-white mb-4 font-[family-name:var(--font-space-grotesk)]">
+          <h2 className="type-part text-white mb-4">
             Open Source
           </h2>
           <div className="text-slate-400 space-y-4">
@@ -289,7 +289,7 @@ export default function PrivacyPage() {
 
         {/* Contact */}
         <section className="mb-12">
-          <h2 className="text-xl font-semibold text-white mb-4 font-[family-name:var(--font-space-grotesk)]">
+          <h2 className="type-part text-white mb-4">
             Questions?
           </h2>
           <p className="text-slate-400">
@@ -305,7 +305,7 @@ export default function PrivacyPage() {
         </section>
 
         {/* Last Updated */}
-        <div className="text-center text-sm text-slate-500 border-t border-white/5 pt-8">
+        <div className="text-center type-word text-slate-500 border-t border-white/5 pt-8">
           Last updated: November 26, 2026
         </div>
       </div>

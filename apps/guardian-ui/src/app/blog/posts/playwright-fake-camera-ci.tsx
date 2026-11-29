@@ -47,10 +47,10 @@ function Code({ file, from, to }: { file: string; from?: number; to?: number }) 
 function Excerpt({ file, from, to, children }: { file: string; from: number; to: number; children: string }) {
   return (
     <figure className="my-6">
-      <pre className="bg-slate-800/50 border border-slate-700 rounded-lg p-4 font-mono text-[0.9375rem] text-slate-200 overflow-x-auto">
+      <pre className="bg-slate-800/50 border border-slate-700 rounded-lg p-4 type-code text-slate-200 overflow-x-auto">
         <code>{children}</code>
       </pre>
-      <figcaption className="mt-2 text-base text-slate-300">
+      <figcaption className="mt-2 type-word text-slate-300">
         <a href={at(file, from, to)} target="_blank" rel="noopener noreferrer">
           <code>{file.split('/').pop()}</code>, lines {from}&ndash;{to}
         </a>{' '}

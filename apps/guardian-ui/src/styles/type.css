@@ -210,3 +210,35 @@ pre {
   letter-spacing: 0.08em;
   text-transform: uppercase;
 }
+
+/* -----------------------------------------------------------------------------
+   A long read (components/article/ArticleFrame.tsx): the posts and How it
+   works. Its title is the headline; its sections are parts, their
+   subsections entries, its sentences body and its links 700.
+   ----------------------------------------------------------------------------- */
+
+.article-words h2 {
+  font-family: var(--font-display);
+  font-size: var(--type-part-size);
+  line-height: var(--type-part-line);
+  font-weight: var(--weight-bold);
+  text-wrap: balance;
+}
+
+.article-words h3 {
+  font-family: var(--font-display);
+  font-size: var(--type-entry-size);
+  line-height: var(--type-entry-line);
+  font-weight: var(--weight-bold);
+  text-wrap: balance;
+}
+
+.article-words :is(p, li, .lead) {
+  font-size: var(--type-body-size);
+  line-height: var(--type-body-line);
+  text-wrap: pretty;
+}
+
+.article-words a {
+  font-weight: var(--weight-bold);
+}
