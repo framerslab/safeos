@@ -10,7 +10,7 @@ import { fileURLToPath } from 'node:url';
 import { checkFlashFrames, spool } from './home-run-frames.mjs';
 import { checkHeldAlert, checkHeldEntry } from './home-run-held.mjs';
 import { cssReferences, recordingInputs, verifyBundle } from './home-run-inputs.mjs';
-import { omittedRuns, recipes, recordAgainOnSlowStart, settingsMoves, slowStartError } from './home-run-list.mjs';
+import { lateAnswerSeconds, omittedRuns, recipes, recordAgainOnSlowStart, settingsMoves, slowStartError } from './home-run-list.mjs';
 import { barredWording } from './home-wording.cjs';
 
 const scripts = path.dirname(fileURLToPath(import.meta.url));
@@ -278,6 +278,15 @@ test('a variant whose camera starts slowly is recorded again, at most twice, and
 });
 
 // Start watching pressed 2.8 s into the run and the live picture at 3.6 s: the camera took 0.8 s.
+test('a late-answer delay is a number of seconds a timer can wait', () => {
+  assert.equal(lateAnswerSeconds(undefined), 0);
+  assert.equal(lateAnswerSeconds('0.25'), 0.25);
+  // Node runs a timer of more than 2147483647 ms after 1 ms, so the run would not wait as it says.
+  for (const text of ['1e309', '2147484', '-1', 'soon']) {
+    assert.throws(() => lateAnswerSeconds(text), /HOME_RUN_LATE_ANSWERS must be/, `${text} is taken`);
+  }
+});
+
 test('a slow start gives the camera’s time from the press of Start watching, and the press’s time in the run', () => {
   const start = 1_764_300_000.25;
   const error = slowStartError({ start, press: start + 2.8, live: start + 3.6 });

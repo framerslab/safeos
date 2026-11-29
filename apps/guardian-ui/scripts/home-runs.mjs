@@ -10,7 +10,7 @@ import {
   outputTime, readRecordingWords, sha256, spool, testPosterEncoders, wideView,
 } from './home-run-frames.mjs';
 import { recordingInputs } from './home-run-inputs.mjs';
-import { answerLate, omittedRuns, placeSubject, recipes, recordAgainOnSlowStart } from './home-run-list.mjs';
+import { answerLate, lateAnswerSeconds, omittedRuns, placeSubject, recipes, recordAgainOnSlowStart } from './home-run-list.mjs';
 import { launchSampleDevice, recordingSettings, seededContext } from './home-run-seed.mjs';
 
 const [baseUrl, outDir, video, audio, gardenVideo, gardenAudio] = process.argv.slice(2);
@@ -23,8 +23,7 @@ assert.match(run ?? '', /^https:\/\/github\.com\/framerslab\/safeos\/actions\/ru
 // With HOME_RUN_LATE_ANSWERS set to a number of seconds, the producer records the Lost and Found
 // run's wide dark variant alone, with each answer the page gives the recorder from the live
 // picture on that many seconds late (answerLate), and writes no manifest.
-const lateAnswers = Number(process.env.HOME_RUN_LATE_ANSWERS ?? 0);
-assert.ok(lateAnswers >= 0, 'HOME_RUN_LATE_ANSWERS must be a number of seconds');
+const lateAnswers = lateAnswerSeconds(process.env.HOME_RUN_LATE_ANSWERS);
 
 const looks = ['dark', 'light'];
 const scratch = process.env.RUNNER_TEMP ?? os.tmpdir();

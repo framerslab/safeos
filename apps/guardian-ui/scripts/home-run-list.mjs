@@ -64,6 +64,13 @@ export function slowStartError({ start, press, live }) {
     + ` (Start watching pressed at ${(press - start).toFixed(2)} s)`), { slowStart: true });
 }
 
+// The seconds HOME_RUN_LATE_ANSWERS names, 0 when it is not set.
+export function lateAnswerSeconds(text) {
+  const seconds = Number(text ?? 0);
+  assert.ok(seconds >= 0, 'HOME_RUN_LATE_ANSWERS must be a number of seconds');
+  return seconds;
+}
+
 // The page as a slow runner's recorder meets it. From the moment the watch shows its live picture,
 // when the page starts to compare the camera's frames on its main thread, each answer the page
 // gives the recorder comes `seconds` late, as an answer waits there behind a comparison. Calls
