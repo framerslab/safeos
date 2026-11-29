@@ -294,6 +294,8 @@ test('a late-answer delay is a number of seconds a timer can wait', () => {
   assert.equal(lateAnswerSeconds('0'), 0);
   assert.equal(lateAnswerSeconds('0.25'), 0.25);
   assert.equal(lateAnswerSeconds('0.001'), 0.001);
+  // 1.005 s is 1005 ms, though 1.005 * 1000 is 1004.9999999999999 in floating point.
+  assert.equal(lateAnswerSeconds('1.005'), 1.005);
   assert.equal(lateAnswerSeconds('2147483.647'), 2147483.647);
   // Node runs a timer of less than 1 ms or more than 2147483647 ms after 1 ms, and cuts a fraction
   // of a millisecond off, so the run would not wait as it says.
