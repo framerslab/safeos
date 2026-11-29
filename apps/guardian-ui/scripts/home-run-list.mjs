@@ -64,17 +64,25 @@ export function slowStartError({ start, press, live }) {
     + ` (Start watching pressed at ${(press - start).toFixed(2)} s)`), { slowStart: true });
 }
 
-// The seconds HOME_RUN_LATE_ANSWERS names, 0 when it is not set.
+// The longest a Node timer waits, in milliseconds; Node runs a longer one after 1 ms.
+const LONGEST_TIMER_MS = 2 ** 31 - 1;
+
+// The seconds HOME_RUN_LATE_ANSWERS names, 0 when it is not set: a delay a timer can wait.
 export function lateAnswerSeconds(text) {
   const seconds = Number(text ?? 0);
-  assert.ok(seconds >= 0, 'HOME_RUN_LATE_ANSWERS must be a number of seconds');
+  assert.ok(Number.isFinite(seconds) && seconds >= 0 && seconds * 1000 <= LONGEST_TIMER_MS,
+    `HOME_RUN_LATE_ANSWERS must be a number of seconds from 0 to ${LONGEST_TIMER_MS / 1000}: ${text}`);
   return seconds;
 }
 
-// The moment the held entry shows from, among recorded frames in their order: the first frame
-// for which `shows` holds.
+// The moment the held entry shows from, among recorded frames in their order: the first frame of
+// the last unbroken run of frames for which `shows` holds, so a frame that shows something else
+// inside the hold moves its start past that frame.
 export function heldFrom(recorded, shows) {
-  return recorded.find(shows).at;
+  let first = recorded.length;
+  while (first > 0 && shows(recorded[first - 1])) first -= 1;
+  assert.ok(first < recorded.length, 'The last recorded frame does not show the held entry');
+  return recorded[first].at;
 }
 
 // The page as a slow runner's recorder meets it. From the moment the watch shows its live picture,

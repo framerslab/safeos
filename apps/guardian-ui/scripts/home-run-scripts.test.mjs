@@ -202,7 +202,10 @@ test('a Lost and Found poster that shows the camera from before the entry came i
 test('the held check runs from a folder whose name has a space', () => {
   const folder = path.join(scratch, 'a folder');
   mkdirSync(folder);
-  copyFileSync(path.join(scripts, 'home-run-held.mjs'), path.join(folder, 'home-run-held.mjs'));
+  // The check and the modules it reads its grey bound from.
+  for (const name of ['home-run-held.mjs', 'home-run-frames.mjs', 'home-wording.cjs']) {
+    copyFileSync(path.join(scripts, name), path.join(folder, name));
+  }
   const result = spawnSync(process.execPath, [path.join(folder, 'home-run-held.mjs'), path.join(scratch, 'no-public')],
     { encoding: 'utf8' });
   assert.notEqual(result.status, 0, 'A public folder without runs must fail the check, not skip it');

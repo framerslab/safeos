@@ -266,10 +266,18 @@ it('reads a frame in at most a quarter of the time the per-pixel reads take', ()
     reads();
     byPixel();
   }
+  // Each run takes the two in turn, the reads first in one run and second in the next, so neither
+  // always meets the collector or the processor in the same state.
   const taken = { reads: [] as number[], byPixel: [] as number[] };
+  const runs: string[] = [];
   for (let run = 0; run < 9; run++) {
-    taken.reads.push(time(reads));
-    taken.byPixel.push(time(byPixel));
+    const order: ReadonlyArray<'reads' | 'byPixel'> = run % 2 === 0 ? ['reads', 'byPixel'] : ['byPixel', 'reads'];
+    const times = order.map((name) => time(name === 'reads' ? reads : byPixel));
+    order.forEach((name, index) => taken[name].push(times[index]));
+    runs.push(order.map((name, index) => `${name} ${times[index].toFixed(2)} ms`).join(', then '));
   }
-  expect(median(taken.reads)).toBeLessThanOrEqual(median(taken.byPixel) / 4);
+  const timesRead = `medians ${median(taken.reads).toFixed(2)} and ${median(taken.byPixel).toFixed(2)} ms; ${runs.join('; ')}`;
+  // A failure shows each run's times in the order they were taken.
+  const within = median(taken.reads) <= median(taken.byPixel) / 4;
+  expect(within ? 'within a quarter' : timesRead).toBe('within a quarter');
 });

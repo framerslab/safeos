@@ -627,8 +627,9 @@ made before the possible sighting, leaves the steps from the sighting to the
 held entry to the page: it waits for the entry's pictures, decodes them and
 waits for five seconds itself, then in one task brings the entry into view in
 one jump, settles it and reads its parts and words. The hold counts from the
-first frame recorded after that task that shows what the run's last frame
-shows, cut to the crop, within 12 grey levels on average at 160 by 100 pixels:
+first frame of the last unbroken run of frames recorded after that task that
+show what the run's last frame shows, cut to the crop, within 12 grey levels
+on average at 160 by 100 pixels:
 the camera's own frames are drawn apart from the page's, so a frame recorded
 just after the task can still show the camera where the entry comes, and it
 does not count. The frames it reads are those recorded by the end of the run,
