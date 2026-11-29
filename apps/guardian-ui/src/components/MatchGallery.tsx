@@ -563,7 +563,7 @@ export function MatchGallery({ subjectId, onClose }: MatchGalleryProps) {
               type="checkbox"
               checked={selectedIds.size === filteredFrames.length && filteredFrames.length > 0}
               onChange={selectAll}
-              className="w-4 h-4 rounded accent-emerald-500"
+              className="w-6 h-6 rounded accent-emerald-500"
             />
             Select all ({filteredFrames.length})
           </label>
@@ -609,7 +609,7 @@ export function MatchGallery({ subjectId, onClose }: MatchGalleryProps) {
                         checked={selectedIds.has(frame.id)}
                         onChange={() => toggleSelect(frame.id)}
                         aria-label={`Select the picture from ${new Date(frame.timestamp).toLocaleTimeString()}`}
-                        className="w-4 h-4 rounded accent-emerald-500 cursor-pointer"
+                        className="w-6 h-6 rounded accent-emerald-500 cursor-pointer"
                         onClick={(e) => e.stopPropagation()}
                       />
                     </div>
