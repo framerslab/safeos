@@ -710,6 +710,41 @@ async function checkPromptEncode(page) {
 // under public/, with the SHA-256 of the bytes handed over.
 async function prepareLostFound({ page, baseUrl, view, photos }) {
   assert.ok(Array.isArray(photos) && photos.length, 'The Lost and Found run names no photos');
+  // Diagnostic: when each JPEG the page asks a canvas for is asked for and comes back, and the
+  // page's long frames.
+  await page.addInitScript(() => {
+    const now = () => (performance.timeOrigin + performance.now()) / 1000;
+    window.homeEncodes = [];
+    const toBlob = HTMLCanvasElement.prototype.toBlob;
+    HTMLCanvasElement.prototype.toBlob = function (callback, ...rest) {
+      const entry = { size: `${this.width}x${this.height}`, calledAt: now(), doneAt: null };
+      window.homeEncodes.push(entry);
+      const back = toBlob.call(this, (blob) => {
+        entry.doneAt = now();
+        callback(blob);
+        entry.calledBackAt = now();
+      }, ...rest);
+      entry.returnedAt = now();
+      return back;
+    };
+    window.homeObjectUrls = [];
+    const createObjectURL = URL.createObjectURL;
+    URL.createObjectURL = function (object) {
+      window.homeObjectUrls.push([now(), object?.type ?? '', object?.size ?? 0]);
+      return createObjectURL.call(URL, object);
+    };
+    window.homeLongFrames = [];
+    try {
+      new PerformanceObserver((list) => {
+        for (const frame of list.getEntries()) {
+          const scripts = (frame.scripts ?? []).map((script) => `${(script.invoker ?? "").slice(0, 40)}@${(script.sourceURL ?? '').split('/').pop().slice(0, 24)} ${(script.duration / 1000).toFixed(2)}`);
+          window.homeLongFrames.push([(performance.timeOrigin + frame.startTime) / 1000, frame.duration / 1000, scripts.join(' + ')]);
+        }
+      }).observe({ type: 'long-animation-frame', buffered: true });
+    } catch {
+      // No long frames to read.
+    }
+  });
   const publicDir = fileURLToPath(new URL('../public/', import.meta.url));
   const { given } = await enrol(page, baseUrl, { name: PET, photos: photos.map((file) => path.join(publicDir, file)) });
   const enrolled = given.map(({ file, sha256 }) => ({ file: path.relative(publicDir, file).split(path.sep).join('/'), sha256 }));
@@ -811,8 +846,16 @@ async function holdSighting({ crop, sightingBy, holdAt, latest, savedName, wide,
     const own = [entry?.querySelector('.alert-picture__pair img'), ...(wide ? [entry?.querySelector('.alert-picture__frame img')] : [])];
     return { entry, saved, own };
   };
+  // Diagnostic: the first time each part was found in.
+  times.parts = {};
+  const mark = (name, ok) => {
+    if (ok && times.parts[name] === undefined) times.parts[name] = now();
+  };
   const pictures = await when(() => {
-    const { saved, own } = entryPictures();
+    const { entry, saved, own } = entryPictures();
+    mark('entry', Boolean(entry));
+    mark('saved', shown(saved));
+    own.forEach((image, index) => mark(['pair', 'frame'][index], shown(image) && image.getAttribute('src')?.startsWith('blob:')));
     return [saved, ...own].every(shown) && own.every((image) => image.getAttribute('src')?.startsWith('blob:'))
       ? [saved, ...own] : null;
   }, latest);
@@ -823,6 +866,7 @@ async function holdSighting({ crop, sightingBy, holdAt, latest, savedName, wide,
       missing: { entry: Boolean(entry), savedPhoto: shown(saved), own: own.map((image) => image ? { shown: shown(image), src: image.getAttribute('src')?.slice(0, 5) ?? null } : null) },
     };
   }
+  times.found = now();
   await Promise.all(pictures.map((image) => image.decode()));
   times.pictures = now();
 
@@ -956,6 +1000,22 @@ async function lostFound({ page, crop, view, whole, nextFrameAfter, captureFrame
     + ` (clip ${arrival.clipAt.toFixed(3)} s), its pictures in at ${at(held.times.pictures)}, held from ${at(held.times.hold)},`
     + ` read by ${at(held.times.held)}, drawn by ${at(held.times.drawn)}, first held frame at ${at(pictureAt)}`;
   console.log(`Lost and Found ${view.size}-${view.look}: ${timeline}`);
+  {
+    // Diagnostic: the sighting's encodes, its parts' arrival and the long frames between them.
+    const { encodes, longFrames, urls } = await page.evaluate(() => ({ encodes: window.homeEncodes, longFrames: window.homeLongFrames, urls: window.homeObjectUrls }));
+    const from = arrival.observedAt - 1;
+    const to = held.times.pictures;
+    const busy = (a, b) => longFrames.reduce((sum, [begin, length]) => sum + Math.max(0, Math.min(b, begin + length) - Math.max(a, begin)), 0);
+    const parts = Object.entries(held.times.parts ?? {}).map(([name, time]) => `${name} ${at(time)}`).join(', ');
+    const asked = encodes.filter(({ calledAt }) => calledAt >= from && calledAt <= to)
+      .map(({ size, calledAt, returnedAt, doneAt, calledBackAt }) => `${size} asked ${at(calledAt)} returned ${returnedAt ? at(returnedAt) : '-'} back ${doneAt ? at(doneAt) : 'never'} handled ${calledBackAt ? at(calledBackAt) : '-'}`).join('; ');
+    const made = urls.filter(([time]) => time >= from && time <= to).map(([time, type, size]) => `${type || '?'} ${size} at ${at(time)}`).join('; ');
+    const frames = longFrames.filter(([begin, length]) => begin + length >= arrival.observedAt - 0.5 && begin <= to)
+      .map(([begin, length, scripts]) => `${at(begin)} ${length.toFixed(2)} [${scripts}]`).join('; ');
+    console.log(`Lost and Found ${view.size}-${view.look} pictures: encodes ${asked || 'none'}; object URLs ${made || 'none'}; parts ${parts},`
+      + ` found ${held.times.found ? at(held.times.found) : '-'}, decoded ${at(to)};`
+      + ` long frames sighting to pictures ${busy(arrival.observedAt, to).toFixed(2)} s of ${(to - arrival.observedAt).toFixed(2)} s: ${frames}`);
+  }
   assert.ok(end - pictureAt >= ALERT_HOLD_SECONDS, `The possible sighting did not stay in frame for 2.5 seconds: ${timeline}`);
   const seen = await page.evaluate(() => window.homeWatchEvents);
   assert.deepEqual(seen.map(({ kind }) => kind), ['sighting'], 'The Lost and Found recording must show one possible sighting and no other alert: ' + JSON.stringify(seen));
