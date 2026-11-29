@@ -369,7 +369,7 @@ jobs:
             --project=chromium
 
       # Every page's type against the roles (e2e/type-system.spec.ts): each
-      # page at 320, 390, 768 and 1280 px in both looks, on a first visit and
+      # page at 320, 390, 768, 1280 and 1440 px in both looks, on a first visit and
       # set up, and at 390 px with Larger text. It runs after the walks above
       # whether they pass or not, on the same build and server.
       - name: Walk every page's type
