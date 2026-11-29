@@ -1,0 +1,88 @@
+/**
+ * The repository's files as they stand at one commit
+ *
+ * A page that links lines of a file at a commit is held to those lines at
+ * that commit, not to the file in the working tree, which moves on. The
+ * commit is read with git; a shallow checkout, as CI makes, fetches a missing
+ * commit once, at depth 1.
+ */
+import { execFileSync } from 'node:child_process';
+import path from 'node:path';
+
+const REPO = path.resolve(__dirname, '../../../..');
+
+function git(args: string[]): string {
+  return execFileSync('git', args, {
+    cwd: REPO,
+    encoding: 'utf8',
+    maxBuffer: 64 * 1024 * 1024,
+    stdio: ['ignore', 'pipe', 'pipe'],
+  });
+}
+
+const present = new Set<string>();
+
+function ensureCommit(sha: string) {
+  if (present.has(sha)) return;
+  try {
+    git(['cat-file', '-e', `${sha}^{commit}`]);
+  } catch {
+    git(['fetch', '--no-tags', '--depth=1', 'origin', sha]);
+  }
+  present.add(sha);
+}
+
+/** 'blob', 'tree' or 'missing': what the path names at the commit. */
+export function kindAt(sha: string, file: string): string {
+  ensureCommit(sha);
+  try {
+    return git(['cat-file', '-t', `${sha}:${file}`]).trim();
+  } catch {
+    return 'missing';
+  }
+}
+
+const files = new Map<string, string[]>();
+
+/** The file's lines at the commit; line n is entry n - 1. */
+export function linesAt(sha: string, file: string): string[] {
+  const key = `${sha}:${file}`;
+  if (!files.has(key)) {
+    ensureCommit(sha);
+    const text = git(['show', key]);
+    const lines = text.split('\n');
+    // A file's last newline ends its last line; it starts none.
+    if (lines[lines.length - 1] === '') lines.pop();
+    files.set(key, lines);
+  }
+  return files.get(key) as string[];
+}
+
+/** Lines from..to (counted from 1, both included) of the file at the commit. */
+export function citedLines(sha: string, file: string, from: number, to: number): string {
+  return linesAt(sha, file).slice(from - 1, to).join('\n');
+}
+
+export interface SourceLink {
+  href: string;
+  mode: 'blob' | 'tree';
+  sha: string;
+  file: string;
+  from?: number;
+  to?: number;
+}
+
+/** A link into this repository, `.../blob/<commit>/<path>#L<from>-L<to>`, read into its parts. */
+export function parseSourceLink(href: string): SourceLink | null {
+  const found = /^https:\/\/github\.com\/framerslab\/safeos\/(blob|tree)\/([^/]+)\/([^#?]+)(?:#L(\d+)(?:-L(\d+))?)?$/.exec(href);
+  if (!found) return null;
+  const from = found[4] ? Number(found[4]) : undefined;
+  return {
+    href,
+    mode: found[1] as 'blob' | 'tree',
+    sha: found[2],
+    file: decodeURIComponent(found[3]),
+    from,
+    to: found[5] ? Number(found[5]) : from,
+  };
+}

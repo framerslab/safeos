@@ -8,15 +8,13 @@
  * (blog-model.test.tsx). Every other link to lines opens a file that exists at
  * its commit and holds those lines. No link opens a moving branch.
  *
- * The commits are read with git. A shallow checkout, as CI makes, fetches a
- * missing commit once, at depth 1.
+ * The commits are read with git (helpers/source-at-commit).
  */
-import { execFileSync } from 'node:child_process';
-import path from 'node:path';
 import React from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import HowItWorksPage from '@/app/how-it-works/page';
 import BlogArticlePage from '@/app/blog/[slug]/page';
+import { kindAt, linesAt, parseSourceLink as parseLink } from './helpers/source-at-commit';
 
 // next/image reads the browser's address, which this server render has none of.
 jest.mock('next/image', () => ({
@@ -24,7 +22,9 @@ jest.mock('next/image', () => ({
   default: ({ src, alt }: { src: string; alt: string }) => React.createElement('img', { src, alt }),
 }));
 
-const REPO = path.resolve(__dirname, '../../..');
+// A commit a shallow checkout lacks is fetched once, which can take longer than a test's usual five seconds.
+jest.setTimeout(180_000);
+
 const SOURCE = 'https://github.com/framerslab/safeos/';
 
 const POSTS = [
@@ -60,68 +60,10 @@ function unescapeHtml(text: string): string {
     .replace(/&amp;/g, '&');
 }
 
-const fetched = new Set<string>();
-
-function git(args: string[]): string {
-  return execFileSync('git', args, { cwd: REPO, encoding: 'utf8', maxBuffer: 64 * 1024 * 1024, stdio: ['ignore', 'pipe', 'pipe'] });
-}
-
-function ensureCommit(sha: string) {
-  if (fetched.has(sha)) return;
-  try {
-    git(['cat-file', '-e', `${sha}^{commit}`]);
-  } catch {
-    git(['fetch', '--no-tags', '--depth=1', 'origin', sha]);
-  }
-  fetched.add(sha);
-}
-
-function kindAt(sha: string, file: string): string {
-  ensureCommit(sha);
-  try {
-    return git(['cat-file', '-t', `${sha}:${file}`]).trim();
-  } catch {
-    return 'missing';
-  }
-}
-
-const files = new Map<string, string[]>();
-function linesAt(sha: string, file: string): string[] {
-  const key = `${sha}:${file}`;
-  if (!files.has(key)) {
-    ensureCommit(sha);
-    files.set(key, git(['show', key]).split('\n'));
-  }
-  return files.get(key) as string[];
-}
-
 function dedent(lines: string[]): string {
   const indents = lines.filter((line) => line.trim() !== '').map((line) => /^[ \t]*/.exec(line)?.[0].length ?? 0);
   const cut = indents.length ? Math.min(...indents) : 0;
   return lines.map((line) => line.slice(cut)).join('\n');
-}
-
-interface Link {
-  href: string;
-  mode: 'blob' | 'tree';
-  sha: string;
-  file: string;
-  from?: number;
-  to?: number;
-}
-
-function parseLink(href: string): Link | null {
-  const found = /^https:\/\/github\.com\/framerslab\/safeos\/(blob|tree)\/([^/]+)\/([^#?]+)(?:#L(\d+)(?:-L(\d+))?)?$/.exec(href);
-  if (!found) return null;
-  const from = found[4] ? Number(found[4]) : undefined;
-  return {
-    href,
-    mode: found[1] as 'blob' | 'tree',
-    sha: found[2],
-    file: decodeURIComponent(found[3]),
-    from,
-    to: found[5] ? Number(found[5]) : from,
-  };
 }
 
 function codeLinks(html: string): string[] {
@@ -155,9 +97,7 @@ describe.each(PAGES)('$name', ({ html: render, excerpts: quotes }) => {
       const kind = kindAt(link.sha, link.file);
       expect({ href, kind }).toEqual({ href, kind: link.mode === 'tree' ? 'tree' : 'blob' });
       if (link.from === undefined) continue;
-      const lines = linesAt(link.sha, link.file);
-      // A file's last newline leaves an empty last entry, which is not a line.
-      const count = lines[lines.length - 1] === '' ? lines.length - 1 : lines.length;
+      const count = linesAt(link.sha, link.file).length;
       expect({ href, inside: link.from >= 1 && (link.to ?? link.from) >= link.from && (link.to ?? link.from) <= count }).toEqual({
         href,
         inside: true,

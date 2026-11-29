@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useSyncExternalStore } from 'react';
 import type { ObjectDetection } from '@tensorflow-models/coco-ssd';
 import { useOnboardingStore } from '@/stores/onboarding-store';
-import { MODEL_URL } from './detection-model-facts';
+import { MODEL_CACHE, MODEL_URL } from './detection-model-facts';
 
 export type DetectionModelStatus = 'idle' | 'loading' | 'ready' | 'error';
 const initialState = { status: 'idle' as DetectionModelStatus, error: null as string | null, saved: true };
@@ -14,7 +14,7 @@ let agreed = false;
 // Set when the browser refuses to store a model response during this load.
 let storageRefused = false;
 const MODEL_ROUTE = 'safeos-model://coco-ssd-v1';
-export const MODEL_CACHE = 'safeos-detection-model-v1';
+export { MODEL_CACHE };
 let routerRegistered = false;
 export const CONSENT_KEY = 'safeos-detection-model-consent';
 const listeners = new Set<() => void>();

@@ -71,6 +71,7 @@ const component = (...parts: string[]) => app('src', 'components', ...parts);
 // Every file in these route folders is read, so a layout added beside a page
 // (for its metadata) is read too.
 const PUBLIC_ROUTES = [
+  'how-it-works',
   'about',
   'faq',
   'help',
@@ -151,6 +152,8 @@ const LOOK_COMPONENT_DIRS = [
   component('watch'),
   // Setup's parts are built in the readable look.
   component('setup'),
+  // The article frame the blog's posts and How it works render through.
+  component('article'),
 ];
 
 const SCANNED = Array.from(new Set([
@@ -564,6 +567,7 @@ function linkProblems(): string[] {
 
 // Every public address and whether search engines may index it.
 const METADATA_ROUTES: { route: string; index: boolean }[] = [
+  { route: 'how-it-works', index: true },
   { route: 'about', index: true },
   { route: 'faq', index: true },
   { route: 'help', index: true },
@@ -650,7 +654,7 @@ describe('the public pages say what the software does', () => {
   });
 
   it('the blog explains how Lost and Found compares with no score or percentage', () => {
-    const blog = stripComments('page.tsx', fs.readFileSync(app('src', 'app', 'blog', '[slug]', 'page.tsx'), 'utf8'));
+    const blog = stripComments('how-safeos-guardian-works.tsx', fs.readFileSync(app('src', 'app', 'blog', 'posts', 'how-safeos-guardian-works.tsx'), 'utf8'));
     const from = blog.indexOf('<h2>How Lost &amp; Found compares</h2>');
     expect(from).toBeGreaterThan(-1);
     const to = blog.indexOf('<h2>', from + 1);
@@ -697,8 +701,11 @@ describe('the public pages say what the software does', () => {
   it('every description of the motion gate names the five-second check during a Security alert', () => {
     // The home page describes no gate: it names the four things that set off an alert.
     const describing = [
-      app('src', 'app', 'blog', '[slug]', 'page.tsx'),
+      app('src', 'app', 'blog', 'posts', 'how-safeos-guardian-works.tsx'),
       app('public', 'diagrams', 'how-it-works.svg'),
+      app('src', 'app', 'how-it-works', 'page.tsx'),
+      app('src', 'app', 'blog', 'posts', 'object-detection-in-the-browser.tsx'),
+      app('src', 'app', 'faq', 'questions.ts'),
     ];
     const missing = describing.filter((f) => !/every five seconds/i.test(fs.readFileSync(f, 'utf8'))).map(rel);
     expect(missing).toEqual([]);
@@ -737,7 +744,7 @@ describe('the public pages say what the software does', () => {
   });
 
   it('the blog\'s links to lines of code are pinned to a commit, so the lines stay the ones it quotes', () => {
-    const blog = stripComments('page.tsx', fs.readFileSync(app('src', 'app', 'blog', '[slug]', 'page.tsx'), 'utf8'));
+    const blog = stripComments('how-safeos-guardian-works.tsx', fs.readFileSync(app('src', 'app', 'blog', 'posts', 'how-safeos-guardian-works.tsx'), 'utf8'));
     const toLines = Array.from(blog.matchAll(/href="(https:\/\/github\.com\/framerslab\/safeos\/blob\/[^"]*(CameraFeed\.tsx|monitor\/page\.tsx|person-detection\.ts)[^"]*)"/g))
       .map((m) => m[1]);
     expect(toLines.length).toBeGreaterThanOrEqual(3);

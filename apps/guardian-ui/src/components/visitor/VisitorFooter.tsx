@@ -54,7 +54,7 @@ export const FOOTER_GROUPS: FooterGroup[] = [
   {
     title: 'Learn',
     links: [
-      { href: '/#how-it-works', label: 'How it works' },
+      { href: '/how-it-works/', label: 'How it works' },
       { href: '/tutorials/', label: 'Guides' },
       { href: '/faq/', label: 'FAQ' },
       { href: '/help/', label: 'Help' },

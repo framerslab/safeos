@@ -332,6 +332,13 @@ export default function AboutPage() {
                 description="If you connect a server you run yourself, your devices sync through it, and in a processing mode that uses it the monitor sends camera frames to it."
               />
             </div>
+            <p className="text-slate-300 leading-relaxed mt-6">
+              Each step with its code and its limits:{' '}
+              <Link href="/how-it-works/" className="text-emerald-400 hover:text-emerald-300">
+                How SafeOS watches a room in your browser
+              </Link>
+              .
+            </p>
           </div>
         </section>
 

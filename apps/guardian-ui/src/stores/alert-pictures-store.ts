@@ -12,6 +12,7 @@
 
 import { create } from 'zustand';
 import { persist, createJSONStorage, type StateStorage } from 'zustand/middleware';
+import { DEFAULT_DELETE_AFTER_DAYS } from '../lib/alert-pictures/rules';
 
 export type DeleteAfterDays = 1 | 3 | 7 | 30 | null;
 
@@ -52,7 +53,7 @@ export function heardChoiceAt(at: number): void {
 
 const DEFAULTS: AlertPicturesChoices = {
   keep: true,
-  deleteAfterDays: 3,
+  deleteAfterDays: DEFAULT_DELETE_AFTER_DAYS,
   noticeAnswered: false,
   inNotifications: false,
   chosenAt: 0,

@@ -1,7 +1,8 @@
 /**
  * Blog Index Page
  *
- * List of all blog posts from the Frame.dev team.
+ * Every post from the Frame.dev team, newest first, from the blog's list of
+ * posts (./posts), with a line to How it works above them.
  *
  * @module app/blog/page
  */
@@ -10,6 +11,7 @@ import type { Metadata } from 'next';
 import { pageMetadata } from '@/lib/page-metadata';
 import Link from 'next/link';
 import { MakerMark } from '@/components/visitor/MakerMark';
+import { POSTS, type PostEntry } from './posts';
 import {
   IconChevronLeft,
   IconChevronRight,
@@ -20,47 +22,15 @@ import {
 export const metadata: Metadata = pageMetadata({
   title: 'Blog',
   description:
-    'How SafeOS Guardian works, from the team at Frame: the motion check, the detection model in the browser and the Lost & Found matcher.',
+    'How SafeOS Guardian works, part by part: the detection model, the motion and sound checks, Lost and Found, offline storage, the optional server and the tests.',
   path: '/blog/',
 });
-
-// =============================================================================
-// Types
-// =============================================================================
-
-interface BlogPost {
-  slug: string;
-  title: string;
-  excerpt: string;
-  date: string;
-  author: string;
-  readTime: string;
-  tags: string[];
-  image?: string;
-}
-
-// =============================================================================
-// Data
-// =============================================================================
-
-const blogPosts: BlogPost[] = [
-  {
-    slug: 'how-safeos-guardian-works',
-    title: 'How SafeOS Guardian checks for motion before it runs a model',
-    excerpt:
-      'The browser compares camera frames every 200 ms and runs the detection model when something moves. This post goes through the code: the motion check, the model, the sound check and the Lost & Found matcher.',
-    date: 'January 10, 2026',
-    author: 'Frame.dev Team',
-    readTime: '8 min read',
-    tags: ['technical', 'architecture', 'tensorflow.js', 'on-device-ai'],
-  },
-];
 
 // =============================================================================
 // Components
 // =============================================================================
 
-function BlogCard({ post }: { post: BlogPost }) {
+function BlogCard({ post }: { post: PostEntry }) {
   return (
     <Link
       href={`/blog/${post.slug}`}
@@ -85,7 +55,7 @@ function BlogCard({ post }: { post: BlogPost }) {
         </h3>
 
         {/* Excerpt */}
-        <p className="text-slate-400 mb-4 flex-grow">{post.excerpt}</p>
+        <p className="text-slate-400 mb-4 flex-grow">{post.description}</p>
 
         {/* Meta */}
         <div className="flex items-center gap-4 text-sm text-slate-500">
@@ -168,9 +138,17 @@ export default function BlogPage() {
           </p>
         </div>
 
+        <p className="text-slate-400 mb-6">
+          Every part on one page, with its code and its limits:{' '}
+          <Link href="/how-it-works/" className="text-emerald-400 hover:text-emerald-300">
+            How SafeOS watches a room in your browser
+          </Link>
+          .
+        </p>
+
         {/* Posts Grid */}
         <div className="grid gap-6">
-          {blogPosts.map((post) => (
+          {POSTS.map((post) => (
             <BlogCard key={post.slug} post={post} />
           ))}
         </div>

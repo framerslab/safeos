@@ -119,7 +119,7 @@ describe('with 58 stars counted on 18 November 2026', () => {
   it('lists the row\'s links in order: How it works, Uses, Guides, FAQ, Privacy', () => {
     const links = Array.from(header().querySelectorAll('.site-header__links a'));
     expect(links.map((link) => `${words(link)} ${bare(link.getAttribute('href'))}`)).toEqual([
-      'How it works /#how-it-works',
+      'How it works /how-it-works',
       'Uses /#uses',
       'Guides /tutorials',
       'FAQ /faq',
@@ -127,9 +127,10 @@ describe('with 58 stars counted on 18 November 2026', () => {
     ]);
   });
 
-  it('marks Guides, FAQ and Privacy as the page being read on their own pages', () => {
+  it('marks How it works, Guides, FAQ and Privacy as the page being read on their own pages', () => {
     const current = (pathname: string) =>
       Array.from(header(pathname).querySelectorAll('.site-header__links [aria-current="page"]')).map(words);
+    expect(current('/how-it-works/')).toEqual(['How it works']);
     expect(current('/tutorials/')).toEqual(['Guides']);
     expect(current('/faq/')).toEqual(['FAQ']);
     expect(current('/privacy/')).toEqual(['Privacy']);
@@ -172,7 +173,7 @@ describe('with 58 stars counted on 18 November 2026', () => {
     expect(rows.map(shown)).toEqual(['Start setup', 'How it works', 'Uses', 'Guides', 'FAQ', 'Privacy', 'About SafeOS', 'Blog', 'GitHub 58']);
     expect(rows.map((row) => bare(row.getAttribute('href')))).toEqual([
       '/setup',
-      '/#how-it-works',
+      '/how-it-works',
       '/#uses',
       '/tutorials',
       '/faq',

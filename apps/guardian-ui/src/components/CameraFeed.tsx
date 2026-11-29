@@ -16,6 +16,13 @@ import { LiveBox, LIVE_MARK, type LiveAlertBox } from './alert-pictures/LiveBox'
 import { useSettingsStore, type DetectionZone as SettingsDetectionZone } from '../stores/settings-store';
 import { closeCamera, takeHeldCamera } from '@/lib/camera-handoff';
 import { cameraAllowed, cameraConstraints, microphoneLeftOut } from '@/lib/camera-constraints';
+import {
+  AUDIO_INTERVAL_MS,
+  FRAME_INTERVAL_MS,
+  MOTION_INTERVAL_MS,
+  SERVER_FRAME_QUALITY,
+  SHORTEST_INTERVAL_MS,
+} from '@/lib/watch-numbers';
 
 // =============================================================================
 // Types
@@ -96,9 +103,9 @@ export interface FrameData {
 // Constants
 // =============================================================================
 
-const FRAME_INTERVAL = 1000; // Check every second
-const MOTION_INTERVAL = 200; // Motion detection every 200ms
-const AUDIO_INTERVAL = 100; // Audio level every 100ms
+const FRAME_INTERVAL = FRAME_INTERVAL_MS; // Check every second
+const MOTION_INTERVAL = MOTION_INTERVAL_MS; // Motion detection every 200ms
+const AUDIO_INTERVAL = AUDIO_INTERVAL_MS; // Audio level every 100ms
 
 // =============================================================================
 // CameraFeed Component
@@ -556,7 +563,7 @@ export function CameraFeed({
   useEffect(() => {
     if (!cameraActive || !canvasRef.current) return;
 
-    const intervalMs = Math.max(250, frameIntervalMs ?? FRAME_INTERVAL);
+    const intervalMs = Math.max(SHORTEST_INTERVAL_MS, frameIntervalMs ?? FRAME_INTERVAL);
     const interval = setInterval(() => {
       if (videoPausedRef.current) return;
       const pixelTriggered = lastPixelResultRef.current?.changed ?? false;
@@ -574,7 +581,7 @@ export function CameraFeed({
 
       // Capture and send frame
       if (canvasRef.current && onFrameRef.current) {
-        const imageData = canvasRef.current.toDataURL('image/jpeg', 0.7);
+        const imageData = canvasRef.current.toDataURL('image/jpeg', SERVER_FRAME_QUALITY);
         onFrameRef.current({
           imageData,
           motionScore: motion,

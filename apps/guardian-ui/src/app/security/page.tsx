@@ -34,6 +34,7 @@ import { keepWatchTimes, rememberWay, watchEnded, watchStarted } from '../../lib
 import { announceWatch } from '../../lib/tab-channel';
 import { dropStart, startHeld, takeStart, type StartRequest } from '../../lib/camera-handoff';
 import { useStartGuard } from '../../lib/start-guard';
+import { PEOPLE_ALERT_RECHECK_MS, SHORTEST_INTERVAL_MS } from '../../lib/watch-numbers';
 
 // =============================================================================
 // Flash Overlay Component
@@ -410,7 +411,7 @@ export default function SecurityPage() {
   useEffect(() => {
     if (!isArmed || modelStatus !== 'ready') return;
 
-    const intervalMs = Math.max(250, settings.detectionInterval);
+    const intervalMs = Math.max(SHORTEST_INTERVAL_MS, settings.detectionInterval);
     let cancelled = false;
 
     const id = window.setInterval(async () => {
@@ -425,7 +426,7 @@ export default function SecurityPage() {
         const now = Date.now();
         const shouldForce =
           (armingState === 'triggered' || alertActiveRef.current) &&
-          now - lastForceDetectionRef.current >= 5000;
+          now - lastForceDetectionRef.current >= PEOPLE_ALERT_RECHECK_MS;
 
         const result = shouldForce
           ? await detectorRef.current.forceDetection(video)

@@ -1,16 +1,20 @@
 /**
  * Dynamic sitemap.xml generation
  *
+ * Every public page and every post the blog builds, each with the day the
+ * page-dates record (lib/page-last-changed) holds for its last change. A page
+ * with no entry there has no day to give, and the sitemap's test fails.
+ *
  * @module app/sitemap
  */
 
 import { MetadataRoute } from 'next';
-import { generateStaticParams as blogPostParams } from './blog/[slug]/page';
+import { POSTS } from './blog/posts';
 import { PAGE_LAST_CHANGED } from '@/lib/page-last-changed';
 
 export default function sitemap(): MetadataRoute.Sitemap {
   const siteUrl = (process.env.NEXT_PUBLIC_SITE_URL || 'https://safeos.sh').replace(/\/+$/, '');
-  const lastModified = new Date();
+  const lastChanged = (path: string) => new Date(`${PAGE_LAST_CHANGED[path]}T00:00:00Z`);
 
   const url = (path: string) => {
     const pathname = path.startsWith('/') ? path : `/${path}`;
@@ -24,6 +28,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
     priority: number;
   }> = [
     { path: '/', changeFrequency: 'weekly', priority: 1 },
+    { path: '/how-it-works', changeFrequency: 'monthly', priority: 0.8 },
     { path: '/about', changeFrequency: 'monthly', priority: 0.7 },
     { path: '/faq', changeFrequency: 'monthly', priority: 0.7 },
     { path: '/help', changeFrequency: 'monthly', priority: 0.6 },
@@ -39,21 +44,18 @@ export default function sitemap(): MetadataRoute.Sitemap {
     { path: '/help/integrations/ollama', changeFrequency: 'monthly', priority: 0.4 },
   ];
 
-  // Only posts the blog actually builds, so the sitemap never lists a missing page.
-  const blogSlugs = blogPostParams().map((p) => p.slug);
-
+  // The posts the blog builds, from the same list as its pages, so the
+  // sitemap never lists a missing page.
   return [
     ...staticPages.map((p) => ({
       url: url(p.path),
-      // A page with a recorded day of its last change gives that day; the
-      // others give the day of the build.
-      lastModified: PAGE_LAST_CHANGED[p.path] ? new Date(`${PAGE_LAST_CHANGED[p.path]}T00:00:00Z`) : lastModified,
+      lastModified: lastChanged(p.path),
       changeFrequency: p.changeFrequency,
       priority: p.priority,
     })),
-    ...blogSlugs.map((slug) => ({
+    ...POSTS.map(({ slug }) => ({
       url: url(`/blog/${slug}`),
-      lastModified,
+      lastModified: lastChanged(`/blog/${slug}`),
       changeFrequency: 'yearly' as const,
       priority: 0.6,
     })),

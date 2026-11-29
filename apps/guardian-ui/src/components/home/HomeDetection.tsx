@@ -268,6 +268,11 @@ export function HomeDetection() {
             Read the detection code on GitHub
           </a>
         </div>
+        <div className="home-detection__code">
+          <Link className="link-row" href="/how-it-works/">
+            How it works, step by step, with the code
+          </Link>
+        </div>
       </div>
     </section>
   );
