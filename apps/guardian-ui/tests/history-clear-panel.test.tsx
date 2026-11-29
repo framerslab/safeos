@@ -141,9 +141,13 @@ it('a full count the browser refuses offers no choice it could not count, and Tr
 it('a count read for a Clear history panel that was closed is set aside', async () => {
   await seedMotion([Date.now() - HOUR, Date.now() - 2 * HOUR]);
   await openHistory(2);
+  // The device's other readers (the dashboard's list of alerts) read the same store: each press's
+  // read is the one it makes at once.
   mockReads.holding = true;
+  const first = mockReads.gates.length;
   fireEvent.click(screen.getByRole('button', { name: 'Clear history' }));
-  await waitFor(() => expect(mockReads.gates).toHaveLength(1));
+  expect(mockReads.gates).toHaveLength(first + 1);
+  const closedPanel = mockReads.gates[first];
   fireEvent.keyDown(screen.getByRole('group', { name: 'Clear history' }), { key: 'Escape' });
   await waitFor(() => expect(screen.queryByRole('group', { name: 'Clear history' })).toBeNull());
 
@@ -157,16 +161,20 @@ it('a count read for a Clear history panel that was closed is set aside', async 
   });
   await waitFor(() => expect(rows()).toHaveLength(3), SLOW);
 
+  const second = mockReads.gates.length;
   fireEvent.click(screen.getByRole('button', { name: 'Clear history' }));
-  await waitFor(() => expect(mockReads.gates).toHaveLength(2));
+  expect(mockReads.gates).toHaveLength(second + 1);
+  const openPanel = mockReads.gates[second];
   // The closed panel's read answers first, without the sighting.
-  await act(async () => { mockReads.gates[0](); await new Promise((resolve) => setTimeout(resolve, 50)); });
+  await act(async () => { closedPanel(); await new Promise((resolve) => setTimeout(resolve, 50)); });
   const clear = await panel();
   expect(clear.getByText('Counting the alerts…')).toBeTruthy();
   expect(clear.queryByRole('radio')).toBeNull();
 
-  await act(async () => { mockReads.gates[1](); });
+  await act(async () => { openPanel(); });
   expect(await clear.findByRole('radio', { name: 'Everything in History (3)' }, SLOW)).toBeTruthy();
+  mockReads.holding = false;
+  for (const gate of mockReads.gates) gate();
 });
 
 it('Clear history counts the People pictures the store holds, not one another tab deleted after the list was read', async () => {

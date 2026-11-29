@@ -620,7 +620,8 @@ test('At 320 px under 200% text and spacing the end of History scrolls clear of 
   await page.getByRole('checkbox', { name: /^Select: Motion, / }).first().check();
   const bar = page.locator('[data-select-bar]');
   await expect(bar.getByRole('button', { name: 'Delete 1 alert' })).toBeVisible();
-  await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
+  // The page scrolls smoothly by its own rule; the test goes to the end at once.
+  await page.evaluate(() => window.scrollTo({ top: document.documentElement.scrollHeight, behavior: 'instant' }));
   await page.waitForTimeout(200);
   const last = await page.getByRole('button', { name: 'Download the file' }).boundingBox();
   const top = await bar.boundingBox();
@@ -634,7 +635,8 @@ test.describe('on a desktop', () => {
     await seedMotion(page, Array.from({ length: 8 }, (_, i) => (i + 1) * HOUR));
     await openHistory(page);
     await expect(rows(page)).toHaveCount(8);
-    await page.evaluate(() => window.scrollTo(0, 200));
+    // The page scrolls smoothly by its own rule; the test moves it at once.
+    await page.evaluate(() => window.scrollTo({ top: 200, behavior: 'instant' }));
     const before = await page.evaluate(() => window.scrollY);
     expect(before).toBeGreaterThan(0);
     await rows(page).nth(2).getByRole('button', { name: /^Delete alert: / }).click();

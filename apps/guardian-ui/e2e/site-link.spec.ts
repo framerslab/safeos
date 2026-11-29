@@ -109,15 +109,16 @@ test.describe('on a phone', () => {
 });
 
 test.describe('on a phone', () => {
-  test.use({ viewport: { width: 390, height: 844 } });
+  test.use({ viewport: { width: 320, height: 700 } });
 
+  // At 200% text the phone's row drops the wordmark and keeps "Website"; at 300% it folds Website away too.
   test('when larger text folds "Website" out of the top bar while it holds focus, focus goes to the brand, the phone\'s link home', async ({ page, context }) => {
     await setUpDevice(context, { use: 'pet' });
     await page.goto('/history/', { waitUntil: 'networkidle' });
     const site = header(page).getByRole('link', { name: 'Website', exact: true });
     await site.focus();
     await expect(site).toBeFocused();
-    await page.addStyleTag({ content: 'html { font-size: 200% !important; }' });
+    await page.addStyleTag({ content: 'html { font-size: 300% !important; }' });
     await expect(header(page)).toHaveAttribute('data-fold', /^[234]$/);
     await expect(site).toBeHidden();
     await expect(header(page).getByRole('link', { name: 'SafeOS Guardian, home', exact: true })).toBeFocused();

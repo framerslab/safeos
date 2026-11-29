@@ -14,7 +14,7 @@ import React from 'react';
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { saveAlertPicture } from '@/lib/client-db';
 import { pictureStampNow } from '@/lib/local-data-generation';
-import { deletePicture } from '@/lib/alert-pictures/keeper';
+import { deleteAllPictures, deletePicture } from '@/lib/alert-pictures/keeper';
 import { useAlertPicturesStore } from '@/stores/alert-pictures-store';
 import { KeptLine } from '@/components/history/KeptLine';
 import { AlertPicturesGroup } from '@/components/alert-pictures/AlertPicturesGroup';
@@ -42,9 +42,11 @@ async function keep(): Promise<{ id: string; takenAt: number }> {
   return { id, takenAt };
 }
 
-beforeEach(() => {
+beforeEach(async () => {
   mockRefuse.on = false;
   useAlertPicturesStore.setState({ noticeAnswered: true, keep: true, deleteAfterDays: 3 });
+  // Each test starts with no picture kept, whatever the one before it left.
+  await deleteAllPictures();
 });
 afterEach(cleanup);
 
