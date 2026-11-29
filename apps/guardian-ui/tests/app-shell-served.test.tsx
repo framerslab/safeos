@@ -51,7 +51,9 @@ it('serves an app page with its header, its phone bar and its footer, none of th
   const header = page.querySelector('header.app-header');
   const bar = page.querySelector('nav.phone-bar');
   const footer = page.querySelector('footer nav[aria-label="Site links"]');
-  expect(header?.querySelectorAll('a')).toHaveLength(6);
+  // The brand, the four destinations, "Website" and GitHub.
+  expect(header?.querySelectorAll('a')).toHaveLength(7);
+  expect(header?.querySelector('.app-header__site')?.getAttribute('href')).toBe('/');
   expect(header?.querySelector('.app-header__github')?.getAttribute('href')).toBe('https://github.com/framerslab/safeos');
   expect(Array.from(bar?.querySelectorAll('a') || []).map((link) => bare(link.getAttribute('href')))).toEqual([
     '/dashboard',
@@ -85,7 +87,8 @@ it('marks a page built in the readable look on its shell, and every other app pa
     'app-shell--look',
     'look-part',
   ]);
-  const page = pageAt('/history/');
+  // Help is an app page still on its old layout.
+  const page = pageAt('/help/');
   const shell = page.body.firstElementChild;
   expect(shell?.classList.contains('app-shell')).toBe(true);
   expect(shell?.classList.contains('look-part')).toBe(false);

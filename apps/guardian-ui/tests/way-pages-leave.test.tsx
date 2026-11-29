@@ -159,7 +159,7 @@ beforeEach(() => {
     detector.forceDetection.mockReset().mockResolvedValue(null);
   }
   jest.mocked(saveIntrusionFrame).mockReset().mockResolvedValue(undefined);
-  jest.mocked(deleteIntrusionFrame).mockReset().mockResolvedValue(undefined);
+  jest.mocked(deleteIntrusionFrame).mockReset().mockResolvedValue('deleted');
   useMonitoringStore.getState().reset();
   useSettingsStore.setState({ globalMute: true });
   useSettingsStore.getState().updateGlobalSettings({ processingMode: 'local' });

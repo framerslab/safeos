@@ -111,12 +111,13 @@ it('gives Setup the app header and no phone bar', () => {
 });
 
 it('marks a page built in the readable look, so its whole body follows the device before script', () => {
-  for (const pathname of ['/dashboard/', '/tutorial/', '/monitor/', '/setup/']) {
+  for (const pathname of ['/dashboard/', '/tutorial/', '/monitor/', '/setup/', '/history/']) {
     const { container } = open(pathname);
     expect([pathname, container.querySelector('.app-shell--look.look-part') !== null]).toEqual([pathname, true]);
     cleanup();
   }
-  const { container } = open('/history/');
+  // Help is an app page still on its old layout.
+  const { container } = open('/help/');
   expect(container.querySelector('.app-shell--look.look-part')).toBeNull();
   // The parts of the frame carry the look themselves.
   expect(container.querySelector('header.app-header')?.classList.contains('look-part')).toBe(true);

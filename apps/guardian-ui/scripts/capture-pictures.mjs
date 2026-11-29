@@ -35,6 +35,11 @@
 // watch is visible at each width and opens its page, whose own heading
 // carries the row's name.
 //
+// When /history/ is captured, both versions also capture History holding
+// alerts with kept pictures at 390 and 1280 pixels: its first screen, the
+// select state with its bar, Clear history's panel and Delete alert's
+// question (history-<first|select|clear|question>-<width>-<look>.png).
+//
 // When /monitor/ is captured, both versions also capture the watch's first
 // screen on a device whose setup chose Lost & Found, with no pet saved and
 // with a pet of three photos (monitor-lost-found-<none|pet>-<width>-<look>.png);
@@ -248,6 +253,9 @@ try {
   if (process.env.PICTURE_VERSION === 'after') {
     const { checkApp } = await import('./app-checks.mjs');
     failures += await checkApp(browser, baseUrl, outDir);
+  }
+  if (routes.includes('/history/')) {
+    failures += await captureHistoryStates(browser, baseUrl, outDir);
   }
   if (routes.includes('/dashboard/')) {
     failures += await captureDashboardAfterSetup(browser, baseUrl, outDir);
@@ -1178,6 +1186,173 @@ async function captureDashboardAfterSetup(browser, baseUrl, outDir) {
       } catch (err) {
         failed += 1;
         console.error(`failed dashboard after setup at ${size.width} ${look}: ${err.message}`);
+      } finally {
+        await context.close();
+      }
+    }
+  }
+  return failed;
+}
+
+// Both versions: History holding alerts with kept pictures, at 390 and 1280
+// px in both looks, as history-<state>-<width>-<look>.png. Each state is the
+// window as a person sees it:
+//
+//   first     the first screen: the kept line with Delete all alert pictures,
+//             Show, the search, Select, Clear history and the first rows
+//   select    the select state, two rows ticked, with its bar at the foot
+//   clear     Clear history's panel open, with its choices and counts
+//   question  the question that Delete alert on the first row asks
+//
+// Four Motion alerts, each with a picture drawn from the home page's pet
+// photos, and one People frame are written into the app's own stores. A
+// build whose History has no such key (the base build of the pull request
+// that adds it) is noted and its state skipped; it pictures the first screen.
+async function captureHistoryStates(browser, baseUrl, outDir) {
+  const SIZES = [{ width: 390, height: 844, isMobile: true }, { width: 1280, height: 800, isMobile: false }];
+  const MINUTE = 60_000;
+  const before = process.env.PICTURE_VERSION === 'before';
+  let failed = 0;
+  for (const size of SIZES) {
+    for (const look of LOOKS) {
+      const context = await finishedSetupContext(browser, {
+        viewport: { width: size.width, height: size.height },
+        isMobile: size.isMobile, hasTouch: size.isMobile, colorScheme: look, deviceScaleFactor: 1,
+      });
+      await context.addInitScript(() => {
+        localStorage.setItem('safeos-notification-prompt-dismissed', String(Date.now()));
+        localStorage.setItem('safeos-pwa-prompt-dismissed', String(Date.now()));
+      });
+      const page = await context.newPage();
+      // No step waits longer than this: a state that does not come is named and the next one tried.
+      page.setDefaultTimeout(20_000);
+      const shot = async (state) => {
+        const file = path.join(outDir, `history-${state}-${size.width}-${look}.png`);
+        await page.screenshot({ path: file, animations: 'disabled', caret: 'hide' });
+        console.log(`captured ${file}`);
+      };
+      const has = async (locator, state) => {
+        if (await locator.count() > 0) return true;
+        console.log(`not in this build: History's ${state} at ${size.width} ${look}`);
+        return false;
+      };
+      try {
+        await page.goto(new URL('/history/', baseUrl).toString(), { waitUntil: 'networkidle', timeout: 60_000 });
+        await page.waitForFunction(async () => (await indexedDB.databases()).some((d) => d.name === 'safeos-guardian'), null, { timeout: 15_000 });
+        const late = (what) => new Promise((_, reject) => setTimeout(() => reject(new Error(`${what} took over 30 s`)), 30_000));
+        await Promise.race([late('writing the alerts'), page.evaluate(async ({ ages, minute }) => {
+          const photo = (n) => new Promise((resolve, reject) => {
+            const image = new Image();
+            image.onload = () => resolve(image);
+            image.onerror = () => reject(new Error(`photo ${n} did not load`));
+            image.src = `/home/lost-found/photo-${n}-600.jpg`;
+          });
+          const draw = (image, width, height, crop) => {
+            const canvas = document.createElement('canvas');
+            canvas.width = width;
+            canvas.height = height;
+            const ctx = canvas.getContext('2d');
+            if (crop) {
+              ctx.drawImage(image, crop.x, crop.y, crop.width, crop.height, 0, 0, width, height);
+            } else {
+              const scale = Math.max(width / image.naturalWidth, height / image.naturalHeight);
+              const w = image.naturalWidth * scale;
+              const h = image.naturalHeight * scale;
+              ctx.drawImage(image, (width - w) / 2, (height - h) / 2, w, h);
+            }
+            return canvas;
+          };
+          const blob = (canvas) => new Promise((resolve, reject) => canvas.toBlob((b) => (b ? resolve(b) : reject(new Error('no JPEG'))), 'image/jpeg', 0.85));
+          const frames = await Promise.all([1, 2, 3].map(photo));
+          const now = Date.now();
+          const box = { x: 200, y: 110, width: 240, height: 220 };
+          const alerts = [];
+          const pictures = [];
+          for (const [i, age] of ages.entries()) {
+            const at = now - age * minute;
+            const iso = new Date(at).toISOString();
+            const id = `motion-${at}-history${i}`;
+            const pictureId = `picture-${at}-history${i}`;
+            const frame = draw(frames[i % frames.length], 640, 480);
+            alerts.push({
+              id, monitoring: true, producer: 'monitoring', savedBeforeUpgrade: false, retentionClass: 'new',
+              acknowledgementOrder: i === 0 ? 1 : 0, streamId: 'local', severity: 'low',
+              message: 'Motion detected: 30% (threshold: 20% · zone: Full Screen)', acknowledged: i !== 0,
+              createdAt: iso, timestamp: iso, syncedAt: iso, kind: 'motion', pictureId,
+            });
+            pictures.push({
+              id: pictureId, state: 'kept', kind: 'motion', takenAt: at,
+              frame: await blob(frame), frameWidth: 640, frameHeight: 480, box, sourceWidth: 640, sourceHeight: 480,
+              closeUp: await blob(draw(frame, 240, 220, box)), closeUpWidth: 240, closeUpHeight: 220, dark: false,
+            });
+          }
+          const people = draw(frames[1], 320, 240).toDataURL('image/jpeg', 0.85);
+          const db = await new Promise((resolve, reject) => {
+            const opening = indexedDB.open('safeos-guardian');
+            opening.onsuccess = () => resolve(opening.result);
+            opening.onerror = () => reject(opening.error);
+          });
+          db.onversionchange = () => db.close();
+          await new Promise((resolve, reject) => {
+            const tx = db.transaction(['alert_cache', 'alert_picture', 'intrusion_frame'], 'readwrite');
+            for (const alert of alerts) tx.objectStore('alert_cache').put(alert);
+            for (const picture of pictures) tx.objectStore('alert_picture').put(picture);
+            tx.objectStore('intrusion_frame').put({
+              id: 'history-people', frameData: people, thumbnailData: people, timestamp: now - 90 * minute,
+              personCount: 2, allowedCount: 1, detections: [], acknowledged: true, notes: '', exported: false,
+            });
+            tx.oncomplete = () => resolve();
+            tx.onerror = () => reject(tx.error);
+          });
+          db.close();
+        }, { ages: [4, 35, 180, 26 * 60], minute: MINUTE })]);
+        await page.reload({ waitUntil: 'networkidle', timeout: 60_000 });
+        const rows = page.locator('[data-history-row]');
+        await rows.first().waitFor({ timeout: 30_000 });
+        await page.waitForFunction(() => document.querySelectorAll('[data-history-row] .alert-picture[data-status="shown"] img').length >= 2, null, { timeout: 30_000 });
+        // The pictures in the window have loaded; a lazy picture below it never loads, so it is not waited for.
+        await Promise.race([late('the pictures'), page.evaluate(() => Promise.race([
+          Promise.all([...document.images]
+            .filter((image) => !image.complete && image.getBoundingClientRect().top < window.innerHeight)
+            .map((image) => new Promise((resolve) => { image.onload = image.onerror = resolve; }))),
+          new Promise((resolve) => setTimeout(resolve, 10_000)),
+        ]))]);
+        await shot('first');
+
+        const select = page.getByRole('button', { name: 'Select', exact: true });
+        if (await has(select, 'select state')) {
+          await select.click();
+          await rows.nth(0).click();
+          await rows.nth(1).click();
+          await page.locator('[data-select-bar]').getByRole('button', { name: 'Delete 2 alerts', exact: true }).waitFor({ timeout: 10_000 });
+          await shot('select');
+          await page.getByRole('button', { name: 'Cancel', exact: true }).click();
+          await select.waitFor({ timeout: 10_000 });
+        }
+
+        const clear = page.getByRole('button', { name: 'Clear history', exact: true });
+        if (await has(clear, 'Clear history panel')) {
+          await clear.click();
+          const panel = page.getByRole('group', { name: 'Clear history' });
+          await panel.getByRole('radio', { name: /^Everything in History/ }).waitFor({ timeout: 10_000 });
+          await panel.evaluate((element) => element.scrollIntoView({ block: 'center', behavior: 'instant' }));
+          await shot('clear');
+          await page.keyboard.press('Escape');
+          await panel.waitFor({ state: 'detached', timeout: 10_000 });
+          await page.evaluate(() => window.scrollTo({ top: 0, behavior: 'instant' }));
+        }
+
+        const remove = rows.first().getByRole('button', { name: /^Delete alert: / });
+        if (await has(remove, 'delete question')) {
+          await remove.scrollIntoViewIfNeeded();
+          await remove.click();
+          await page.getByRole('alertdialog').waitFor({ timeout: 10_000 });
+          await shot('question');
+          await page.keyboard.press('Escape');
+        }
+      } catch (err) {
+        console.error(`failed History's states at ${size.width} ${look}: ${err.message}`);
+        if (!before) failed += 1;
       } finally {
         await context.close();
       }

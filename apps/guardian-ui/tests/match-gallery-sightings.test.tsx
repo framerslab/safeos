@@ -17,7 +17,12 @@ import { alertsChanged } from '@/lib/tab-channel';
 
 const PICTURE = 'data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7';
 const UNREADABLE = 'This picture could not be read on this device.';
-const DELETE_FAILED = 'The picture could not be deleted. Press Delete to try again.';
+const DELETE_FAILED = 'The picture could not be deleted. Press Delete picture to try again.';
+/** Presses the opened picture's Delete picture, then the question's. */
+const deleteOpened = (opened: HTMLElement) => {
+  fireEvent.click(within(opened).getByRole('button', { name: 'Delete picture' }));
+  fireEvent.click(within(screen.getByRole('alertdialog')).getByRole('button', { name: 'Delete picture' }));
+};
 const AT = Date.UTC(2026, 10, 24, 21, 42, 40);
 
 const mockRead = jest.fn();
@@ -92,7 +97,7 @@ it('says a kept picture could not be read, in its tile and opened', async () => 
   fireEvent.click(await openKey());
   const opened = screen.getByRole('dialog', { name: 'Could this be Mittens?' });
   expect(within(opened).getByText(UNREADABLE)).toBeTruthy();
-  expect(within(opened).getByRole('button', { name: 'Delete' })).toBeTruthy();
+  expect(within(opened).getByRole('button', { name: 'Delete picture' })).toBeTruthy();
 });
 
 it.each([
@@ -103,7 +108,8 @@ it.each([
   mockGone.mockResolvedValue('failed');
   mockDeleteFrame.mockResolvedValue('failed');
   render(<MatchGallery />);
-  fireEvent.click(await screen.findByRole('button', { name: 'Delete this picture' }));
+  fireEvent.click(await openKey());
+  deleteOpened(screen.getByRole('dialog'));
   expect(await screen.findByText(DELETE_FAILED)).toBeTruthy();
   expect(await openKey()).toBeTruthy();
 });
@@ -122,7 +128,7 @@ it('takes focus into an opened picture, gives it back, and leaves it on the head
   expect(within(opened).getByRole('button', { name: 'Next picture' })).toBeTruthy();
 
   // Tab stays in the opened picture, past its last key and before its first.
-  const last = within(opened).getByRole('button', { name: 'Delete' });
+  const last = within(opened).getByRole('button', { name: 'Delete picture' });
   last.focus();
   fireEvent.keyDown(last, { key: 'Tab' });
   expect(document.activeElement).toBe(close);
@@ -136,9 +142,7 @@ it('takes focus into an opened picture, gives it back, and leaves it on the head
 
   fireEvent.click(again);
   mockRead.mockResolvedValue([]);
-  const remove = screen.getByRole('button', { name: 'Delete' });
-  remove.focus();
-  fireEvent.click(remove);
+  deleteOpened(screen.getByRole('dialog'));
   expect(await screen.findByText('No pictures saved')).toBeTruthy();
   await waitFor(() => expect(document.activeElement).toBe(screen.getByRole('heading', { name: 'Saved pictures' })));
 });
@@ -164,14 +168,20 @@ it('says which pictures it exported but could not mark, and leaves them chosen f
   await waitFor(() => expect(screen.queryByText(/could not be marked as exported/)).toBeNull());
 });
 
-it('leaves focus on the heading when a tile’s own Delete takes the tile away', async () => {
-  mockRead.mockResolvedValue([sighting('picture-tile'), sighting('picture-other')]);
+it('asks before deleting every picture it holds, and leaves focus on the heading', async () => {
+  mockRead.mockResolvedValue([sighting('picture-tile'), frame('frame-other')]);
   render(<MatchGallery />);
-  const [remove] = await screen.findAllByRole('button', { name: 'Delete this picture' });
-  mockRead.mockResolvedValue([sighting('picture-other')]);
-  remove.focus();
-  fireEvent.click(remove);
-  await waitFor(() => expect(screen.getAllByRole('button', { name: 'Delete this picture' })).toHaveLength(1));
+  // The tiles carry no delete of their own.
+  await screen.findByText('Select all (2)');
+  expect(screen.queryByRole('button', { name: 'Delete this picture' })).toBeNull();
+  fireEvent.click(screen.getByRole('button', { name: 'Delete all 2 pictures' }));
+  const question = screen.getByRole('alertdialog', {
+    name: 'Delete all 2 saved pictures from this device? Sightings keep their words in History. This cannot be undone.',
+  });
+  expect(document.activeElement).toBe(within(question).getByRole('button', { name: 'Keep them' }));
+  mockRead.mockResolvedValue([]);
+  fireEvent.click(within(question).getByRole('button', { name: 'Delete 2 pictures' }));
+  expect(await screen.findByText('No pictures saved')).toBeTruthy();
   await waitFor(() => expect(document.activeElement).toBe(screen.getByRole('heading', { name: 'Saved pictures' })));
 });
 

@@ -364,7 +364,9 @@ test('a kept sighting fills the pet count and the gallery, and deleting its pict
   await expect(opened.locator('.alert-picture__box')).toHaveCount(1);
   await expect(opened.getByRole('img', { name: closeUpName(time), exact: true })).toBeVisible();
   await page.screenshot({ path: testInfo.outputPath('lost-found-kept-opened-1280.png') });
-  await opened.getByRole('button', { name: 'Delete', exact: true }).click();
+  await opened.getByRole('button', { name: 'Delete picture', exact: true }).click();
+  const asked = page.getByRole('alertdialog', { name: 'Delete this picture? The alert’s words stay. This cannot be undone.' });
+  await asked.getByRole('button', { name: 'Delete picture', exact: true }).click();
   await expect(page.getByText('No pictures saved', { exact: true })).toBeVisible();
   await expect(page.getByRole('heading', { name: 'Saved pictures', exact: true })).toBeFocused();
   expect(keptRows(await readDatabase(page))).toEqual([]);
@@ -446,8 +448,8 @@ for (const look of ['light', 'dark'] as const) {
       const head = page.getByRole('button', { name: /^Alert pictures/ });
       if ((await head.getAttribute('aria-expanded')) !== 'true') await head.click();
       const group = page.getByRole('group', { name: 'Alert pictures', exact: true });
-      await group.getByRole('button', { name: 'Delete all pictures', exact: true }).click();
-      await page.getByRole('alertdialog').getByRole('button', { name: 'Delete all pictures', exact: true }).click();
+      await group.getByRole('button', { name: /^Delete (all \d+ alert pictures|1 alert picture)$/ }).click();
+      await page.getByRole('alertdialog').getByRole('button', { name: /^Delete \d+ pictures?$/ }).click();
       await expect(group.getByText('No pictures kept on this device', { exact: true })).toBeVisible();
       await expect(card.getByText('You deleted its picture.', { exact: true })).toBeVisible();
       await expect(card.getByText(QUESTION, { exact: true })).toBeVisible();
@@ -805,14 +807,14 @@ for (const look of ['dark', 'light'] as const) {
         expect(await wordsOf(earlier)).not.toMatch(/82|%|match/i);
 
         for (const row of [sighting, earlier]) expect(await wordsOf(row)).not.toMatch(FORBIDDEN);
-        // Both list under Lost & Found, and neither under Alerts.
-        const type = page.locator('select').filter({ has: page.locator('option[value="lost_found"]') });
-        await type.selectOption('lost_found');
+        // Both list under Show's Lost and Found, and neither under Motion.
+        const show = page.getByLabel('Show', { exact: true });
+        await show.selectOption('lost-found');
         await expect(sighting).toBeVisible();
         await expect(earlier).toBeVisible();
-        await type.selectOption('alerts');
+        await show.selectOption('motion');
         await expect(rows.filter({ hasText: QUESTION })).toHaveCount(0);
-        await type.selectOption('all');
+        await show.selectOption('all');
         await sighting.getByRole('button', { name: /^Open picture: / }).click();
         const dialog = page.getByRole('dialog', { name: QUESTION, exact: true });
         await expect(dialog.getByRole('img', { name: PET_PHOTO, exact: true })).toBeVisible();

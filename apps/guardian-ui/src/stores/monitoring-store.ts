@@ -9,7 +9,7 @@
 import { create } from 'zustand';
 import { createJSONStorage, persist } from 'zustand/middleware';
 import { getLocalDataGeneration, isCurrentLocalData, readLocalClearMarker, pendingClearStamp, type ClearStamp } from '../lib/local-data-generation';
-import { cacheAlert, updateCachedAlert, repeatCachedAlert, getCachedMonitoringAlerts, deleteCachedMonitoringAlert, clearCachedMonitoringAlerts, MAX_MONITORING_ALERTS } from '../lib/client-db';
+import { cacheAlert, updateCachedAlert, repeatCachedAlert, getCachedMonitoringAlerts, deleteCachedMonitoringAlert, clearCachedMonitoringAlerts, deleteHistoryRecords, MAX_MONITORING_ALERTS, type HistoryRecords } from '../lib/client-db';
 import type { AlertKind } from '../lib/alert-pictures/rules';
 import { guardedStorage } from '../lib/storage-full';
 import { raisedByThisWatch, watchRaised } from '../lib/watch-sound';
@@ -121,6 +121,12 @@ export interface MonitoringState {
    */
   addAlert: (alert: Alert, options?: { fresh?: FreshCard; raised?: boolean }) => void;
   removeAlert: (id: string) => void;
+  /**
+   * History's delete: the named alerts (each with its picture) and frames leave the store in one
+   * write, queued behind this tab's earlier saves. The alerts leave the list only once the write
+   * has answered; a refused write leaves them shown and answers failed.
+   */
+  deleteSaved: (records: HistoryRecords) => Promise<{ result: 'deleted'; pictureIds: string[] } | { result: 'failed' }>;
   acknowledgeAlert: (id: string) => void;
   clearAlerts: () => void;
   hydrateAlerts: () => Promise<void>;
@@ -408,6 +414,37 @@ export const useMonitoringStore = create<MonitoringState>()(
           await deleteCachedMonitoringAlert(id);
         });
       },
+
+      deleteSaved: (records) => new Promise((resolve) => {
+        alertRevision++;
+        const generation = getLocalDataGeneration();
+        alertWrites = alertWrites.then(async () => {
+          // A Clear all data since the press has already taken them.
+          if (!isCurrentLocalData(generation)) {
+            resolve({ result: 'failed' });
+            return;
+          }
+          try {
+            // The pictures the listed alerts show, also of an alert whose own save failed and so is held in memory alone.
+            const asked = new Set(records.alertIds);
+            const alertPictures = get().alerts
+              .filter((alert) => asked.has(alert.id) && typeof alert.pictureId === 'string')
+              .map((alert) => ({ alertId: alert.id, pictureId: alert.pictureId as string, ...(alert.kind ? { kind: alert.kind } : {}) }));
+            const pictureIds = await deleteHistoryRecords({ ...records, alertPictures: [...(records.alertPictures ?? []), ...alertPictures] });
+            const gone = new Set(records.alertIds);
+            for (const id of gone) unsavedAlerts.delete(id);
+            // A deleted card takes no more repeats: the event's next repeat starts a card of its own.
+            for (const [stale, fresh] of [...replacements]) {
+              if (gone.has(stale) || gone.has(fresh.id)) replacements.delete(stale);
+            }
+            set((state) => ({ alerts: state.alerts.filter(a => !gone.has(a.id)) }));
+            resolve({ result: 'deleted', pictureIds });
+          } catch (error) {
+            console.warn('[Monitoring] Could not delete alert history:', error);
+            resolve({ result: 'failed' });
+          }
+        });
+      }),
 
       acknowledgeAlert: (id) => {
         set((state) => ({ alerts: state.alerts.map(a => a.id === id ? { ...a, acknowledged: true } : a) }));
