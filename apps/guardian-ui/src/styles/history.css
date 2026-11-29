@@ -5,14 +5,18 @@
    the ink and the quiet tone of the look; every key the alert pictures'
    outlined key, 44 px tall, as wide as its words. Counts in tabular figures.
    The row cards, the keys and the question take the alert pictures' tokens
-   (--ap-*), which follow the light and dark look. */
+   (--ap-*), which follow the light and dark look. The type is the site's
+   roles (styles/type.css), through the same tokens: the heading the
+   headline, the panel titles entries, a row's kind and a field's name labels,
+   sentences body and every other word a word. */
 
 .history-page {
   --history-panel: #101a24;
   color: var(--color-steel-50);
   font-family: var(--font-sans);
   font-size: var(--type-word-size);
-  line-height: 1.5;
+  line-height: var(--type-word-line);
+  font-weight: var(--weight-regular);
   font-variant-numeric: tabular-nums;
   padding-bottom: 32px;
 }
@@ -54,16 +58,11 @@ html.light .history-page {
 .history-heading {
   margin: 0;
   font-family: var(--font-display);
-  font-weight: 600;
-  font-size: 1.5rem;
-  line-height: 1.25;
+  font-weight: var(--weight-bold);
+  font-size: var(--type-headline-size);
+  line-height: var(--type-headline-line);
+  text-wrap: balance;
   color: var(--color-steel-50);
-}
-
-@media (min-width: 48em) {
-  .history-heading {
-    font-size: 1.75rem;
-  }
 }
 
 .history-quiet,
@@ -72,8 +71,8 @@ html.light .history-page {
 .history-row__state {
   margin: 0;
   color: var(--color-steel-200);
-  font-size: 1rem;
-  line-height: 1.5;
+  font-size: var(--type-word-size);
+  line-height: var(--type-word-line);
 }
 
 .history-status:empty {
@@ -91,7 +90,9 @@ html.light .history-page {
   gap: 8px;
   margin: 0;
   color: var(--color-steel-50);
-  font-size: 1rem;
+  font-size: var(--type-body-size);
+  line-height: var(--type-body-line);
+  text-wrap: pretty;
 }
 
 .history-problem svg {
@@ -126,12 +127,12 @@ html.light .history-page {
   cursor: not-allowed;
 }
 
-/* The tabs, with a server of the person's own. */
+/* The tabs, with a server of the person's own: one row in the shared row of
+   keys, which scrolls with its two arrow keys where the tabs do not fit. */
 .history-tabs {
   display: flex;
+  flex: none;
   gap: 8px;
-  overflow-x: auto;
-  scrollbar-width: none;
 }
 
 .history-tab {
@@ -141,13 +142,17 @@ html.light .history-page {
   border: 0;
   background: transparent;
   color: var(--color-steel-200);
-  font: inherit;
+  font-family: var(--font-sans);
+  font-size: var(--type-word-size);
+  line-height: var(--type-word-line);
+  font-weight: var(--weight-regular);
   white-space: nowrap;
   cursor: pointer;
 }
 
 .history-tab[aria-selected='true'] {
   color: var(--color-steel-50);
+  font-weight: var(--weight-bold);
   text-decoration: underline;
   text-decoration-color: var(--look-accent);
   text-decoration-thickness: 2px;
@@ -224,7 +229,9 @@ html.light .history-page {
 
 .history-label {
   color: var(--color-steel-200);
-  font-size: 1rem;
+  font-size: var(--type-word-size);
+  line-height: var(--type-word-line);
+  font-weight: var(--weight-bold);
 }
 
 .history-field {
@@ -236,8 +243,10 @@ html.light .history-page {
   border-radius: 6px;
   background: var(--ap-ground);
   color: var(--ap-ink);
-  font: inherit;
-  font-size: 1rem;
+  font-family: var(--font-sans);
+  font-size: var(--type-body-size);
+  line-height: var(--type-body-line);
+  font-weight: var(--weight-regular);
 }
 
 /* design-system.css sets every light select's edge (#e2e8f0) and every
@@ -371,7 +380,7 @@ html.light .history-page .history-field::placeholder {
 }
 
 .history-row__kind {
-  font-weight: 600;
+  font-weight: var(--weight-bold);
 }
 
 .history-row__time,
@@ -381,6 +390,9 @@ html.light .history-page .history-field::placeholder {
 
 .history-row__description {
   color: var(--ap-ink);
+  font-size: var(--type-body-size);
+  line-height: var(--type-body-line);
+  text-wrap: pretty;
   overflow-wrap: anywhere;
 }
 
@@ -597,7 +609,8 @@ html.light .history-bar {
 .history-bar__words {
   margin: 0;
   color: var(--color-steel-200);
-  font-size: 1rem;
+  font-size: var(--type-word-size);
+  line-height: var(--type-word-line);
 }
 
 .history-bar__key {
@@ -678,9 +691,10 @@ html.light .history-clear {
   margin: 0;
   padding: 0;
   font-family: var(--font-display);
-  font-weight: 600;
-  font-size: 1.25rem;
-  line-height: 1.3;
+  font-weight: var(--weight-bold);
+  font-size: var(--type-entry-size);
+  line-height: var(--type-entry-line);
+  text-wrap: balance;
   color: var(--color-steel-50);
 }
 
@@ -689,7 +703,8 @@ html.light .history-clear {
   margin: 0;
   color: var(--color-steel-50);
   font-size: var(--type-body-size);
-  line-height: 1.55;
+  line-height: var(--type-body-line);
+  text-wrap: pretty;
 }
 
 .history-clear__choices {
@@ -703,6 +718,8 @@ html.light .history-clear {
   gap: 12px;
   min-height: 48px;
   color: var(--color-steel-200);
+  font-size: var(--type-body-size);
+  line-height: var(--type-body-line);
   cursor: pointer;
 }
 
@@ -754,7 +771,7 @@ html.light .history-clear__choice input[type='radio']:checked {
   margin: 0;
   color: var(--ap-ink);
   font-size: var(--type-body-size);
-  line-height: 1.55;
+  line-height: var(--type-body-line);
   text-wrap: pretty;
   font-variant-numeric: tabular-nums;
 }
@@ -849,8 +866,10 @@ html.light .history-clear__choice input[type='radio']:checked {
 .history-empty__title {
   margin: 8px 0 0;
   font-family: var(--font-display);
-  font-weight: 600;
-  font-size: 1.25rem;
+  font-weight: var(--weight-bold);
+  font-size: var(--type-entry-size);
+  line-height: var(--type-entry-line);
+  text-wrap: balance;
   color: var(--color-steel-50);
 }
 
@@ -858,7 +877,8 @@ html.light .history-clear__choice input[type='radio']:checked {
   margin: 0;
   color: var(--color-steel-50);
   font-size: var(--type-body-size);
-  line-height: 1.55;
+  line-height: var(--type-body-line);
+  text-wrap: pretty;
 }
 
 /* Download a copy, under the list. */
@@ -875,8 +895,10 @@ html.light .history-clear__choice input[type='radio']:checked {
 .history-download__heading {
   margin: 0;
   font-family: var(--font-display);
-  font-weight: 600;
-  font-size: 1.25rem;
+  font-weight: var(--weight-bold);
+  font-size: var(--type-entry-size);
+  line-height: var(--type-entry-line);
+  text-wrap: balance;
   color: var(--color-steel-50);
 }
 

@@ -179,7 +179,7 @@ test('Lost and Found\'s gallery asks before Delete all, counting what a filter h
   expect(left.map((frame) => frame.id)).toEqual(['saved-2']);
 });
 
-test('Lost and Found\'s tick boxes stand in 44 px targets, and Select all reads at 16 px', async ({ page, context }) => {
+test('Lost and Found\'s tick boxes stand in 44 px targets, and Select all reads as body, 18 px', async ({ page, context }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await seedDevice(context, { pictures: { noticeAnswered: true } });
   await seedSaved(page, 2, 0);
@@ -194,7 +194,8 @@ test('Lost and Found\'s tick boxes stand in 44 px targets, and Select all reads 
     expect(size && Math.round(size.width) === 24 && Math.round(size.height) === 24, `the box is ${size?.width} by ${size?.height} px`).toBe(true);
   }
   const words = await page.getByText('Select all (2)', { exact: true }).evaluate((el) => getComputedStyle(el).fontSize);
-  expect(words).toBe('16px');
+  // An option's words beside its tick box are body (styles/type.css).
+  expect(words).toBe('18px');
 });
 
 /** A tick box's drawn colours: its edge, its ground, and the tick's line when ticked. */
