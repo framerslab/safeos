@@ -182,8 +182,8 @@ test('a stylesheet named by @import url() is a recording input', () => {
   assert.deepEqual(cssReferences('.mark { background: url(/logo.svg); }'), ['/logo.svg']);
 });
 
-test('the Lost and Found run enrols photo 1 alone, plays the sample clip and comes third of four', () => {
-  assert.deepEqual(recipes.map(({ id }) => id), ['watching', 'dashboard', 'lost-found', 'settings']);
+test('the Lost and Found run enrols photo 1 alone, plays the sample clip and comes first of two', () => {
+  assert.deepEqual(recipes.map(({ id }) => id), ['lost-found', 'watching']);
   assert.deepEqual(omittedRuns.map(({ id }) => id), ['alert']);
   const run = recipes.find(({ id }) => id === 'lost-found');
   assert.equal(run.key, 'Lost and Found');

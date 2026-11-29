@@ -399,7 +399,7 @@ export async function checkRunPolicies(browser, baseUrl, runs) {
     await toggleReads(page, 'Pause', 'A recording loaded again offers Pause');
   });
 
-  await inContext('manual loop, arrows and polite selection', { serviceWorkers: 'block' }, async (page) => {
+  await inContext('manual loop, step keys and polite selection', { serviceWorkers: 'block' }, async (page) => {
     await open(page);
     await waitForPlaying(page);
     await player(page).locator('.home-run__toggle').hover();
@@ -410,19 +410,18 @@ export async function checkRunPolicies(browser, baseUrl, runs) {
     await page.mouse.move(0, 0);
     await page.evaluate(() => document.activeElement.blur());
     assert.equal(await timeStaysPut(page, 'Leaving a paused player cannot start it'), held);
-    assert.equal(await button(page, 'Previous run').isDisabled(), true);
-    await button(page, 'Next run').click();
-    await waitForPlaying(page);
-    assert.equal(await selector(page, ids[1]).getAttribute('aria-current'), 'step');
+    // Every step key stands whole beside Play at this width, so the row holds no arrow key.
+    for (const name of ['Previous run', 'Next run']) {
+      assert.equal(await button(page, name).count(), 0, name + ' shows while every step key fits');
+    }
     const polite = player(page).locator('[aria-live="polite"]');
     assert.equal(await polite.count(), 1);
-    assert.equal(await polite.textContent(), 'Showing ' + runs[1].key + ', 2 of ' + runs.length);
-    for (let step = 2; step < ids.length; step += 1) {
-      await button(page, 'Next run').click();
+    for (let step = 1; step < ids.length; step += 1) {
+      await selector(page, ids[step]).click();
       await waitForPlaying(page);
       assert.equal(await selector(page, ids[step]).getAttribute('aria-current'), 'step');
+      assert.equal(await polite.textContent(), 'Showing ' + runs[step].key + ', ' + (step + 1) + ' of ' + runs.length);
     }
-    assert.equal(await button(page, 'Next run').isDisabled(), true);
     const video = player(page).locator('video');
     assert.equal(await video.evaluate((movie) => movie.loop), true);
     await page.waitForFunction((query) => {
@@ -434,6 +433,58 @@ export async function checkRunPolicies(browser, baseUrl, runs) {
       return movie.currentTime < 0.5 && !movie.paused;
     }, PLAYER, { timeout: 2000 });
     assert.equal(await selector(page, ids.at(-1)).getAttribute('aria-current'), 'step');
+  });
+
+  // At a text size where the step keys cannot all stand whole beside Play, the
+  // strip scrolls inside its row and the previous and next arrows join it;
+  // back at the usual size they leave.
+  await inContext('larger text brings the arrow keys, and they step between the runs', {
+    viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, reducedMotion: 'reduce', serviceWorkers: 'block',
+  }, async (page) => {
+    await open(page);
+    await button(page, 'Play the recordings').and(page.locator(':enabled')).waitFor();
+    for (const name of ['Previous run', 'Next run']) {
+      assert.equal(await button(page, name).count(), 0, name + ' shows at the usual text size');
+    }
+    const larger = await page.addStyleTag({ content: 'html { font-size: 200% !important; }' });
+    await button(page, 'Next run').waitFor({ timeout: 5000 });
+    assert.equal(await button(page, 'Previous run').isDisabled(), true, 'Previous run is active on the first run');
+    assert.equal(await button(page, 'Next run').isDisabled(), false, 'Next run is inactive on the first run');
+    const polite = player(page).locator('[aria-live="polite"]');
+    for (let step = 1; step < ids.length; step += 1) {
+      await button(page, 'Next run').click();
+      assert.equal(await selector(page, ids[step]).getAttribute('aria-current'), 'step');
+      assert.equal(await polite.textContent(), 'Showing ' + runs[step].key + ', ' + (step + 1) + ' of ' + runs.length);
+    }
+    assert.equal(await button(page, 'Next run').isDisabled(), true, 'Next run is active on the last run');
+    await player(page).locator('.home-run__strip-wrap[data-more-before]').waitFor({ timeout: 5000 })
+      .catch(() => { throw Error('The strip on its last run shows no fade at its start'); });
+    const row = await player(page).locator('.home-run__controls').evaluate((controls) => {
+      const strip = controls.querySelector('.home-run__strip');
+      const middles = [...controls.children].map((child) => {
+        const box = child.getBoundingClientRect();
+        return box.top + box.height / 2;
+      });
+      return {
+        spread: Math.max(...middles) - Math.min(...middles),
+        arrows: [...controls.querySelectorAll('.home-run__control:not(.home-run__toggle)')].map((key) => {
+          const box = key.getBoundingClientRect();
+          return [Math.round(box.width), Math.round(box.height)];
+        }),
+        overflows: strip.scrollWidth > strip.clientWidth + 1,
+        page: document.documentElement.scrollWidth,
+      };
+    });
+    assert.ok(row.spread <= 2, 'Play, the arrows and the strip leave one row at larger text: ' + JSON.stringify(row));
+    assert.ok(row.arrows.length === 2 && row.arrows.every(([width, height]) => width >= 44 && height >= 44),
+      'The arrow keys are under 44 px: ' + JSON.stringify(row.arrows));
+    assert.ok(row.overflows, 'The strip does not scroll inside its row at larger text: ' + JSON.stringify(row));
+    assert.equal(row.page, 390, 'The page scrolls sideways at larger text');
+    await button(page, 'Previous run').click();
+    assert.equal(await selector(page, ids.at(-2)).getAttribute('aria-current'), 'step');
+    await larger.evaluate((style) => style.remove());
+    await button(page, 'Previous run').waitFor({ state: 'detached', timeout: 5000 });
+    assert.equal(await button(page, 'Next run').count(), 0, 'Next run stays at the usual text size');
   });
 
   await inContext('two full passes and a quiet reset', { serviceWorkers: 'block' }, async (page) => {
@@ -466,7 +517,7 @@ export async function checkRunPolicies(browser, baseUrl, runs) {
     assert.equal(await selector(page, ids[0]).getAttribute('aria-current'), 'step');
   });
 
-  await inContext('delayed and failed video, then failed poster', { serviceWorkers: 'block' }, async (page, context) => {
+  await inContext('delayed and failed video', { serviceWorkers: 'block' }, async (page, context) => {
     let release;
     const held = new Promise((resolve) => { release = resolve; });
     await context.route('**' + openingFile + '-wide-dark.mp4', async (route) => {
@@ -486,20 +537,29 @@ export async function checkRunPolicies(browser, baseUrl, runs) {
       assert.deepEqual(await frame.boundingBox(), before);
       await waitForPlaying(page);
       assert.equal(await selector(page, ids[1]).getAttribute('aria-current'), 'step');
-      await page.emulateMedia({ reducedMotion: 'reduce' });
-      await context.route('**/home/runs/settings-wide-dark.*', (route) => route.abort());
-      await selector(page, 'settings').click();
-      await frame.locator('.home-run__problem').waitFor();
-      assert.deepEqual(await frame.boundingBox(), before);
-      assert.equal(await player(page).locator('[data-run-caption]').textContent(), runs.at(-1).description);
     } finally {
       release();
     }
   });
 
-  // The run keys stay one row at every phone and tablet width: a key that
-  // does not fit scrolls the row sideways behind its fade, with the previous
-  // and next arrows either side; nothing wraps to a second line.
+  // A poster that fails shows the problem glyph in the frame, which keeps its
+  // size. Nothing plays by itself under reduced motion, so the last run's
+  // poster is asked for only when its key is pressed.
+  await inContext('failed poster', { reducedMotion: 'reduce', serviceWorkers: 'block' }, async (page, context) => {
+    await context.route('**/home/runs/' + ids.at(-1) + '-wide-dark.*', (route) => route.abort());
+    await open(page);
+    await waitForPoster(page, opening, 'wide', 'dark');
+    const frame = player(page).locator('.home-run__frame');
+    const before = await frame.boundingBox();
+    await selector(page, ids.at(-1)).click();
+    await frame.locator('.home-run__problem').waitFor();
+    assert.deepEqual(await frame.boundingBox(), before);
+    assert.equal(await player(page).locator('[data-run-caption]').textContent(), runs.at(-1).description);
+  });
+
+  // The run keys stay one row at every phone and tablet width. Both stand
+  // whole beside Play at the usual text size, so the strip does not scroll,
+  // shows no fade and has no arrow key; nothing wraps to a second line.
   for (const width of [320, 360, 390, 430, 480, 768]) {
     await inContext('the run keys keep one row at ' + width + ' px', {
       viewport: { width, height: 844 }, isMobile: width < 768, hasTouch: width < 768, reducedMotion: 'reduce', serviceWorkers: 'block',
@@ -524,20 +584,29 @@ export async function checkRunPolicies(browser, baseUrl, runs) {
           }).map((key) => key.textContent.trim()),
           arrows: ['Previous run', 'Next run'].map((name) => Boolean(controls.querySelector('[aria-label="' + name + '"]'))),
           overflows: strip.scrollWidth > strip.clientWidth + 1,
-          fadeAfter: strip.parentElement.hasAttribute('data-more-after'),
+          fades: ['data-more-before', 'data-more-after'].map((name) => strip.parentElement.hasAttribute(name)),
+          cut: keys.filter((key) => {
+            const outer = strip.getBoundingClientRect();
+            const box = key.getBoundingClientRect();
+            return box.left < outer.left - 0.5 || box.right > outer.right + 0.5;
+          }).map((key) => key.textContent.trim()),
+          short: [...controls.querySelectorAll('button')].filter((key) => key.getBoundingClientRect().height < 43.5)
+            .map((key) => key.textContent.trim()),
           page: document.documentElement.scrollWidth,
         };
       });
-      assert.deepEqual(row.keys, ['Watching', 'Dashboard', 'Lost and Found', 'Settings'], 'The run keys at ' + width + ' px');
-      assert.ok(row.spread <= 2, 'The run keys and arrows sit on more than one row at ' + width + ' px: ' + JSON.stringify(row));
+      assert.deepEqual(row.keys, ['Lost and Found', 'Watching'], 'The run keys at ' + width + ' px');
+      assert.ok(row.spread <= 2, 'Play and the run keys sit on more than one row at ' + width + ' px: ' + JSON.stringify(row));
       assert.deepEqual(row.tall, [], 'A run key wraps at ' + width + ' px');
-      assert.deepEqual(row.arrows, [true, true], 'The previous and next arrows at ' + width + ' px');
-      if (row.overflows) assert.ok(row.fadeAfter, 'The row scrolls with no fade at its end at ' + width + ' px');
+      assert.deepEqual(row.arrows, [false, false], 'The previous and next arrows at ' + width + ' px');
+      assert.ok(!row.overflows && row.cut.length === 0, 'A run key is cut at ' + width + ' px: ' + JSON.stringify(row));
+      assert.deepEqual(row.fades, [false, false], 'The strip shows a fade at ' + width + ' px');
+      assert.deepEqual(row.short, [], 'A key of the row is under 44 px tall at ' + width + ' px');
       assert.equal(row.page, width, 'The page scrolls sideways at ' + width + ' px');
     });
   }
 
-  await inContext('each 320 px Tab stop stays clear of the strip edges', {
+  await inContext('each 320 px Tab stop shows whole, then the calls take the focus', {
     viewport: { width: 320, height: 844 }, isMobile: true, hasTouch: true, reducedMotion: 'reduce', serviceWorkers: 'block',
   }, async (page) => {
     await open(page);
@@ -556,7 +625,20 @@ export async function checkRunPolicies(browser, baseUrl, runs) {
         };
       });
       assert.ok(focused.active && focused.inside, id + ' must be fully visible on focus');
-      if (id === ids.at(-1)) assert.ok(focused.scrolled > 0, 'The last stop scrolls the strip');
+      assert.equal(focused.scrolled, 0, 'The strip scrolls at 320 px though both keys fit');
+    }
+    for (const words of ['Find your lost pet', 'Start watching', 'set up People']) {
+      await page.keyboard.press('Tab');
+      const focused = await page.evaluate(() => {
+        const link = document.activeElement;
+        const box = link.getBoundingClientRect();
+        return {
+          words: link.textContent.trim(), inPlayer: Boolean(link.closest('.home-runs')),
+          ring: getComputedStyle(link).outlineStyle, left: box.left, right: box.right,
+        };
+      });
+      assert.deepEqual([focused.words, focused.inPlayer, focused.ring], [words, true, 'solid'], 'The Tab stop after the run keys: ' + JSON.stringify(focused));
+      assert.ok(focused.left >= 0 && focused.right <= 320, words + ' runs off the screen on focus');
     }
     assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), 320);
   });

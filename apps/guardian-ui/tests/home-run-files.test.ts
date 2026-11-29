@@ -18,17 +18,11 @@ const verify = (directory: string) => spawnSync(
 
 type FileManifest = HomeRunManifest & { clips: Array<{ path: string }> };
 
-it('keeps a Dashboard movement picture from when the kitten faces the camera', () => {
+it('holds Lost and Found first and Watching second, with no file of another run beside them', () => {
   const manifest: FileManifest = JSON.parse(fs.readFileSync(path.join(publicDir, record), 'utf8'));
-  const dashboard = manifest.runs.find(({ id }) => id === 'dashboard')!;
-  for (const look of ['dark', 'light'] as const) {
-    for (const size of ['square', 'wide'] as const) {
-      const events = dashboard.variants[size][look].watchEvents;
-      const clipAt = events?.filter(({ kind }) => kind === 'motion').pop()?.clipAt;
-      expect(clipAt).toBeGreaterThanOrEqual(22);
-      expect(clipAt).toBeLessThanOrEqual(25.25);
-    }
-  }
+  expect(manifest.runs.map(({ id }) => id)).toEqual(['lost-found', 'watching']);
+  const media = fs.readdirSync(path.join(publicDir, bundle)).filter((file) => /\.(?:mp4|webp|avif)$/.test(file) && !file.startsWith('garden.'));
+  expect(media.filter((file) => !/^(?:lost-found|watching)-(?:square|wide)-(?:dark|light)\./.test(file))).toEqual([]);
 });
 
 function changed(mutate: (manifest: FileManifest, directory: string) => void) {
@@ -57,25 +51,32 @@ it('holds the committed ordered runs and each transferred file to the manifest',
 
 const cases: Array<[string, Parameters<typeof changed>[0], RegExp]> = [
   ['a changed byte', (manifest, directory) => {
-    const file = path.join(directory, manifest.runs.find(({ id }) => id === 'dashboard')!.variants.square.dark.video.path);
+    const file = path.join(directory, manifest.runs.find(({ id }) => id === 'watching')!.variants.square.dark.video.path);
     const bytes = fs.readFileSync(file);
     bytes[bytes.length - 1] ^= 1;
     fs.writeFileSync(file, bytes);
-  }, /dashboard-square-dark\.mp4: SHA-256 differs/],
+  }, /watching-square-dark\.mp4: SHA-256 differs/],
   ['a missing WebP', (manifest, directory) => {
-    fs.unlinkSync(path.join(directory, manifest.runs.find(({ id }) => id === 'dashboard')!.variants.square.dark.poster.webp.path));
-  }, /dashboard-square-dark\.webp/],
+    fs.unlinkSync(path.join(directory, manifest.runs.find(({ id }) => id === 'watching')!.variants.square.dark.poster.webp.path));
+  }, /watching-square-dark\.webp/],
   ['a duplicate ID', (manifest) => {
     manifest.runs[1].id = manifest.runs[0].id;
   }, /Duplicate run ID: ([\w-]+), \1/],
+  ['Watching ahead of Lost and Found', (manifest) => {
+    manifest.runs = (['watching', 'lost-found'] as const).map((id) => manifest.runs.find((run) => run.id === id)!);
+  }, /Runs are outside the published order/],
+  ['a run the home does not play', (manifest) => {
+    const extra = Object.assign({}, manifest.runs[1], { id: 'dashboard', key: 'Dashboard' });
+    manifest.runs.push(extra as unknown as FileManifest['runs'][number]);
+  }, /Runs are outside the published order/],
   ['barred words', (manifest) => {
-    manifest.runs.find(({ id }) => id === 'dashboard')!.visibleWords.push('identified');
-  }, /dashboard: barred wording/],
+    manifest.runs.find(({ id }) => id === 'watching')!.visibleWords.push('identified');
+  }, /watching: barred wording/],
   ['empty visible words', (manifest) => {
-    manifest.runs.find(({ id }) => id === 'dashboard')!.variants.square.dark.words = [];
-  }, /dashboard-square-dark: missing visible words/],
+    manifest.runs.find(({ id }) => id === 'watching')!.variants.square.dark.words = [];
+  }, /watching-square-dark: missing visible words/],
   ['an over-budget wide pair', (manifest, directory) => {
-    const { video, poster } = manifest.runs.find(({ id }) => id === 'dashboard')!.variants.wide.dark;
+    const { video, poster } = manifest.runs.find(({ id }) => id === 'watching')!.variants.wide.dark;
     const files: Array<[RunVariant['video'] | RunVariant['poster']['webp'], number]> = [
       [video, 1_200_000], [poster.webp, 120_000],
     ];
@@ -85,7 +86,7 @@ const cases: Array<[string, Parameters<typeof changed>[0], RegExp]> = [
       file.bytes = length;
       file.sha256 = createHash('sha256').update(bytes).digest('hex');
     }
-  }, /dashboard-wide-dark: over the combined transfer budget/],
+  }, /watching-wide-dark: over the combined transfer budget/],
 ];
 
 it.each(cases)('rejects %s with the affected file or run', (_name, mutate, error) => {
