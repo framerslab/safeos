@@ -3,7 +3,8 @@
  * The watch's stylesheet
  *
  * Read as text, its comments left out: the Motion and sound page sets its
- * words at weights 400 and 600 through the two weight tokens, takes every
+ * words at the look's two weights, 400 and 700, through its weight tokens and
+ * never a bold of its own, takes every
  * colour from a token of the look, sets its words in the look's two faces, in
  * rem (so the browser's text size scales them) and never under 15 px, and
  * loads after the Watch for stylesheet so its rules win where the two meet.
@@ -32,7 +33,7 @@ const WEIGHTS = ['var(--weight-regular)', 'var(--weight-bold)'];
 
 function weightProblems(sheet: string): string[] {
   const problems: string[] = [];
-  if (!/(^|})\s*\.watch\s*\{[^}]*--weight-bold:\s*600\s*;/.test(live(sheet))) problems.push('the watch does not set --weight-bold to 600');
+  if (/--weight-bold\s*:/.test(live(sheet))) problems.push('the watch sets a bold of its own');
   const used = new Set<string>();
   for (const [property, value] of declarations(sheet)) {
     if (property === 'font') problems.push(`font: ${value} sets the weight in a shorthand`);
@@ -95,9 +96,9 @@ function faceProblems(sheet: string): string[] {
   return problems;
 }
 
-/** A size in rem of 15 px or more, or one of the look's two type sizes. */
+/** A size in rem of 15 px or more, or one of the type roles' size tokens. */
 const sizeHolds = (value: string) => {
-  if (/^var\(--type-(body|word)-size\)$/.test(value)) return true;
+  if (/^var\(--type-[a-z]+-size\)$/.test(value)) return true;
   const rem = /^(\d*\.?\d+)rem$/.exec(value);
   return rem !== null && Number(rem[1]) >= 0.9375;
 };
@@ -112,17 +113,18 @@ function sizeProblems(sheet: string): string[] {
 }
 
 describe('weights', () => {
-  it('sets the watch at weights 400 and 600 through the two weight tokens', () => {
+  it("sets the watch at the look's weights, 400 and 700, through the two weight tokens", () => {
     expect(weightProblems(css)).toEqual([]);
     expect(declarations(designSystem)).toContainEqual(['--weight-regular', '400']);
+    expect(declarations(designSystem)).toContainEqual(['--weight-bold', '700']);
   });
 
   it.each([
-    ['the root rule commented out', '/* .watch { --weight-bold: 600; } */ .a { font-weight: var(--weight-bold); } .b { font-weight: var(--weight-regular); }'],
-    ['a weight of its own', '.watch { --weight-bold: 600; } .a { font-weight: 700; } .b { font-weight: var(--weight-regular); } .c { font-weight: var(--weight-bold); }'],
-    ['the regular token set to 300', '.watch { --weight-bold: 600; --weight-regular: 300; } .a { font-weight: var(--weight-bold); } .b { font-weight: var(--weight-regular); }'],
-    ['no words set at either weight', '.watch { --weight-bold: 600; }'],
-    ['the weight in a shorthand', '.watch { --weight-bold: 600; } .a { font: 600 1rem var(--font-sans); } .b { font-weight: var(--weight-regular); } .c { font-weight: var(--weight-bold); }'],
+    ['a bold of its own', '.watch { --weight-bold: 600; } .a { font-weight: var(--weight-bold); } .b { font-weight: var(--weight-regular); }'],
+    ['a weight of its own', '.a { font-weight: 700; } .b { font-weight: var(--weight-regular); } .c { font-weight: var(--weight-bold); }'],
+    ['the regular token set to 300', '.watch { --weight-regular: 300; } .a { font-weight: var(--weight-bold); } .b { font-weight: var(--weight-regular); }'],
+    ['no words set at either weight', '.watch { color: var(--color-steel-50); }'],
+    ['the weight in a shorthand', '.a { font: 600 1rem var(--font-sans); } .b { font-weight: var(--weight-regular); } .c { font-weight: var(--weight-bold); }'],
   ])('finds %s', (_, sheet) => {
     expect(weightProblems(sheet)).not.toEqual([]);
   });

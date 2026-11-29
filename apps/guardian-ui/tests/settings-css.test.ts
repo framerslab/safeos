@@ -4,8 +4,8 @@
  *
  * src/styles/settings.css is read as text. It loads after the app's and
  * Watch for's stylesheets, takes every colour from a token of the look, names
- * no monospaced face and no size under 15 px, sets its two weights to 400
- * and 600, and writes its layout stops in em.
+ * no monospaced face and no size under 15 px, sets its words at the look's
+ * two weights, 400 and 700, and writes its layout stops in em.
  */
 
 import fs from 'fs';
@@ -145,9 +145,10 @@ it('names no monospaced face and no size under 15 px', () => {
   ]);
 });
 
-it('sets its two weights to 400 and 600', () => {
+it("sets its words at the look's two weights, 400 and 700", () => {
   const css = settingsCss();
-  expect(css).toMatch(/\.settings\s*\{[^}]*--weight-bold:\s*600/);
+  // The look's own weight tokens, never a bold of its own.
+  expect(css).not.toMatch(/--weight-(bold|regular)\s*:/);
   const weights = fontWeights(css);
   expect(weights.length).toBeGreaterThan(0);
   expect(weights.every((w) => w === 'var(--weight-regular)' || w === 'var(--weight-bold)')).toBe(true);
