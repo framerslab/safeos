@@ -553,7 +553,7 @@ export function IntrusionGallery({ className = '', limit }: IntrusionGalleryProp
           </h2>
           <div className="flex gap-2">
             {(() => {
-              const count = Math.max(frames.length, stats.totalIntrusions);
+              const count = frames.length;
               return count > 0 && (
                 <button
                   type="button"

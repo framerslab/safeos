@@ -416,7 +416,8 @@ test('the pet’s card counts the pictures saved for it, and a picture deleted i
 
   await page.goto('/lost-found/gallery/', { waitUntil: 'networkidle', timeout: 60_000 });
   await page.getByRole('button', { name: 'Open this picture', exact: true }).first().click();
-  await page.getByRole('button', { name: 'Delete', exact: true }).click();
+  await page.getByRole('dialog').getByRole('button', { name: 'Delete picture', exact: true }).click();
+  await page.getByRole('alertdialog').getByRole('button', { name: 'Delete picture', exact: true }).click();
   await expect(page.getByText('No pictures saved', { exact: true })).toBeVisible();
 
   await page.goto('/lost-found/', { waitUntil: 'networkidle', timeout: 60_000 });

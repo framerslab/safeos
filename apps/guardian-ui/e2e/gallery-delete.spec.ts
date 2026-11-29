@@ -40,6 +40,8 @@ test('People\'s gallery deletes an opened picture and then all its pictures, ask
   await seedDevice(context, { pictures: { noticeAnswered: true } });
   await seedPeople(page, 3);
   await page.goto('/security/', { waitUntil: 'networkidle' });
+  // People's gallery opens from the page's own History key.
+  await page.getByRole('button', { name: 'History', exact: true }).click();
 
   const head = page.getByRole('button', { name: 'Delete all 3 pictures', exact: true });
   await expect(head).toBeVisible();

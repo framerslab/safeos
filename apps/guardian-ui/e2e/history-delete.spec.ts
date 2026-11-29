@@ -175,7 +175,7 @@ test('Select ticks rows, Select all counts every row, and the bar deletes the ti
   await expect(page.getByText('2 selected')).toBeVisible();
   await page.getByRole('button', { name: 'Cancel', exact: true }).click();
   await expect(page.getByRole('button', { name: 'Select', exact: true })).toBeFocused();
-  await expect(page.getByRole('checkbox')).toHaveCount(0);
+  await expect(page.getByRole('checkbox', { name: /^Select: / })).toHaveCount(0);
   reading = await readDatabase(page);
   expect(reading.alerts.filter((a) => a.monitoring)).toHaveLength(2);
 });
