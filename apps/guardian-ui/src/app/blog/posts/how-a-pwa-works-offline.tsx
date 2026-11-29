@@ -429,7 +429,7 @@ for (const storage of [localStorage, sessionStorage]) {
         what that server receives, how long it keeps a frame and when a cloud provider sees one.
       </p>
 
-      <p className="text-sm text-slate-400">
+      <p>
         Next.js, Safari, Firefox, Chrome, Chromium and GitHub are named to describe what SafeOS is built with and runs
         on. Product names belong to their owners; SafeOS is not affiliated with them.
       </p>

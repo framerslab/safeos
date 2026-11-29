@@ -37,11 +37,22 @@ export interface ArticleFrameProps {
 }
 
 /**
- * The prose wrapper's classes, as the post page sets them. The light look's
- * prose rules darken H2s (styles/design-system.css); an H3 is darkened here.
+ * The prose wrapper's classes. Its words read as body text, 12:1 or more in
+ * both looks: near-white on the dark look and near-black on the light look,
+ * where the blog's prose rules (styles/design-system.css) would draw them in
+ * grey at 9.8:1 and links in green at 5.2:1; the light-look classes here
+ * outweigh those rules (html.light .article-words p beats
+ * html.light [class*="prose"] p), and an H3 is darkened here too. Links are
+ * underlined, since their colour alone is too near the words around them.
+ * The class list names no light-look emerald colour (text-emerald-100 to
+ * 300): a light rule matches those words anywhere in a class attribute and
+ * would colour the whole wrapper, and with it the diagrams' words, green.
  */
 export const PROSE_CLASSES =
-  'prose prose-invert prose-emerald max-w-none [&_h2]:text-white [&_h2]:text-[1.5rem] [&_h2]:font-semibold [&_h2]:mt-8 [&_h2]:mb-4 [&_h3]:text-white [html.light_&_h3]:text-[#111827] [&_h3]:font-semibold [&_h3]:mt-6 [&_h3]:mb-3 [&_p]:text-slate-300 [&_p]:leading-relaxed [&_p]:mb-4 [&_.lead]:text-lg [&_.lead]:text-slate-400 [&_ul]:text-slate-300 [&_ul]:mb-4 [&_ul]:pl-6 [&_ol]:text-slate-300 [&_ol]:mb-4 [&_ol]:pl-6 [&_li]:mb-2 [&_strong]:text-white [&_a]:text-emerald-400 [&_a:hover]:text-emerald-300';
+  'article-words prose prose-invert prose-emerald max-w-none [&_h2]:text-white [&_h2]:text-[1.5rem] [&_h2]:font-semibold [&_h2]:mt-8 [&_h2]:mb-4 [&_h3]:text-white [html.light_&_h3]:text-[#111827] [&_h3]:font-semibold [&_h3]:mt-6 [&_h3]:mb-3 [&_p]:text-slate-200 [&_p]:leading-relaxed [&_p]:mb-4 [&_.lead]:text-lg [&_.lead]:text-slate-200 [&_ul]:text-slate-200 [&_ul]:mb-4 [&_ul]:pl-6 [&_ol]:text-slate-200 [&_ol]:mb-4 [&_ol]:pl-6 [&_li]:mb-2 [&_strong]:text-white [&_a]:text-emerald-400 [&_a]:underline [&_a]:underline-offset-2 [&_a:hover]:decoration-2 [html.light_&.article-words_p]:!text-[#111827] [html.light_&.article-words_ul]:!text-[#111827] [html.light_&.article-words_ol]:!text-[#111827] [html.light_&.article-words_li]:!text-[#111827] [html.light_&.article-words_.lead]:!text-[#111827] [html.light_&.article-words_a]:!text-[#064e3b]';
+
+/** A link outside the prose: emerald at 9:1 on the dark look, deep green at 9:1 on the light look, underlined. */
+const LINK_CLASSES = 'text-[#34d399] [html.light_&]:text-[#064e3b] underline underline-offset-2 hover:decoration-2';
 
 export function ArticleFrame({ trail, title, dateLine, dateTime, readTime, tags, lead, children }: ArticleFrameProps) {
   return (
@@ -51,7 +62,7 @@ export function ArticleFrame({ trail, title, dateLine, dateTime, readTime, tags,
         <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="flex items-center justify-between gap-4 h-16">
             <nav aria-label="Breadcrumb" className="min-w-0">
-              <ol className="flex items-center gap-2 whitespace-nowrap text-slate-400">
+              <ol className="flex items-center gap-2 whitespace-nowrap text-slate-300">
                 {trail.map((crumb, index) => (
                   <li key={crumb.name} className="flex items-center gap-2">
                     {index > 0 && <span aria-hidden="true">›</span>}
@@ -60,7 +71,7 @@ export function ArticleFrame({ trail, title, dateLine, dateTime, readTime, tags,
                         {crumb.name}
                       </Link>
                     ) : (
-                      <span aria-current="page" className="text-slate-300">
+                      <span aria-current="page" className="text-slate-200">
                         {crumb.name}
                       </span>
                     )}
@@ -72,7 +83,7 @@ export function ArticleFrame({ trail, title, dateLine, dateTime, readTime, tags,
               href="https://frame.dev"
               target="_blank"
               rel="noopener noreferrer"
-              className="flex items-center gap-2 text-slate-400 hover:text-white text-sm"
+              className="flex items-center gap-2 text-slate-300 hover:text-white text-base"
             >
               Frame.dev
               <IconExternalLink size={14} />
@@ -88,7 +99,7 @@ export function ArticleFrame({ trail, title, dateLine, dateTime, readTime, tags,
               {tags.map((tag) => (
                 <span
                   key={tag}
-                  className="px-2 py-1 text-xs font-medium bg-emerald-500/10 text-emerald-400 rounded-full"
+                  className="px-2 py-1 text-[0.9375rem] font-medium bg-emerald-500/10 text-emerald-100 rounded-full"
                 >
                   {tag}
                 </span>
@@ -100,7 +111,7 @@ export function ArticleFrame({ trail, title, dateLine, dateTime, readTime, tags,
 
           {lead}
 
-          <div className="flex flex-wrap items-center gap-4 text-sm text-slate-400">
+          <div className="flex flex-wrap items-center gap-4 text-base text-slate-300">
             <span className="flex items-center gap-1">
               <IconClock size={14} />
               <time dateTime={dateTime}>{dateLine}</time>
@@ -120,14 +131,9 @@ export function ArticleFrame({ trail, title, dateLine, dateTime, readTime, tags,
             <MakerMark maker="frame" size={40} />
             <div>
               <p className="font-medium text-white">Frame.dev Team</p>
-              <p className="text-sm text-slate-400">
+              <p className="text-slate-200">
                 Frame makes SafeOS and AgentOS.{' '}
-                <a
-                  href="https://frame.dev"
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="text-emerald-400 hover:text-emerald-300"
-                >
+                <a href="https://frame.dev" target="_blank" rel="noopener noreferrer" className={LINK_CLASSES}>
                   frame.dev
                 </a>
               </p>

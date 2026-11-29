@@ -47,10 +47,10 @@ function Code({ file, from, to }: { file: string; from?: number; to?: number }) 
 function Excerpt({ file, from, to, children }: { file: string; from: number; to: number; children: string }) {
   return (
     <figure className="my-6">
-      <pre className="bg-slate-800/50 border border-slate-700 rounded-lg p-4 font-mono text-sm text-slate-200 overflow-x-auto">
+      <pre className="bg-slate-800/50 border border-slate-700 rounded-lg p-4 font-mono text-[0.9375rem] text-slate-200 overflow-x-auto">
         <code>{children}</code>
       </pre>
-      <figcaption className="mt-2 text-sm text-slate-400">
+      <figcaption className="mt-2 text-base text-slate-300">
         <a href={at(file, from, to)} target="_blank" rel="noopener noreferrer">
           <code>{file.split('/').pop()}</code>, lines {from}&ndash;{to}
         </a>{' '}
@@ -401,7 +401,7 @@ def contrast(first, second):
         TensorFlow.js</Link>, the model these walks never run on People.
       </p>
 
-      <p className="text-sm text-slate-400">
+      <p>
         Playwright, Chromium, Chrome, Firefox, Safari, WebKit and GitHub are named to describe what SafeOS is tested
         with. Product names belong to their owners; SafeOS is not affiliated with them.
       </p>

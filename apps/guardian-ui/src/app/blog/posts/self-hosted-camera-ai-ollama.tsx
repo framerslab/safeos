@@ -486,7 +486,7 @@ throw new Error('No cloud LLM providers available');`}</Excerpt>
         the web app’s camera paths are walked in a browser on every pull request, and what those walks leave out.
       </p>
 
-      <p className="text-sm text-slate-400">
+      <p>
         Docker and the Docker logo are trademarks or registered trademarks of Docker, Inc. in the United States and/or
         other countries. Ollama, OpenRouter, OpenAI, Anthropic, Telegram, Twilio, Resend, GitHub and Raspberry Pi are
         named to describe what SafeOS works with. Product names belong to their owners; SafeOS is not affiliated with

@@ -23,7 +23,8 @@ import { FAQ_GROUPS, answerText, type AnswerPart, type FaqGroup } from './questi
 // Components
 // =============================================================================
 
-const LINK_CLASS = 'text-emerald-400 underline underline-offset-2 hover:text-emerald-300';
+/** Emerald at 12:1 on the dark look, deep green at 9:1 on the light look; underlined, as the words around it are near its colour. */
+const LINK_CLASS = 'text-[#6ee7b7] [html.light_&]:text-[#064e3b] underline underline-offset-2 hover:decoration-2';
 
 /** One answer's words and links. A shut answer's links leave the tab order. */
 function AnswerParts({ parts, open }: { parts: AnswerPart[]; open: boolean }) {
@@ -70,7 +71,7 @@ function FAQAccordion({
           aria-controls={`${id}-answer`}
           id={`${id}-question`}
         >
-          <span className="font-medium text-white group-hover:text-emerald-400 transition-colors pr-4">
+          <span className="font-medium text-white group-hover:underline underline-offset-2 pr-4">
             {question}
           </span>
           <IconChevronDown
@@ -90,7 +91,7 @@ function FAQAccordion({
           isOpen ? 'max-h-[200rem] pb-4' : 'max-h-0'
         }`}
       >
-        <p className="text-slate-300 leading-relaxed">
+        <p className="text-slate-200 leading-relaxed">
           <AnswerParts parts={answer} open={isOpen} />
         </p>
       </div>
@@ -107,7 +108,7 @@ function FAQCategorySection({ category }: { category: FaqGroup }) {
         id={`faq-group-${category.icon}`}
         className="text-lg font-semibold text-white mb-4 flex items-center gap-3"
       >
-        <span className="w-8 h-8 flex items-center justify-center bg-emerald-500/20 text-emerald-400 text-sm font-mono rounded-lg border border-emerald-500/30">
+        <span aria-hidden="true" className="w-8 h-8 flex items-center justify-center bg-emerald-500/20 text-emerald-100 text-base font-mono rounded-lg border border-emerald-500/30">
           {category.icon}
         </span>
         {category.name}
@@ -164,11 +165,11 @@ export default function FAQPage() {
             <nav aria-label="Breadcrumb" className="min-w-0">
               <ol className="flex items-center gap-2 whitespace-nowrap">
                 <li>
-                  <Link href="/" className="text-slate-400 hover:text-white">
+                  <Link href="/" className="text-slate-300 hover:text-white">
                     Home
                   </Link>
                 </li>
-                <li aria-hidden="true" className="text-slate-500">
+                <li aria-hidden="true" className="text-slate-400">
                   ›
                 </li>
                 <li aria-current="page">
@@ -187,7 +188,7 @@ export default function FAQPage() {
           <h2 className="text-3xl font-bold text-white mb-4">
             Frequently Asked Questions
           </h2>
-          <p className="text-xl text-slate-400 max-w-2xl mx-auto mb-8">
+          <p className="text-xl text-slate-200 max-w-2xl mx-auto mb-8">
             Setup, the alerts, Lost and Found, what leaves your device, offline use, the optional server and the
             tests. Each answer links the page or post that shows the code.
           </p>
@@ -205,7 +206,7 @@ export default function FAQPage() {
                 placeholder={`Search ${totalQuestions} questions...`}
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
-                className="w-full pl-12 pr-4 py-3 bg-slate-800 border border-slate-700 rounded-xl text-white placeholder-slate-500 focus:outline-none focus:border-emerald-500 transition-colors"
+                className="w-full pl-12 pr-4 py-3 bg-slate-800 border border-slate-700 rounded-xl text-white placeholder:text-slate-300 [html.light_&]:placeholder:!text-[#374151] focus:outline-none focus:border-emerald-500 transition-colors"
               />
             </div>
           </div>
@@ -218,19 +219,19 @@ export default function FAQPage() {
           ))
         ) : (
           <div className="text-center py-12">
-            <p className="text-slate-400 mb-4">
+            <p className="text-slate-200 mb-4">
               No questions found matching &quot;{searchQuery}&quot;
             </p>
             <button
               onClick={() => setSearchQuery('')}
-              className="text-emerald-400 hover:text-emerald-300"
+              className={LINK_CLASS}
             >
               Clear search
             </button>
           </div>
         )}
 
-        <NotAMedicalDevice className="mt-4 text-sm text-slate-400 text-center max-w-2xl mx-auto" />
+        <NotAMedicalDevice className="mt-4 text-slate-200 text-center max-w-2xl mx-auto" />
 
         {/* Still Have Questions? */}
         <section className="mt-16 text-center">
@@ -238,7 +239,7 @@ export default function FAQPage() {
             <h2 className="text-xl font-semibold text-white mb-4">
               Still have questions?
             </h2>
-            <p className="text-slate-400 mb-6">
+            <p className="text-slate-200 mb-6">
               Write to the team, or open an issue on GitHub.
             </p>
             <div className="flex flex-col sm:flex-row items-center justify-center gap-4">

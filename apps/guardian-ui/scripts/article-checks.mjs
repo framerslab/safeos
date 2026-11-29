@@ -1,4 +1,5 @@
-// Walks How it works, the six posts and the FAQ in a real browser.
+// Walks How it works, the six posts, the FAQ and the blog's index in a real
+// browser.
 //
 //   node scripts/article-checks.mjs <base-url> <out-dir>
 //
@@ -16,7 +17,8 @@
 //   own ink: dark on the light look, light on the dark look, so no heading
 //   is left in the other look's colour;
 // - the served page prints its canonical address and one JSON-LD graph with
-//   the page's type in it;
+//   the page's type in it (the blog's index, which is no article, is held to
+//   the rows, the sideways scroll, the headings and the words alone);
 // - the page's own words are readable: body text (a heading, or the words of
 //   a paragraph or a list item) at 18 px and 12:1 or more against the colour
 //   behind it; every other word (links, code, captions, tables, the meta row,
@@ -48,6 +50,7 @@ const ARTICLE_PAGES = [
   { path: '/blog/self-hosted-camera-ai-ollama/', type: 'BlogPosting' },
   { path: '/blog/playwright-fake-camera-ci/', type: 'BlogPosting' },
   { path: '/faq/', type: 'FAQPage' },
+  { path: '/blog/', type: null },
 ];
 
 const SIZES = [
@@ -99,7 +102,7 @@ function readPage({ rows, type, look }) {
     }
   }
   if (found === 0) out.push('no navigation row on the page');
-  if (!document.querySelector('nav[aria-label="Breadcrumb"]')) out.push('no trail named "Breadcrumb"');
+  if (type && !document.querySelector('nav[aria-label="Breadcrumb"]')) out.push('no trail named "Breadcrumb"');
 
   const page = document.scrollingElement;
   if (page.scrollWidth > page.clientWidth + 1) {
@@ -139,8 +142,8 @@ function readPage({ rows, type, look }) {
   if (!canonical) out.push('no canonical address');
   else if (new URL(canonical, location.href).pathname !== location.pathname) out.push(`canonical ${canonical} is not this page`);
 
-  const scripts = [...document.querySelectorAll('script[type="application/ld+json"]')];
-  if (scripts.length !== 1) out.push(`${scripts.length} JSON-LD scripts, not one`);
+  const scripts = type ? [...document.querySelectorAll('script[type="application/ld+json"]')] : [];
+  if (type && scripts.length !== 1) out.push(`${scripts.length} JSON-LD scripts, not one`);
   for (const script of scripts) {
     try {
       const graph = JSON.parse(script.textContent)['@graph'] ?? [];
@@ -156,12 +159,13 @@ function readPage({ rows, type, look }) {
 
 // Runs in the page: the words of the page's own content that read under the
 // readability rule. The content is the article (or the page's main part) and
-// the header row that holds the page's trail.
+// the page's own header row, which holds its trail (the site's header is a
+// navigation, not a header element).
 function readWords() {
   const out = [];
   const roots = [
     document.querySelector('article') ?? document.querySelector('main'),
-    document.querySelector('nav[aria-label="Breadcrumb"]')?.closest('header'),
+    document.querySelector('header'),
   ].filter(Boolean);
   if (roots.length === 0) return ['no article or main part to measure'];
 

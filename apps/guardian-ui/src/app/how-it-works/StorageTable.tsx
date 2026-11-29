@@ -62,7 +62,7 @@ export function StorageTable() {
       tabIndex={0}
       className="my-6 overflow-x-auto rounded-xl border border-white/10 focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400"
     >
-      <table role="table" className="block w-full text-left text-sm text-slate-300 sm:table sm:table-fixed">
+      <table role="table" className="block w-full text-left text-base text-slate-200 sm:table sm:table-fixed">
         <caption className="sr-only">What this browser keeps, where and for how long</caption>
         <thead role="rowgroup" className="sr-only bg-slate-800/60 text-white sm:not-sr-only sm:table-header-group">
           <tr role="row">
@@ -80,7 +80,7 @@ export function StorageTable() {
               </th>
               {[row.where, row.howLong].map((words, index) => (
                 <td key={PARTS[index]} role="cell" className="block px-3 py-1 sm:table-cell sm:p-3">
-                  <span aria-hidden="true" className="block font-semibold text-slate-400 sm:hidden">
+                  <span aria-hidden="true" className="block font-semibold text-slate-300 sm:hidden">
                     {PARTS[index]}
                   </span>
                   {words}
@@ -90,7 +90,7 @@ export function StorageTable() {
           ))}
         </tbody>
       </table>
-      <p className="px-3 py-3 text-sm text-slate-300 border-t border-white/10">
+      <p className="px-3 py-3 text-slate-200 border-t border-white/10">
         Every row goes with <Link href="/settings/data/">Clear all data on this device</Link> on Settings, Data, or
         when the browser deletes the site’s storage.
       </p>

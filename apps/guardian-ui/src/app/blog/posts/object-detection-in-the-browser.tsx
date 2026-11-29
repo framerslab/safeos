@@ -382,7 +382,7 @@ const result = shouldForce
         the checks the Motion and sound page runs with no model at all.
       </p>
 
-      <p className="text-sm text-slate-400">
+      <p>
         Object detection: COCO-SSD, <code>ssdlite_mobilenet_v2</code>, by the TensorFlow authors, Apache
         License 2.0, trained on the COCO dataset. COCO’s annotations are © COCO Consortium, CC BY 4.0 (
         <Out href={COCO_TERMS}>terms of use</Out>). TensorFlow.js, Apache License 2.0. TensorFlow, the

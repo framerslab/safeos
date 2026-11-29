@@ -172,8 +172,8 @@ jobs:
           # shellcheck disable=SC2086
           node scripts/capture-pictures.mjs http://127.0.0.1:4173 "$RUNNER_TEMP/pictures" $ROUTES
 
-      # How it works, the six posts and the FAQ at 390 and 1280 px in both
-      # looks: one row for every navigation row, no sideways scroll, the
+      # How it works, the six posts, the FAQ and the blog's index at 390 and
+      # 1280 px in both looks: one row for every navigation row, no sideways scroll, the
       # canonical address, one JSON-LD graph, and words at their readable
       # size and contrast (scripts/article-checks.mjs).
       - name: Walk How it works, the posts and the FAQ

@@ -42,7 +42,7 @@ function BlogCard({ post }: { post: PostEntry }) {
           {post.tags.map((tag) => (
             <span
               key={tag}
-              className="px-2 py-1 text-xs font-medium bg-emerald-500/10 text-emerald-400 rounded-full"
+              className="px-2 py-1 text-[0.9375rem] font-medium bg-emerald-500/10 text-emerald-100 rounded-full"
             >
               {tag}
             </span>
@@ -50,15 +50,15 @@ function BlogCard({ post }: { post: PostEntry }) {
         </div>
 
         {/* Title */}
-        <h3 className="text-xl font-semibold text-white mb-2 group-hover:text-emerald-400 transition-colors">
+        <h3 className="text-xl font-semibold text-white mb-2 underline-offset-4 group-hover:underline">
           {post.title}
         </h3>
 
         {/* Excerpt */}
-        <p className="text-slate-400 mb-4 flex-grow">{post.description}</p>
+        <p className="text-slate-200 mb-4 flex-grow">{post.description}</p>
 
         {/* Meta */}
-        <div className="flex items-center gap-4 text-sm text-slate-500">
+        <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-base text-slate-300">
           <span className="flex items-center gap-1">
             <IconClock size={14} />
             {post.date}
@@ -71,7 +71,7 @@ function BlogCard({ post }: { post: PostEntry }) {
         </div>
 
         {/* Read More */}
-        <div className="mt-4 flex items-center gap-2 text-emerald-400 text-sm font-medium group-hover:gap-3 transition-all">
+        <div className="mt-4 flex items-center gap-2 text-[#34d399] [html.light_&]:text-[#064e3b] text-base font-medium group-hover:gap-3 transition-all">
           Read article
           <IconChevronRight size={16} />
         </div>
@@ -94,7 +94,7 @@ export default function BlogPage() {
             <div className="flex items-center gap-4">
               <Link
                 href="/"
-                className="flex items-center gap-2 text-slate-400 hover:text-white"
+                className="flex items-center gap-2 text-slate-300 hover:text-white"
               >
                 <IconChevronLeft size={20} />
                 <span className="hidden sm:inline">Back</span>
@@ -115,13 +115,13 @@ export default function BlogPage() {
           <h2 className="text-3xl font-bold text-white mb-4">
             SafeOS Guardian Blog
           </h2>
-          <p className="text-xl text-slate-400 max-w-2xl mx-auto">
+          <p className="text-xl text-slate-200 max-w-2xl mx-auto">
             How SafeOS Guardian works and what it runs on your device, from the team at{' '}
             <a
               href="https://frame.dev"
               target="_blank"
               rel="noopener noreferrer"
-              className="text-emerald-400 hover:text-emerald-300"
+              className="text-[#34d399] [html.light_&]:text-[#064e3b] underline underline-offset-2 hover:decoration-2"
             >
               Frame
             </a>
@@ -130,7 +130,7 @@ export default function BlogPage() {
               href="https://agentos.sh"
               target="_blank"
               rel="noopener noreferrer"
-              className="text-emerald-400 hover:text-emerald-300"
+              className="text-[#34d399] [html.light_&]:text-[#064e3b] underline underline-offset-2 hover:decoration-2"
             >
               AgentOS
             </a>
@@ -138,9 +138,9 @@ export default function BlogPage() {
           </p>
         </div>
 
-        <p className="text-slate-400 mb-6">
+        <p className="text-slate-200 mb-6">
           Every part on one page, with its code and its limits:{' '}
-          <Link href="/how-it-works/" className="text-emerald-400 hover:text-emerald-300">
+          <Link href="/how-it-works/" className="text-[#34d399] [html.light_&]:text-[#064e3b] underline underline-offset-2 hover:decoration-2">
             How SafeOS watches a room in your browser
           </Link>
           .
@@ -159,7 +159,7 @@ export default function BlogPage() {
             <h3 className="text-xl font-semibold text-white mb-4">
               The code
             </h3>
-            <p className="text-slate-400 mb-6">
+            <p className="text-slate-200 mb-6">
               SafeOS&apos;s code is on GitHub. Frame&apos;s other projects are on frame.dev.
             </p>
             <div className="flex flex-col sm:flex-row items-center justify-center gap-4">

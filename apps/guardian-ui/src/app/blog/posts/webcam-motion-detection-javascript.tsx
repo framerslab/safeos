@@ -456,7 +456,7 @@ severityCooldowns: {
         how Lost and Found compares the camera’s picture with a pet’s photos, again with no model.
       </p>
 
-      <p className="text-sm text-slate-400">
+      <p>
         MDN quotations by Mozilla Contributors, CC BY-SA 2.5. The Web Audio API quotation is from the W3C
         specification. Other product names belong to their owners; SafeOS is not affiliated with them.
       </p>

@@ -73,7 +73,7 @@ export function DeviceConnections() {
       */}
       <table
         role="table"
-        className="block w-full text-left text-sm text-slate-300 sm:table sm:min-w-[44rem] sm:table-fixed [overflow-wrap:normal] [word-break:normal]"
+        className="block w-full text-left text-base text-slate-200 sm:table sm:min-w-[44rem] sm:table-fixed [overflow-wrap:normal] [word-break:normal]"
       >
         <caption className="sr-only">What leaves this device</caption>
         <colgroup className="hidden sm:table-column-group">
@@ -102,7 +102,7 @@ export function DeviceConnections() {
               </th>
               {[connection.when, connection.sees, connection.stop].map((words, index) => (
                 <td key={PARTS[index]} role="cell" className="block px-3 py-1 sm:table-cell sm:p-3">
-                  <span aria-hidden="true" className="block font-semibold text-slate-400 sm:hidden">
+                  <span aria-hidden="true" className="block font-semibold text-slate-300 sm:hidden">
                     {PARTS[index]}
                   </span>
                   {words}

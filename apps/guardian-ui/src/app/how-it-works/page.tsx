@@ -105,13 +105,13 @@ export default function HowItWorksPage() {
         dateTime={LAST_CHANGED}
         lead={
           <>
-            <p className="text-lg text-slate-300 mb-4">
+            <p className="text-lg text-slate-200 mb-4">
               SafeOS turns the camera and microphone of a phone, tablet or laptop into alerts, and the browser on that
               device does the watching: it compares frames, reads the sound level and, on the People and Wildlife
               pages, runs an object-detection model. A server is your own choice: run one, and the Motion and sound
               page sends it frames.
             </p>
-            <p className="text-slate-400 mb-6">
+            <p className="text-slate-200 mb-6">
               SafeOS adds an alert. It does not replace a person nearby. A phone or a browser can sleep, lose power or
               drop the camera, so stay within reach.
             </p>
