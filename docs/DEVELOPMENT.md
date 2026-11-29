@@ -182,7 +182,9 @@ third-party notices, from the sample clip on Chromium's fake camera and from
 canvas cameras. Where it doubles the text it reads a page at rest: the text
 step answers when the transitions the new size starts have ended and the
 page's size holds through three frames, and a row is measured from one
-reading of the page, both boxes in one call. With `PLAYWRIGHT_BASE_URL` set, Playwright
+reading of the page, both boxes in one call. At 320 px it opens the watch's
+Alert pictures fold, doubles the text and checks that each open fold shows
+the whole of its content. With `PLAYWRIGHT_BASE_URL` set, Playwright
 tests the site at that address and starts no development server. CI runs this
 spec, the sighting walk, the alert walk (`apps/guardian-ui/e2e/alerts-repeat.spec.ts`),
 which hands the monitor a canvas camera whose picture keeps changing and checks
