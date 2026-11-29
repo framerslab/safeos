@@ -1,0 +1,112 @@
+/** @jest-environment jsdom */
+/**
+ * People's gallery from the keyboard, and when the device refuses
+ *
+ * Each picture has a key that opens it, so the viewer and its Acknowledge
+ * and Delete picture are reached without a pointer. When a key in the open
+ * picture leaves (Acknowledge once it is done) or the device refuses its
+ * delete, focus goes to the picture's Close key. A delete the device refused,
+ * followed by a read of the pictures that fails, says both and keeps the
+ * pictures on screen, never "No saved pictures".
+ */
+
+import React from 'react';
+import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { IntrusionGallery } from '@/components/IntrusionGallery';
+import { timeWords } from '@/lib/alert-pictures/words';
+import {
+  acknowledgeIntrusionFrame, deleteIntrusionFrame, getAllIntrusionFrames, getIntrusionStats, readAllIntrusionFrames,
+} from '@/lib/client-db';
+
+jest.mock('@/lib/client-db', () => ({
+  ...jest.requireActual('@/lib/client-db'),
+  getAllIntrusionFrames: jest.fn(),
+  readAllIntrusionFrames: jest.fn(),
+  getIntrusionStats: jest.fn(),
+  deleteIntrusionFrame: jest.fn(),
+  acknowledgeIntrusionFrame: jest.fn(),
+}));
+
+const AT = new Date('2026-11-18T21:42:40Z').getTime();
+const PICTURE = 'data:image/png;base64,iVBORw0KGgo=';
+
+const frame = (id: string, personCount: number, acknowledged = false) => ({
+  id, frameData: PICTURE, thumbnailData: PICTURE, timestamp: AT, personCount, allowedCount: 1,
+  detections: [], acknowledged, notes: '', exported: false,
+});
+
+/** The gallery's reads answer `lists` in turn; a list that is an Error is a read the browser refused. */
+function reads(...lists: Array<ReturnType<typeof frame>[] | Error>) {
+  let call = 0;
+  const next = async () => {
+    const list = lists[Math.min(call++, lists.length - 1)];
+    if (list instanceof Error) throw list;
+    return list;
+  };
+  // The read that throws, and the one that answers none for a refused read.
+  jest.mocked(readAllIntrusionFrames).mockImplementation(next as any);
+  jest.mocked(getAllIntrusionFrames).mockImplementation((async () => {
+    try { return await next(); } catch { return []; }
+  }) as any);
+  jest.mocked(getIntrusionStats).mockResolvedValue({ totalIntrusions: 2, unacknowledged: 2, last24Hours: 2, last7Days: 2, averagePersonCount: 1.5 });
+}
+
+afterEach(() => {
+  cleanup();
+  jest.resetAllMocks();
+});
+
+it('each picture has a key that opens it', async () => {
+  reads([frame('two', 2), frame('one', 1)]);
+  render(<IntrusionGallery />);
+  await screen.findByAltText(`2 people in view at ${timeWords(AT)}`);
+  const keys = screen.getAllByRole('button', { name: `Open the picture from ${timeWords(AT)}` });
+  expect(keys).toHaveLength(2);
+  keys[0].focus();
+  expect(document.activeElement).toBe(keys[0]);
+  fireEvent.click(keys[0]);
+  expect(await screen.findByRole('dialog')).toBeTruthy();
+  expect(screen.getByRole('heading', { name: '2 people in view' })).toBeTruthy();
+});
+
+it('a delete the device refused gives focus to the picture\'s Close key', async () => {
+  reads([frame('two', 2), frame('one', 1)]);
+  jest.mocked(deleteIntrusionFrame).mockResolvedValue('failed');
+  render(<IntrusionGallery />);
+  fireEvent.click(await screen.findByAltText(`2 people in view at ${timeWords(AT)}`));
+  const viewer = within(screen.getByRole('dialog'));
+  fireEvent.click(viewer.getByRole('button', { name: 'Delete picture' }));
+  const question = screen.getByRole('alertdialog', { name: 'Delete this picture? This cannot be undone.' });
+  fireEvent.click(within(question).getByRole('button', { name: 'Delete picture' }));
+  expect(await viewer.findByText('The picture could not be deleted. Press Delete picture to try again.')).toBeTruthy();
+  await waitFor(() => expect(document.activeElement).toBe(viewer.getByRole('button', { name: 'Close' })));
+});
+
+it('Acknowledge, once done, gives focus to the picture\'s Close key', async () => {
+  reads([frame('two', 2), frame('one', 1)], [frame('two', 2, true), frame('one', 1)]);
+  jest.mocked(acknowledgeIntrusionFrame).mockResolvedValue(undefined);
+  render(<IntrusionGallery />);
+  fireEvent.click(await screen.findByAltText(`2 people in view at ${timeWords(AT)}`));
+  const viewer = within(screen.getByRole('dialog'));
+  const acknowledge = viewer.getByRole('button', { name: 'Acknowledge' });
+  acknowledge.focus();
+  fireEvent.click(acknowledge);
+  await waitFor(() => expect(viewer.queryByRole('button', { name: 'Acknowledge' })).toBeNull());
+  await waitFor(() => expect(document.activeElement).toBe(viewer.getByRole('button', { name: 'Close' })));
+});
+
+it('a refused delete followed by a failed read keeps the pictures and both lines on screen', async () => {
+  reads([frame('two', 2), frame('one', 1)], new Error('The browser refused the read'));
+  jest.mocked(deleteIntrusionFrame).mockResolvedValue('failed');
+  render(<IntrusionGallery />);
+  await screen.findByAltText(`2 people in view at ${timeWords(AT)}`);
+  fireEvent.click(screen.getAllByRole('checkbox', { name: /^Select the picture from / })[0]);
+  fireEvent.click(screen.getByRole('button', { name: 'Delete 1 picture' }));
+  fireEvent.click(within(screen.getByRole('alertdialog')).getByRole('button', { name: 'Delete 1 picture' }));
+
+  expect(await screen.findByText('1 picture could not be deleted. It stays ticked. Press Delete 1 picture to try again.')).toBeTruthy();
+  expect(await screen.findByText('The saved pictures could not be read on this device.')).toBeTruthy();
+  expect(screen.queryByText('No saved pictures')).toBeNull();
+  expect(screen.getByAltText(`2 people in view at ${timeWords(AT)}`)).toBeTruthy();
+  expect(screen.getByRole('button', { name: 'Try again' })).toBeTruthy();
+});

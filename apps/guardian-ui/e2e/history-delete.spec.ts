@@ -73,14 +73,19 @@ const peopleIds = (page: Page) => page.evaluate(() => new Promise<string[]>((res
   };
 }));
 
-/** The watch alerts' ids in alert_cache and the pictures' ids in alert_picture, sorted. */
+/** The watch alerts' ids in alert_cache and the kept pictures' ids in alert_picture, sorted. */
 async function storedIds(page: Page) {
   const reading = await readDatabase(page);
   return {
     alerts: reading.alerts.filter((a) => a.monitoring).map((a) => String(a.id)).sort(),
-    pictures: reading.pictures.map((p) => String(p.id)).sort(),
+    pictures: keptPictures(reading).map((p) => String(p.id)).sort(),
   };
 }
+
+/** The picture sets that hold pictures; a deleted set leaves a row that says it went, and holds none. */
+const keptPictures = (reading: { pictures: Array<Record<string, any>> }) => reading.pictures.filter((p) => p.state === 'kept');
+/** A watch alert's picture id, by the seed's naming. */
+const pictureOf = (alertId: string) => alertId.replace(/^motion-/, 'picture-');
 
 const keptLine = (page: Page) => page.locator('.history-kept__line');
 
@@ -131,6 +136,10 @@ test('Delete alert asks once and deletes the alert with its picture; a reload sh
   await seedMotion(page, [HOUR, 2 * HOUR, 3 * HOUR]);
   await openHistory(page);
   await expect(rows(page)).toHaveCount(3);
+  // The first row is the newest alert: the one the delete takes. The other two stay.
+  const before = await storedIds(page);
+  const target = before.alerts[before.alerts.length - 1];
+  const survivors = before.alerts.filter((id) => id !== target);
   const key = rows(page).first().getByRole('button', { name: /^Delete alert: Motion, Low, / });
   await expect(key).toBeVisible();
   const box = await key.boundingBox();
@@ -149,12 +158,14 @@ test('Delete alert asks once and deletes the alert with its picture; a reload sh
   await question.getByRole('button', { name: 'Delete alert', exact: true }).click();
   await expect(rows(page)).toHaveCount(2);
   await expect(status(page)).toContainText('Deleted 1 alert.');
-  const reading = await readDatabase(page);
-  expect(reading.alerts.filter((a) => a.monitoring)).toHaveLength(2);
-  expect(reading.pictures).toHaveLength(2);
+  expect(await storedIds(page)).toEqual({ alerts: survivors, pictures: survivors.map(pictureOf) });
+  // Its picture's row says it went, and holds no picture.
+  const gone = (await readDatabase(page)).pictures.find((p) => p.id === pictureOf(target));
+  expect(gone && { state: gone.state, frame: gone.frame ?? null }).toEqual({ state: 'gone', frame: null });
 
   await page.reload({ waitUntil: 'networkidle' });
   await expect(rows(page)).toHaveCount(2);
+  expect(await storedIds(page)).toEqual({ alerts: survivors, pictures: survivors.map(pictureOf) });
 });
 
 test('Select ticks rows, Select all counts every row, and the bar deletes the ticked alerts with their pictures', async ({ page }) => {
@@ -170,6 +181,9 @@ test('Select ticks rows, Select all counts every row, and the bar deletes the ti
 
   const boxes = page.getByRole('checkbox', { name: /^Select: Motion, Low, / });
   await expect(boxes).toHaveCount(5);
+  // The three newest rows are ticked: the two oldest alerts and their pictures stay.
+  const before = await storedIds(page);
+  const expected = { alerts: before.alerts.slice(0, 2), pictures: before.alerts.slice(0, 2).map(pictureOf) };
   await rows(page).nth(0).click();
   await rows(page).nth(1).click();
   await boxes.nth(2).check();
@@ -183,14 +197,11 @@ test('Select ticks rows, Select all counts every row, and the bar deletes the ti
   await expect(status(page)).toContainText('Deleted 3 alerts.');
   // The select state ended.
   await expect(page.getByRole('button', { name: 'Select', exact: true })).toBeVisible();
-  let reading = await readDatabase(page);
-  expect(reading.alerts.filter((a) => a.monitoring)).toHaveLength(2);
-  expect(reading.pictures).toHaveLength(2);
-  const kept = await storedIds(page);
+  expect(await storedIds(page)).toEqual(expected);
   // A reload reads the two that stay, and the three are gone from every store.
   await page.reload({ waitUntil: 'networkidle' });
   await expect(rows(page)).toHaveCount(2);
-  expect(await storedIds(page)).toEqual(kept);
+  expect(await storedIds(page)).toEqual(expected);
   await expect(keptLine(page)).toHaveText('2 alerts in History. 2 alert pictures are kept on this device, deleted after 3 days.');
 
   await page.getByRole('button', { name: 'Select', exact: true }).click();
@@ -200,8 +211,7 @@ test('Select ticks rows, Select all counts every row, and the bar deletes the ti
   await page.getByRole('button', { name: 'Cancel', exact: true }).click();
   await expect(page.getByRole('button', { name: 'Select', exact: true })).toBeFocused();
   await expect(page.getByRole('checkbox', { name: /^Select: / })).toHaveCount(0);
-  reading = await readDatabase(page);
-  expect(reading.alerts.filter((a) => a.monitoring)).toHaveLength(2);
+  expect(await storedIds(page)).toEqual(expected);
 });
 
 test('Clear history deletes what is older than a week, then everything, and keeps setup and settings', async ({ page }) => {
@@ -237,9 +247,7 @@ test('Clear history deletes what is older than a week, then everything, and keep
   await panel.getByRole('button', { name: 'Delete all 4 alerts' }).click();
   await expect(page.getByText('History is empty')).toBeVisible();
   await expect(page.getByRole('link', { name: 'Ways to watch' })).toBeVisible();
-  const reading = await readDatabase(page);
-  expect(reading.alerts.filter((a) => a.monitoring)).toHaveLength(0);
-  expect(reading.pictures).toHaveLength(0);
+  expect(await storedIds(page)).toEqual({ alerts: [], pictures: [] });
   expect(await peopleFrames(page)).toBe(0);
   // Setup and settings stay.
   await page.reload({ waitUntil: 'networkidle' });
@@ -538,3 +546,108 @@ for (const look of ['dark', 'light'] as const) {
     });
   });
 }
+
+/** The text size and spacing the walks check at: 200% text with WCAG's text spacing. */
+const LARGER_TEXT = 'html { font-size: 200% !important; } * { line-height: 1.5 !important; letter-spacing: 0.12em !important; word-spacing: 0.16em !important; } p { margin-bottom: 2em !important; }';
+
+test('Keep in the select bar\'s question gives focus back to the bar\'s delete key, by press or by Escape', async ({ page }) => {
+  await seedMotion(page, [HOUR, 2 * HOUR]);
+  await openHistory(page);
+  await page.getByRole('button', { name: 'Select', exact: true }).click();
+  await page.getByRole('checkbox', { name: /^Select: Motion, / }).first().check();
+  const key = page.locator('[data-select-bar]').getByRole('button', { name: 'Delete 1 alert' });
+  await key.click();
+  const question = page.getByRole('alertdialog', { name: 'Delete 1 alert and its picture? This cannot be undone.' });
+  await question.getByRole('button', { name: 'Keep it' }).click();
+  await expect(question).toHaveCount(0);
+  await expect(key).toBeFocused();
+  await key.click();
+  await page.keyboard.press('Escape');
+  await expect(question).toHaveCount(0);
+  await expect(key).toBeFocused();
+});
+
+test('At 320 px under 200% text a row\'s keys that do not fit start at the row\'s start and scroll, and focus after a delete goes to a key that takes it', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 844 });
+  await seedMotion(page, [HOUR], { pictures: false });
+  await seedPeople(page, [2 * HOUR, 3 * HOUR]);
+  await openHistory(page);
+  await expect(rows(page)).toHaveCount(3);
+  await page.addStyleTag({ content: 'html { font-size: 200% !important; }' });
+  // A People row's keys, Acknowledge, Delete alert and Details, do not fit on one line. The last
+  // row is read and scrolled here; the middle one stays at its start, its Previous keys inactive.
+  const people = rows(page).nth(2);
+  const keys = people.locator('.history-row__keys');
+  await expect(keys).toHaveAttribute('data-overflows', '');
+  const first = await people.getByRole('button', { name: 'Acknowledge' }).boundingBox();
+  const line = await keys.locator('.alert-pictures-keys__row').boundingBox();
+  expect(first && line && Math.round(first.x - line.x), 'Acknowledge starts this far into its row').toBeGreaterThanOrEqual(-1);
+  await expect(keys.getByRole('button', { name: 'Previous keys' })).toBeDisabled();
+  await keys.getByRole('button', { name: 'Next keys' }).click();
+  await expect(keys.getByRole('button', { name: 'Previous keys' })).toBeEnabled();
+
+  // The Motion row leaves; the People row takes its place, its first control the inactive Previous keys.
+  await rows(page).first().getByRole('button', { name: /^Delete alert: Motion, / }).click();
+  await page.getByRole('alertdialog').getByRole('button', { name: 'Delete alert', exact: true }).click();
+  await expect(rows(page)).toHaveCount(2);
+  await expect.poll(() => page.evaluate(() => {
+    const here = document.activeElement as HTMLButtonElement | null;
+    if (!here || here === document.body) return 'the page';
+    if (here.disabled) return `${here.getAttribute('aria-label') ?? here.textContent}, inactive`;
+    return here.closest('[data-history-list] > [role="listitem"]') ? 'a key in the next row' : here.textContent;
+  })).toBe('a key in the next row');
+});
+
+for (const width of [1280, 1600]) {
+  test(`At ${width} px the select bar's words start where the list's rows do`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 900 });
+    await seedMotion(page, [HOUR]);
+    await openHistory(page);
+    await page.getByRole('button', { name: 'Select', exact: true }).click();
+    const words = page.locator('.history-bar__words');
+    await expect(words).toBeVisible();
+    const [list, bar] = [await rows(page).first().boundingBox(), await words.boundingBox()];
+    expect(bar && list && Math.round(bar.x - list.x), `the bar's words start at ${bar?.x}, the rows at ${list?.x}`).toBe(0);
+  });
+}
+
+test('At 320 px under 200% text and spacing the end of History scrolls clear of the select bar', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 640 });
+  await seedMotion(page, [HOUR, 2 * HOUR, 3 * HOUR]);
+  await openHistory(page);
+  await page.addStyleTag({ content: LARGER_TEXT });
+  await page.getByRole('button', { name: 'Select', exact: true }).click();
+  await page.getByRole('checkbox', { name: /^Select: Motion, / }).first().check();
+  const bar = page.locator('[data-select-bar]');
+  await expect(bar.getByRole('button', { name: 'Delete 1 alert' })).toBeVisible();
+  await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
+  await page.waitForTimeout(200);
+  const last = await page.getByRole('button', { name: 'Download the file' }).boundingBox();
+  const top = await bar.boundingBox();
+  expect(last && top && Math.round(top.y - (last.y + last.height)), 'the last key stands this far above the bar').toBeGreaterThanOrEqual(0);
+});
+
+test.describe('on a desktop', () => {
+  test.use({ viewport: { width: 1280, height: 720 }, isMobile: false, hasTouch: false });
+
+  test('The page does not scroll behind a delete question, and scrolls again once it closes', async ({ page }) => {
+    await seedMotion(page, Array.from({ length: 8 }, (_, i) => (i + 1) * HOUR));
+    await openHistory(page);
+    await expect(rows(page)).toHaveCount(8);
+    await page.evaluate(() => window.scrollTo(0, 200));
+    const before = await page.evaluate(() => window.scrollY);
+    expect(before).toBeGreaterThan(0);
+    await rows(page).nth(2).getByRole('button', { name: /^Delete alert: / }).click();
+    const question = page.getByRole('alertdialog');
+    await expect(question).toBeVisible();
+    await page.mouse.move(640, 650);
+    await page.mouse.wheel(0, 600);
+    await page.keyboard.press('PageDown');
+    await page.waitForTimeout(300);
+    expect(await page.evaluate(() => window.scrollY), 'the page behind the question').toBe(before);
+    await question.getByRole('button', { name: 'Keep it' }).click();
+    await expect(question).toHaveCount(0);
+    await page.mouse.wheel(0, 300);
+    await expect.poll(() => page.evaluate(() => window.scrollY)).toBeGreaterThan(before);
+  });
+});

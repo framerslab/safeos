@@ -107,3 +107,19 @@ test.describe('on a phone', () => {
     await expect(page.getByRole('link', { name: 'Start setup' }).first()).toBeVisible();
   });
 });
+
+test.describe('on a phone', () => {
+  test.use({ viewport: { width: 390, height: 844 } });
+
+  test('when larger text folds "Website" out of the top bar while it holds focus, focus goes to the brand, the phone\'s link home', async ({ page, context }) => {
+    await setUpDevice(context, { use: 'pet' });
+    await page.goto('/history/', { waitUntil: 'networkidle' });
+    const site = header(page).getByRole('link', { name: 'Website', exact: true });
+    await site.focus();
+    await expect(site).toBeFocused();
+    await page.addStyleTag({ content: 'html { font-size: 200% !important; }' });
+    await expect(header(page)).toHaveAttribute('data-fold', /^[234]$/);
+    await expect(site).toBeHidden();
+    await expect(header(page).getByRole('link', { name: 'SafeOS Guardian, home', exact: true })).toBeFocused();
+  });
+});

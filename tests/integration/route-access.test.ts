@@ -365,6 +365,22 @@ describe('the owner deletes their own alerts and analysis results, and no one el
     expect(((await gone.json()) as any).deleted).toBe(result);
     expect(await db.get('SELECT id FROM analysis_results WHERE id = ?', [result])).toBeFalsy();
   });
+
+  it('a deleted result takes its queued job with it, so a retry of that job cannot write the result again', async () => {
+    // A job that saved its result and failed after it waits, pending, for its retry; the result shares its id.
+    const result = await addAnalysis(aliceStream);
+    await db.run(
+      `INSERT INTO analysis_queue (id, stream_id, scenario, priority, status, retries, created_at)
+       VALUES (?, ?, 'baby', 0, 'pending', 1, ?)`,
+      [result, aliceStream, now()]
+    );
+    expect((await call('DELETE', `/api/analysis/${result}`, { token: bob.token })).status).toBe(404);
+    expect(await db.get('SELECT id FROM analysis_queue WHERE id = ?', [result])).toBeTruthy();
+
+    expect((await call('DELETE', `/api/analysis/${result}`, { token: alice.token })).status).toBe(200);
+    expect(await db.get('SELECT id FROM analysis_results WHERE id = ?', [result])).toBeFalsy();
+    expect(await db.get('SELECT id FROM analysis_queue WHERE id = ?', [result])).toBeFalsy();
+  });
 });
 
 describe('analysis results belong to the stream owner', () => {

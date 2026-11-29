@@ -289,7 +289,7 @@ it("puts Wildlife's sightings in the downloaded bundle, with the bundle's pictur
   const second = await downloaded();
   expect(second.wildlife.sightings).toEqual([]);
 
-  fireEvent.click(screen.getByRole('checkbox', { name: /Only what was not downloaded before/ }));
+  fireEvent.click(screen.getByRole('checkbox', { name: 'Only saved pictures and sightings not downloaded before' }));
   fireEvent.click(screen.getByRole('checkbox', { name: /Include full-size pictures/ }));
   const third = await downloaded();
   expect(third.wildlife.sightings.map((s: { id: string; frameData?: string }) => [s.id, s.frameData])).toEqual([['animal-1', PICTURE]]);

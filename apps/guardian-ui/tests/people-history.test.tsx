@@ -11,12 +11,13 @@ import React from 'react';
 import { within, cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { IntrusionGallery } from '@/components/IntrusionGallery';
 import { timeWords } from '@/lib/alert-pictures/words';
-import { deleteIntrusionFrame, getAllIntrusionFrames, getIntrusionStats } from '@/lib/client-db';
+import { deleteIntrusionFrame, getAllIntrusionFrames, getIntrusionStats, readAllIntrusionFrames } from '@/lib/client-db';
 import { barredWording, homeWordingInputs } from '../scripts/home-wording.cjs';
 
 jest.mock('@/lib/client-db', () => ({
   ...jest.requireActual('@/lib/client-db'),
   getAllIntrusionFrames: jest.fn(),
+  readAllIntrusionFrames: jest.fn(),
   getIntrusionStats: jest.fn(),
   deleteIntrusionFrame: jest.fn(),
 }));
@@ -39,6 +40,7 @@ const frame = (id: string, personCount: number) => ({
 
 async function openGallery() {
   jest.mocked(getAllIntrusionFrames).mockResolvedValue([frame('two', 2), frame('one', 1)]);
+  jest.mocked(readAllIntrusionFrames).mockResolvedValue([frame('two', 2), frame('one', 1)]);
   jest.mocked(getIntrusionStats).mockResolvedValue({ totalIntrusions: 2, unacknowledged: 2, last24Hours: 2, last7Days: 2, averagePersonCount: 1.5 });
   const view = render(<IntrusionGallery />);
   await screen.findByAltText(`2 people in view at ${timeWords(AT)}`);
