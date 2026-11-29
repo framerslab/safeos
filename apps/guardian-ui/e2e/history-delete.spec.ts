@@ -37,23 +37,26 @@ async function seedMotion(page: Page, ages: number[], options: { pictures?: bool
   }));
 }
 
-/** People frames written into the frames store, `ages` before now. */
-async function seedPeople(page: Page, ages: number[]) {
-  await page.evaluate((list: number[]) => new Promise<void>((resolve, reject) => {
+/** People frames written into the frames store, `ages` before now, each with `thumbnail` as its picture. */
+async function seedPeople(page: Page, ages: number[], thumbnail = '') {
+  await page.evaluate(({ list, thumbnailData }: { list: number[]; thumbnailData: string }) => new Promise<void>((resolve, reject) => {
     const opening = indexedDB.open('safeos-guardian');
     opening.onerror = () => reject(opening.error);
     opening.onsuccess = () => {
       const db = opening.result;
       const tx = db.transaction('intrusion_frame', 'readwrite');
       list.forEach((age, i) => tx.objectStore('intrusion_frame').put({
-        id: `people-${i}`, frameData: '', thumbnailData: '', timestamp: Date.now() - age,
+        id: `people-${i}`, frameData: '', thumbnailData, timestamp: Date.now() - age,
         personCount: 2, allowedCount: 1, detections: [], acknowledged: false, notes: '', exported: false,
       }));
       tx.oncomplete = () => { db.close(); resolve(); };
       tx.onerror = () => { db.close(); reject(tx.error); };
     };
-  }), ages);
+  }), { list: ages, thumbnailData: thumbnail });
 }
+
+/** A 4 by 3 picture for a seeded People frame. */
+const FRAME_THUMBNAIL = `data:image/svg+xml,${encodeURIComponent("<svg xmlns='http://www.w3.org/2000/svg' width='4' height='3'><rect width='4' height='3' fill='#4b5563'/></svg>")}`;
 
 const peopleFrames = async (page: Page) => (await peopleIds(page)).length;
 
@@ -348,6 +351,7 @@ test('With the reload notice up, every deleting key in History is inactive, name
 
 test('From 768 px the row\'s keys stand in one column, each as wide as the widest, 8 px apart; on a phone they end at the row\'s edge', async ({ page }) => {
   await seedMotion(page, [HOUR], { acknowledged: true });
+  await seedPeople(page, [2 * HOUR], FRAME_THUMBNAIL);
   for (const width of [1280, 390]) {
     await page.setViewportSize({ width, height: 900 });
     await openHistory(page);
@@ -362,6 +366,16 @@ test('From 768 px the row\'s keys stand in one column, each as wide as the wides
     const [open] = boxes;
     const remove = boxes[boxes.length - 1];
     if (width >= 768) {
+      // A People row's picture is a Motion row's size, so the words of both rows start on one line.
+      const peopleRow = rows(page).nth(1);
+      const sizes = async (tile: ReturnType<Page['locator']>, words: ReturnType<Page['locator']>) => {
+        await expect(tile).toBeVisible();
+        const [t, w] = [await tile.boundingBox(), await words.boundingBox()];
+        return { width: Math.round(t?.width ?? 0), height: Math.round(t?.height ?? 0), words: Math.round(w?.x ?? 0) };
+      };
+      const watch = await sizes(row.locator('.alert-picture__tile, .alert-picture__wait--tile').first(), row.locator('.alert-picture__words').first());
+      const people = await sizes(peopleRow.locator('.history-row__tile'), peopleRow.locator('.history-row__words'));
+      expect(people, `At ${width} px a People row's picture and words, against a Motion row's`).toEqual(watch);
       // Open picture, Acknowledge while the alert is unacknowledged, then Delete alert.
       for (const [i, box] of boxes.entries()) {
         expect(Math.abs(box.width - open.width), `${box.words} is ${box.width} px wide, Open picture ${open.width}`).toBeLessThanOrEqual(1);
@@ -465,7 +479,7 @@ const tickDrawn = (box: ReturnType<Page['locator']>) => box.evaluate((el) => {
 });
 
 const LOOK = {
-  dark: { edge: 'rgb(156, 163, 175)', ground: 'rgb(31, 41, 55)', fill: 'rgb(74, 222, 128)', tick: 'rgb(11, 19, 27)', radio: 'rgb(156, 163, 175)', panel: 'rgb(16, 26, 36)' },
+  dark: { edge: 'rgb(156, 163, 175)', ground: 'rgb(31, 41, 55)', fill: 'rgb(74, 222, 128)', tick: 'rgb(11, 19, 27)', radio: 'rgb(173, 181, 189)', panel: 'rgb(16, 26, 36)' },
   light: { edge: 'rgb(75, 85, 99)', ground: 'rgb(255, 255, 255)', fill: 'rgb(20, 83, 45)', tick: 'rgb(255, 255, 255)', radio: 'rgb(73, 80, 87)', panel: 'rgb(241, 243, 244)' },
 } as const;
 
@@ -505,7 +519,7 @@ for (const look of ['dark', 'light'] as const) {
       expect(await tickDrawn(boxes.last()), 'an unticked row').toEqual({ appearance: 'none', edge: colours.edge, ground: colours.ground, tick: '' });
     });
 
-    test(`Clear history's choices draw their edge in the look's colour, at 4.5:1 or more, ${look}`, async ({ page }) => {
+    test(`Clear history's choices draw their edge in the look's colour, at 7:1 or more, ${look}`, async ({ page }) => {
       await seedMotion(page, [HOUR, 2 * DAY]);
       await openHistory(page);
       await page.getByRole('button', { name: 'Clear history', exact: true }).click();
@@ -517,7 +531,7 @@ for (const look of ['dark', 'light'] as const) {
       expect(drawn, 'an unchosen choice').toEqual({ appearance: 'none', edge: colours.radio });
       const ground = await panel.evaluate((el) => getComputedStyle(el).backgroundColor);
       expect(ground).toBe(colours.panel);
-      expect(contrast(drawn.edge, ground), `the edge ${drawn.edge} on ${ground}`).toBeGreaterThanOrEqual(4.5);
+      expect(contrast(drawn.edge, ground), `the edge ${drawn.edge} on ${ground}`).toBeGreaterThanOrEqual(7);
       const chosen = panel.getByRole('radio', { name: 'Everything in History (2)' });
       await expect(chosen).toBeChecked();
       expect(await chosen.evaluate((el) => getComputedStyle(el).backgroundColor), 'a chosen choice is filled').toBe(colours.fill);
