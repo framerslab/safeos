@@ -56,10 +56,11 @@ export async function recordAgainOnSlowStart(record, log = console.log) {
 }
 
 // The failure of a camera slow to start, marked slowStart. Times are seconds on the page's clock:
-// the run's start, the press of Start watching and the frame's first live picture.
+// the run's start, the press of Start watching and the frame's first live picture. The camera's
+// time counts from the press, and the press's time counts from the run's start.
 export function slowStartError({ start, press, live }) {
-  return Object.assign(new Error(`The camera took ${((live ?? Infinity) - start).toFixed(2)} s to start`
-    + ` (Start watching pressed at ${((press ?? Infinity) - start).toFixed(2)} s)`), { slowStart: true });
+  return Object.assign(new Error(`The camera took ${((live ?? Infinity) - press).toFixed(2)} s to start`
+    + ` (Start watching pressed at ${(press - start).toFixed(2)} s)`), { slowStart: true });
 }
 
 export const browserTime = (page) => page.evaluate(() => (performance.timeOrigin + performance.now()) / 1000);
