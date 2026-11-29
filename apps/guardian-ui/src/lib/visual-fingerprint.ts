@@ -193,14 +193,6 @@ export function histogramLevels(buckets: number): number {
   return Math.max(1, Math.ceil(Math.cbrt(buckets)));
 }
 
-/**
- * The bucket a colour falls in, numbered from 0 to levels³ - 1: its red,
- * green and blue, each cut into `levels` levels `step` (256 / levels) wide.
- */
-function colourBucket(r: number, g: number, b: number, levels: number, step: number): number {
-  return (Math.floor(r / step) * levels + Math.floor(g / step)) * levels + Math.floor(b / step);
-}
-
 // =============================================================================
 // Image Processing
 // =============================================================================
@@ -251,6 +243,9 @@ export function extractColorHistogram(
 ): ColorBucket[] {
   const levels = histogramLevels(buckets); // Levels per channel
   const step = 256 / levels;
+  // The level of each of the 256 values of a channel.
+  const levelOf = new Uint8Array(256);
+  for (let value = 0; value < 256; value++) levelOf[value] = Math.floor(value / step);
 
   const { data, width, height } = imageData;
   const totalPixels = width * height;
@@ -275,7 +270,7 @@ export function extractColorHistogram(
     // Skip transparent pixels
     if (a < 128) continue;
 
-    const cell = colourBucket(r, g, b, levels, step);
+    const cell = (levelOf[r] * levels + levelOf[g]) * levels + levelOf[b];
     const count = counts[cell] + 1;
     counts[cell] = count;
 
@@ -358,7 +353,9 @@ export function extractDominantColors(
     sums.fill(0);
     sizes.fill(0);
 
-    // Assign pixels to nearest centroid, by colorDistance
+    // Assign pixels to nearest centroid, by colorDistance. Pixels and centroids
+    // are whole levels, so the squared distances are whole numbers, and their
+    // square roots rank in the same order: the squares are compared.
     for (let p = 0; p < sampled * 3; p += 3) {
       const r = pixels[p];
       const g = pixels[p + 1];
@@ -370,7 +367,7 @@ export function extractDominantColors(
         const dr = r - centres[i * 3];
         const dg = g - centres[i * 3 + 1];
         const db = b - centres[i * 3 + 2];
-        const dist = Math.sqrt(dr * dr + dg * dg + db * db);
+        const dist = dr * dr + dg * dg + db * db;
         if (dist < minDist) {
           minDist = dist;
           minIdx = i;
@@ -384,14 +381,18 @@ export function extractDominantColors(
     }
 
     // Update centroids
+    let moved = false;
     for (let i = 0; i < k; i++) {
       if (sizes[i] === 0) continue;
-      centroids[i] = {
-        r: Math.round(sums[i * 3] / sizes[i]),
-        g: Math.round(sums[i * 3 + 1] / sizes[i]),
-        b: Math.round(sums[i * 3 + 2] / sizes[i]),
-      };
+      const r = Math.round(sums[i * 3] / sizes[i]);
+      const g = Math.round(sums[i * 3 + 1] / sizes[i]);
+      const b = Math.round(sums[i * 3 + 2] / sizes[i]);
+      if (r !== centres[i * 3] || g !== centres[i * 3 + 1] || b !== centres[i * 3 + 2]) moved = true;
+      centroids[i] = { r, g, b };
     }
+    // Centroids a round left as they were give the same clusters in every round
+    // after it: the rounds left would change nothing.
+    if (!moved) break;
   }
 
   return centroids;
