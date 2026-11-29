@@ -556,7 +556,8 @@ least 14 CSS px with 7:1 contrast on the captured page. At 390 px the walk
 also samples the run keys: each key the strip shows only in part at its start
 is pictured with the strip scrolled to it
 (`home-readability-run-steps-<run>-390-<look>.png`), and the strip's end is
-pictured last.
+pictured last. Both run keys show whole at 390 px, so one picture,
+`home-readability-run-steps-390-<look>.png`, holds them.
 
 The Pages build hashes `out/index.html`. After the master Pages deploy,
 `apps/guardian-ui/scripts/check-published-home.mjs` opens
@@ -600,12 +601,9 @@ public header and footer on their own (`site-header-<width>-<look>.png`,
 #### Recordings on the home page
 
 The Pictures job **Record the home page runs** builds the app and runs
-`apps/guardian-ui/scripts/home-runs.mjs`. Dashboard uses the real alerts
-from a watch on the sample clip. It shows the list for about two seconds,
-opens the movement alert and holds its kept picture through the end of the
-seven-second run. Watching shows the kitten facing the camera and walking
-past it. Motion crosses its line and the watch scrolls to the alert and
-its saved picture for at least 2.5 seconds. Lost and Found enrols "Toffee"
+`apps/guardian-ui/scripts/home-runs.mjs`. It records the two runs the home
+page plays, in the page's order: Lost and Found, then Watching.
+Lost and Found enrols "Toffee"
 through `/lost-found/` from photo 1 alone (`public/home/lost-found/photo-1.jpg`,
 a photo taken on another day; photos 2 and 3 are stills from the recording the
 clip comes from, so the run never enrols them) and opens the watch from the
@@ -625,12 +623,9 @@ starts at its least sensitive setting and its microphone hears silence, so no
 other alert joins the entry; a run with any other alert fails. The recorder hands the page
 the files the run's `photos` name and nothing else, reads each file once and gives the file
 input those bytes; the run's entry in `runs.json` lists them as `enrolled`, each with the
-SHA-256 of the bytes handed over. Settings shows the actual
-settings list a screen at a time: each screen arrives in one jump and stands
-still for more than a second. A glide through lines of words darkens and
-lightens the same places frame after frame, and in the light look the flash
-check counts that over a quarter of its 10-degree field at any speed that
-crosses the list within the run; a jump changes each place once.
+SHA-256 of the bytes handed over. Watching shows the kitten facing the camera
+and walking past it. Motion crosses its line and the watch scrolls to the
+alert and its saved picture for at least 2.5 seconds.
 The producer captures native frames and encodes silent MP4s and WebP posters, with AVIF
 alternatives when available. It records the source commit, run URL, clip
 credits, visible words, recording positions and file hashes in `runs.json`.
@@ -642,9 +637,7 @@ when the 288 px home box would display a label under 14 px. The source
 viewport must remain at least 320 px. The even width gives H.264 even
 dimensions at 3×. The wide recordings and posters are 1920 by 1200 native
 pixels. Watching crops a 768 by 480 CSS pixel window below the app header
-in a 768 by 548 viewport at 2.5×. Dashboard crops a 640 by 400 window of the
-alert list between the watch links and the app footer in a 640 by 640
-viewport at 3×. Lost and Found crops a 640 by 400 window below the app header
+in a 768 by 548 viewport at 2.5×. Lost and Found crops a 640 by 400 window below the app header
 in a 640 by 640 viewport at 3×, so its entry's words show a fifth larger in
 the home's frame than a 768 px window would show them; in it the entry sets
 the camera's picture beside the pair of pictures and the words, while the
@@ -654,16 +647,35 @@ it, so from the press of Start watching to the hold at five seconds the page
 moves up, before each paint, by the fewest pixels that keep the pet's row,
 "Comparing with Toffee’s photos", whole above the crop's foot; the camera's
 picture gives up its top. A Lost and Found recording that cuts a word at the
-crop's edges when the camera's live picture comes fails. Settings uses the full 768 by 480 viewport at 2.5×.
+crop's edges when the camera's live picture comes fails.
 
 The pull request's capture also walks the home's run keys at 320, 360, 390,
-430, 480 and 768 px (`scripts/home-run-checks.mjs`): the keys read Watching,
-Dashboard, Lost and Found and Settings in that order on one row with the
-Play key and the previous and next arrows, no key wraps, a row that runs
-out of room scrolls sideways behind its fade, and the page does not. Up to
-352 px the row reaches 12 px into the page's side margins and its run keys
-narrow their padding, so the Lost and Found key shows whole between the fades
-when Tab reaches it.
+430, 480 and 768 px (`scripts/home-run-checks.mjs`): the keys read Lost and
+Found, then Watching, on one row with the Play key; both stand whole, so the
+strip does not scroll, shows no fade and has no arrow key, and the page does
+not scroll sideways. Up to 352 px the row reaches 12 px into the page's side
+margins and its run keys narrow their padding, so both stand whole beside
+Play at 320 px. With the text at 200 per cent on a 390 px screen the run keys
+cannot both stand beside Play: the strip scrolls inside its row behind its
+fade, the Previous run and Next run keys join the row, each inactive at its
+end of the runs, and they leave again at the usual text size.
+
+Under the caption the player holds two links on one row, "Find your lost pet"
+and "Start watching", then the sentence "To get an alert when someone comes
+into view, set up People." with its link. Their addresses are setup's own,
+`/setup/?next=lost-found`, `/setup/?next=monitor` and `/setup/?next=security`,
+in the served HTML and the same on every device: setup opens with the way
+named and sends a device whose setup is done straight on to that way's page.
+The walk (`scripts/home-checks.mjs`) reads them at 320, 360, 390, 430, 480,
+768 and 1280 px in both looks: the two links side by side on one row under
+the caption, each 44 px tall in the ink at the bold weight with a 2 px
+underline in the look's green, the sentence in the caption's tone with a
+44 px target on its link, no arrow key beside the run keys, and no sideways
+scroll. It presses each link on a fresh device, which opens setup with its
+way in the address, and on a device whose setup is done, which ends on Lost
+and Found, the watch or People. With scripts off the links and the sentence
+show as served. It saves the player with its calls as
+`home-calls-<width>-<look>.png` at 390 and 1280 px.
 
 The Pictures job checks every recorded word on the exported home poster.
 Each word needs 7:1 pixel contrast and a displayed font size of at least
@@ -682,7 +694,9 @@ An MP4 that leaves less of its run's limit than a whole poster's limit is
 encoded once more at a lower quality, so a wide MP4 over 1,180,000 bytes is
 made smaller before its posters are made.
 
-The first poster shows the kitten facing the camera between 22 and 25
+The first poster is Lost and Found's possible sighting, "Could this be
+Toffee?", with the camera's picture beside the saved photo. Watching's poster
+shows the kitten facing the camera between 22 and 25
 seconds of the sample clip. Watching uses the uncropped view of the same
 footage in `public/home/sample-clip.wide.mp4`. Its timestamps correspond to
 20 to 28.2 seconds of the sample clip. The credit and conversion command
@@ -690,9 +704,7 @@ are in `public/home/sample-clip.wide.json`. The watch records the Motion
 crossing and alert from the walk at 25.2 to 26.8 seconds. The camera holds
 the clip’s final frame after it ends, so the alert stays in view without a
 second alert from a loop. Only the recorder adjusts the camera and alert
-layout to fit the capture. Dashboard uses the full sample clip, keeping the
-sound alert from the bark and the movement picture from 22 to 25.25
-seconds. It opens that picture from the alert in History. The player holds
+layout to fit the capture. The player holds
 the poster for reduced motion and data saving until Play. Once the service worker has
 saved the app, an eligible visit saves both looks' square WebP posters as
 an optional batch, whether it loads the home page or reaches it through a
@@ -736,21 +748,19 @@ record. It compares the available artifact with every committed byte.
 It then reads the encoded frames of each committed Watching recording with
 `scripts/home-run-held.mjs`: the last 2.5 seconds must show the alert the
 watch scrolled to, not the camera from the moment Motion crossed its line,
-and every frame of them must hold still. While recording, the producer moves each held page (the
-opened Dashboard picture, the Watching alert and each screen of Settings)
+and every frame of them must hold still. While recording, the producer moves each held page (Lost
+and Found's Watch for, its camera frame and its possible sighting's entry, and the Watching alert)
 by the fewest pixels that keep every line of words whole at the
-crop's edges, and fails a held frame that still cuts a word. The Watching
-alert and the Dashboard picture also keep every key, link and switch whole;
-the opened picture narrows in 8 px steps when no scroll position does. It also waits for a recorded
+crop's edges, and fails a held frame that still cuts a word. All but the camera
+frame also keep every key, link and switch whole. It also waits for a recorded
 frame of each held page; when the screencast sends none, because the page
 stopped changing, a DevTools screenshot of the same size is kept as that
 frame.
 The same job runs `scripts/home-run-scripts.test.mjs` with `node --test`:
-tests of the screencast timing, the flash check, the held-alert check,
-the stylesheet inputs and the Settings list's moves, on generated frames and
-clips; the Settings test draws a list of words moved as the recipe says and
-gives the frames to the flash check, with each kept frame made up to three
-paints before its moment; a test that every script
+tests of the screencast timing, the flash check, the held-alert check and
+the stylesheet inputs, on generated frames and
+clips; a test that the recorder's list holds Lost and Found first and
+Watching second; a test that every script
 `home-runs.mjs` loads, directly or through the run list and the Lost and Found
 helpers, is a recording input; and a test that the committed runs fail when the
 Lost and Found entry's `enrolled` files differ from the run's `photos` or from

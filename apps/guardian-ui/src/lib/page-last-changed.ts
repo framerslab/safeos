@@ -10,7 +10,7 @@
  */
 
 export const PAGE_LAST_CHANGED: Record<string, string> = {
-  '/': '2026-11-28',
+  '/': '2026-11-29',
   '/how-it-works': '2026-11-28',
   '/about': '2026-11-28',
   '/faq': '2026-11-28',
