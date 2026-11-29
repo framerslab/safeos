@@ -412,7 +412,7 @@ prints an error and carries on.
 | `docker-publish.yml` | Build & push | On `master`, builds and pushes `ghcr.io/<owner>/safeos-api` and `ghcr.io/<owner>/safeos-ui` for `linux/amd64` and `linux/arm64` (a 64-bit Raspberry Pi pulls the same tags). On a pull request that changes the Dockerfile or anything copied into the images it builds both platforms without pushing. This is the only workflow that publishes images |
 | `pictures.yml` | Capture pictures | Screenshots of the web app (see below), with browser checks of the home page and the app's pages for the pull request's own build |
 | `pictures.yml` | Capture the home page pictures | Makes stills from the sample clip through Chromium's fake camera, the sharing card and install pictures, and captures each alert picture state |
-| `pictures.yml` | Record the home page runs | Records the app on the branch being built and publishes the complete `home-runs` artifact |
+| `pictures.yml` | Record the home page runs | Records Lost and Found's wide dark variant with each answer from the page 0.25 s late, which must hold its possible sighting 2.5 seconds, then records the app on the branch being built and publishes the complete `home-runs` artifact |
 | `pictures.yml` | Check the committed home runs | Checks files, recording inputs, source ancestry and available producer bytes |
 
 `measure.yml` (Measure) is apart from these: it runs on each push to
@@ -620,7 +620,20 @@ holds Watch for with Toffee's one saved photo for
 two seconds, then presses Start watching, and the watch compares the sample
 clip at the app's default Lost and Found settings. The possible sighting must
 arrive before five seconds; from five seconds the run holds its entry, the
-camera's picture beside the saved photo, through the end of the nine-second run. Its Motion
+camera's picture beside the saved photo, through the end of the nine-second run.
+The watch compares the camera's frames on the page's main thread, and on a slow
+runner a call from the recorder waits there behind a comparison, so from the
+possible sighting to the first held frame the recorder makes no call: the page
+waits for the entry's pictures, decodes them and waits for five seconds itself,
+then in one task brings the entry into view in one jump, settles it and reads
+its parts and words; the first frame recorded after the frame that draws that
+task counts as the hold's first. That frame must come by 6.5 seconds; a run whose frame comes later
+fails with the time of each step, from the press of Start watching to that
+frame, and each run writes the same times to the job's log. Before the runs,
+the job records the wide dark variant once with each answer the page gives the
+recorder 0.25 seconds late from the live picture on (`HOME_RUN_LATE_ANSWERS`,
+which writes no manifest), as answers come on a slow runner, and that run must
+keep the same times. Its Motion
 starts at its least sensitive setting and its microphone hears silence, so no
 other alert joins the entry; a run with any other alert fails. The recorder hands the page
 the files the run's `photos` name and nothing else, reads each file once and gives the file

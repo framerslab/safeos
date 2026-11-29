@@ -171,60 +171,66 @@ export async function spool(cdp, directory, view) {
   };
 }
 
-export async function readRecordingWords(page, crop, { poster = false, whole = poster, controls = false, moment = 'The poster' } = {}) {
-  const { words, clipped, cut } = await page.evaluate((crop) => {
-    const bounds = { x: crop.x, y: crop.y, right: crop.x + crop.width, bottom: crop.y + crop.height };
-    const words = [];
-    const clipped = [];
-    const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
-    const range = document.createRange();
-    const measure = document.createElement('canvas').getContext('2d');
-    for (let node = walker.nextNode(); node; node = walker.nextNode()) {
-      const parent = node.parentElement;
-      if (!parent || parent.closest('script, style, [hidden], template, noscript, .sr-only')) continue;
-      const style = getComputedStyle(parent);
-      if (style.visibility !== 'visible' || style.opacity === '0') continue;
-      const size = parseFloat(style.fontSize);
-      measure.font = style.fontWeight + ' ' + style.fontSize + ' ' + style.fontFamily;
-      for (const word of node.textContent.matchAll(/\S+/g)) {
-        range.setStart(node, word.index);
-        range.setEnd(node, word.index + word[0].length);
-        const rects = range.getClientRects();
-        const ink = measure.measureText(word[0]);
-        for (const rect of rects) {
-          if (!rect.width || !rect.height) continue;
-          if (rect.left >= bounds.right || rect.right <= bounds.x || rect.top >= bounds.bottom || rect.bottom <= bounds.y) continue;
-          const hit = document.elementFromPoint(
-            Math.min(bounds.right - 0.1, Math.max(bounds.x + 0.1, rect.left + rect.width / 2)),
-            Math.min(bounds.bottom - 0.1, Math.max(bounds.y + 0.1, rect.top + rect.height / 2)),
-          );
-          if (!hit || (!parent.contains(hit) && !hit.contains(parent))) continue;
-          const box = { x: rect.left - crop.x, y: rect.top - crop.y, width: rect.width, height: rect.height };
-          const report = {
-            word: word[0], size, ...box,
-            ...(rects.length === 1 ? { inkHeight: ink.actualBoundingBoxAscent + ink.actualBoundingBoxDescent } : {}),
-          };
-          if (rect.left < bounds.x - 0.5 || rect.top < bounds.y - 0.5
-            || rect.right > bounds.right + 0.5 || rect.bottom > bounds.bottom + 0.5) clipped.push(report);
-          else words.push(report);
-        }
+// The words and the keys in a crop, read in the page in one task: the words inside it, the words
+// it cuts at its edges and the keys it cuts. It uses nothing outside itself, so a longer task in
+// the page can run it too, at the moment that task chooses.
+export function cropWords(crop) {
+  const bounds = { x: crop.x, y: crop.y, right: crop.x + crop.width, bottom: crop.y + crop.height };
+  const words = [];
+  const clipped = [];
+  const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+  const range = document.createRange();
+  const measure = document.createElement('canvas').getContext('2d');
+  for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+    const parent = node.parentElement;
+    if (!parent || parent.closest('script, style, [hidden], template, noscript, .sr-only')) continue;
+    const style = getComputedStyle(parent);
+    if (style.visibility !== 'visible' || style.opacity === '0') continue;
+    const size = parseFloat(style.fontSize);
+    measure.font = style.fontWeight + ' ' + style.fontSize + ' ' + style.fontFamily;
+    for (const word of node.textContent.matchAll(/\S+/g)) {
+      range.setStart(node, word.index);
+      range.setEnd(node, word.index + word[0].length);
+      const rects = range.getClientRects();
+      const ink = measure.measureText(word[0]);
+      for (const rect of rects) {
+        if (!rect.width || !rect.height) continue;
+        if (rect.left >= bounds.right || rect.right <= bounds.x || rect.top >= bounds.bottom || rect.bottom <= bounds.y) continue;
+        const hit = document.elementFromPoint(
+          Math.min(bounds.right - 0.1, Math.max(bounds.x + 0.1, rect.left + rect.width / 2)),
+          Math.min(bounds.bottom - 0.1, Math.max(bounds.y + 0.1, rect.top + rect.height / 2)),
+        );
+        if (!hit || (!parent.contains(hit) && !hit.contains(parent))) continue;
+        const box = { x: rect.left - crop.x, y: rect.top - crop.y, width: rect.width, height: rect.height };
+        const report = {
+          word: word[0], size, ...box,
+          ...(rects.length === 1 ? { inkHeight: ink.actualBoundingBoxAscent + ink.actualBoundingBoxDescent } : {}),
+        };
+        if (rect.left < bounds.x - 0.5 || rect.top < bounds.y - 0.5
+          || rect.right > bounds.right + 0.5 || rect.bottom > bounds.bottom + 0.5) clipped.push(report);
+        else words.push(report);
       }
     }
-    const cut = [];
-    for (const control of document.querySelectorAll('button, a[href], input, select, textarea, [role="switch"], [role="button"]')) {
-      if (getComputedStyle(control).visibility !== 'visible') continue;
-      const rect = control.getBoundingClientRect();
-      if (!rect.width || !rect.height || rect.right <= bounds.x || rect.left >= bounds.right) continue;
-      if (rect.bottom <= bounds.y || rect.top >= bounds.bottom) continue;
-      if (rect.top >= bounds.y - 0.5 && rect.bottom <= bounds.bottom + 0.5) continue;
-      const y = rect.top < bounds.y - 0.5 ? (bounds.y + Math.min(bounds.bottom, rect.bottom)) / 2 : (Math.max(bounds.y, rect.top) + bounds.bottom) / 2;
-      const hit = document.elementFromPoint(Math.min(bounds.right - 0.1, Math.max(bounds.x + 0.1, rect.left + rect.width / 2)), y);
-      if (!hit || (!control.contains(hit) && !hit.contains(control))) continue;
-      cut.push({ control: control.getAttribute('aria-label') || control.textContent.trim() || control.tagName,
-        x: rect.left - crop.x, y: rect.top - crop.y, width: rect.width, height: rect.height });
-    }
-    return { words, clipped, cut };
-  }, crop);
+  }
+  const cut = [];
+  for (const control of document.querySelectorAll('button, a[href], input, select, textarea, [role="switch"], [role="button"]')) {
+    if (getComputedStyle(control).visibility !== 'visible') continue;
+    const rect = control.getBoundingClientRect();
+    if (!rect.width || !rect.height || rect.right <= bounds.x || rect.left >= bounds.right) continue;
+    if (rect.bottom <= bounds.y || rect.top >= bounds.bottom) continue;
+    if (rect.top >= bounds.y - 0.5 && rect.bottom <= bounds.bottom + 0.5) continue;
+    const y = rect.top < bounds.y - 0.5 ? (bounds.y + Math.min(bounds.bottom, rect.bottom)) / 2 : (Math.max(bounds.y, rect.top) + bounds.bottom) / 2;
+    const hit = document.elementFromPoint(Math.min(bounds.right - 0.1, Math.max(bounds.x + 0.1, rect.left + rect.width / 2)), y);
+    if (!hit || (!control.contains(hit) && !hit.contains(control))) continue;
+    cut.push({ control: control.getAttribute('aria-label') || control.textContent.trim() || control.tagName,
+      x: rect.left - crop.x, y: rect.top - crop.y, width: rect.width, height: rect.height });
+  }
+  return { words, clipped, cut };
+}
+
+// What a crop's words must be: none barred; with poster, some readable words; with whole, no word
+// cut at the crop's edges, and with controls, no key cut either. Gives the words inside the crop.
+export function checkCropWords({ words, clipped, cut }, { poster = false, whole = poster, controls = false, moment = 'The poster' } = {}) {
   for (const { word } of [...words, ...clipped]) {
     assert.doesNotMatch(word, barredWording, `Recording shows barred wording “${word}”`);
   }
@@ -234,6 +240,10 @@ export async function readRecordingWords(page, crop, { poster = false, whole = p
     if (controls) assert.ok(!cut.length, `${moment} cuts the control “${cut[0]?.control}” at the crop's edge: ${JSON.stringify(cut)}`);
   }
   return words;
+}
+
+export async function readRecordingWords(page, crop, options) {
+  return checkCropWords(await page.evaluate(cropWords, crop), options);
 }
 
 export async function captureNotifications(context) {
