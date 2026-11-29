@@ -51,7 +51,8 @@ test.describe('at 1280 px', () => {
     await setUpDevice(context, { use: 'pet' });
     for (const route of ['/dashboard/', '/about/']) {
       await page.goto(route, { waitUntil: 'networkidle' });
-      const brand = page.locator('header').first().getByRole('link', { name: 'SafeOS Guardian, home', exact: true });
+      // The app's header, or the public pages' navigation named "Site".
+      const brand = page.locator('header.app-header, nav[aria-label="Site"]').first().getByRole('link', { name: 'SafeOS Guardian, home', exact: true });
       await expect(brand).toBeVisible();
       expect(await brand.getAttribute('href')).toMatch(/^\/$/);
     }

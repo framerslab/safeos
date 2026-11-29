@@ -495,8 +495,8 @@ html:has(.app-shell) {
 
 /* The chevron and the word "Dashboard" at every width, 44 px tall: the quiet
    tone at rest, the ink with a 1 px underline under the pointer, the accent
-   ring 2 px outside it on keyboard focus. These pages keep their own look,
-   so the tones are set here for both looks. */
+   ring 2 px outside it on keyboard focus. The look's tones serve these pages'
+   own grounds in both looks. */
 .dashboard-back {
   display: inline-flex;
   align-items: center;
@@ -504,20 +504,19 @@ html:has(.app-shell) {
   min-height: 44px;
   min-width: 96px;
   padding-right: 8px;
-  color: #e5e7eb;
-  font-size: 1rem;
-  line-height: 1.5rem;
+  color: var(--color-steel-200);
+  font-size: var(--type-word-size);
+  line-height: var(--type-word-line);
   white-space: nowrap;
   border-radius: 4px;
 }
 
 .dashboard-back svg {
   flex-shrink: 0;
-  color: #9ca3af;
 }
 
 .dashboard-back:hover {
-  color: #ffffff;
+  color: var(--color-steel-50);
   text-decoration-line: underline;
   text-decoration-thickness: 1px;
   text-underline-offset: 6px;
@@ -526,18 +525,6 @@ html:has(.app-shell) {
 .dashboard-back:focus-visible {
   outline: 2px solid var(--look-accent);
   outline-offset: 2px;
-}
-
-html.light .dashboard-back {
-  color: #212529;
-}
-
-html.light .dashboard-back svg {
-  color: #495057;
-}
-
-html.light .dashboard-back:hover {
-  color: #0f1215;
 }
 
 /* =============================================================================
