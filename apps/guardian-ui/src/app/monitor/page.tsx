@@ -1722,49 +1722,49 @@ export default function MonitorPage() {
               className="mt-4 p-4 bg-gray-800/50 border border-gray-700 rounded-xl animate-fade-in"
             >
               <div className="flex items-center justify-between mb-3">
-                <h3 className="text-sm font-medium text-white flex items-center gap-2">
+                <h3 className="type-group text-white flex items-center gap-2">
                   <span className={`w-2 h-2 rounded-full animate-pulse ${currentPreset.emergencyMode ? 'bg-red-500' : 'bg-emerald-500'
                     }`} />
                   {currentPreset.name}
                 </h3>
               </div>
 
-              <p className="text-xs text-gray-400 mb-4">{currentPreset.description}</p>
+              <p className="type-word text-gray-400 mb-4">{currentPreset.description}</p>
 
               {/* Mode Stats Grid */}
               <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
                 <div className="text-center p-2 bg-gray-900/50 rounded-lg">
-                  <div className="text-lg font-bold text-emerald-500">
+                  <div className="type-entry text-emerald-500">
                     {currentPreset.absolutePixelThreshold}px
                   </div>
-                  <div className="text-xs sm:text-[10px] text-gray-500 uppercase">Pixel Threshold</div>
+                  <div className="type-label text-gray-500">Pixel Threshold</div>
                 </div>
                 <div className="text-center p-2 bg-gray-900/50 rounded-lg">
-                  <div className="text-lg font-bold text-blue-400">
+                  <div className="type-entry text-blue-400">
                     {currentPreset.motionSensitivity}%
                   </div>
-                  <div className="text-xs sm:text-[10px] text-gray-500 uppercase">Motion</div>
+                  <div className="type-label text-gray-500">Motion</div>
                 </div>
                 <div className="text-center p-2 bg-gray-900/50 rounded-lg">
-                  <div className="text-lg font-bold text-purple-400">
+                  <div className="type-entry text-purple-400">
                     {currentPreset.audioSensitivity}%
                   </div>
-                  <div className="text-xs sm:text-[10px] text-gray-500 uppercase">Audio</div>
+                  <div className="type-label text-gray-500">Audio</div>
                 </div>
                 {/* How often frames go to this device's own server: shown only while one is connected. */}
                 {serverConnected && (
                   <div className="text-center p-2 bg-gray-900/50 rounded-lg">
-                    <div className="text-lg font-bold text-amber-400">
+                    <div className="type-entry text-amber-400">
                       {currentPreset.analysisInterval}s
                     </div>
-                    <div className="text-xs sm:text-[10px] text-gray-500 uppercase">Interval</div>
+                    <div className="type-label text-gray-500">Interval</div>
                   </div>
                 )}
               </div>
 
               {/* Emergency Mode Badge */}
               {currentPreset.emergencyMode && (
-                <div className="mt-3 flex items-center gap-2 text-xs text-red-400">
+                <div className="mt-3 flex items-center gap-2 type-word text-red-400">
                   <span className="w-2 h-2 rounded-full bg-red-500 animate-pulse" />
                   Emergency Mode Active - Instant escalation enabled
                 </div>
@@ -1772,7 +1772,7 @@ export default function MonitorPage() {
 
               {/* Sleep Mode Info */}
               {isSleepPreset(activePresetId) && (
-                <div className="mt-3 flex items-center gap-2 text-xs text-blue-400">
+                <div className="mt-3 flex items-center gap-2 type-word text-blue-400">
                   <span className="w-2 h-2 rounded-full bg-blue-500 animate-pulse" />
                   Nap Mode - Pixel detection for sleeping subject
                 </div>
@@ -1781,7 +1781,7 @@ export default function MonitorPage() {
               {/* Override Sliders Toggle */}
               <button
                 onClick={() => setCalibrationOpen(true)}
-                className="w-full mt-3 py-2 text-xs text-emerald-400 hover:text-emerald-300
+                className="w-full mt-3 py-2 type-key-rest text-emerald-400 hover:text-emerald-300
                            border border-emerald-500/20 rounded-lg bg-emerald-500/10 hover:bg-emerald-500/15 transition-colors"
                 type="button"
               >
@@ -1790,7 +1790,7 @@ export default function MonitorPage() {
 
               <button
                 onClick={() => setShowOverrides(!showOverrides)}
-                className="w-full mt-3 py-2 text-xs text-gray-400 hover:text-white
+                className="w-full mt-3 py-2 type-key-rest text-gray-400 hover:text-white
                            flex items-center justify-center gap-1 border-t border-gray-700/50"
               >
                 {showOverrides ? '▲ Hide Fine-Tuning' : '▼ Fine-Tune Settings'}
@@ -1798,7 +1798,7 @@ export default function MonitorPage() {
 
               {showOverrides && (
                 <div className="mt-3 pt-3 border-t border-gray-700/50 space-y-4 animate-fade-in">
-                  <p className="text-xs sm:text-[10px] text-gray-500 uppercase tracking-wider">
+                  <p className="type-label text-gray-500">
                     {keptNames
                       ? `${keptNames} kept for this use until Reset · the rest until the preset changes`
                       : 'Override until preset changes'}
@@ -1806,9 +1806,9 @@ export default function MonitorPage() {
 
                   {/* Motion Sensitivity Slider */}
                   <div>
-                    <div className="flex justify-between text-xs mb-1">
+                    <div className="flex justify-between type-word mb-1">
                       <span className="text-gray-400">Motion Sensitivity</span>
-                      <span className="text-blue-400 font-medium">{currentPreset.motionSensitivity}%</span>
+                      <span className="text-blue-400 type-label">{currentPreset.motionSensitivity}%</span>
                     </div>
                     <input
                       type="range"
@@ -1825,9 +1825,9 @@ export default function MonitorPage() {
 
                   {/* Audio Sensitivity Slider */}
                   <div>
-                    <div className="flex justify-between text-xs mb-1">
+                    <div className="flex justify-between type-word mb-1">
                       <span className="text-gray-400">Audio Sensitivity</span>
-                      <span className="text-purple-400 font-medium">{currentPreset.audioSensitivity}%</span>
+                      <span className="text-purple-400 type-label">{currentPreset.audioSensitivity}%</span>
                     </div>
                     <input
                       type="range"
@@ -1844,9 +1844,9 @@ export default function MonitorPage() {
 
                   {/* Pixel Threshold Slider */}
                   <div>
-                    <div className="flex justify-between text-xs mb-1">
+                    <div className="flex justify-between type-word mb-1">
                       <span className="text-gray-400">Pixel Threshold</span>
-                      <span className="text-emerald-400 font-medium">{currentPreset.absolutePixelThreshold}px</span>
+                      <span className="text-emerald-400 type-label">{currentPreset.absolutePixelThreshold}px</span>
                     </div>
                     <input
                       type="range"
@@ -1864,9 +1864,9 @@ export default function MonitorPage() {
                   {/* How often frames go to this device's own server: shown only while one is connected. */}
                   {serverConnected && (
                     <div>
-                      <div className="flex justify-between text-xs mb-1">
+                      <div className="flex justify-between type-word mb-1">
                         <span className="text-gray-400">Analysis Interval</span>
-                        <span className="text-amber-400 font-medium">{currentPreset.analysisInterval}s</span>
+                        <span className="text-amber-400 type-label">{currentPreset.analysisInterval}s</span>
                       </div>
                       <input
                         type="range"
@@ -1885,7 +1885,7 @@ export default function MonitorPage() {
                   {/* Reset to Preset Defaults */}
                   <button
                     onClick={resetWatch}
-                    className="w-full py-2 text-xs text-gray-400 hover:text-white
+                    className="w-full py-2 type-key-rest text-gray-400 hover:text-white
                                bg-gray-700/50 hover:bg-gray-700 rounded-lg transition-colors"
                   >
                     Reset to {DEFAULT_PRESETS[activePresetId].name} Defaults
@@ -1922,14 +1922,14 @@ export default function MonitorPage() {
           >
             <div className="flex items-start justify-between gap-3 mb-4">
               <div>
-                <h3 className="text-lg font-semibold text-white">Calibration</h3>
-                <p className="text-xs text-gray-400 mt-1">
+                <h3 className="type-entry text-white">Calibration</h3>
+                <p className="type-word text-gray-400 mt-1">
                   Samples your camera/mic baseline for 10 seconds and suggests thresholds (local-only).
                 </p>
               </div>
               <button
                 type="button"
-                className="px-3 py-1.5 text-sm text-gray-300 hover:text-white bg-gray-800 hover:bg-gray-700 rounded-lg"
+                className="px-3 py-1.5 type-key-rest text-gray-300 hover:text-white bg-gray-800 hover:bg-gray-700 rounded-lg"
                 onClick={() => {
                   stopCalibration();
                   setCalibrationOpen(false);
@@ -1941,7 +1941,7 @@ export default function MonitorPage() {
 
             {/* Progress */}
             <div className="mb-4">
-              <div className="flex items-center justify-between text-xs text-gray-400 mb-2">
+              <div className="flex items-center justify-between type-word text-gray-400 mb-2">
                 <span>{calibrationRunning ? 'Calibrating…' : calibrationResult ? 'Complete' : 'Ready'}</span>
                 <span>{Math.round(calibrationProgress)}%</span>
               </div>
@@ -1959,7 +1959,7 @@ export default function MonitorPage() {
                 type="button"
                 onClick={startCalibration}
                 disabled={calibrationRunning}
-                className={`flex-1 px-4 py-2 rounded-lg text-sm font-medium transition-colors ${
+                className={`flex-1 px-4 py-2 rounded-lg type-key transition-colors ${
                   calibrationRunning
                     ? 'bg-gray-700 text-gray-400 cursor-not-allowed'
                     : 'bg-emerald-600 hover:bg-emerald-500 text-white'
@@ -1980,7 +1980,7 @@ export default function MonitorPage() {
                   });
                   setCalibrationOpen(false);
                 }}
-                className={`flex-1 px-4 py-2 rounded-lg text-sm font-medium transition-colors ${
+                className={`flex-1 px-4 py-2 rounded-lg type-key transition-colors ${
                   !calibrationResult || calibrationRunning
                     ? 'bg-gray-800 text-gray-500 cursor-not-allowed'
                     : 'bg-blue-600 hover:bg-blue-500 text-white'
@@ -1992,33 +1992,33 @@ export default function MonitorPage() {
 
             {calibrationResult && (
               <div className="mt-4 p-4 bg-gray-800/50 border border-gray-700 rounded-lg">
-                <div className="text-xs text-gray-400 mb-3">Suggested values</div>
+                <div className="type-word text-gray-400 mb-3">Suggested values</div>
                 <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                   <div className="p-3 bg-gray-900/50 rounded-lg">
-                    <div className="text-xs text-gray-500 mb-1">Motion Sensitivity</div>
-                    <div className="text-lg font-semibold text-blue-400">{calibrationResult.motionSensitivity}%</div>
-                    <div className="text-[10px] text-gray-500 mt-1">
+                    <div className="type-word text-gray-500 mb-1">Motion Sensitivity</div>
+                    <div className="type-entry text-blue-400">{calibrationResult.motionSensitivity}%</div>
+                    <div className="type-word text-gray-500 mt-1">
                       baseline P95: {calibrationResult.baselineMotionP95.toFixed(1)}%
                     </div>
                   </div>
                   <div className="p-3 bg-gray-900/50 rounded-lg">
-                    <div className="text-xs text-gray-500 mb-1">Audio Sensitivity</div>
-                    <div className="text-lg font-semibold text-purple-400">{calibrationResult.audioSensitivity}%</div>
-                    <div className="text-[10px] text-gray-500 mt-1">
+                    <div className="type-word text-gray-500 mb-1">Audio Sensitivity</div>
+                    <div className="type-entry text-purple-400">{calibrationResult.audioSensitivity}%</div>
+                    <div className="type-word text-gray-500 mt-1">
                       baseline P95: {calibrationResult.baselineAudioP95.toFixed(1)}%
                     </div>
                   </div>
                   <div className="p-3 bg-gray-900/50 rounded-lg">
-                    <div className="text-xs text-gray-500 mb-1">Pixel Threshold</div>
-                    <div className="text-lg font-semibold text-emerald-400">
+                    <div className="type-word text-gray-500 mb-1">Pixel Threshold</div>
+                    <div className="type-entry text-emerald-400">
                       {calibrationResult.absolutePixelThreshold}px
                     </div>
-                    <div className="text-[10px] text-gray-500 mt-1">
+                    <div className="type-word text-gray-500 mt-1">
                       baseline P95: {calibrationResult.baselinePixelP95.toFixed(0)}px
                     </div>
                   </div>
                 </div>
-                <p className="mt-3 text-[11px] text-gray-500">
+                <p className="mt-3 type-body text-gray-500">
                   Tip: Calibrate with your camera mounted and the room in its normal lighting. Re-run after changing
                   placement, lighting, or zoom.
                 </p>

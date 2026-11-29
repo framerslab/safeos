@@ -3559,7 +3559,7 @@ export async function checkApp(browser, baseUrl, outDir) {
             const least = option.includes(text.words) && width < 360 ? 15 : 16;
             check(text.size >= least - 0.5, `${where} is ${text.size} px, under ${least}`);
             check(!/mono/i.test(face(text.face)), `${where} is set in ${face(text.face)}`);
-            check(['400', '600'].includes(text.weight) || text.tag === 'h1', `${where} has weight ${text.weight}, not 400 or 600`);
+            check(['400', '700'].includes(text.weight) || text.tag === 'h1', `${where} has weight ${text.weight}, not 400 or 700`);
             const contrast = text.body ? 12 : 7;
             check(text.contrast >= contrast, `${where} has contrast ${text.contrast.toFixed(2)}, under ${contrast}`);
           }

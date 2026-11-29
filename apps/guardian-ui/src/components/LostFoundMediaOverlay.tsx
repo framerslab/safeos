@@ -259,7 +259,7 @@ export function LostFoundMediaOverlay({
           <div className="flex items-center gap-3">
             <IconAlertCircle size={32} className="shrink-0 text-red-500 animate-pulse" />
             <div>
-              <h2 className="title font-bold" data-lead>
+              <h2 className="title type-entry" data-lead>
                 {sightingQuestion(subjectName)}
               </h2>
               <p className="quiet">

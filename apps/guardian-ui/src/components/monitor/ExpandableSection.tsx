@@ -26,10 +26,10 @@ interface ExpandableSectionProps {
 export function ExpandableSection({
   id,
   title,
-  titleClassName = 'text-sm',
+  titleClassName = 'type-label',
   icon,
   summary,
-  summaryClassName = 'text-xs text-slate-400 truncate',
+  summaryClassName = 'type-word text-slate-400 truncate',
   defaultExpanded = false,
   open,
   children,
@@ -84,7 +84,7 @@ export function ExpandableSection({
             <span className="text-slate-400 flex-shrink-0">{icon}</span>
           )}
           <div className="flex-1 min-w-0">
-            <div className={`font-medium text-white ${titleClassName}`}>{title}</div>
+            <div className={`text-white ${titleClassName}`}>{title}</div>
             {!isExpanded && (
               <div className={`mt-0.5 ${summaryClassName}`}>
                 {summary}
@@ -196,9 +196,9 @@ export function SettingsSlider({
 
   return (
     <div>
-      <div className="flex justify-between text-xs mb-2">
+      <div className="flex justify-between type-word mb-2">
         <span className="text-slate-400">{label}</span>
-        <span className={`font-mono ${colorClasses[color].split(' ')[0]}`}>
+        <span className={`type-readout ${colorClasses[color].split(' ')[0]}`}>
           {value}{unit}
         </span>
       </div>

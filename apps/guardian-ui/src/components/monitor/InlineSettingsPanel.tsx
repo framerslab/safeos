@@ -203,7 +203,7 @@ export function InlineSettingsPanel({ defaultExpanded = ['detection'], serverCon
       {/* Mode Selection - Always Visible */}
       <div className="bg-slate-800/50 rounded-xl border border-slate-700/50 p-4">
         <div className="flex items-center justify-between mb-3">
-          <h3 className="text-sm font-medium text-white">Mode Selection</h3>
+          <h3 className="type-group text-white">Mode Selection</h3>
           <InfoTooltip content="Choose a preset mode that matches your monitoring scenario. Each mode has optimized settings for different use cases." />
         </div>
 
@@ -213,7 +213,7 @@ export function InlineSettingsPanel({ defaultExpanded = ['detection'], serverCon
             <button
               key={preset.id}
               onClick={() => setActivePreset(preset.id)}
-              className={`px-3 py-2 rounded-lg text-xs font-medium border transition-all min-h-[44px] ${
+              className={`px-3 py-2 rounded-lg type-key border transition-all min-h-[44px] ${
                 activePresetId === preset.id
                   ? preset.color
                   : 'bg-slate-700/50 text-slate-400 border-slate-600/50 hover:bg-slate-700'
@@ -229,15 +229,15 @@ export function InlineSettingsPanel({ defaultExpanded = ['detection'], serverCon
         <div className="p-3 bg-slate-900/50 rounded-lg">
           <div className="flex items-center gap-2 mb-1">
             <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
-            <span className="text-sm font-medium text-white">{currentPreset.name}</span>
+            <span className="type-label text-white">{currentPreset.name}</span>
             {isSleepPreset(activePresetId) && (
-              <span className="text-[10px] px-1.5 py-0.5 rounded bg-blue-500/20 text-blue-400">Sleep Mode</span>
+              <span className="type-word px-1.5 py-0.5 rounded bg-blue-500/20 text-blue-400">Sleep Mode</span>
             )}
             {currentPreset.emergencyMode && (
-              <span className="text-[10px] px-1.5 py-0.5 rounded bg-red-500/20 text-red-400">Emergency</span>
+              <span className="type-word px-1.5 py-0.5 rounded bg-red-500/20 text-red-400">Emergency</span>
             )}
           </div>
-          <p className="text-xs text-slate-400">{currentPreset.description}</p>
+          <p className="type-word text-slate-400">{currentPreset.description}</p>
         </div>
       </div>
 
@@ -245,8 +245,7 @@ export function InlineSettingsPanel({ defaultExpanded = ['detection'], serverCon
       <ExpandableSection
         id="alert-pictures"
         title="Alert pictures"
-        titleClassName="text-base"
-        summaryClassName="text-base text-slate-300 whitespace-normal break-words"
+        summaryClassName="type-word text-slate-300 whitespace-normal break-words"
         icon={
           <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" aria-hidden="true">
             <rect x="3" y="5" width="18" height="14" rx="1" strokeWidth={2} />
@@ -296,10 +295,10 @@ export function InlineSettingsPanel({ defaultExpanded = ['detection'], serverCon
           <div className="flex items-center justify-between p-3 bg-slate-900/50 rounded-lg">
             <div className="flex-1">
               <div className="flex items-center">
-                <span className="text-sm text-white">Motion Detection</span>
+                <span className="type-word text-white">Motion Detection</span>
                 <InfoTooltip content="Detects movement by comparing consecutive video frames. Good for general activity monitoring." />
               </div>
-              <span className="text-xs text-slate-500">Frame-based movement analysis</span>
+              <span className="type-word text-slate-500">Frame-based movement analysis</span>
             </div>
             <ToggleSwitch
               enabled={globalSettings.motionDetectionEnabled}
@@ -312,10 +311,10 @@ export function InlineSettingsPanel({ defaultExpanded = ['detection'], serverCon
           <div className="flex items-center justify-between p-3 bg-slate-900/50 rounded-lg">
             <div className="flex-1">
               <div className="flex items-center">
-                <span className="text-sm text-white">Pixel Detection</span>
+                <span className="type-word text-white">Pixel Detection</span>
                 <InfoTooltip content="Ultra-precise detection that counts exact pixels changed. Best for sleep monitoring where tiny movements matter." />
               </div>
-              <span className="text-xs text-slate-500">Ultra-sensitive sleep monitoring</span>
+              <span className="type-word text-slate-500">Ultra-sensitive sleep monitoring</span>
             </div>
             <ToggleSwitch
               enabled={globalSettings.pixelDetectionEnabled}
@@ -328,10 +327,10 @@ export function InlineSettingsPanel({ defaultExpanded = ['detection'], serverCon
           <div className="flex items-center justify-between p-3 bg-slate-900/50 rounded-lg">
             <div className="flex-1">
               <div className="flex items-center">
-                <span className="text-sm text-white">Audio Detection</span>
+                <span className="type-word text-white">Audio Detection</span>
                 <InfoTooltip content="Monitors sound levels and patterns. Useful for detecting cries, barking, or distress sounds." />
               </div>
-              <span className="text-xs text-slate-500">Sound level monitoring</span>
+              <span className="type-word text-slate-500">Sound level monitoring</span>
             </div>
             <ToggleSwitch
               enabled={globalSettings.audioDetectionEnabled}
@@ -344,11 +343,11 @@ export function InlineSettingsPanel({ defaultExpanded = ['detection'], serverCon
           <div className="flex items-center justify-between p-3 bg-slate-900/50 rounded-lg">
             <div className="flex-1">
               <div className="flex items-center">
-                <span className="text-sm text-white">Person Detection</span>
-                <span className="ml-2 text-[10px] px-1.5 py-0.5 rounded bg-blue-500/20 text-blue-400">AI</span>
+                <span className="type-word text-white">Person Detection</span>
+                <span className="ml-2 type-word px-1.5 py-0.5 rounded bg-blue-500/20 text-blue-400">AI</span>
                 <InfoTooltip content={`Uses TensorFlow.js COCO-SSD model to detect human shapes. Requires an ${MODEL_SIZE_MB} MB model download on first use.`} />
               </div>
-              <span className="text-xs text-slate-500">AI-powered human detection</span>
+              <span className="type-word text-slate-500">AI-powered human detection</span>
             </div>
             <ToggleSwitch
               enabled={detectionFeatureSettings.personDetectionEnabled}
@@ -361,11 +360,11 @@ export function InlineSettingsPanel({ defaultExpanded = ['detection'], serverCon
           <div className="flex items-center justify-between p-3 bg-slate-900/50 rounded-lg">
             <div className="flex-1">
               <div className="flex items-center">
-                <span className="text-sm text-white">Animal Detection</span>
-                <span className="ml-2 text-[10px] px-1.5 py-0.5 rounded bg-blue-500/20 text-blue-400">AI</span>
+                <span className="type-word text-white">Animal Detection</span>
+                <span className="ml-2 type-word px-1.5 py-0.5 rounded bg-blue-500/20 text-blue-400">AI</span>
                 <InfoTooltip content="Detects dogs, cats, and wildlife using AI. Can classify animal size and potential danger level." />
               </div>
-              <span className="text-xs text-slate-500">Dogs, cats, wildlife</span>
+              <span className="type-word text-slate-500">Dogs, cats, wildlife</span>
             </div>
             <ToggleSwitch
               enabled={detectionFeatureSettings.animalDetectionEnabled}
@@ -420,7 +419,7 @@ export function InlineSettingsPanel({ defaultExpanded = ['detection'], serverCon
           unit="px"
           color="emerald"
         />
-        <div className="text-[10px] text-slate-500 -mt-2">
+        <div className="type-word text-slate-500 -mt-2">
           Lower = more sensitive (fewer pixels needed to trigger)
         </div>
         {/* How often frames go to this device's own server: shown only while one is connected. */}
@@ -482,8 +481,8 @@ export function InlineSettingsPanel({ defaultExpanded = ['detection'], serverCon
                 className="w-4 h-4 text-emerald-500"
               />
               <div>
-                <div className="text-sm text-white">{opt.label}</div>
-                <div className="text-xs text-slate-500">{opt.desc}</div>
+                <div className="type-word text-white">{opt.label}</div>
+                <div className="type-word text-slate-500">{opt.desc}</div>
               </div>
             </label>
           ))}
@@ -535,8 +534,8 @@ export function InlineSettingsPanel({ defaultExpanded = ['detection'], serverCon
       >
         <div className="flex items-center justify-between p-3 bg-slate-900/50 rounded-lg">
           <div>
-            <span className="text-sm text-white">Enable Quiet Hours</span>
-            <div className="text-xs text-slate-500">Reduce or mute alerts during set times</div>
+            <span className="type-word text-white">Enable Quiet Hours</span>
+            <div className="type-word text-slate-500">Reduce or mute alerts during set times</div>
           </div>
           <ToggleSwitch
             enabled={quietHoursSettings.enabled}
@@ -549,27 +548,27 @@ export function InlineSettingsPanel({ defaultExpanded = ['detection'], serverCon
           <>
             <div className="grid grid-cols-2 gap-4">
               <div>
-                <label className="text-xs text-slate-400 block mb-1">Start Time</label>
+                <label className="type-body text-slate-400 block mb-1">Start Time</label>
                 <input
                   type="time"
                   value={quietHoursSettings.startTime}
                   onChange={(e) => updateQuietHoursSettings({ startTime: e.target.value })}
-                  className="w-full px-3 py-2 bg-slate-900/50 border border-slate-600 rounded-lg text-white text-sm"
+                  className="w-full px-3 py-2 bg-slate-900/50 border border-slate-600 rounded-lg text-white type-body"
                 />
               </div>
               <div>
-                <label className="text-xs text-slate-400 block mb-1">End Time</label>
+                <label className="type-body text-slate-400 block mb-1">End Time</label>
                 <input
                   type="time"
                   value={quietHoursSettings.endTime}
                   onChange={(e) => updateQuietHoursSettings({ endTime: e.target.value })}
-                  className="w-full px-3 py-2 bg-slate-900/50 border border-slate-600 rounded-lg text-white text-sm"
+                  className="w-full px-3 py-2 bg-slate-900/50 border border-slate-600 rounded-lg text-white type-body"
                 />
               </div>
             </div>
 
             <div>
-              <label className="text-xs text-slate-400 block mb-2">Active Days</label>
+              <label className="type-body text-slate-400 block mb-2">Active Days</label>
               <div className="flex gap-1">
                 {DAYS.map((day, i) => (
                   <button
@@ -580,7 +579,7 @@ export function InlineSettingsPanel({ defaultExpanded = ['detection'], serverCon
                         : [...quietHoursSettings.days, i];
                       updateQuietHoursSettings({ days: newDays });
                     }}
-                    className={`w-9 h-9 rounded-lg text-xs font-medium transition-colors ${
+                    className={`w-9 h-9 rounded-lg type-key transition-colors ${
                       quietHoursSettings.days.includes(i)
                         ? 'bg-emerald-500/20 text-emerald-400 border border-emerald-500/50'
                         : 'bg-slate-700/50 text-slate-400 border border-slate-600'
@@ -593,7 +592,7 @@ export function InlineSettingsPanel({ defaultExpanded = ['detection'], serverCon
             </div>
 
             <div className="space-y-2">
-              <label className="text-xs text-slate-400 block">Mode</label>
+              <label className="type-body text-slate-400 block">Mode</label>
               {[
                 { value: 'silent', label: 'Silent', desc: 'No sound at all' },
                 { value: 'reduced', label: 'Reduced', desc: 'Lower volume alerts' },
@@ -616,8 +615,8 @@ export function InlineSettingsPanel({ defaultExpanded = ['detection'], serverCon
                     className="w-4 h-4 text-emerald-500"
                   />
                   <div>
-                    <div className="text-sm text-white">{opt.label}</div>
-                    <div className="text-xs text-slate-500">{opt.desc}</div>
+                    <div className="type-word text-white">{opt.label}</div>
+                    <div className="type-word text-slate-500">{opt.desc}</div>
                   </div>
                 </label>
               ))}
@@ -664,7 +663,7 @@ export function InlineSettingsPanel({ defaultExpanded = ['detection'], serverCon
           unit="s"
           color="blue"
         />
-        <div className="text-[10px] text-slate-500 -mt-2">
+        <div className="type-word text-slate-500 -mt-2">
           Shortest time between repeated alerts for one event; a rise in severity alerts sooner
         </div>
 
@@ -678,28 +677,28 @@ export function InlineSettingsPanel({ defaultExpanded = ['detection'], serverCon
           unit="s"
           color="red"
         />
-        <div className="text-[10px] text-slate-500 -mt-2">
+        <div className="type-word text-slate-500 -mt-2">
           Time before auto-escalating to emergency level
         </div>
 
         <div className="p-3 bg-slate-900/50 rounded-lg">
           <div className="flex items-center justify-between mb-3">
-            <span className="text-sm text-white">Per-Severity Cooldowns</span>
+            <span className="type-word text-white">Per-Severity Cooldowns</span>
             <InfoTooltip content="Different cooldown periods for each alert severity. Critical alerts have no cooldown by default." />
           </div>
           <div className="grid grid-cols-5 gap-2 text-center">
             {SEVERITY_OPTIONS.map((sev) => (
               <div key={sev.value}>
-                <div className={`text-xs font-medium mb-1 ${sev.color.split(' ')[1]}`}>{sev.label}</div>
+                <div className={`type-label mb-1 ${sev.color.split(' ')[1]}`}>{sev.label}</div>
                 <input
                   type="number"
                   value={severityCooldowns[sev.value]}
                   onChange={(e) => updateSeverityCooldowns({ [sev.value]: Number(e.target.value) })}
-                  className="w-full px-2 py-1 bg-slate-800 border border-slate-600 rounded text-center text-xs text-white"
+                  className="w-full px-2 py-1 bg-slate-800 border border-slate-600 rounded text-center type-body text-white"
                   min={0}
                   max={300}
                 />
-                <div className="text-[10px] text-slate-500 mt-0.5">sec</div>
+                <div className="type-word text-slate-500 mt-0.5">sec</div>
               </div>
             ))}
           </div>
@@ -728,10 +727,10 @@ export function InlineSettingsPanel({ defaultExpanded = ['detection'], serverCon
         <div className="flex items-center justify-between p-3 bg-slate-900/50 rounded-lg">
           <div>
             <div className="flex items-center">
-              <span className="text-sm text-white">Enable Inactivity Alerts</span>
+              <span className="type-word text-white">Enable Inactivity Alerts</span>
               <InfoTooltip content="Get notified when no movement is detected for a specified duration. Useful for elderly monitoring." />
             </div>
-            <span className="text-xs text-slate-500">Alert when no movement detected</span>
+            <span className="type-word text-slate-500">Alert when no movement detected</span>
           </div>
           <ToggleSwitch
             enabled={detectionFeatureSettings.inactivityMonitoringEnabled}
@@ -753,13 +752,13 @@ export function InlineSettingsPanel({ defaultExpanded = ['detection'], serverCon
             />
 
             <div>
-              <label className="text-xs text-slate-400 block mb-2">Alert Severity</label>
+              <label className="type-body text-slate-400 block mb-2">Alert Severity</label>
               <div className="flex flex-wrap gap-2">
                 {SEVERITY_OPTIONS.map((sev) => (
                   <button
                     key={sev.value}
                     onClick={() => updateDetectionFeatureSettings({ inactivitySeverity: sev.value })}
-                    className={`px-3 py-2 rounded-lg text-xs font-medium transition-colors min-h-[44px] ${
+                    className={`px-3 py-2 rounded-lg type-key transition-colors min-h-[44px] ${
                       detectionFeatureSettings.inactivitySeverity === sev.value
                         ? sev.color + ' border border-current'
                         : 'bg-slate-700/50 text-slate-400 border border-slate-600'
@@ -779,7 +778,7 @@ export function InlineSettingsPanel({ defaultExpanded = ['detection'], serverCon
         <div className="flex items-center gap-3">
           <button
             onClick={toggleGlobalMute}
-            className={`flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-medium transition-colors min-h-[44px] ${
+            className={`flex items-center gap-2 px-4 py-2 rounded-lg type-key transition-colors min-h-[44px] ${
               globalMute
                 ? 'bg-red-500/20 text-red-400 border border-red-500/50'
                 : 'bg-slate-700/50 text-slate-400 border border-slate-600 hover:bg-slate-700'
@@ -800,7 +799,7 @@ export function InlineSettingsPanel({ defaultExpanded = ['detection'], serverCon
         </div>
 
         <div className="flex items-center gap-2 min-w-0">
-          <span className="text-xs text-slate-500">Volume:</span>
+          <span className="type-word text-slate-500">Volume:</span>
           <input
             type="range"
             min={0}
@@ -813,7 +812,7 @@ export function InlineSettingsPanel({ defaultExpanded = ['detection'], serverCon
                        [&::-webkit-slider-thumb]:rounded-full"
             aria-label="Alert volume"
           />
-          <span className="text-xs text-emerald-400 w-8">{globalSettings.alertVolume}%</span>
+          <span className="type-word text-emerald-400 w-8">{globalSettings.alertVolume}%</span>
         </div>
       </div>
     </div>
