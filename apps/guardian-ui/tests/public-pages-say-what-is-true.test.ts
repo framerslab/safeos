@@ -225,6 +225,10 @@ const UNBACKED_CLAIMS: Phrase[] = [
     why: 'the hybrid setting only slows the same local matcher from 500 to 900 ms (monitor/page.tsx)',
   },
   {
+    pattern: /900 ms in the others/i,
+    why: 'Lost and Found has two processing modes, local and hybrid (lost-found-store.ts), and every 900 ms is not twice a second (monitor/page.tsx)',
+  },
+  {
     pattern: /local\/offline AI|browser-based vision AI/i,
     why: 'the monitor runs no model; COCO-SSD runs on Security and Wildlife only',
   },
@@ -383,6 +387,14 @@ const UNBACKED_CLAIMS: Phrase[] = [
     why: 'spoken alerts use a voice on this device, and an online voice only once the person chooses one (tts-alerts.ts findSpokenAlertVoice)',
   },
   { pattern: /\bsix steps\b|Accept the Disclaimer|Choose Your Profile|Grant Permissions|Device Access/i, why: 'setup has two steps: it turns on the camera, then asks what the device is watching' },
+  {
+    pattern: /Press Open dashboard, then Start watching/i,
+    why: "setup's last key also reads Open Motion and sound, Open Lost and Found, Open People or Open Wildlife (LastKey.tsx), and Lost and Found starts with Start Monitoring",
+  },
+  {
+    pattern: /then the dashboard starts the watch/i,
+    why: "setup's last key opens the dashboard or the page of another way (LastKey.tsx), and the watch starts on the page it opens",
+  },
 ];
 
 // Lost and Found's screens: setup, the pet's cards, the gallery, the
@@ -645,6 +657,16 @@ describe('the public pages say what the software does', () => {
     expect(findPhrases(LOST_FOUND_SCORE_WORDS, LOST_FOUND_SCREENS)).toEqual([]);
   });
 
+  it('the blog explains how Lost and Found compares with no score or percentage', () => {
+    const blog = stripComments('page.tsx', fs.readFileSync(app('src', 'app', 'blog', '[slug]', 'page.tsx'), 'utf8'));
+    const from = blog.indexOf('<h2>How Lost &amp; Found compares</h2>');
+    expect(from).toBeGreaterThan(-1);
+    const to = blog.indexOf('<h2>', from + 1);
+    const section = blog.slice(from, to === -1 ? undefined : to);
+    expect(section).toMatch(/compares/);
+    expect(section.match(/\bscor\w*|\d+\s*%|per ?cent\w*/gi) ?? []).toEqual([]);
+  });
+
   it('no page makes a claim the code does not back', () => {
     expect(findPhrases(UNBACKED_CLAIMS)).toEqual([]);
   });
@@ -687,6 +709,21 @@ describe('the public pages say what the software does', () => {
       app('public', 'diagrams', 'how-it-works.svg'),
     ];
     const missing = describing.filter((f) => !/every five seconds/i.test(fs.readFileSync(f, 'utf8'))).map(rel);
+    expect(missing).toEqual([]);
+  });
+
+  it('every paragraph that names the keys that start Wildlife and People names Download detection model', () => {
+    // Start Monitoring on Wildlife is disabled and ARM SYSTEM on People refuses
+    // until the detection model is ready (wildlife/page.tsx, security/page.tsx),
+    // and a device that has not saved it shows Download detection model
+    // (ModelDownloadProgress.tsx). Each paragraph here sits on one line.
+    const naming = [app('src', 'app', 'help', 'page.tsx'), app('src', 'app', 'faq', 'page.tsx'), QUICKSTART];
+    const lines = naming.flatMap((f) =>
+      fs.readFileSync(f, 'utf8').split('\n')
+        .map((line, i) => ({ where: `${rel(f)}:${i + 1}`, text: line.replace(/\*\*/g, '') }))
+        .filter(({ text }) => /ARM SYSTEM/.test(text)));
+    expect(lines.length).toBeGreaterThanOrEqual(naming.length);
+    const missing = lines.filter(({ text }) => !/Download detection model/.test(text)).map(({ where }) => where);
     expect(missing).toEqual([]);
   });
 
