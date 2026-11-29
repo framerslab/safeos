@@ -347,7 +347,7 @@ test('With the reload notice up, every deleting key in History is inactive, name
 });
 
 test('From 768 px the row\'s keys stand in one column, each as wide as the widest, 8 px apart; on a phone they end at the row\'s edge', async ({ page }) => {
-  await seedMotion(page, [HOUR]);
+  await seedMotion(page, [HOUR], { acknowledged: true });
   for (const width of [1280, 390]) {
     await page.setViewportSize({ width, height: 900 });
     await openHistory(page);
