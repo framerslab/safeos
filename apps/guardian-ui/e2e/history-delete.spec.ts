@@ -353,20 +353,24 @@ test('From 768 px the row\'s keys stand in one column, each as wide as the wides
     await openHistory(page);
     const row = rows(page).first();
     const keys = row.locator('.history-row__open .alert-pictures-key, .history-row__keys .alert-pictures-key');
-    await expect(keys).toHaveCount(3);
+    await expect(keys.first()).toHaveText('Open picture');
+    await expect(keys.last()).toHaveText('Delete alert');
     const boxes = (await keys.evaluateAll((all) => all.map((el) => {
       const box = el.getBoundingClientRect();
       return { words: el.textContent?.trim() ?? '', left: box.left, right: box.right, top: box.top, bottom: box.bottom, width: box.width };
     })));
-    expect(boxes.map((box) => box.words)).toEqual(['Open picture', 'Acknowledge', 'Delete alert']);
-    const [open, acknowledge, remove] = boxes;
+    const [open] = boxes;
+    const remove = boxes[boxes.length - 1];
     if (width >= 768) {
-      for (const box of [acknowledge, remove]) {
+      // Open picture, Acknowledge while the alert is unacknowledged, then Delete alert.
+      for (const [i, box] of boxes.entries()) {
         expect(Math.abs(box.width - open.width), `${box.words} is ${box.width} px wide, Open picture ${open.width}`).toBeLessThanOrEqual(1);
         expect(Math.abs(box.left - open.left), `${box.words} starts at ${box.left}, Open picture at ${open.left}`).toBeLessThanOrEqual(1);
+        if (i > 0) {
+          const gap = box.top - boxes[i - 1].bottom;
+          expect(Math.abs(gap - 8), `${box.words} stands ${gap} px under ${boxes[i - 1].words}`).toBeLessThanOrEqual(1);
+        }
       }
-      expect(Math.abs(acknowledge.top - open.bottom - 8), `Acknowledge is ${acknowledge.top - open.bottom} px under Open picture`).toBeLessThanOrEqual(1);
-      expect(Math.abs(remove.top - acknowledge.bottom - 8), `Delete alert is ${remove.top - acknowledge.bottom} px under Acknowledge`).toBeLessThanOrEqual(1);
     } else {
       expect(Math.abs(remove.right - open.right), `Delete alert ends at ${remove.right}, Open picture at ${open.right}`).toBeLessThanOrEqual(1);
     }
