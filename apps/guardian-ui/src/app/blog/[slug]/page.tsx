@@ -115,7 +115,7 @@ export default function BlogArticlePage({
         tags={post.tags}
       >
         {post.content}
-        <p className="italic">{`\u2014 The ${post.author}`}</p>
+        <p>{`\u2014 The ${post.author}`}</p>
       </ArticleFrame>
     </>
   );

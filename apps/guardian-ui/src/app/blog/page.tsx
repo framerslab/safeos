@@ -94,7 +94,7 @@ export default function BlogPage() {
             <div className="flex items-center gap-4">
               <Link
                 href="/"
-                className="flex items-center gap-2 text-slate-300 hover:text-white"
+                className="type-key flex items-center gap-2 text-slate-300 hover:text-white"
               >
                 <IconChevronLeft size={20} />
                 <span className="hidden sm:inline">Back</span>

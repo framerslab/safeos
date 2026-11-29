@@ -66,7 +66,7 @@ function TeamMember({
 }) {
   return (
     <div className="text-center">
-      <div className="w-20 h-20 rounded-full bg-gradient-to-br from-emerald-500 to-blue-500 mx-auto mb-3 flex items-center justify-center type-numeral">
+      <div className="w-20 h-20 rounded-full bg-gradient-to-br from-emerald-500 to-blue-500 mx-auto mb-3 flex items-center justify-center">
         {avatar}
       </div>
       <h4 className="type-entry text-white">{name}</h4>
@@ -144,7 +144,7 @@ export default function AboutPage() {
             <div className="flex items-center gap-4">
               <Link
                 href="/"
-                className="flex items-center gap-2 text-slate-400 hover:text-white"
+                className="type-key flex items-center gap-2 text-slate-400 hover:text-white"
               >
                 <IconChevronLeft size={20} />
                 <span className="hidden sm:inline">Back</span>
