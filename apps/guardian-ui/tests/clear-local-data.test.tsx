@@ -6,7 +6,7 @@ import { getAllCustomSounds } from '@/lib/custom-sounds-db';
 import DataPage from '@/app/settings/data/page';
 jest.mock('@/contexts/BackendStatusContext', () => ({ useBackendStatus: () => ({ status: { api: 'disconnected' }, config: { apiUrl: '' } }) }));
 
-const QUESTION = 'Clear all data on this device? Alerts, pictures, pets, sounds and settings leave this device.';
+const QUESTION = 'Clear all data on this device? Alerts, pictures, pets, sounds and settings leave this device, and setup starts again. This cannot be undone.';
 
 async function openTheQuestion() {
   render(<DataPage />);

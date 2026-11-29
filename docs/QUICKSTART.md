@@ -93,7 +93,7 @@ open SafeOS in a browser that can ask for the camera. A camera that pauses its
 video resumes watching when the video returns.
 
 The **Local** processing mode sends no camera frames to a connected server. Alerts
-survive reload in **History → Local Timeline** when browser storage is available.
+survive reload in **History → On this device** when browser storage is available.
 See [Camera monitoring](MONITORING.md) for camera choice and lifecycle details.
 
 #### Step 3: Position Your Camera
@@ -146,15 +146,16 @@ Zones are local-first and work offline.
 
 SafeOS keeps a local incident log in your browser:
 
-- Go to **History → Local Timeline** to see:
+- Go to **History → On this device** to see:
   - Monitoring alerts with their pictures (a card whose event alerted again is listed at its newest alert)
   - Lost and Found sightings with their pictures, and frames an earlier version saved
-  - Security intrusion frames
+  - People's saved pictures
   - Wildlife sightings
-- History opens on Local Timeline when this device holds new alerts, and marks them as seen there.
-- Add notes, filter/search (the Type filter has Wildlife), and export a local bundle:
-  - **Download Bundle (.json)** (or **.json.gz** in supported browsers), with Wildlife's sightings under `wildlife.sightings`
-  - Optional “incremental export” (only unexported frames and sightings)
+- History opens on "On this device", which holds this device's alerts, and marks them as seen there.
+- Delete what it lists: **Delete alert** on a row, **Select** for several, **Clear history** for alerts older than a day or a week, or everything, and **Delete all {n} alert pictures** above the list. Each asks once and says it cannot be undone.
+- Add notes, narrow the list with **Show** or the search field, and save a copy under **Download a copy**:
+  - **Download the file** (compressed with gzip where the browser can), with Wildlife's sightings under `wildlife.sightings`
+  - **Only saved pictures and sightings not downloaded before**: saved pictures and Wildlife sightings already in a file are left out; alerts and settings are in every file
 
 ### Notification Channels
 

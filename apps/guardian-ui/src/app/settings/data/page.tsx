@@ -25,7 +25,7 @@ import { Group } from '@/components/settings/Group';
 import { ConfirmInPlace } from '@/components/settings/ConfirmInPlace';
 import { ProblemGlyph } from '@/components/settings/glyphs';
 
-const QUESTION = 'Clear all data on this device? Alerts, pictures, pets, sounds and settings leave this device.';
+const QUESTION = 'Clear all data on this device? Alerts, pictures, pets, sounds and settings leave this device, and setup starts again. This cannot be undone.';
 const OFFLINE = ' SafeOS will not open again until you are back online.';
 const FAILED = 'Could not clear all local data. Please try again.';
 const NOT_COUNTED = 'Could not count what this device keeps.';

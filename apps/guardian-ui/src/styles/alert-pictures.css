@@ -761,6 +761,17 @@ html.light .alert-pictures-select {
   margin-left: auto;
 }
 
+/* A row of keys that starts at its line's start: the People gallery's bar of
+   ticked pictures. The row's 4 px inset, room for the focus ring, stands
+   outside the line, so the first key starts where the words above it do. */
+.alert-pictures-keys--start {
+  margin-inline: -4px;
+}
+
+.alert-pictures-keys--start .alert-pictures-keys__row > :first-child {
+  margin-left: 0;
+}
+
 .alert-pictures-keys__row[data-more-after] {
   -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 32px), transparent);
   mask-image: linear-gradient(to right, #000 calc(100% - 32px), transparent);
@@ -791,8 +802,10 @@ html.light .alert-pictures-select {
   cursor: pointer;
 }
 
+/* The arrow at its end: drawn at full colour with a dashed edge, as an
+   inactive key is, so its glyph and edge keep their contrast. */
 .alert-pictures-keys__arrow:disabled {
-  opacity: 0.45;
+  border-style: dashed;
   cursor: default;
 }
 
@@ -1582,4 +1595,46 @@ html.light .alert-pictures-select {
 
 .alert-picture-dialog__pet .alert-picture-dialog__close-up {
   max-width: min(100%, 360px);
+}
+
+/* A tick box in the look (History's rows and Download a copy, People's and
+   Lost and Found's galleries): 24 px, a 2 px edge in the look's edge colour
+   on the look's ground; ticked, the solid key's fill with its ink's tick.
+   The element and the type in the selector outrank the app-wide box in
+   globals.css, whose green and steel fall under 4.5:1. */
+input.look-tick[type='checkbox'] {
+  appearance: none;
+  -webkit-appearance: none;
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  margin: 0;
+  border: 2px solid var(--ap-edge);
+  border-radius: 4px;
+  background-color: var(--ap-ground);
+  cursor: pointer;
+  /* A tick shows at once, under any motion setting. */
+  transition: none;
+}
+
+input.look-tick[type='checkbox']:checked {
+  border-color: var(--ap-solid-ground);
+  background-color: var(--ap-solid-ground);
+}
+
+input.look-tick[type='checkbox']:checked::after {
+  content: '';
+  width: 12px;
+  height: 6px;
+  border-left: 3px solid var(--ap-solid-ink);
+  border-bottom: 3px solid var(--ap-solid-ink);
+  transform: translateY(-2px) rotate(-45deg);
+}
+
+input.look-tick[type='checkbox']:focus-visible {
+  outline: 2px solid var(--ap-ring);
+  outline-offset: 2px;
 }

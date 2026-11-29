@@ -1003,6 +1003,59 @@ export async function deleteCachedMonitoringAlert(id: string): Promise<void> {
   alertsChanged();
 }
 
+/** What History deletes from the client store in one transaction. */
+export interface HistoryRecords {
+  alertIds: string[];
+  /** The picture sets the listed alerts show, by alert: an alert whose own save failed is listed from memory with its set. */
+  alertPictures?: Array<{ alertId: string; pictureId: string; kind?: AlertKind }>;
+  matchFrameIds?: string[];
+  intrusionFrameIds?: string[];
+}
+
+/**
+ * Deletes History's entries in one transaction: each watch alert with its picture set, and the
+ * Lost and Found and People frames named. Either all leave or none does; every tab is told.
+ * Each picture set leaves the row that says the person deleted it, as Delete picture does, so a
+ * save of that set that waits (for room, or behind another write) writes nothing afterwards; a set
+ * with no row yet gets that row too. Answers the ids of the picture sets that left with their alerts.
+ */
+export async function deleteHistoryRecords(records: HistoryRecords): Promise<string[]> {
+  const db = await getDB();
+  const tx = db.transaction(['alert_cache', 'alert_picture', 'match_frame', 'intrusion_frame'], 'readwrite');
+  const pictureIds: string[] = [];
+  const listed = new Map((records.alertPictures ?? []).map((held) => [held.alertId, held]));
+  try {
+    const alerts = tx.objectStore('alert_cache');
+    const pictures = tx.objectStore('alert_picture');
+    for (const id of records.alertIds) {
+      const alert = await alerts.get(id);
+      // A stored record that is not a watch's alert is not History's to delete.
+      if (alert && !alert.monitoring) continue;
+      if (alert) await alerts.delete(id);
+      const pictureId = alert?.pictureId ?? listed.get(id)?.pictureId;
+      if (!pictureId) continue;
+      const row = await pictures.get(pictureId);
+      if (row?.state === 'kept') {
+        await pictures.put(goneRow(row, 'person'));
+      } else if (!row) {
+        const kind: AlertKind = alert?.kind ?? listed.get(id)?.kind ?? 'motion';
+        const takenAt = recordTime({ id: pictureId }) ?? recordTime(alert ?? { id }) ?? Date.now();
+        await pictures.put({ id: pictureId, state: 'gone', kind, takenAt, gone: 'person' });
+      }
+      pictureIds.push(pictureId);
+    }
+    for (const id of records.matchFrameIds ?? []) await tx.objectStore('match_frame').delete(id);
+    for (const id of records.intrusionFrameIds ?? []) await tx.objectStore('intrusion_frame').delete(id);
+  } catch (error) {
+    try { tx.abort(); } catch { /* A failed request has already aborted it. */ }
+    await tx.done.catch(() => {});
+    throw error;
+  }
+  await tx.done;
+  alertsChanged();
+  return pictureIds;
+}
+
 /**
  * Clear all: deletes every monitoring alert and names the clear, in the database and in local
  * storage, so a failed save that waits in any tab is not written afterwards.
@@ -2401,23 +2454,27 @@ export async function acknowledgeIntrusionFrames(ids: string[]): Promise<void> {
   }
 }
 
-export async function deleteIntrusionFrame(id: string): Promise<void> {
+export async function deleteIntrusionFrame(id: string): Promise<'deleted' | 'failed'> {
   try {
     const db = await getDB();
     await db.delete('intrusion_frame', id);
     alertsChanged();
+    return 'deleted';
   } catch (error) {
     console.warn('[ClientDB] Failed to delete intrusion frame:', error);
+    return 'failed';
   }
 }
 
-export async function clearAllIntrusionFrames(): Promise<void> {
+export async function clearAllIntrusionFrames(): Promise<'deleted' | 'failed'> {
   try {
     const db = await getDB();
     await db.clear('intrusion_frame');
     alertsChanged();
+    return 'deleted';
   } catch (error) {
     console.warn('[ClientDB] Failed to clear intrusion frames:', error);
+    return 'failed';
   }
 }
 

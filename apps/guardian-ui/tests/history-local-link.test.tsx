@@ -1,11 +1,11 @@
 /** @jest-environment jsdom */
 /**
- * A link to History's Local Timeline opens it there
+ * History opens on this device's alerts
  *
- * On a device that uses a server, History opens on the server's Alerts unless
- * the device holds new alerts. A sighting's Open in History link names the
- * Local Timeline, which holds the sighting, so it opens there whether or not
- * the sighting is new.
+ * "On this device" is History's first tab and the one it opens on, also on a
+ * device that uses a server; a sighting's Open in History link names it. A
+ * link that names the server's alerts opens that tab, which asks the server
+ * for its alerts and never for analysis results.
  */
 
 import React from 'react';
@@ -39,20 +39,26 @@ async function openHistory() {
   render(<Providers><History /></Providers>);
 }
 
-it('opens on the Local Timeline when the link names it, with no new alert on the device', async () => {
+it('opens on "On this device" when the link names it, with no new alert on the device', async () => {
   window.history.pushState({}, '', '/history/?view=local');
   await openHistory();
-  expect(await screen.findByText('No local events yet', undefined, { timeout: 5000 })).toBeTruthy();
-  expect(screen.getByText('Type:')).toBeTruthy();
+  expect(await screen.findByText('History is empty', undefined, { timeout: 5000 })).toBeTruthy();
+  expect(screen.getByRole('tab', { name: 'On this device' }).getAttribute('aria-selected')).toBe('true');
+  expect(screen.getByRole('link', { name: 'Ways to watch' }).getAttribute('href')).toMatch(/^\/dashboard\/?$/);
 });
 
-it('opens on the server\'s Alerts from its own link, with no new alert on the device', async () => {
+it('opens on "On this device" by itself, and on the server\'s alerts from their own link', async () => {
   window.history.pushState({}, '', '/history/');
   await openHistory();
-  expect(await screen.findByRole('button', { name: /Analysis Results/ })).toBeTruthy();
-  // The Alerts view is the one open: it asks the server for its alerts, never for analysis results.
+  expect(await screen.findByText('History is empty', undefined, { timeout: 5000 })).toBeTruthy();
+  expect(screen.getByRole('tab', { name: 'On this device' }).getAttribute('aria-selected')).toBe('true');
+  cleanup();
+
+  window.history.pushState({}, '', '/history/?view=alerts');
+  await openHistory();
+  expect((await screen.findByRole('tab', { name: 'Server alerts' })).getAttribute('aria-selected')).toBe('true');
+  // The server's alerts are asked for, never its analysis results.
   const asked = () => (global.fetch as jest.Mock).mock.calls.map(([url]) => String(url));
   await waitFor(() => expect(asked().some((url) => url.includes('/api/alerts?'))).toBe(true));
   expect(asked().some((url) => url.includes('/api/analysis?'))).toBe(false);
-  expect(screen.queryByText('Type:')).toBeNull();
 });

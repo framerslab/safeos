@@ -372,16 +372,28 @@ export async function deletePet(subjectId: string): Promise<'deleted' | 'failed'
   return 'deleted';
 }
 
+/**
+ * Picture sets that left the store with their alerts (History's deletes): they leave this tab's
+ * views and every other tab's, and the count is read again.
+ */
+export async function forgetDeletedPictures(ids: string[]): Promise<void> {
+  gone(ids, 'person');
+  postPictureNews({ type: 'gone', ids, reason: 'person' });
+  tell();
+  await readCount();
+}
+
 /** Delete all pictures: every kept set leaves, in every tab; the alerts' words stay. */
-export async function deleteAllPictures(): Promise<'deleted' | 'failed'> {
+export async function deleteAllPictures(): Promise<{ result: 'deleted'; count: number } | { result: 'failed' }> {
   const answer = await goneAllAlertPictures();
-  if (answer.result === 'failed') return 'failed';
+  if (answer.result === 'failed') return { result: 'failed' };
   gone(answer.ids, 'person');
   // A set that is being saved now is refused by the pictures marker; its view follows from its save.
   postPictureNews({ type: 'gone', ids: answer.ids, reason: 'person' });
   tell();
   await readCount();
-  return 'deleted';
+  // Every set kept when the delete was written, a set kept after the question was asked among them.
+  return { result: 'deleted', count: answer.ids.length };
 }
 
 /**

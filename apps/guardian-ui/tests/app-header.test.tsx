@@ -68,7 +68,9 @@ it('moves Help into More when the row runs short, and Escape or a press outside 
   fireEvent.click(more);
   expect(panel.hidden).toBe(false);
   expect(more.getAttribute('aria-expanded')).toBe('true');
-  expect(within(panel).getAllByRole('link').map((row) => row.textContent)).toEqual(['Help']);
+  // "Website" leaves the row with Help and stands as More's last row, a link home.
+  expect(within(panel).getAllByRole('link').map((row) => row.textContent)).toEqual(['Help', 'Website']);
+  expect(within(panel).getByRole('link', { name: 'Website' }).getAttribute('href')).toBe('/');
 
   fireEvent.keyDown(document, { key: 'Escape' });
   expect(panel.hidden).toBe(true);
@@ -117,7 +119,9 @@ it('puts focus back on Settings in the row when the window widens until Settings
     window.dispatchEvent(new Event('resize'));
   });
   expect(header.getAttribute('data-fold')).toBe('2');
-  expect(within(panel).getAllByRole('link').map((row) => row.textContent)).toEqual(['Help']);
+  // "Website" leaves the row with Help and stands as More's last row, a link home.
+  expect(within(panel).getAllByRole('link').map((row) => row.textContent)).toEqual(['Help', 'Website']);
+  expect(within(panel).getByRole('link', { name: 'Website' }).getAttribute('href')).toBe('/');
   expect(document.activeElement).toBe(header.querySelector('.app-header__link[data-section="/settings"]'));
 });
 
