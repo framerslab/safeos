@@ -418,59 +418,77 @@ html.light .history-page .history-field::placeholder {
 
 
 /* On a phone every key shares its line with the words or the keys it belongs
-   to: the divider runs under the picture and its words, and
+   to. The row wraps its parts, so where large text leaves no room a part
+   takes the next line and nothing runs past the row. The divider runs under
+   the picture and its words, and
    - with a picture, unacknowledged: Open picture beside the state words,
      then Acknowledge and Delete alert;
    - with a picture, acknowledged: the state words, then Open picture beside
      Delete alert;
    - with one key and no picture: the state words and the key on one line;
-     a result with no state words has its key beside its words. */
+     a result with no state words has its key beside its words.
+   The select state keeps its grid. */
 @media (max-width: 47.9375em) {
-  .history-row {
-    grid-template-columns: minmax(0, 1fr) auto;
-    grid-template-areas: 'main main' 'open open' 'state state' 'keys keys' 'more more';
+  .history-list:not([data-selecting]) .history-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
   }
 
-  .history-row > .history-row__main {
+  .history-list:not([data-selecting]) .history-row > * {
+    flex: 1 1 100%;
+    min-width: 0;
+  }
+
+  .history-list:not([data-selecting]) .history-row > .history-row__main {
     padding-bottom: 8px;
     border-bottom: 1px solid var(--ap-divider);
   }
 
-  .history-row > .history-row__state {
-    align-self: center;
+  .history-list:not([data-selecting]) .history-row > .history-row__state {
+    order: 1;
     padding-top: 0;
     border-top: 0;
   }
 
-  .history-row:has(> .history-row__open:not(:empty)):not([data-acknowledged]) {
-    grid-template-areas: 'main main' 'state open' 'keys keys' 'more more';
+  .history-list:not([data-selecting]) .history-row > .history-row__open { order: 2; }
+  .history-list:not([data-selecting]) .history-row > .history-row__keys { order: 3; }
+  .history-list:not([data-selecting]) .history-row > .history-problem,
+  .history-list:not([data-selecting]) .history-row > .history-row__details { order: 4; }
+
+  .history-list:not([data-selecting]) .history-row:not([data-acknowledged]):has(> .history-row__open:not(:empty)) > .history-row__state {
+    flex: 1 1 6rem;
   }
 
-  .history-row[data-acknowledged]:has(> .history-row__open:not(:empty)) {
-    grid-template-areas: 'main main' 'state state' 'open keys' 'more more';
+  .history-list:not([data-selecting]) .history-row:not([data-acknowledged]):has(> .history-row__open:not(:empty)) > .history-row__open {
+    flex: 0 0 auto;
   }
 
-  .history-row[data-keys='1']:not(:has(> .history-row__open:not(:empty))) {
-    grid-template-areas: 'main main' 'state keys' 'more more';
+  .history-list:not([data-selecting]) .history-row[data-acknowledged]:has(> .history-row__open:not(:empty)) > .history-row__open {
+    flex: 1 0 auto;
   }
 
-  /* Outranks the rule above, which a result's row matches too. */
-  .history-row[data-keys='1'][data-stateless]:not(:has(> .history-row__open:not(:empty))) {
-    grid-template-areas: 'main keys' 'more more';
+  .history-list:not([data-selecting]) .history-row[data-acknowledged]:has(> .history-row__open:not(:empty)) > .history-row__keys {
+    flex: 0 1 auto;
   }
 
-  .history-row[data-stateless] > .history-row__main {
+  .history-list:not([data-selecting]) .history-row[data-keys='1']:not(:has(> .history-row__open:not(:empty))) > .history-row__state {
+    flex: 1 1 6rem;
+  }
+
+  .history-list:not([data-selecting]) .history-row[data-keys='1']:not(:has(> .history-row__open:not(:empty))) > .history-row__keys {
+    flex: 0 1 auto;
+  }
+
+  .history-list:not([data-selecting]) .history-row[data-keys='1'][data-stateless] > .history-row__main {
+    flex: 1 1 8rem;
     padding-bottom: 0;
     border-bottom: 0;
   }
 
-  .history-row[data-stateless] > .history-row__keys {
-    align-self: end;
-  }
-
-  .history-list[data-selecting] .history-row > .history-row__main {
-    padding-bottom: 0;
-    border-bottom: 0;
+  .history-list:not([data-selecting]) .history-row[data-keys='1'][data-stateless] > .history-row__keys {
+    align-self: flex-end;
   }
 }
 
