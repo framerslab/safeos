@@ -17,11 +17,14 @@
  * CSS path), its first words and the values read, as
  *   /settings/ 390 dark first-visit: h1.set-page__title "Settings" is Space Grotesk 600 28px/36px
  *
- * Three settings outside the table are allowed by name: the home's large
- * lockup (.home-lockup, from 768 px), the 15 px option words of the watch
- * chooser under 360 px (.watch-for__option), and the 16.25 px words of the
- * pages built in the look on the narrowest phones (.app-shell--look, at
- * 340 px and under). Words drawn inside an SVG are measured by the article
+ * Four settings outside the table are allowed by name: the home's large
+ * lockup (.home-lockup, from 768 px), the home diagram's stage names in
+ * Space Grotesk 700 at the body's size (.home-diagram__label), the 15 px
+ * option words of the watch chooser under 360 px (.watch-for__option), and
+ * the 16.25 px words of the pages built in the look on the narrowest phones
+ * (.app-shell--look, at 340 px and under). A line height may differ from the
+ * role's by half a pixel, and body's may be 1.55 times its size, as the
+ * home's sentences set it. Words drawn inside an SVG are measured by the article
  * walk (scripts/article-checks.mjs) and skipped here.
  *
  * @module e2e/type-system.spec
@@ -147,6 +150,7 @@ interface Read {
   inLockup: boolean;
   inChooserOption: boolean;
   inLookShell: boolean;
+  inHomeDiagramLabel: boolean;
 }
 
 /** Runs in the page: every visible element with words of its own, and every text field. */
@@ -189,6 +193,7 @@ function readType(): Read[] {
       inLockup: Boolean(el.closest('.home-lockup')),
       inChooserOption: Boolean(el.closest('.watch-for__option')),
       inLookShell: Boolean(el.closest('.app-shell--look')),
+      inHomeDiagramLabel: Boolean(el.closest('.home-diagram__label')),
     });
   };
 
@@ -235,6 +240,10 @@ const faceOf = (family: string): Face | null => {
 };
 
 const near = (a: number, b: number) => Math.abs(a - b) < 0.05;
+/** A line height within half a pixel: a line set as a multiple rounds. */
+const nearLine = (a: number, b: number) => Math.abs(a - b) <= 0.5;
+/** Body's line is 1.55 times its size, which the tokens round to 28 and 30. */
+const BODY_LINE = 1.55;
 
 /** The roles a read matches, by name; empty when it is in none. */
 function rolesFor(read: Read, width: number, larger: boolean): string[] {
@@ -247,9 +256,11 @@ function rolesFor(read: Read, width: number, larger: boolean): string[] {
   const sixteen = (size: number) => near(size, 16) || (width <= 340 && read.inLookShell && near(size, 16.25));
   const sizeMatches = (want: number, got: number) => (want === 16 ? sixteen(got) : near(got, want));
 
+  const lineMatches = (role: Role, size: number, line: number) =>
+    nearLine(read.line!, line) || (/body|sentence/.test(role.name) && nearLine(read.line!, size * BODY_LINE));
   const matches = (role: Role, asFace: Face) => {
     const [size, line] = sizeOf(role);
-    return role.face === asFace && role.weights.includes(read.weight) && sizeMatches(size, read.size) && near(read.line!, line);
+    return role.face === asFace && role.weights.includes(read.weight) && sizeMatches(size, read.size) && lineMatches(role, size, line);
   };
 
   if (face === 'JetBrains Mono') {
@@ -258,12 +269,18 @@ function rolesFor(read: Read, width: number, larger: boolean): string[] {
     // Code in a sentence takes the size and line of the words around it.
     const inline = ROLES.filter((r) => r.face === 'Inter').some((r) => {
       const [size, line] = sizeOf(r);
-      return read.weight === 400 && sizeMatches(size, read.size) && near(read.line!, line);
+      return read.weight === 400 && sizeMatches(size, read.size) && lineMatches(r, size, line);
     });
     return inline ? ['code in a sentence'] : [];
   }
   const named = ROLES.filter((r) => matches(r, face)).map((r) => r.name);
   if (named.length) return named;
+  // The home's diagram names its stages in Space Grotesk 700 at the body's size.
+  if (read.inHomeDiagramLabel && face === 'Space Grotesk' && read.weight === 700) {
+    const body = ROLES.find((r) => r.name === 'body')!;
+    const [size, line] = sizeOf(body);
+    if (near(read.size, size) && lineMatches(body, size, line)) return ["the home's diagram stage"];
+  }
   // The watch chooser's option words under 360 px.
   if (width < 360 && read.inChooserOption && face === 'Inter' && near(read.size, 15) && [400, 700].includes(read.weight)) {
     return ['chooser option under 360 px'];
