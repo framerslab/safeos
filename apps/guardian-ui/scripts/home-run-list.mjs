@@ -660,6 +660,51 @@ async function siteSettings({ page, view, top, sample, whole, nextFrameAfter, ca
   return { start, words, poster: start + 1, event: start + 2 };
 }
 
+// The possible sighting's entry gets its pictures when the page's two JPEGs of the camera's frame
+// are encoded. On the page's main thread Chromium encodes a canvas's JPEG a few rows at a time in
+// the thread's idle time, and starts it at once only when no idle time has come in one second
+// (canvas_async_blob_creator.cc in Blink). On a slow runner the watch's comparison leaves the page
+// little idle time, and the pictures came back 2.2 s after the page asked for them (run
+// 46256620773), so the entry's first held frame came past 6.5 s. The recorder's browser must
+// encode them without waiting for idle time: on a page kept busy with no idle time, a JPEG the
+// size of the kept frame comes back before that one second.
+async function checkPromptEncode(page) {
+  const seconds = await page.evaluate(() => new Promise((resolve) => {
+    const canvas = document.createElement('canvas');
+    canvas.width = 640;
+    canvas.height = 480;
+    const context = canvas.getContext('2d');
+    const shade = context.createLinearGradient(0, 0, 640, 480);
+    shade.addColorStop(0, '#203040');
+    shade.addColorStop(1, '#c0a080');
+    context.fillStyle = shade;
+    context.fillRect(0, 0, 640, 480);
+    // One task always waits: each posts the next before it works for 2 ms.
+    const channel = new MessageChannel();
+    let busy = true;
+    channel.port1.onmessage = () => {
+      if (!busy) return;
+      channel.port2.postMessage(0);
+      const until = performance.now() + 2;
+      while (performance.now() < until);
+    };
+    const finish = (value) => {
+      busy = false;
+      resolve(value);
+    };
+    const asked = performance.now();
+    const timer = setTimeout(() => finish(null), 5 * 1000);
+    channel.port2.postMessage(0);
+    canvas.toBlob((blob) => {
+      clearTimeout(timer);
+      finish(blob ? (performance.now() - asked) / 1000 : -1);
+    }, 'image/jpeg', 0.85);
+  }));
+  assert.ok(seconds !== -1, 'The browser gave no JPEG of the canvas');
+  assert.ok(seconds !== null && seconds < 1,
+    `The browser waited for the page's idle time to encode a JPEG: on a page with no idle time it came back ${seconds === null ? 'after more than 5' : `after ${seconds.toFixed(2)}`} s`);
+}
+
 // The files the recorder gives the page come from the run's photos alone; the
 // run's entry in runs.json lists the files the page was given, by their place
 // under public/, with the SHA-256 of the bytes handed over.
@@ -732,6 +777,7 @@ async function prepareLostFound({ page, baseUrl, view, photos }) {
       .watch-list .alert-picture[data-kind='sighting'][data-form='large'] > .alert-picture__frame { grid-row: 1 / span 3; }
     ` });
   }
+  await checkPromptEncode(page);
   await trackWatchAlerts(page);
   return { enrolled };
 }
