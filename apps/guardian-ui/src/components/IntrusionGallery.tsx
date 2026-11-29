@@ -9,26 +9,21 @@
  * @module components/IntrusionGallery
  */
 
-import { useState, useEffect, useCallback, useId, useRef, type RefObject } from 'react';
+import { useState, useEffect, useCallback } from 'react';
 import {
+  IconTrash,
   IconDownload,
   IconCheck,
+  IconX,
   IconChevronLeft,
   IconChevronRight,
   IconAlertTriangle,
   IconClock,
 } from './icons';
-import { moreThanWatchAllows, peopleInView, peopleAtTime, timeWords } from '../lib/alert-pictures/words';
-import { DeleteQuestion } from './history/DeleteQuestion';
-import { ProblemGlyph } from './alert-pictures/Glyphs';
-import {
-  DELETE_THIS_PICTURE, PICTURE_ALONE_QUESTION, PICTURE_REFUSED, allRefused, deleteAllPicturesKey, deleteSelectedPicturesQuestion,
-  deleteSomePicturesKey, deletedPicturesWords, peopleDeleteAllQuestion, selectionRefused, tickPictureName,
-} from '../lib/gallery-delete-words';
+import { moreThanWatchAllows, peopleInView, peopleAtTime } from '../lib/alert-pictures/words';
 import {
   getAllIntrusionFrames,
   deleteIntrusionFrame,
-  clearAllIntrusionFrames,
   acknowledgeIntrusionFrame,
   exportIntrusionFrames,
   getIntrusionStats,
@@ -56,6 +51,8 @@ interface FrameCardProps {
   frame: IntrusionFrameDB;
   isSelected: boolean;
   onSelect: () => void;
+  onAcknowledge: () => void;
+  onDelete: () => void;
   onView: () => void;
 }
 
@@ -63,6 +60,8 @@ function FrameCard({
   frame,
   isSelected,
   onSelect,
+  onAcknowledge,
+  onDelete,
   onView,
 }: FrameCardProps) {
   const overLimit = frame.personCount > frame.allowedCount;
@@ -93,19 +92,24 @@ function FrameCard({
           </div>
         )}
 
-        {/* Selection: a tick box named for its picture, 24 px in a 44 px target */}
-        <label
-          className="absolute bottom-0 left-0 w-11 h-11 flex items-center justify-center cursor-pointer"
-          onClick={(e) => e.stopPropagation()}
+        {/* Selection checkbox */}
+        <div
+          className="absolute bottom-2 left-2"
+          onClick={(e) => {
+            e.stopPropagation();
+            onSelect();
+          }}
         >
-          <input
-            type="checkbox"
-            className="w-6 h-6 accent-emerald-500"
-            checked={isSelected}
-            onChange={onSelect}
-            aria-label={tickPictureName(timeWords(frame.timestamp))}
-          />
-        </label>
+          <div
+            className={`w-5 h-5 rounded border-2 flex items-center justify-center transition-colors ${
+              isSelected
+                ? 'bg-emerald-500 border-emerald-500'
+                : 'bg-slate-800/80 border-slate-500 hover:border-emerald-400'
+            }`}
+          >
+            {isSelected && <IconCheck size={14} className="text-white" />}
+          </div>
+        </div>
 
         {/* Acknowledged indicator */}
         {frame.acknowledged && (
@@ -124,6 +128,30 @@ function FrameCard({
             <IconClock size={12} />
             {timeAgo}
           </span>
+          <div className="flex gap-1">
+            {!frame.acknowledged && (
+              <button
+                onClick={(e) => {
+                  e.stopPropagation();
+                  onAcknowledge();
+                }}
+                className="p-1 text-emerald-400 hover:text-emerald-300"
+                aria-label="Acknowledge"
+              >
+                <IconCheck size={14} aria-hidden="true" />
+              </button>
+            )}
+            <button
+              onClick={(e) => {
+                e.stopPropagation();
+                onDelete();
+              }}
+              className="p-1 text-red-400 hover:text-red-300"
+              aria-label="Delete"
+            >
+              <IconTrash size={14} aria-hidden="true" />
+            </button>
+          </div>
         </div>
       </div>
     </div>
@@ -132,11 +160,6 @@ function FrameCard({
 
 interface FrameViewerProps {
   frame: IntrusionFrameDB;
-  onAcknowledge: () => void;
-  onDelete: () => void;
-  deleting: boolean;
-  failed: boolean;
-  closeRef: RefObject<HTMLButtonElement>;
   onClose: () => void;
   onPrevious: () => void;
   onNext: () => void;
@@ -146,47 +169,34 @@ interface FrameViewerProps {
 
 function FrameViewer({
   frame,
-  onAcknowledge,
-  onDelete,
-  deleting,
-  failed,
-  closeRef,
   onClose,
   onPrevious,
   onNext,
   hasPrevious,
   hasNext,
 }: FrameViewerProps) {
-  const title = useId();
-  useEffect(() => { closeRef.current?.focus(); }, [closeRef, frame.id]);
   return (
     <div
       className="fixed inset-0 z-50 bg-black/90 flex items-center justify-center p-4"
       onClick={onClose}
     >
       <div
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby={title}
-        className="relative max-w-4xl w-full max-h-full overflow-y-auto bg-slate-900 rounded-xl"
+        className="relative max-w-4xl w-full bg-slate-900 rounded-xl overflow-hidden"
         onClick={(e) => e.stopPropagation()}
-        onKeyDown={(e) => { if (e.key === 'Escape') onClose(); }}
       >
         {/* Header */}
         <div className="p-4 border-b border-slate-700 flex items-center justify-between">
           <div>
-            <h3 id={title} className="font-semibold text-white">{peopleInView(frame.personCount)}</h3>
+            <h3 className="font-semibold text-white">{peopleInView(frame.personCount)}</h3>
             <p className="text-sm text-slate-400">
               {new Date(frame.timestamp).toLocaleString()}
             </p>
           </div>
           <button
-            ref={closeRef}
-            type="button"
             onClick={onClose}
-            className="alert-pictures-key"
+            className="p-2 text-slate-400 hover:text-white"
           >
-            Close
+            <IconX size={24} />
           </button>
         </div>
 
@@ -195,7 +205,7 @@ function FrameViewer({
           {frame.frameData ? (
             <img
               src={frame.frameData}
-              alt={`${peopleAtTime(frame.personCount, frame.timestamp)}.`}
+              alt="Camera picture"
               className="w-full h-full object-contain"
             />
           ) : (
@@ -207,22 +217,18 @@ function FrameViewer({
           {/* Navigation buttons */}
           {hasPrevious && (
             <button
-              type="button"
               onClick={onPrevious}
-              aria-label="Previous picture"
-              className="absolute left-4 top-1/2 -translate-y-1/2 w-11 h-11 flex items-center justify-center bg-black/50 rounded-full text-white hover:bg-black/70"
+              className="absolute left-4 top-1/2 -translate-y-1/2 p-3 bg-black/50 rounded-full text-white hover:bg-black/70"
             >
-              <IconChevronLeft size={24} aria-hidden="true" />
+              <IconChevronLeft size={24} />
             </button>
           )}
           {hasNext && (
             <button
-              type="button"
               onClick={onNext}
-              aria-label="Next picture"
-              className="absolute right-4 top-1/2 -translate-y-1/2 w-11 h-11 flex items-center justify-center bg-black/50 rounded-full text-white hover:bg-black/70"
+              className="absolute right-4 top-1/2 -translate-y-1/2 p-3 bg-black/50 rounded-full text-white hover:bg-black/70"
             >
-              <IconChevronRight size={24} aria-hidden="true" />
+              <IconChevronRight size={24} />
             </button>
           )}
 
@@ -264,27 +270,6 @@ function FrameViewer({
             </div>
             <div className="text-xs text-slate-500">Excess</div>
           </div>
-        </div>
-
-        {/* Its keys: Acknowledge while unacknowledged, and Delete picture, which asks first */}
-        <div className="p-4 border-t border-slate-700 flex flex-col sm:flex-row gap-2">
-          {failed && (
-            <p className="flex items-start gap-2 text-white sm:basis-full" role="alert">
-              <ProblemGlyph />
-              <span>{PICTURE_REFUSED}</span>
-            </p>
-          )}
-          {!frame.acknowledged && (
-            <button type="button" className="alert-pictures-key" onClick={onAcknowledge}>Acknowledge</button>
-          )}
-          <button
-            type="button"
-            className="alert-pictures-key"
-            aria-disabled={deleting ? 'true' : undefined}
-            onClick={() => { if (!deleting) onDelete(); }}
-          >
-            {deleting ? 'Deleting…' : DELETE_THIS_PICTURE}
-          </button>
         </div>
 
         {/* Notes */}
@@ -364,15 +349,6 @@ export function IntrusionGallery({ className = '', limit }: IntrusionGalleryProp
   const [viewingFrame, setViewingFrame] = useState<IntrusionFrameDB | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const [isExporting, setIsExporting] = useState(false);
-  // Deleting: the question asked, the count being deleted, what was refused.
-  const [asking, setAsking] = useState<{ kind: 'one'; id: string } | { kind: 'selected'; ids: string[] } | { kind: 'all'; count: number } | null>(null);
-  const [deletingCount, setDeletingCount] = useState<number | null>(null);
-  const [viewerFailed, setViewerFailed] = useState(false);
-  const [problem, setProblem] = useState<string | null>(null);
-  const [said, setSaid] = useState('');
-  const headingRef = useRef<HTMLHeadingElement>(null);
-  const closeRef = useRef<HTMLButtonElement>(null);
-  const askedFrom = useRef<HTMLElement | null>(null);
 
   // Load frames
   const loadFrames = useCallback(async () => {
@@ -420,72 +396,24 @@ export function IntrusionGallery({ className = '', limit }: IntrusionGalleryProp
   const handleAcknowledge = async (id: string) => {
     await acknowledgeIntrusionFrame(id);
     await loadFrames();
-    setViewingFrame((open) => (open && open.id === id ? { ...open, acknowledged: true } : open));
   };
 
-  const ask = (question: NonNullable<typeof asking>) => {
-    askedFrom.current = document.activeElement instanceof HTMLElement ? document.activeElement : null;
-    setAsking(question);
-  };
-  const keep = () => {
-    setAsking(null);
-    const from = askedFrom.current;
-    requestAnimationFrame(() => from?.focus());
-  };
-  const focusHeading = () => requestAnimationFrame(() => headingRef.current?.focus());
-
-  // One picture, from its viewer: the next picture shows, or the viewer closes after the last.
-  const deleteOne = async (id: string) => {
-    setAsking(null);
-    setDeletingCount(1);
-    const index = frames.findIndex((f) => f.id === id);
-    const answer = await deleteIntrusionFrame(id);
-    setDeletingCount(null);
-    if (answer === 'failed') {
-      setViewerFailed(true);
-      return;
+  const handleDelete = async (id: string) => {
+    if (confirm('Delete this picture?')) {
+      await deleteIntrusionFrame(id);
+      await loadFrames();
     }
-    setViewerFailed(false);
-    const rest = frames.filter((f) => f.id !== id);
-    setFrames(rest);
-    setSelectedIds((prev) => { const next = new Set(prev); next.delete(id); return next; });
-    setSaid(deletedPicturesWords(1));
-    if (rest.length === 0) {
-      setViewingFrame(null);
-      focusHeading();
-    } else {
-      setViewingFrame(rest[Math.min(index, rest.length - 1)]);
-    }
-    void loadFrames();
   };
 
-  const deleteSelected = async (ids: string[]) => {
-    setAsking(null);
-    setDeletingCount(ids.length);
-    const refused: string[] = [];
-    for (const id of ids) {
-      if ((await deleteIntrusionFrame(id)) === 'failed') refused.push(id);
+  const handleBulkDelete = async () => {
+    if (selectedIds.size === 0) return;
+    if (!confirm(`Delete ${selectedIds.size} ${selectedIds.size === 1 ? 'picture' : 'pictures'}?`)) return;
+
+    for (const id of selectedIds) {
+      await deleteIntrusionFrame(id);
     }
-    setDeletingCount(null);
-    setSelectedIds(new Set(refused));
-    setProblem(refused.length > 0 ? selectionRefused(refused.length) : null);
-    if (ids.length > refused.length) setSaid(deletedPicturesWords(ids.length - refused.length));
+    setSelectedIds(new Set());
     await loadFrames();
-    focusHeading();
-  };
-
-  const deleteAll = async (count: number) => {
-    setAsking(null);
-    setDeletingCount(count);
-    const answer = await clearAllIntrusionFrames();
-    setDeletingCount(null);
-    setProblem(answer === 'failed' ? allRefused(count) : null);
-    if (answer === 'deleted') {
-      setSelectedIds(new Set());
-      setSaid(deletedPicturesWords(count));
-    }
-    await loadFrames();
-    focusHeading();
   };
 
   const handleExport = async (format: 'json' | 'csv') => {
@@ -531,10 +459,9 @@ export function IntrusionGallery({ className = '', limit }: IntrusionGalleryProp
     return (
       <div className={`bg-slate-900 border border-slate-700 rounded-xl p-8 text-center ${className}`}>
         <IconAlertTriangle size={48} className="mx-auto text-slate-600 mb-4" />
-        <h3 ref={headingRef} tabIndex={-1} className="text-lg font-semibold text-slate-400 mb-2">
+        <h3 className="text-lg font-semibold text-slate-400 mb-2">
           No saved pictures
         </h3>
-        <p className="sr-only" role="status">{said}</p>
         <p className="text-sm text-slate-500">
           Pictures show here when more people are in view than the watch allows.
         </p>
@@ -547,24 +474,11 @@ export function IntrusionGallery({ className = '', limit }: IntrusionGalleryProp
       {/* Header */}
       <div className="p-4 border-b border-slate-700">
         <div className="flex items-center justify-between mb-4">
-          <h2 ref={headingRef} tabIndex={-1} className="text-lg font-semibold text-white flex items-center gap-2">
+          <h2 className="text-lg font-semibold text-white flex items-center gap-2">
             <IconAlertTriangle size={20} className="text-red-400" />
             People history
           </h2>
           <div className="flex gap-2">
-            {(() => {
-              const count = frames.length;
-              return count > 0 && (
-                <button
-                  type="button"
-                  className="alert-pictures-key"
-                  aria-disabled={deletingCount !== null ? 'true' : undefined}
-                  onClick={() => { if (deletingCount === null) ask({ kind: 'all', count }); }}
-                >
-                  {deletingCount !== null && !viewingFrame ? `Deleting…` : deleteAllPicturesKey(count)}
-                </button>
-              );
-            })()}
             <button
               onClick={() => handleExport('json')}
               disabled={isExporting || frames.length === 0}
@@ -588,33 +502,30 @@ export function IntrusionGallery({ className = '', limit }: IntrusionGalleryProp
         <StatsBar stats={stats} />
       </div>
 
-      <p className="sr-only" role="status">{said}</p>
-      {problem && (
-        <p className="px-4 py-2 flex items-start gap-2 text-white" role="alert">
-          <ProblemGlyph />
-          <span>{problem}</span>
-        </p>
-      )}
-
-      {/* The ticked pictures: how many, Select all or none, Cancel, and their delete */}
+      {/* Bulk actions */}
       {selectedIds.size > 0 && (
-        <div className="px-4 py-2 bg-slate-800 border-b border-slate-700 flex flex-col gap-2">
-          <span className="text-slate-200" role="status">
+        <div className="px-4 py-2 bg-slate-800 border-b border-slate-700 flex items-center justify-between">
+          <span className="text-sm text-slate-400">
             {selectedIds.size} selected
           </span>
-          <div className="flex gap-2 overflow-x-auto">
-            <button type="button" onClick={selectedIds.size === frames.length ? clearSelection : selectAll} className="alert-pictures-key">
-              {selectedIds.size === frames.length ? 'Select none' : `Select all ${frames.length}`}
-            </button>
-            <button type="button" onClick={clearSelection} className="alert-pictures-key">
-              Cancel
+          <div className="flex gap-2">
+            <button
+              onClick={clearSelection}
+              className="px-2 py-1 text-xs text-slate-400 hover:text-white"
+            >
+              Clear
             </button>
             <button
-              type="button"
-              onClick={() => ask({ kind: 'selected', ids: Array.from(selectedIds) })}
-              className="alert-pictures-key"
+              onClick={selectAll}
+              className="px-2 py-1 text-xs text-slate-400 hover:text-white"
             >
-              {deleteSomePicturesKey(selectedIds.size)}
+              Select All
+            </button>
+            <button
+              onClick={handleBulkDelete}
+              className="px-2 py-1 text-xs bg-red-600 text-white rounded hover:bg-red-700"
+            >
+              Delete Selected
             </button>
           </div>
         </div>
@@ -634,7 +545,9 @@ export function IntrusionGallery({ className = '', limit }: IntrusionGalleryProp
               frame={frame}
               isSelected={selectedIds.has(frame.id)}
               onSelect={() => toggleSelection(frame.id)}
-              onView={() => { setViewerFailed(false); setViewingFrame(frame); }}
+              onAcknowledge={() => handleAcknowledge(frame.id)}
+              onDelete={() => handleDelete(frame.id)}
+              onView={() => setViewingFrame(frame)}
             />
           ))}
         </div>
@@ -644,38 +557,11 @@ export function IntrusionGallery({ className = '', limit }: IntrusionGalleryProp
       {viewingFrame && (
         <FrameViewer
           frame={viewingFrame}
-          onAcknowledge={() => void handleAcknowledge(viewingFrame.id)}
-          onDelete={() => ask({ kind: 'one', id: viewingFrame.id })}
-          deleting={deletingCount !== null}
-          failed={viewerFailed}
-          closeRef={closeRef}
           onClose={() => setViewingFrame(null)}
           onPrevious={handlePreviousFrame}
           onNext={handleNextFrame}
           hasPrevious={viewingIndex > 0}
           hasNext={viewingIndex < frames.length - 1}
-        />
-      )}
-
-      {asking?.kind === 'one' && (
-        <DeleteQuestion question={PICTURE_ALONE_QUESTION} deleteWords={DELETE_THIS_PICTURE} keepWords="Keep it" onDelete={() => void deleteOne(asking.id)} onKeep={keep} />
-      )}
-      {asking?.kind === 'selected' && (
-        <DeleteQuestion
-          question={deleteSelectedPicturesQuestion(asking.ids.length)}
-          deleteWords={deleteSomePicturesKey(asking.ids.length)}
-          keepWords={asking.ids.length === 1 ? 'Keep it' : 'Keep them'}
-          onDelete={() => void deleteSelected(asking.ids)}
-          onKeep={keep}
-        />
-      )}
-      {asking?.kind === 'all' && (
-        <DeleteQuestion
-          question={peopleDeleteAllQuestion(asking.count)}
-          deleteWords={deleteSomePicturesKey(asking.count)}
-          keepWords={asking.count === 1 ? 'Keep it' : 'Keep them'}
-          onDelete={() => void deleteAll(asking.count)}
-          onKeep={keep}
         />
       )}
     </div>
