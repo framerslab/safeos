@@ -633,6 +633,40 @@ html.light .visitor-shell {
   color: var(--color-steel-200);
 }
 
+/* Frame's profiles: four marks in one row at every width from 320 px, each in
+   a 44 px target, the first mark's left edge in line with the footer's mark. */
+.site-footer__profiles {
+  grid-column: 1 / -1;
+  display: flex;
+  flex-wrap: nowrap;
+  gap: 4px;
+  margin: 8px 0 0 -10px;
+  padding: 0;
+  list-style: none;
+}
+
+.site-footer__profile {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 8px;
+  color: var(--color-steel-200);
+}
+
+.site-footer__profile svg {
+  width: 24px;
+  height: 24px;
+  fill: currentColor;
+}
+
+.site-footer__profile:hover,
+.site-footer__profile:active,
+.site-footer__profile:focus-visible {
+  color: var(--color-steel-50);
+}
+
 /* Two columns of three groups on a phone; one column when two of at least
    136 px no longer fit (larger text), never wider than the footer. */
 .site-footer__groups {

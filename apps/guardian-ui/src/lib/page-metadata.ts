@@ -22,9 +22,12 @@ import type { Metadata } from 'next';
 
 export const SITE_NAME = 'SafeOS Guardian';
 
-/** The home page's headline; its title is these words and the site's suffix. */
+/**
+ * The home page's headline. Its title is the site's name, then these words, so
+ * the name is the first thing a narrow tab or a cut search result shows.
+ */
 export const HOME_TITLE = 'Free motion and sound alerts from an old phone or laptop';
-export const HOME_FULL_TITLE = `${HOME_TITLE} | ${SITE_NAME}`;
+export const HOME_FULL_TITLE = `${SITE_NAME}: ${HOME_TITLE}`;
 export const HOME_DESCRIPTION =
   'Get motion and sound alerts from an old phone, tablet or laptop. SafeOS Guardian runs in your browser, free and open source under the MIT License.';
 
@@ -54,7 +57,7 @@ export function socialImage(publicDir: string = path.join(process.cwd(), 'public
 }
 
 export interface PageMetadataInput {
-  /** The page title; " | SafeOS Guardian" is added after it. */
+  /** The page title; " | SafeOS Guardian" is added after it, and on the home page "SafeOS Guardian: " before it. */
   title: string;
   description: string;
   /** The page's address with a trailing slash, for example `/about/`. */
@@ -78,7 +81,7 @@ export function pageMetadata({
   authors,
   keywords,
 }: PageMetadataInput): Metadata {
-  const socialTitle = `${title} | ${SITE_NAME}`;
+  const socialTitle = pagePath === '/' ? `${SITE_NAME}: ${title}` : `${title} | ${SITE_NAME}`;
   const image = socialImage();
   const card = {
     locale: 'en_US',

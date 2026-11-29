@@ -2,7 +2,7 @@
  * Visitor header
  *
  * The header of the home page and the other public pages: the mark and the
- * wordmark, four links with Privacy as the fifth from 1024 px, GitHub,
+ * wordmark as a link to the home page on every page, four links with Privacy as the fifth from 1024 px, GitHub,
  * the look switch and the start key, in one row
  * at every width from 320 px. On a phone, and whenever the links do not fit
  * the row (a narrow window or larger text), the links and the start key are
@@ -255,11 +255,9 @@ export function VisitorHeader() {
       data-scrolled={scrolled ? 'true' : undefined}
     >
       <div ref={barRef} className="site-header__bar">
-        {isHome ? (
-          <span className="site-header__brand" role="img" aria-label="SafeOS Guardian">{brand}</span>
-        ) : (
-          <Link href="/" className="site-header__brand" aria-label="SafeOS Guardian, home">{brand}</Link>
-        )}
+        <Link href="/" className="site-header__brand" aria-label="SafeOS Guardian, home">
+          {brand}
+        </Link>
 
         <div className="site-header__links">
           {LINKS.map((link) => (
