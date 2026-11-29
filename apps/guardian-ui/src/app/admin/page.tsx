@@ -207,8 +207,8 @@ export default function AdminDashboard() {
                 </svg>
               </Link>
               <div>
-                <h1 className="text-xl font-bold text-white">Admin Dashboard</h1>
-                <p className="text-xs text-slate-400">System management & human review</p>
+                <h1 className="type-headline text-white">Admin Dashboard</h1>
+                <p className="type-word text-slate-400">System management & human review</p>
               </div>
             </div>
 
@@ -216,7 +216,7 @@ export default function AdminDashboard() {
               {/* Pending Reviews Badge */}
               {metrics && (metrics.pendingReviews ?? 0) > 0 && (
                 <div className="px-3 py-1.5 bg-orange-500/20 border border-orange-500/30 rounded-lg">
-                  <span className="text-orange-400 text-sm font-medium">
+                  <span className="text-orange-400 type-label">
                     {metrics.pendingReviews} pending reviews
                   </span>
                 </div>
@@ -225,7 +225,7 @@ export default function AdminDashboard() {
               {/* System Status */}
               <div className="flex items-center gap-2 px-3 py-1.5 bg-slate-700/50 rounded-lg">
                 <div className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
-                <span className="text-xs text-slate-300">System Healthy</span>
+                <span className="type-word text-slate-300">System Healthy</span>
               </div>
             </div>
           </div>
@@ -250,7 +250,7 @@ export default function AdminDashboard() {
                     <span>{tab.icon}</span>
                     <span>{tab.label}</span>
                     {tab.id === 'reviews' && metrics && (metrics.pendingReviews ?? 0) > 0 && (
-                      <span className="ml-auto bg-orange-500 text-white text-xs px-2 py-0.5 rounded-full">
+                      <span className="ml-auto bg-orange-500 text-white type-word px-2 py-0.5 rounded-full">
                         {metrics.pendingReviews}
                       </span>
                     )}
@@ -330,8 +330,8 @@ function OverviewTab({ metrics, activities }: { metrics: SystemMetrics | null; a
                 {stat.icon}
               </div>
               <div>
-                <p className="text-3xl font-bold text-white">{stat.value ?? 'Unavailable'}</p>
-                <p className="text-sm text-slate-400">{stat.label}</p>
+                <p className="type-numeral text-white">{stat.value ?? 'Unavailable'}</p>
+                <p className="type-word text-slate-400">{stat.label}</p>
               </div>
             </div>
           </div>
@@ -342,7 +342,7 @@ function OverviewTab({ metrics, activities }: { metrics: SystemMetrics | null; a
       <div className="grid lg:grid-cols-2 gap-6">
         {/* Performance Chart */}
         <div className="bg-slate-800/50 rounded-xl border border-slate-700/50 p-6">
-          <h3 className="text-white font-semibold mb-4">System Performance</h3>
+          <h3 className="text-white type-entry mb-4">System Performance</h3>
           <div className="space-y-4">
             <ProgressBar label="CPU Usage" value={metrics.cpuUsage} max={100} unit="%" />
             <ProgressBar label="Memory" value={metrics.memoryUsage} max={100} unit="%" />
@@ -353,7 +353,7 @@ function OverviewTab({ metrics, activities }: { metrics: SystemMetrics | null; a
 
         {/* Activity Feed */}
         <div className="bg-slate-800/50 rounded-xl border border-slate-700/50 p-6">
-          <h3 className="text-white font-semibold mb-4">Recent Activity</h3>
+          <h3 className="text-white type-entry mb-4">Recent Activity</h3>
           <div className="space-y-3">
             {activities.map((activity) => (
               <div key={activity.id} className="flex items-start gap-3 p-3 bg-slate-700/30 rounded-lg">
@@ -362,8 +362,8 @@ function OverviewTab({ metrics, activities }: { metrics: SystemMetrics | null; a
                   activity.severity === 'warning' ? 'bg-yellow-500' : 'bg-emerald-500'
                 }`} />
                 <div className="flex-1 min-w-0">
-                  <p className="text-sm text-white">{activity.message}</p>
-                  <p className="text-xs text-slate-500">{formatTime(activity.timestamp)}</p>
+                  <p className="type-word text-white">{activity.message}</p>
+                  <p className="type-word text-slate-500">{formatTime(activity.timestamp)}</p>
                 </div>
               </div>
             ))}
@@ -375,12 +375,12 @@ function OverviewTab({ metrics, activities }: { metrics: SystemMetrics | null; a
       <div className="bg-slate-800/50 rounded-xl border border-slate-700/50 p-6">
         <div className="flex items-center justify-between">
           <div>
-            <h3 className="text-white font-semibold">System Uptime</h3>
-            <p className="text-3xl font-bold text-emerald-400 mt-2">{metrics.uptime === null ? 'Unavailable' : formatUptime(metrics.uptime)}</p>
+            <h3 className="text-white type-entry">System Uptime</h3>
+            <p className="type-numeral text-emerald-400 mt-2">{metrics.uptime === null ? 'Unavailable' : formatUptime(metrics.uptime)}</p>
           </div>
           <div className="text-right">
-            <p className="text-sm text-slate-400">Last restart</p>
-            <p className="text-sm text-slate-300">{metrics.uptime === null ? 'Unavailable' : new Date(Date.now() - metrics.uptime * 1000).toLocaleString()}</p>
+            <p className="type-word text-slate-400">Last restart</p>
+            <p className="type-word text-slate-300">{metrics.uptime === null ? 'Unavailable' : new Date(Date.now() - metrics.uptime * 1000).toLocaleString()}</p>
           </div>
         </div>
       </div>
@@ -404,8 +404,8 @@ function ReviewsTab({ flags, onAction }: { flags: ContentFlag[]; onAction: (id: 
       {/* Pending Reviews */}
       <div className="bg-slate-800/50 rounded-xl border border-slate-700/50 overflow-hidden">
         <div className="p-4 border-b border-slate-700/50 flex items-center justify-between">
-          <h3 className="text-white font-semibold">Pending Reviews ({pendingFlags.length})</h3>
-          <span className="text-xs text-slate-500">Content is anonymized for reviewer privacy</span>
+          <h3 className="type-entry text-white">Pending Reviews ({pendingFlags.length})</h3>
+          <span className="type-word text-slate-500">Content is anonymized for reviewer privacy</span>
         </div>
 
         {pendingFlags.length === 0 ? (
@@ -429,13 +429,13 @@ function ReviewsTab({ flags, onAction }: { flags: ContentFlag[]; onAction: (id: 
 
                     <div className="flex-1 min-w-0">
                       <div className="flex items-center gap-2 mb-2">
-                        <span className={`px-2 py-0.5 text-xs font-medium rounded ${tier.color}`}>
+                        <span className={`px-2 py-0.5 type-label rounded ${tier.color}`}>
                           Tier {flag.tier}: {tier.label}
                         </span>
-                        <span className="text-xs text-slate-500">{flag.category}</span>
+                        <span className="type-word text-slate-500">{flag.category}</span>
                       </div>
                       <p className="text-white mb-1">{flag.reason}</p>
-                      <p className="text-xs text-slate-500">
+                      <p className="type-word text-slate-500">
                         Stream: {flag.streamId.slice(0, 8)}... • {formatTime(flag.createdAt)}
                       </p>
                     </div>
@@ -444,19 +444,19 @@ function ReviewsTab({ flags, onAction }: { flags: ContentFlag[]; onAction: (id: 
                     <div className="flex items-center gap-2 flex-shrink-0">
                       <button
                         onClick={() => onAction(flag.id, 'approve')}
-                        className="px-3 py-2 bg-emerald-500/20 text-emerald-400 rounded-lg hover:bg-emerald-500/30 transition-colors text-sm"
+                        className="px-3 py-2 bg-emerald-500/20 text-emerald-400 rounded-lg hover:bg-emerald-500/30 transition-colors type-key-rest"
                       >
                         Approve
                       </button>
                       <button
                         onClick={() => onAction(flag.id, 'reject')}
-                        className="px-3 py-2 bg-red-500/20 text-red-400 rounded-lg hover:bg-red-500/30 transition-colors text-sm"
+                        className="px-3 py-2 bg-red-500/20 text-red-400 rounded-lg hover:bg-red-500/30 transition-colors type-key-rest"
                       >
                         Reject
                       </button>
                       <button
                         onClick={() => onAction(flag.id, 'escalate')}
-                        className="px-3 py-2 bg-orange-500/20 text-orange-400 rounded-lg hover:bg-orange-500/30 transition-colors text-sm"
+                        className="px-3 py-2 bg-orange-500/20 text-orange-400 rounded-lg hover:bg-orange-500/30 transition-colors type-key-rest"
                       >
                         Escalate
                       </button>
@@ -472,20 +472,20 @@ function ReviewsTab({ flags, onAction }: { flags: ContentFlag[]; onAction: (id: 
       {/* Recently Resolved */}
       <div className="bg-slate-800/50 rounded-xl border border-slate-700/50 overflow-hidden">
         <div className="p-4 border-b border-slate-700/50">
-          <h3 className="text-white font-semibold">Recently Resolved</h3>
+          <h3 className="text-white type-entry">Recently Resolved</h3>
         </div>
         <div className="p-4">
           {resolvedFlags.length === 0 ? (
-            <p className="text-slate-500 text-sm">No resolved reviews yet.</p>
+            <p className="text-slate-500 type-body">No resolved reviews yet.</p>
           ) : (
             <div className="space-y-2">
               {resolvedFlags.slice(0, 5).map((flag) => (
                 <div key={flag.id} className="flex items-center justify-between p-3 bg-slate-700/30 rounded-lg">
                   <div>
-                    <span className="text-sm text-white">{flag.category}</span>
-                    <span className="text-xs text-slate-500 ml-2">{formatTime(flag.createdAt)}</span>
+                    <span className="type-word text-white">{flag.category}</span>
+                    <span className="type-word text-slate-500 ml-2">{formatTime(flag.createdAt)}</span>
                   </div>
-                  <span className={`px-2 py-1 text-xs rounded ${
+                  <span className={`px-2 py-1 type-word rounded ${
                     flag.status === 'approved' ? 'bg-emerald-500/20 text-emerald-400' :
                     flag.status === 'rejected' ? 'bg-red-500/20 text-red-400' :
                     'bg-orange-500/20 text-orange-400'
@@ -591,7 +591,7 @@ function StreamsTab() {
             <button
               key={f}
               onClick={() => setFilter(f)}
-              className={`px-3 py-1.5 rounded-lg text-sm capitalize transition-colors ${
+              className={`px-3 py-1.5 rounded-lg type-key-rest transition-colors ${
                 filter === f
                   ? 'bg-slate-700 text-white'
                   : 'text-slate-400 hover:text-white hover:bg-slate-800'
@@ -603,7 +603,7 @@ function StreamsTab() {
         </div>
         <button
           onClick={fetchStreams}
-          className="px-3 py-1.5 bg-slate-700 hover:bg-slate-600 text-white rounded-lg text-sm transition-colors"
+          className="px-3 py-1.5 bg-slate-700 hover:bg-slate-600 text-white rounded-lg type-key-rest transition-colors"
         >
           Refresh
         </button>
@@ -627,43 +627,43 @@ function StreamsTab() {
           <table className="w-full">
             <thead>
               <tr className="border-b border-slate-700/50">
-                <th className="text-left p-4 text-xs font-medium text-slate-400 uppercase tracking-wider">ID</th>
-                <th className="text-left p-4 text-xs font-medium text-slate-400 uppercase tracking-wider">Scenario</th>
-                <th className="text-left p-4 text-xs font-medium text-slate-400 uppercase tracking-wider">Status</th>
-                <th className="text-left p-4 text-xs font-medium text-slate-400 uppercase tracking-wider">Alerts</th>
-                <th className="text-left p-4 text-xs font-medium text-slate-400 uppercase tracking-wider">Created</th>
-                <th className="text-right p-4 text-xs font-medium text-slate-400 uppercase tracking-wider">Actions</th>
+                <th className="text-left p-4 type-label text-slate-400">ID</th>
+                <th className="text-left p-4 type-label text-slate-400">Scenario</th>
+                <th className="text-left p-4 type-label text-slate-400">Status</th>
+                <th className="text-left p-4 type-label text-slate-400">Alerts</th>
+                <th className="text-left p-4 type-label text-slate-400">Created</th>
+                <th className="text-right p-4 type-label text-slate-400">Actions</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-700/30">
               {filteredStreams.map((stream) => (
                 <tr key={stream.id} className="hover:bg-slate-700/30 transition-colors">
                   <td className="p-4">
-                    <span className="text-sm font-mono text-white">{stream.id.slice(0, 8)}...</span>
+                    <span className="type-readout text-white">{stream.id.slice(0, 8)}...</span>
                   </td>
                   <td className="p-4">
                     <div className="flex items-center gap-2">
                       <span>{scenarioIcons[stream.scenario] || <IconCamera size={16} className="inline" />}</span>
-                      <span className="text-sm text-white capitalize">{stream.scenario}</span>
+                      <span className="type-word text-white">{stream.scenario}</span>
                     </div>
                   </td>
                   <td className="p-4">
-                    <span className={`px-2 py-1 text-xs font-medium rounded capitalize ${statusColors[stream.status]}`}>
+                    <span className={`px-2 py-1 type-label rounded ${statusColors[stream.status]}`}>
                       {stream.status}
                     </span>
                   </td>
                   <td className="p-4">
-                    <span className="text-sm text-slate-300">{stream.alertCount || 0}</span>
+                    <span className="type-word text-slate-300">{stream.alertCount || 0}</span>
                   </td>
                   <td className="p-4">
-                    <span className="text-sm text-slate-400">{formatTime(stream.createdAt)}</span>
+                    <span className="type-word text-slate-400">{formatTime(stream.createdAt)}</span>
                   </td>
                   <td className="p-4">
                     <div className="flex items-center justify-end gap-2">
                       {stream.status === 'active' && (
                         <button
                           onClick={() => handleStreamAction(stream.id, 'pause')}
-                          className="px-2 py-1 text-xs bg-yellow-500/20 text-yellow-400 rounded hover:bg-yellow-500/30 transition-colors"
+                          className="px-2 py-1 type-key-rest bg-yellow-500/20 text-yellow-400 rounded hover:bg-yellow-500/30 transition-colors"
                         >
                           Pause
                         </button>
@@ -671,7 +671,7 @@ function StreamsTab() {
                       {stream.status === 'paused' && (
                         <button
                           onClick={() => handleStreamAction(stream.id, 'resume')}
-                          className="px-2 py-1 text-xs bg-emerald-500/20 text-emerald-400 rounded hover:bg-emerald-500/30 transition-colors"
+                          className="px-2 py-1 type-key-rest bg-emerald-500/20 text-emerald-400 rounded hover:bg-emerald-500/30 transition-colors"
                         >
                           Resume
                         </button>
@@ -679,7 +679,7 @@ function StreamsTab() {
                       {(stream.status === 'active' || stream.status === 'paused') && (
                         <button
                           onClick={() => handleStreamAction(stream.id, 'end')}
-                          className="px-2 py-1 text-xs bg-slate-500/20 text-slate-400 rounded hover:bg-slate-500/30 transition-colors"
+                          className="px-2 py-1 type-key-rest bg-slate-500/20 text-slate-400 rounded hover:bg-slate-500/30 transition-colors"
                         >
                           End
                         </button>
@@ -687,7 +687,7 @@ function StreamsTab() {
                       {stream.status !== 'banned' && (
                         <button
                           onClick={() => handleStreamAction(stream.id, 'ban')}
-                          className="px-2 py-1 text-xs bg-red-500/20 text-red-400 rounded hover:bg-red-500/30 transition-colors"
+                          className="px-2 py-1 type-key-rest bg-red-500/20 text-red-400 rounded hover:bg-red-500/30 transition-colors"
                         >
                           Ban
                         </button>
@@ -704,20 +704,20 @@ function StreamsTab() {
       {/* Summary */}
       <div className="grid grid-cols-4 gap-4">
         <div className="bg-slate-800/50 rounded-lg border border-slate-700/50 p-4 text-center">
-          <p className="text-2xl font-bold text-white">{streams.length}</p>
-          <p className="text-xs text-slate-400">Total Streams</p>
+          <p className="type-numeral text-white">{streams.length}</p>
+          <p className="type-word text-slate-400">Total Streams</p>
         </div>
         <div className="bg-slate-800/50 rounded-lg border border-slate-700/50 p-4 text-center">
-          <p className="text-2xl font-bold text-emerald-400">{streams.filter((s) => s.status === 'active').length}</p>
-          <p className="text-xs text-slate-400">Active</p>
+          <p className="type-numeral text-emerald-400">{streams.filter((s) => s.status === 'active').length}</p>
+          <p className="type-word text-slate-400">Active</p>
         </div>
         <div className="bg-slate-800/50 rounded-lg border border-slate-700/50 p-4 text-center">
-          <p className="text-2xl font-bold text-yellow-400">{streams.filter((s) => s.status === 'paused').length}</p>
-          <p className="text-xs text-slate-400">Paused</p>
+          <p className="type-numeral text-yellow-400">{streams.filter((s) => s.status === 'paused').length}</p>
+          <p className="type-word text-slate-400">Paused</p>
         </div>
         <div className="bg-slate-800/50 rounded-lg border border-slate-700/50 p-4 text-center">
-          <p className="text-2xl font-bold text-red-400">{streams.filter((s) => s.status === 'banned').length}</p>
-          <p className="text-xs text-slate-400">Banned</p>
+          <p className="type-numeral text-red-400">{streams.filter((s) => s.status === 'banned').length}</p>
+          <p className="type-word text-slate-400">Banned</p>
         </div>
       </div>
     </div>
@@ -826,12 +826,12 @@ function UsersTab() {
         <div className="flex items-center gap-4">
           {/* Status Filter */}
           <div className="flex items-center gap-2">
-            <span className="text-xs text-slate-500">Status:</span>
+            <span className="type-word text-slate-500">Status:</span>
             {(['all', 'active', 'suspended', 'banned'] as const).map((f) => (
               <button
                 key={f}
                 onClick={() => setFilter(f)}
-                className={`px-3 py-1.5 rounded-lg text-sm capitalize transition-colors ${
+                className={`px-3 py-1.5 rounded-lg type-key-rest transition-colors ${
                   filter === f
                     ? 'bg-slate-700 text-white'
                     : 'text-slate-400 hover:text-white hover:bg-slate-800'
@@ -844,12 +844,12 @@ function UsersTab() {
 
           {/* Role Filter */}
           <div className="flex items-center gap-2">
-            <span className="text-xs text-slate-500">Role:</span>
+            <span className="type-word text-slate-500">Role:</span>
             {(['all', 'admin', 'user', 'viewer'] as const).map((r) => (
               <button
                 key={r}
                 onClick={() => setRoleFilter(r)}
-                className={`px-3 py-1.5 rounded-lg text-sm capitalize transition-colors ${
+                className={`px-3 py-1.5 rounded-lg type-key-rest transition-colors ${
                   roleFilter === r
                     ? 'bg-slate-700 text-white'
                     : 'text-slate-400 hover:text-white hover:bg-slate-800'
@@ -863,7 +863,7 @@ function UsersTab() {
 
         <button
           onClick={fetchUsers}
-          className="px-3 py-1.5 bg-slate-700 hover:bg-slate-600 text-white rounded-lg text-sm transition-colors"
+          className="px-3 py-1.5 bg-slate-700 hover:bg-slate-600 text-white rounded-lg type-key-rest transition-colors"
         >
           Refresh
         </button>
@@ -889,12 +889,12 @@ function UsersTab() {
           <table className="w-full">
             <thead>
               <tr className="border-b border-slate-700/50">
-                <th className="text-left p-4 text-xs font-medium text-slate-400 uppercase tracking-wider">User</th>
-                <th className="text-left p-4 text-xs font-medium text-slate-400 uppercase tracking-wider">Role</th>
-                <th className="text-left p-4 text-xs font-medium text-slate-400 uppercase tracking-wider">Status</th>
-                <th className="text-left p-4 text-xs font-medium text-slate-400 uppercase tracking-wider">Streams</th>
-                <th className="text-left p-4 text-xs font-medium text-slate-400 uppercase tracking-wider">Last Active</th>
-                <th className="text-right p-4 text-xs font-medium text-slate-400 uppercase tracking-wider">Actions</th>
+                <th className="text-left p-4 type-label text-slate-400">User</th>
+                <th className="text-left p-4 type-label text-slate-400">Role</th>
+                <th className="text-left p-4 type-label text-slate-400">Status</th>
+                <th className="text-left p-4 type-label text-slate-400">Streams</th>
+                <th className="text-left p-4 type-label text-slate-400">Last Active</th>
+                <th className="text-right p-4 type-label text-slate-400">Actions</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-700/30">
@@ -902,30 +902,30 @@ function UsersTab() {
                 <tr key={user.id} className="hover:bg-slate-700/30 transition-colors">
                   <td className="p-4">
                     <div className="flex flex-col">
-                      <span className="text-sm font-medium text-white">
+                      <span className="type-label text-white">
                         {user.displayName || user.email || `Device: ${user.deviceId?.slice(0, 8)}...`}
                       </span>
-                      <span className="text-xs text-slate-500 font-mono">
+                      <span className="type-readout text-slate-500">
                         {user.id.slice(0, 8)}...
                       </span>
                     </div>
                   </td>
                   <td className="p-4">
-                    <span className={`inline-flex items-center gap-1 px-2 py-1 text-xs font-medium rounded capitalize ${roleColors[user.role]}`}>
+                    <span className={`inline-flex items-center gap-1 px-2 py-1 type-label rounded ${roleColors[user.role]}`}>
                       <span>{roleIcons[user.role]}</span>
                       {user.role}
                     </span>
                   </td>
                   <td className="p-4">
-                    <span className={`px-2 py-1 text-xs font-medium rounded capitalize ${statusColors[user.status]}`}>
+                    <span className={`px-2 py-1 type-label rounded ${statusColors[user.status]}`}>
                       {user.status}
                     </span>
                   </td>
                   <td className="p-4">
-                    <span className="text-sm text-slate-300">{user.streamCount || 0}</span>
+                    <span className="type-word text-slate-300">{user.streamCount || 0}</span>
                   </td>
                   <td className="p-4">
-                    <span className="text-sm text-slate-400">
+                    <span className="type-word text-slate-400">
                       {user.lastActive ? formatTime(user.lastActive) : 'Never'}
                     </span>
                   </td>
@@ -935,7 +935,7 @@ function UsersTab() {
                       {user.status === 'active' && (
                         <button
                           onClick={() => handleUserAction(user.id, 'suspend')}
-                          className="px-2 py-1 text-xs bg-yellow-500/20 text-yellow-400 rounded hover:bg-yellow-500/30 transition-colors"
+                          className="px-2 py-1 type-key-rest bg-yellow-500/20 text-yellow-400 rounded hover:bg-yellow-500/30 transition-colors"
                         >
                           Suspend
                         </button>
@@ -943,7 +943,7 @@ function UsersTab() {
                       {user.status === 'suspended' && (
                         <button
                           onClick={() => handleUserAction(user.id, 'activate')}
-                          className="px-2 py-1 text-xs bg-emerald-500/20 text-emerald-400 rounded hover:bg-emerald-500/30 transition-colors"
+                          className="px-2 py-1 type-key-rest bg-emerald-500/20 text-emerald-400 rounded hover:bg-emerald-500/30 transition-colors"
                         >
                           Activate
                         </button>
@@ -951,7 +951,7 @@ function UsersTab() {
                       {user.status !== 'banned' && (
                         <button
                           onClick={() => handleUserAction(user.id, 'ban')}
-                          className="px-2 py-1 text-xs bg-red-500/20 text-red-400 rounded hover:bg-red-500/30 transition-colors"
+                          className="px-2 py-1 type-key-rest bg-red-500/20 text-red-400 rounded hover:bg-red-500/30 transition-colors"
                         >
                           Ban
                         </button>
@@ -960,7 +960,7 @@ function UsersTab() {
                       {user.role !== 'admin' && (
                         <button
                           onClick={() => handleUserAction(user.id, 'promote')}
-                          className="px-2 py-1 text-xs bg-purple-500/20 text-purple-400 rounded hover:bg-purple-500/30 transition-colors"
+                          className="px-2 py-1 type-key-rest bg-purple-500/20 text-purple-400 rounded hover:bg-purple-500/30 transition-colors"
                           aria-label="Promote to Admin"
                         >
                           <span aria-hidden="true">↑</span>
@@ -969,7 +969,7 @@ function UsersTab() {
                       {user.role === 'admin' && (
                         <button
                           onClick={() => handleUserAction(user.id, 'demote')}
-                          className="px-2 py-1 text-xs bg-slate-500/20 text-slate-400 rounded hover:bg-slate-500/30 transition-colors"
+                          className="px-2 py-1 type-key-rest bg-slate-500/20 text-slate-400 rounded hover:bg-slate-500/30 transition-colors"
                           aria-label="Demote to User"
                         >
                           <span aria-hidden="true">↓</span>
@@ -987,20 +987,20 @@ function UsersTab() {
       {/* Summary */}
       <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
         <div className="bg-slate-800/50 rounded-lg border border-slate-700/50 p-4 text-center">
-          <p className="text-2xl font-bold text-white">{users.length}</p>
-          <p className="text-xs text-slate-400">Total Users</p>
+          <p className="type-numeral text-white">{users.length}</p>
+          <p className="type-word text-slate-400">Total Users</p>
         </div>
         <div className="bg-slate-800/50 rounded-lg border border-slate-700/50 p-4 text-center">
-          <p className="text-2xl font-bold text-emerald-400">{users.filter((u) => u.status === 'active').length}</p>
-          <p className="text-xs text-slate-400">Active</p>
+          <p className="type-numeral text-emerald-400">{users.filter((u) => u.status === 'active').length}</p>
+          <p className="type-word text-slate-400">Active</p>
         </div>
         <div className="bg-slate-800/50 rounded-lg border border-slate-700/50 p-4 text-center">
-          <p className="text-2xl font-bold text-purple-400">{users.filter((u) => u.role === 'admin').length}</p>
-          <p className="text-xs text-slate-400">Admins</p>
+          <p className="type-numeral text-purple-400">{users.filter((u) => u.role === 'admin').length}</p>
+          <p className="type-word text-slate-400">Admins</p>
         </div>
         <div className="bg-slate-800/50 rounded-lg border border-slate-700/50 p-4 text-center">
-          <p className="text-2xl font-bold text-red-400">{users.filter((u) => u.status === 'banned').length}</p>
-          <p className="text-xs text-slate-400">Banned</p>
+          <p className="type-numeral text-red-400">{users.filter((u) => u.status === 'banned').length}</p>
+          <p className="type-word text-slate-400">Banned</p>
         </div>
       </div>
     </div>
@@ -1012,7 +1012,7 @@ function SystemTab({ metrics }: { metrics: SystemMetrics | null }) {
     <div className="space-y-6">
       {/* Ollama Status */}
       <div className="bg-slate-800/50 rounded-xl border border-slate-700/50 p-6">
-        <h3 className="text-white font-semibold mb-4 flex items-center gap-2">
+        <h3 className="text-white type-entry mb-4 flex items-center gap-2">
           <svg className="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
             <rect x="3" y="11" width="18" height="10" rx="2" />
             <circle cx="12" cy="5" r="2" />
@@ -1024,22 +1024,22 @@ function SystemTab({ metrics }: { metrics: SystemMetrics | null }) {
         </h3>
         <div className="grid md:grid-cols-2 gap-4">
           <div className="p-4 bg-slate-700/30 rounded-lg">
-            <p className="text-sm text-slate-400 mb-1">Status</p>
+            <p className="type-word text-slate-400 mb-1">Status</p>
             <div className="flex items-center gap-2">
               <div className="w-3 h-3 rounded-full bg-emerald-500 animate-pulse" />
-              <span className="text-white font-medium">Online</span>
+              <span className="text-white type-label">Online</span>
             </div>
           </div>
           <div className="p-4 bg-slate-700/30 rounded-lg">
-            <p className="text-sm text-slate-400 mb-1">Models Loaded</p>
-            <p className="text-white font-medium">moondream, llava:7b</p>
+            <p className="type-word text-slate-400 mb-1">Models Loaded</p>
+            <p className="text-white type-label">moondream, llava:7b</p>
           </div>
         </div>
       </div>
 
       {/* Queue Status */}
       <div className="bg-slate-800/50 rounded-xl border border-slate-700/50 p-6">
-        <h3 className="text-white font-semibold mb-4 flex items-center gap-2">
+        <h3 className="text-white type-entry mb-4 flex items-center gap-2">
           <svg className="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
             <path d="M18 20V10M12 20V4M6 20v-6" />
           </svg>
@@ -1047,39 +1047,39 @@ function SystemTab({ metrics }: { metrics: SystemMetrics | null }) {
         </h3>
         <div className="grid md:grid-cols-3 gap-4">
           <div className="p-4 bg-slate-700/30 rounded-lg text-center">
-            <p className="text-3xl font-bold text-blue-400">0</p>
-            <p className="text-sm text-slate-400">Analysis Queue</p>
+            <p className="type-numeral text-blue-400">0</p>
+            <p className="type-word text-slate-400">Analysis Queue</p>
           </div>
           <div className="p-4 bg-slate-700/30 rounded-lg text-center">
-            <p className="text-3xl font-bold text-purple-400">0</p>
-            <p className="text-sm text-slate-400">Alert Queue</p>
+            <p className="type-numeral text-purple-400">0</p>
+            <p className="type-word text-slate-400">Alert Queue</p>
           </div>
           <div className="p-4 bg-slate-700/30 rounded-lg text-center">
-            <p className="text-3xl font-bold text-orange-400">{metrics?.pendingReviews || 0}</p>
-            <p className="text-sm text-slate-400">Review Queue</p>
+            <p className="type-numeral text-orange-400">{metrics?.pendingReviews || 0}</p>
+            <p className="type-word text-slate-400">Review Queue</p>
           </div>
         </div>
       </div>
 
       {/* Actions */}
       <div className="bg-slate-800/50 rounded-xl border border-slate-700/50 p-6">
-        <h3 className="text-white font-semibold mb-4 flex items-center gap-2">
+        <h3 className="text-white type-entry mb-4 flex items-center gap-2">
           <svg className="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
             <polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2" />
           </svg>
           Quick Actions
         </h3>
         <div className="flex flex-wrap gap-3">
-          <button className="px-4 py-2 bg-slate-700 hover:bg-slate-600 text-white rounded-lg transition-colors text-sm">
+          <button className="px-4 py-2 bg-slate-700 hover:bg-slate-600 text-white rounded-lg transition-colors type-key-rest">
             Clear Analysis Queue
           </button>
-          <button className="px-4 py-2 bg-slate-700 hover:bg-slate-600 text-white rounded-lg transition-colors text-sm">
+          <button className="px-4 py-2 bg-slate-700 hover:bg-slate-600 text-white rounded-lg transition-colors type-key-rest">
             Restart Ollama
           </button>
-          <button className="px-4 py-2 bg-slate-700 hover:bg-slate-600 text-white rounded-lg transition-colors text-sm">
+          <button className="px-4 py-2 bg-slate-700 hover:bg-slate-600 text-white rounded-lg transition-colors type-key-rest">
             Run Cleanup
           </button>
-          <button className="px-4 py-2 bg-red-500/20 hover:bg-red-500/30 text-red-400 rounded-lg transition-colors text-sm">
+          <button className="px-4 py-2 bg-red-500/20 hover:bg-red-500/30 text-red-400 rounded-lg transition-colors type-key-rest">
             Emergency Stop All
           </button>
         </div>
@@ -1106,21 +1106,21 @@ function LogsTab() {
   return (
     <div className="bg-slate-800/50 rounded-xl border border-slate-700/50 overflow-hidden">
       <div className="p-4 border-b border-slate-700/50 flex items-center justify-between">
-        <h3 className="text-white font-semibold">System Logs</h3>
+        <h3 className="text-white type-entry">System Logs</h3>
         <div className="flex items-center gap-2">
-          <select className="px-3 py-1.5 bg-slate-700 border border-slate-600 rounded-lg text-sm text-white">
+          <select className="px-3 py-1.5 bg-slate-700 border border-slate-600 rounded-lg type-body text-white">
             <option>All Levels</option>
             <option>Info</option>
             <option>Warning</option>
             <option>Error</option>
           </select>
-          <button className="px-3 py-1.5 bg-slate-700 hover:bg-slate-600 text-white rounded-lg text-sm transition-colors">
+          <button className="px-3 py-1.5 bg-slate-700 hover:bg-slate-600 text-white rounded-lg type-key-rest transition-colors">
             Export
           </button>
         </div>
       </div>
 
-      <div className="font-mono text-sm divide-y divide-slate-700/30">
+      <div className="type-word divide-y divide-slate-700/30">
         {logs.map((log, i) => (
           <div key={i} className="px-4 py-3 hover:bg-slate-700/30 transition-colors">
             <span className="text-slate-500">{new Date(log.timestamp).toLocaleTimeString()}</span>
@@ -1151,7 +1151,7 @@ function ProgressBar({ label, value, max, unit, warning = false }: { label: stri
 
   return (
     <div>
-      <div className="flex items-center justify-between text-sm mb-1">
+      <div className="flex items-center justify-between type-word mb-1">
         <span className="text-slate-400">{label}</span>
         <span className="text-slate-300">{value === null ? 'Unavailable' : `${value.toFixed(1)}${unit}`}</span>
       </div>

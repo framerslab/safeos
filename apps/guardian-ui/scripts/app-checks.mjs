@@ -7686,7 +7686,7 @@ export async function checkApp(browser, baseUrl, outDir) {
 
   // Setup's figures against the readable look: the type, every word's
   // contrast, the edges and glyphs, and the targets, in four states.
-  const HEADING_SIZES = { 390: ['30px', '46px'], 820: ['40px', '60px'], 1280: ['48px', '72px'], 1920: ['48px', '72px'] };
+  const HEADING_SIZES = { 390: ['30px', '34px'], 820: ['40px', '46px'], 1280: ['48px', '52px'], 1920: ['52px', '56px'] };
   const READABLE_STATES = [
     ['step1', 'step 1 at rest', FAKE_CAMERA, async () => {}],
     ['blocked', 'step 1 blocked', setupScript({ status: 'denied', set: { answer: 'NotAllowedError' } }), async (page) => {
@@ -7733,7 +7733,7 @@ export async function checkApp(browser, baseUrl, outDir) {
           }
           await typed('.setup-back', 'Inter', '700', '16px', '24px');
           if (state === 'step1' || state === 'blocked') {
-            await typed('.setup-skip', 'Inter', '700', '16px', '24px');
+            await typed('.setup-skip', 'Inter', '400', '16px', '24px');
             await typed('.setup-key', 'Inter', '700', '18px');
           }
           if (state === 'baby' || state === 'waiting') {

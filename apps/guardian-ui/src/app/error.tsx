@@ -30,15 +30,15 @@ export default function ErrorPage({ error }: { error: Error & { digest?: string 
     <main className="min-h-screen pt-24 pb-16">
       <div className="max-w-xl mx-auto px-6 text-center">
         {reloading ? (
-          <p role="status" className="text-lg text-[var(--color-steel-200)]">
+          <p role="status" className="type-body text-[var(--color-steel-200)]">
             Loading the newest version of SafeOS.
           </p>
         ) : (
           <>
-            <h1 className="text-3xl font-bold text-[var(--color-steel-100)] mb-4">
+            <h1 className="type-headline text-[var(--color-steel-100)] mb-4">
               This page stopped working
             </h1>
-            <p className="text-[var(--color-steel-300)] text-lg leading-relaxed mb-8">
+            <p className="text-[var(--color-steel-300)] type-body mb-8">
               Reload it to try again.
             </p>
             <div className="flex flex-col sm:flex-row items-center justify-center gap-3">
@@ -56,9 +56,9 @@ export default function ErrorPage({ error }: { error: Error & { digest?: string 
                 Go to the home page
               </Link>
             </div>
-            <details className="mt-10 text-left text-base text-[var(--color-steel-300)]">
+            <details className="mt-10 text-left type-word text-[var(--color-steel-300)]">
               <summary className="cursor-pointer min-h-[44px] flex items-center">What went wrong</summary>
-              <p className="mt-2 font-mono break-words text-[var(--color-steel-100)]">{error.message || error.name}</p>
+              <p className="mt-2 type-word break-words text-[var(--color-steel-100)]">{error.message || error.name}</p>
               <a
                 href="https://github.com/framerslab/safeos/issues/new"
                 target="_blank"

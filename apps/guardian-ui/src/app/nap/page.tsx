@@ -361,11 +361,11 @@ export default function NapModePage() {
                         <ChevronLeftIcon />
                     </Link>
                     <div>
-                        <h1 className="text-xl font-bold text-white flex items-center gap-2">
+                        <h1 className="type-headline text-white flex items-center gap-2">
                             <SleepIcon className="w-6 h-6 text-indigo-400" />
                             Nap Mode
                         </h1>
-                        <p className="text-sm text-slate-400">
+                        <p className="type-word text-slate-400">
                             Brief daytime nap monitoring
                         </p>
                     </div>
@@ -382,11 +382,11 @@ export default function NapModePage() {
                                     <WarningIcon className="w-6 h-6 text-amber-400" />
                                 </div>
                                 <div>
-                                    <h2 className="text-lg font-bold text-amber-300 mb-2 flex items-center gap-2">
+                                    <h2 className="type-entry text-amber-300 mb-2 flex items-center gap-2">
                                         <WarningIcon className="w-5 h-5 flex-shrink-0" aria-hidden="true" />
                                         Important Safety Information
                                     </h2>
-                                    <p className="text-sm text-amber-200/80">
+                                    <p className="type-body text-amber-200/80">
                                         Please read this carefully before using Nap Mode.
                                     </p>
                                 </div>
@@ -395,41 +395,41 @@ export default function NapModePage() {
 
                         {/* Disclaimer Text */}
                         <div className="bg-slate-800/50 rounded-xl border border-slate-700/50 p-6">
-                            <pre className="text-sm text-slate-300 whitespace-pre-wrap font-sans leading-relaxed">
+                            <pre className="type-body text-slate-300 whitespace-pre-wrap">
                                 {NAP_MODE_DISCLAIMER}
                             </pre>
                         </div>
 
                         {/* How Pixel Detection Works */}
                         <div className="bg-blue-500/5 border border-blue-500/20 rounded-xl p-6">
-                            <h3 className="text-sm font-semibold text-blue-400 mb-3 flex items-center gap-2">
+                            <h3 className="type-group text-blue-400 mb-3 flex items-center gap-2">
                                 <EyeIcon className="w-4 h-4" />
                                 How Pixel Detection Works
                             </h3>
-                            <p className="text-sm text-slate-300 mb-4">
+                            <p className="type-word text-slate-300 mb-4">
                                 Nap Mode uses <strong className="text-white">pixel detection</strong> to monitor
                                 for movement. Here&apos;s how it works:
                             </p>
-                            <ol className="space-y-3 text-sm text-slate-300">
+                            <ol className="space-y-3 type-word text-slate-300">
                                 <li className="flex items-start gap-3">
-                                    <span className="w-6 h-6 rounded-full bg-blue-500/20 text-blue-400 flex items-center justify-center text-xs font-bold flex-shrink-0">1</span>
+                                    <span className="w-6 h-6 rounded-full bg-blue-500/20 text-blue-400 flex items-center justify-center type-label flex-shrink-0">1</span>
                                     <span>The camera captures video frames continuously (about 30 per second)</span>
                                 </li>
                                 <li className="flex items-start gap-3">
-                                    <span className="w-6 h-6 rounded-full bg-blue-500/20 text-blue-400 flex items-center justify-center text-xs font-bold flex-shrink-0">2</span>
+                                    <span className="w-6 h-6 rounded-full bg-blue-500/20 text-blue-400 flex items-center justify-center type-label flex-shrink-0">2</span>
                                     <span>Each frame is compared pixel-by-pixel to the previous frame</span>
                                 </li>
                                 <li className="flex items-start gap-3">
-                                    <span className="w-6 h-6 rounded-full bg-blue-500/20 text-blue-400 flex items-center justify-center text-xs font-bold flex-shrink-0">3</span>
+                                    <span className="w-6 h-6 rounded-full bg-blue-500/20 text-blue-400 flex items-center justify-center type-label flex-shrink-0">3</span>
                                     <span>When <strong className="text-white">5 or more pixels</strong> change position, motion is detected</span>
                                 </li>
                                 <li className="flex items-start gap-3">
-                                    <span className="w-6 h-6 rounded-full bg-blue-500/20 text-blue-400 flex items-center justify-center text-xs font-bold flex-shrink-0">4</span>
+                                    <span className="w-6 h-6 rounded-full bg-blue-500/20 text-blue-400 flex items-center justify-center type-label flex-shrink-0">4</span>
                                     <span>A loud alarm sounds immediately to wake you</span>
                                 </li>
                             </ol>
                             <div className="mt-4 p-3 bg-slate-800/50 rounded-lg">
-                                <p className="text-xs text-slate-400">
+                                <p className="type-word text-slate-400">
                                     <strong className="text-emerald-400">5px threshold</strong> = Ultra-sensitive.
                                     Even subtle movements like rolling over, reaching arms, or shifting position
                                     will trigger the alarm. This runs <strong className="text-emerald-400">100% locally</strong> on
@@ -440,11 +440,11 @@ export default function NapModePage() {
 
                         {/* Best For Section */}
                         <div className="bg-emerald-500/5 border border-emerald-500/20 rounded-xl p-6">
-                            <h3 className="text-sm font-semibold text-emerald-400 mb-3 flex items-center gap-2">
+                            <h3 className="type-group text-emerald-400 mb-3 flex items-center gap-2">
                                 <CheckIcon className="w-4 h-4 flex-shrink-0" aria-hidden="true" />
                                 Nap Mode is best for:
                             </h3>
-                            <ul className="space-y-2 text-sm text-slate-300">
+                            <ul className="space-y-2 type-word text-slate-300">
                                 <li className="flex items-start gap-2">
                                     <CheckIcon className="w-4 h-4 text-emerald-500 mt-0.5 flex-shrink-0" />
                                     Quick 15-60 minute daytime naps
@@ -472,7 +472,7 @@ export default function NapModePage() {
                                 onChange={(e) => setAcknowledged(e.target.checked)}
                                 className="mt-1 w-5 h-5 rounded border-2 border-slate-600 bg-slate-800 checked:bg-indigo-600 checked:border-indigo-600"
                             />
-                            <span className="text-sm text-slate-300">
+                            <span className="type-word text-slate-300">
                                 I have read and understood the safety information above. I acknowledge that
                                 Nap Mode is a <strong className="text-white">supplementary tool only</strong> and
                                 I remain <strong className="text-white">fully responsible</strong> for the
@@ -482,7 +482,7 @@ export default function NapModePage() {
 
                         {/* Nap Duration */}
                         <div className="bg-slate-800/50 rounded-xl border border-slate-700/50 p-6">
-                            <label htmlFor="nap-duration" className="block text-sm font-medium text-slate-300 mb-3">
+                            <label htmlFor="nap-duration" className="block type-label text-slate-300 mb-3">
                                 Planned nap duration: {napDuration} minutes
                             </label>
                             <input
@@ -495,14 +495,14 @@ export default function NapModePage() {
                                 onChange={(e) => setNapDuration(Number(e.target.value))}
                                 className="w-full h-2 bg-slate-700 rounded-lg appearance-none cursor-pointer"
                             />
-                            <div className="flex justify-between text-xs text-slate-500 mt-2">
+                            <div className="flex justify-between type-word text-slate-500 mt-2">
                                 <span>15 min</span>
                                 <span>30 min</span>
                                 <span>45 min</span>
                                 <span>60 min</span>
                                 <span>90 min</span>
                             </div>
-                            <p className="text-xs text-slate-500 mt-3 flex items-center gap-1.5">
+                            <p className="type-word text-slate-500 mt-3 flex items-center gap-1.5">
                                 <LightbulbIcon className="w-4 h-4 text-amber-400 flex-shrink-0" />
                                 We&apos;ll remind you when your planned nap time is up
                             </p>
@@ -512,7 +512,7 @@ export default function NapModePage() {
                         <button
                             onClick={() => setStep('test')}
                             disabled={!acknowledged}
-                            className={`w-full py-4 rounded-xl font-semibold transition-all ${acknowledged
+                            className={`w-full py-4 rounded-xl type-key transition-all ${acknowledged
                                 ? 'bg-indigo-600 hover:bg-indigo-500 text-white'
                                 : 'bg-slate-700 text-slate-500 cursor-not-allowed'
                                 }`}
@@ -526,10 +526,10 @@ export default function NapModePage() {
                     <>
                         {/* Test Header */}
                         <div className="bg-blue-500/10 border border-blue-500/30 rounded-xl p-4">
-                            <h2 className="text-lg font-semibold text-blue-300 mb-1">
+                            <h2 className="type-entry text-blue-300 mb-1">
                                 Pre-Nap Test
                             </h2>
-                            <p className="text-sm text-slate-400">
+                            <p className="type-body text-slate-400">
                                 Let&apos;s make sure everything is working before you rest.
                             </p>
                         </div>
@@ -556,7 +556,7 @@ export default function NapModePage() {
                                 )}
 
                                 {motionDetected && (
-                                    <div className="absolute top-4 right-4 px-3 py-1.5 bg-emerald-500/90 text-white text-sm font-medium rounded-full">
+                                    <div className="absolute top-4 right-4 px-3 py-1.5 bg-emerald-500/90 text-white type-label rounded-full">
                                         ✓ Motion Detected!
                                     </div>
                                 )}
@@ -593,13 +593,13 @@ export default function NapModePage() {
 
                         {/* Volume Warning */}
                         <div className="bg-orange-500/10 border border-orange-500/20 rounded-xl p-4">
-                            <p className="text-sm text-orange-300 flex items-start gap-2">
+                            <p className="type-word text-orange-300 flex items-start gap-2">
                                 <VolumeIcon className="w-5 h-5 flex-shrink-0 mt-0.5" aria-hidden="true" />
                                 <span><strong>Volume Check:</strong> Make sure your device is unmuted and at
                                 maximum volume. The alert sound should be LOUD enough to wake you.</span>
                             </p>
                             {silence === 'now' && (
-                                <p className="text-sm text-orange-200 mt-2">
+                                <p className="type-word text-orange-200 mt-2">
                                     <strong>
                                         {useSettingsStore.getState().globalMute ? 'Alerts are muted' : 'Quiet hours are on'}, so this nap&apos;s alerts will be silent.
                                     </strong>{' '}
@@ -607,7 +607,7 @@ export default function NapModePage() {
                                 </p>
                             )}
                             {silence === 'during' && (
-                                <p className="text-sm text-orange-200 mt-2">
+                                <p className="type-body text-orange-200 mt-2">
                                     <strong>Quiet hours start during this nap, so its alerts will be silent from then.</strong>{' '}
                                     Change it in Settings before you start the nap.
                                 </p>
@@ -625,7 +625,7 @@ export default function NapModePage() {
                             <button
                                 onClick={pressStartNap}
                                 disabled={!allTestsPassed}
-                                className={`flex-1 py-3 px-4 rounded-xl font-semibold transition-all ${allTestsPassed
+                                className={`flex-1 py-3 px-4 rounded-xl type-key transition-all ${allTestsPassed
                                     ? 'bg-indigo-600 hover:bg-indigo-500 text-white'
                                     : 'bg-slate-700 text-slate-500 cursor-not-allowed'
                                     }`}
@@ -669,7 +669,7 @@ function TestStep({ number, title, description, status, onStart, disabled }: Tes
                 status === 'testing' ? 'bg-blue-500/10 border-blue-500/30' :
                     'bg-slate-800/50 border-slate-700/50'
             }`}>
-            <div className={`w-10 h-10 rounded-full flex items-center justify-center font-bold ${status === 'passed' ? 'bg-emerald-500/20 text-emerald-400' :
+            <div className={`w-10 h-10 rounded-full flex items-center justify-center type-label ${status === 'passed' ? 'bg-emerald-500/20 text-emerald-400' :
                 status === 'failed' ? 'bg-red-500/20 text-red-400' :
                     status === 'testing' ? 'bg-blue-500/20 text-blue-400' :
                         'bg-slate-700 text-slate-400'
@@ -680,14 +680,14 @@ function TestStep({ number, title, description, status, onStart, disabled }: Tes
                             number}
             </div>
             <div className="flex-1">
-                <h3 className="font-medium text-white">{title}</h3>
-                <p className="text-sm text-slate-400">{description}</p>
+                <h3 className="type-entry text-white">{title}</h3>
+                <p className="type-word text-slate-400">{description}</p>
             </div>
             {status === 'pending' && onStart && (
                 <button
                     onClick={onStart}
                     disabled={disabled}
-                    className={`px-4 py-2 rounded-lg text-sm font-medium transition-colors ${disabled
+                    className={`px-4 py-2 rounded-lg type-key transition-colors ${disabled
                         ? 'bg-slate-700 text-slate-500 cursor-not-allowed'
                         : 'bg-indigo-600 hover:bg-indigo-500 text-white'
                         }`}

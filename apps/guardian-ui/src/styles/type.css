@@ -201,14 +201,20 @@ pre {
   letter-spacing: normal;
 }
 
-/* The wordmark, where a page draws it outside the headers. */
-.type-wordmark {
+/* The wordmark, where a page draws it outside the headers: its first line at
+   700, its second at 400. */
+.type-wordmark,
+.type-wordmark-second {
   font-family: var(--font-display);
   font-size: var(--type-wordmark-size);
   line-height: var(--type-wordmark-line);
   font-weight: var(--weight-bold);
   letter-spacing: 0.08em;
   text-transform: uppercase;
+}
+
+.type-wordmark-second {
+  font-weight: var(--weight-regular);
 }
 
 /* -----------------------------------------------------------------------------

@@ -23,13 +23,13 @@ export default function NotFound() {
     <main className="min-h-screen pt-24 pb-16">
       <div className="max-w-xl mx-auto px-4 sm:px-6 text-center">
         <SafeOSLogo size={64} className="mx-auto mb-6 text-[var(--color-accent-500)]" />
-        <p className="font-mono text-sm uppercase tracking-widest text-[var(--color-steel-400)] mb-3">
+        <p className="type-label text-[var(--color-steel-400)] mb-3">
           404
         </p>
-        <h1 className="text-3xl font-bold text-[var(--color-steel-100)] mb-4">
+        <h1 className="type-headline text-[var(--color-steel-100)] mb-4">
           This page does not exist
         </h1>
-        <p className="text-[var(--color-steel-300)] leading-relaxed mb-8">
+        <p className="text-[var(--color-steel-300)] type-body mb-8">
           The address may be mistyped, or the page has moved.
         </p>
         <KeyRow>
