@@ -1593,7 +1593,8 @@ export async function checkHomePage(browser, baseUrl, outDir) {
         lang: document.documentElement.lang,
       };
     });
-    expect(tags.title === `${HEADLINE} | SafeOS Guardian`, `search and card: the title is "${tags.title}"`);
+    // The site's name leads the title, so a narrow tab or a cut search result still shows it.
+    expect(tags.title === `SafeOS Guardian: ${HEADLINE}`, `search and card: the title is "${tags.title}"`);
     expect(tags.description === DESCRIPTION && tags.description.length === 146, `search and card: the description is "${tags.description}"`);
     expect(/^https?:\/\/[^/]+\/$/.test(tags.canonical || ''), `search and card: the canonical address is ${tags.canonical}`);
     expect(tags.keywords === null, 'search and card: a keywords tag is present');
