@@ -69,15 +69,17 @@ const LONGEST_TIMER_MS = 2 ** 31 - 1;
 
 // The seconds HOME_RUN_LATE_ANSWERS names, 0 when it is not set: a delay a timer waits as it is
 // given, whole milliseconds from 1 to 2147483647. Node runs a timer of less than 1 ms after 1 ms and
-// cuts a fraction of a millisecond off.
+// cuts a fraction of a millisecond off. A number of seconds times 1000 can miss its whole number of
+// milliseconds by a rounding error (1.005 * 1000 is 1004.9999999999999), so the milliseconds are
+// rounded, and answerLate waits the rounded milliseconds.
 export function lateAnswerSeconds(text) {
   const seconds = Number(text ?? 0);
-  const milliseconds = seconds * 1000;
-  const waits = seconds === 0
-    || (Number.isInteger(milliseconds) && milliseconds >= 1 && milliseconds <= LONGEST_TIMER_MS);
+  const milliseconds = Math.round(seconds * 1000);
+  const waits = seconds === 0 || (Math.abs(seconds * 1000 - milliseconds) < 1e-6
+    && milliseconds >= 1 && milliseconds <= LONGEST_TIMER_MS);
   assert.ok(waits, 'HOME_RUN_LATE_ANSWERS must be 0 or whole milliseconds from 0.001 to'
     + ` ${LONGEST_TIMER_MS / 1000} seconds: ${text}`);
-  return seconds;
+  return seconds === 0 ? 0 : milliseconds / 1000;
 }
 
 // The moment the held entry shows from, among recorded frames in their order: the first frame of
@@ -116,7 +118,7 @@ export async function answerLate(context, page, seconds) {
         const result = value.apply(object, args);
         if (!result || typeof result.then !== 'function') return wrap(result);
         return result.then(async (answer) => {
-          if (late) await new Promise((resolve) => setTimeout(resolve, seconds * 1000));
+          if (late) await new Promise((resolve) => setTimeout(resolve, Math.round(seconds * 1000)));
           return wrap(answer);
         });
       };
