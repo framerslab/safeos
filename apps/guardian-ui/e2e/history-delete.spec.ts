@@ -399,7 +399,13 @@ function loneKeys(root: ReturnType<Page['locator']>) {
       if (!node.textContent?.trim() || !node.parentElement) continue;
       const range = document.createRange();
       range.selectNodeContents(node);
-      for (const r of Array.from(range.getClientRects())) if (shown(r)) parts.push({ el: node.parentElement, r });
+      // A line of words fills its line height, not only its glyphs' box.
+      const lineHeight = parseFloat(getComputedStyle(node.parentElement).lineHeight);
+      for (const r of Array.from(range.getClientRects())) {
+        if (!shown(r)) continue;
+        const grow = Number.isFinite(lineHeight) ? Math.max(0, (lineHeight - r.height) / 2) : 0;
+        parts.push({ el: node.parentElement, r: new DOMRect(r.x, r.y - grow, r.width, r.height + 2 * grow) });
+      }
     }
     const keys = Array.from(element.querySelectorAll<HTMLElement>('button')).filter((key) => {
       const r = key.getBoundingClientRect();
