@@ -3614,6 +3614,15 @@ export async function checkApp(browser, baseUrl, outDir) {
       await watchRead(page);
       await page.getByRole('button', { name: 'Start watching', exact: true }).click();
       await page.getByRole('button', { name: 'Stop watching', exact: true }).waitFor({ timeout: 20_000 });
+      // The watch lays its page out as its camera and meters start: focus is walked once the
+      // page's height has held for a second, so each check reads where focus scrolled the control.
+      await page.waitForFunction(() => {
+        const height = document.documentElement.scrollHeight;
+        const now = performance.now();
+        const seen = window.__heldHeight;
+        if (!seen || seen.height !== height) { window.__heldHeight = { height, since: now }; return false; }
+        return now - seen.since >= 1_000;
+      }, undefined, { timeout: 15_000, polling: 100 }).catch(() => {});
       await page.evaluate(() => { window.scrollTo(0, 0); document.querySelector('.skip-link')?.focus(); });
       const order = [];
       const rings = [];
