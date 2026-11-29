@@ -135,7 +135,7 @@ export function ProfileSelector({
 
           {/* Title */}
           <h3
-            className={`text-xl font-bold mb-2 ${
+            className={`type-entry mb-2 ${
               selected === profile.id ? 'text-white' : 'text-gray-200'
             }`}
           >
@@ -143,12 +143,12 @@ export function ProfileSelector({
           </h3>
 
           {/* Description */}
-          <p className="text-gray-400 text-sm mb-4">{profile.description}</p>
+          <p className="text-gray-400 type-word mb-4">{profile.description}</p>
 
           {/* Features */}
           <ul className="space-y-2">
             {profile.features.map((feature, index) => (
-              <li key={index} className="flex items-center gap-2 text-sm">
+              <li key={index} className="flex items-center gap-2 type-word">
                 <span
                   className={`w-1.5 h-1.5 rounded-full bg-gradient-to-r ${profile.color}`}
                 />

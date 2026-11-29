@@ -58,12 +58,12 @@ function ModeCard({ preset, icon, useCase, isSleep }: ModeCardProps) {
     `}>
       {/* Header */}
       <div className="flex items-center gap-2 mb-2">
-        {icon && <span className="text-xl">{icon}</span>}
-        <h4 className="font-semibold text-[var(--color-steel-100)]">
+        {icon && <span className="type-body">{icon}</span>}
+        <h4 className="type-label text-[var(--color-steel-100)]">
           {preset.name}
         </h4>
         {isSleep && (
-          <span className="px-1.5 py-0.5 text-[9px] font-medium uppercase tracking-wider
+          <span className="px-1.5 py-0.5 type-label   
                           bg-purple-500/20 text-purple-400 rounded">
             Sleep
           </span>
@@ -71,12 +71,12 @@ function ModeCard({ preset, icon, useCase, isSleep }: ModeCardProps) {
       </div>
 
       {/* Description */}
-      <p className="text-sm text-[var(--color-steel-400)] mb-3">
+      <p className="type-word text-[var(--color-steel-400)] mb-3">
         {preset.description}
       </p>
 
       {/* Use Case */}
-      <div className="text-xs text-[var(--color-steel-500)] mb-3 italic">
+      <div className="type-word text-[var(--color-steel-500)] mb-3 italic">
         Best for: {useCase}
       </div>
 
@@ -84,31 +84,31 @@ function ModeCard({ preset, icon, useCase, isSleep }: ModeCardProps) {
       <div className="flex flex-wrap gap-2">
         {/* Pixel Threshold */}
         {preset.useAbsoluteThreshold && (
-          <span className="px-2 py-1 text-xs font-mono bg-emerald-500/10 text-emerald-400
+          <span className="px-2 py-1 type-readout bg-emerald-500/10 text-emerald-400
                           border border-emerald-500/30 rounded">
             {preset.absolutePixelThreshold}px threshold
           </span>
         )}
 
         {/* Processing Mode */}
-        <span className={`px-2 py-1 text-xs font-medium border rounded ${processingColors[processingInfo.color]}`}>
+        <span className={`px-2 py-1 type-label border rounded ${processingColors[processingInfo.color]}`}>
           {processingInfo.label}
         </span>
 
         {/* Interval */}
-        <span className="px-2 py-1 text-xs bg-[var(--color-steel-800)] text-[var(--color-steel-400)]
+        <span className="px-2 py-1 type-word bg-[var(--color-steel-800)] text-[var(--color-steel-400)]
                         border border-[var(--color-steel-700)] rounded">
           Every {preset.analysisInterval}s
         </span>
 
         {/* Alert Delay */}
         {preset.alertDelay === 0 ? (
-          <span className="px-2 py-1 text-xs bg-amber-500/10 text-amber-400
+          <span className="px-2 py-1 type-word bg-amber-500/10 text-amber-400
                           border border-amber-500/30 rounded">
             Instant alerts
           </span>
         ) : (
-          <span className="px-2 py-1 text-xs bg-[var(--color-steel-800)] text-[var(--color-steel-400)]
+          <span className="px-2 py-1 type-word bg-[var(--color-steel-800)] text-[var(--color-steel-400)]
                           border border-[var(--color-steel-700)] rounded">
             {preset.alertDelay}s delay
           </span>
@@ -116,7 +116,7 @@ function ModeCard({ preset, icon, useCase, isSleep }: ModeCardProps) {
 
         {/* Emergency Mode */}
         {preset.emergencyMode && (
-          <span className="px-2 py-1 text-xs bg-red-500/10 text-red-400
+          <span className="px-2 py-1 type-word bg-red-500/10 text-red-400
                           border border-red-500/30 rounded">
             Emergency ON
           </span>
@@ -139,7 +139,7 @@ interface SectionProps {
 function Section({ title, icon, children }: SectionProps) {
   return (
     <section className="mb-8">
-      <h3 className="flex items-center gap-2 text-lg font-semibold text-[var(--color-steel-100)] mb-4">
+      <h3 className="flex items-center gap-2 type-entry text-[var(--color-steel-100)] mb-4">
         {icon}
         {title}
       </h3>
@@ -178,8 +178,8 @@ export function PresetInfoModal({ isOpen, onClose }: PresetInfoModalProps) {
                         bg-[var(--color-steel-950)] border-b border-[var(--color-steel-800)]">
           <h2
             id="preset-info-title"
-            className="text-xl font-bold text-[var(--color-steel-100)]
-                       font-[family-name:var(--font-space-grotesk)]"
+            className="type-entry text-[var(--color-steel-100)]
+                       "
           >
             Understanding Monitoring Modes
           </h2>
@@ -200,7 +200,7 @@ export function PresetInfoModal({ isOpen, onClose }: PresetInfoModalProps) {
             title="Sleep Monitoring Modes"
             icon={<span className="text-purple-400">&#128164;</span>}
           >
-            <p className="text-sm text-[var(--color-steel-400)] mb-4">
+            <p className="type-word text-[var(--color-steel-400)] mb-4">
               Sleep modes use <strong className="text-emerald-400">pixel detection</strong> to
               alert you when your sleeping baby or pet moves. They run 100% locally for instant
               response with zero latency.
@@ -233,7 +233,7 @@ export function PresetInfoModal({ isOpen, onClose }: PresetInfoModalProps) {
             title="General Modes"
             icon={<IconShield size={20} className="text-emerald-400" />}
           >
-            <p className="text-sm text-[var(--color-steel-400)] mb-4">
+            <p className="type-word text-[var(--color-steel-400)] mb-4">
               Standard monitoring modes for everyday use. Choose based on your environment
               and sensitivity needs.
             </p>
@@ -268,7 +268,7 @@ export function PresetInfoModal({ isOpen, onClose }: PresetInfoModalProps) {
             icon={<IconCamera size={20} className="text-blue-400" />}
           >
             <div className="p-4 bg-[var(--color-steel-900)] border border-[var(--color-steel-700)] rounded-lg">
-              <p className="text-sm text-[var(--color-steel-300)] mb-4">
+              <p className="type-word text-[var(--color-steel-300)] mb-4">
                 The app compares consecutive video frames and measures how many pixels changed
                 position. A lower threshold means even tiny movements trigger alerts, while
                 higher thresholds only respond to significant movement.
@@ -276,8 +276,8 @@ export function PresetInfoModal({ isOpen, onClose }: PresetInfoModalProps) {
 
               <div className="grid gap-4 md:grid-cols-3">
                 <div className="p-3 bg-[var(--color-steel-800)] rounded-lg">
-                  <div className="text-2xl font-bold font-mono text-emerald-400 mb-1">3px</div>
-                  <div className="text-xs text-[var(--color-steel-400)]">
+                  <div className="type-part text-emerald-400 mb-1">3px</div>
+                  <div className="type-word text-[var(--color-steel-400)]">
                     <strong>Ultra-sensitive</strong>
                     <br />
                     Detects the smallest movements, such as slight twitches. Expect more
@@ -285,8 +285,8 @@ export function PresetInfoModal({ isOpen, onClose }: PresetInfoModalProps) {
                   </div>
                 </div>
                 <div className="p-3 bg-[var(--color-steel-800)] rounded-lg">
-                  <div className="text-2xl font-bold font-mono text-amber-400 mb-1">5px</div>
-                  <div className="text-xs text-[var(--color-steel-400)]">
+                  <div className="type-part text-amber-400 mb-1">5px</div>
+                  <div className="type-word text-[var(--color-steel-400)]">
                     <strong>High sensitivity</strong>
                     <br />
                     Ideal for infant sleep monitoring. Catches most movements while
@@ -294,8 +294,8 @@ export function PresetInfoModal({ isOpen, onClose }: PresetInfoModalProps) {
                   </div>
                 </div>
                 <div className="p-3 bg-[var(--color-steel-800)] rounded-lg">
-                  <div className="text-2xl font-bold font-mono text-blue-400 mb-1">10px</div>
-                  <div className="text-xs text-[var(--color-steel-400)]">
+                  <div className="type-part text-blue-400 mb-1">10px</div>
+                  <div className="type-word text-[var(--color-steel-400)]">
                     <strong>Balanced sensitivity</strong>
                     <br />
                     Good for pet monitoring. Ignores small twitches and alerts on
@@ -314,12 +314,12 @@ export function PresetInfoModal({ isOpen, onClose }: PresetInfoModalProps) {
             <div className="space-y-3">
               <div className="p-4 bg-emerald-500/10 border border-emerald-500/30 rounded-lg">
                 <div className="flex items-center gap-2 mb-2">
-                  <span className="px-2 py-0.5 text-xs font-bold uppercase tracking-wider
+                  <span className="px-2 py-0.5 type-label   
                                   bg-emerald-500/20 text-emerald-400 rounded">
                     LOCAL INSTANT
                   </span>
                 </div>
-                <p className="text-sm text-[var(--color-steel-300)]">
+                <p className="type-word text-[var(--color-steel-300)]">
                   100% on-device processing. No internet required. Zero latency.
                   Your video never leaves your device. All sleep modes use this for instant response.
                 </p>
@@ -327,12 +327,12 @@ export function PresetInfoModal({ isOpen, onClose }: PresetInfoModalProps) {
 
               <div className="p-4 bg-blue-500/10 border border-blue-500/30 rounded-lg">
                 <div className="flex items-center gap-2 mb-2">
-                  <span className="px-2 py-0.5 text-xs font-bold uppercase tracking-wider
+                  <span className="px-2 py-0.5 type-label   
                                   bg-blue-500/20 text-blue-400 rounded">
                     HYBRID
                   </span>
                 </div>
-                <p className="text-sm text-[var(--color-steel-300)]">
+                <p className="type-word text-[var(--color-steel-300)]">
                   Instant local detection for immediate alerts, plus AI enhancement queued
                   in the background for more accurate analysis. Best of both worlds.
                 </p>
@@ -340,12 +340,12 @@ export function PresetInfoModal({ isOpen, onClose }: PresetInfoModalProps) {
 
               <div className="p-4 bg-amber-500/10 border border-amber-500/30 rounded-lg">
                 <div className="flex items-center gap-2 mb-2">
-                  <span className="px-2 py-0.5 text-xs font-bold uppercase tracking-wider
+                  <span className="px-2 py-0.5 type-label   
                                   bg-amber-500/20 text-amber-400 rounded">
                     AI QUEUE
                   </span>
                 </div>
-                <p className="text-sm text-[var(--color-steel-300)]">
+                <p className="type-word text-[var(--color-steel-300)]">
                   Advanced AI analysis for the most accurate detection. May have slight
                   delays based on server load. Not recommended for time-critical monitoring.
                 </p>
@@ -358,41 +358,41 @@ export function PresetInfoModal({ isOpen, onClose }: PresetInfoModalProps) {
             title="Quick Switching"
             icon={<IconBell size={20} className="text-purple-400" />}
           >
-            <p className="text-sm text-[var(--color-steel-400)] mb-3">
+            <p className="type-word text-[var(--color-steel-400)] mb-3">
               Use keyboard shortcuts to quickly switch between presets:
             </p>
             <div className="flex flex-wrap gap-2">
               <kbd className="px-2 py-1 bg-[var(--color-steel-800)] text-[var(--color-steel-300)]
-                             border border-[var(--color-steel-700)] rounded font-mono text-sm">
+                             border border-[var(--color-steel-700)] rounded type-readout ">
                 1
               </kbd>
-              <span className="text-sm text-[var(--color-steel-500)]">Silent</span>
+              <span className="type-word text-[var(--color-steel-500)]">Silent</span>
               <span className="text-[var(--color-steel-700)]">|</span>
               <kbd className="px-2 py-1 bg-[var(--color-steel-800)] text-[var(--color-steel-300)]
-                             border border-[var(--color-steel-700)] rounded font-mono text-sm">
+                             border border-[var(--color-steel-700)] rounded type-readout ">
                 2
               </kbd>
-              <span className="text-sm text-[var(--color-steel-500)]">Night</span>
+              <span className="type-word text-[var(--color-steel-500)]">Night</span>
               <span className="text-[var(--color-steel-700)]">|</span>
               <kbd className="px-2 py-1 bg-[var(--color-steel-800)] text-[var(--color-steel-300)]
-                             border border-[var(--color-steel-700)] rounded font-mono text-sm">
+                             border border-[var(--color-steel-700)] rounded type-readout ">
                 3
               </kbd>
-              <span className="text-sm text-[var(--color-steel-500)]">Maximum</span>
+              <span className="type-word text-[var(--color-steel-500)]">Maximum</span>
               <span className="text-[var(--color-steel-700)]">|</span>
               <kbd className="px-2 py-1 bg-[var(--color-steel-800)] text-[var(--color-steel-300)]
-                             border border-[var(--color-steel-700)] rounded font-mono text-sm">
+                             border border-[var(--color-steel-700)] rounded type-readout ">
                 4
               </kbd>
-              <span className="text-sm text-[var(--color-steel-500)]">Ultimate</span>
+              <span className="type-word text-[var(--color-steel-500)]">Ultimate</span>
               <span className="text-[var(--color-steel-700)]">|</span>
               <kbd className="px-2 py-1 bg-[var(--color-steel-800)] text-[var(--color-steel-300)]
-                             border border-[var(--color-steel-700)] rounded font-mono text-sm">
+                             border border-[var(--color-steel-700)] rounded type-readout ">
                 5
               </kbd>
-              <span className="text-sm text-[var(--color-steel-500)]">Infant Sleep</span>
+              <span className="type-word text-[var(--color-steel-500)]">Infant Sleep</span>
             </div>
-            <p className="text-xs text-[var(--color-steel-600)] mt-2">
+            <p className="type-word text-[var(--color-steel-600)] mt-2">
               Press <kbd className="px-1 bg-[var(--color-steel-800)] rounded">?</kbd> anytime
               to see all keyboard shortcuts.
             </p>
@@ -404,7 +404,7 @@ export function PresetInfoModal({ isOpen, onClose }: PresetInfoModalProps) {
           <button
             onClick={onClose}
             className="w-full py-2.5 bg-emerald-500 hover:bg-emerald-600
-                       text-white font-medium rounded-lg transition-colors"
+                       text-white type-label rounded-lg transition-colors"
           >
             Got it
           </button>

@@ -199,7 +199,7 @@ export function CreateProfileModal({ isOpen, onClose, onSubmit }: CreateProfileM
       >
         {/* Header */}
         <div className="flex items-center justify-between p-6 border-b border-slate-700">
-          <h2 id="modal-title" className="text-xl font-semibold text-white">
+          <h2 id="modal-title" className="type-entry text-white">
             Create New Profile
           </h2>
           <button
@@ -219,14 +219,14 @@ export function CreateProfileModal({ isOpen, onClose, onSubmit }: CreateProfileM
           <div className="p-6 space-y-6">
             {/* Error Message */}
             {error && (
-              <div role="alert" className="p-3 bg-red-500/20 border border-red-500/30 rounded-lg text-red-400 text-sm">
+              <div role="alert" className="p-3 bg-red-500/20 border border-red-500/30 rounded-lg text-red-400 type-word">
                 {error}
               </div>
             )}
 
             {/* Profile Name */}
             <div>
-              <label htmlFor="profile-name" className="block text-sm font-medium text-slate-300 mb-2">
+              <label htmlFor="profile-name" className="block type-label text-slate-300 mb-2">
                 Profile Name
               </label>
               <input
@@ -243,7 +243,7 @@ export function CreateProfileModal({ isOpen, onClose, onSubmit }: CreateProfileM
 
             {/* Scenario Selection */}
             <div>
-              <label className="block text-sm font-medium text-slate-300 mb-3">
+              <label className="block type-label text-slate-300 mb-3">
                 Monitoring Scenario
               </label>
               <div className="grid grid-cols-2 gap-3">
@@ -263,9 +263,9 @@ export function CreateProfileModal({ isOpen, onClose, onSubmit }: CreateProfileM
                           : 'border-slate-600 bg-slate-700/50 hover:border-slate-500'
                       } disabled:opacity-50`}
                     >
-                      <span className="text-2xl mb-2 block">{info.icon}</span>
-                      <span className="text-sm font-medium text-white block">{info.name}</span>
-                      <span className="text-xs text-slate-400 line-clamp-2">{info.description}</span>
+                      <span className="type-part mb-2 block">{info.icon}</span>
+                      <span className="type-label text-white block">{info.name}</span>
+                      <span className="type-word text-slate-400 line-clamp-2">{info.description}</span>
                     </button>
                   );
                 })}
@@ -274,15 +274,15 @@ export function CreateProfileModal({ isOpen, onClose, onSubmit }: CreateProfileM
 
             {/* Sensitivity Settings */}
             <div className="space-y-4">
-              <h3 className="text-sm font-medium text-slate-300">Sensitivity Settings</h3>
+              <h3 className="type-label text-slate-300">Sensitivity Settings</h3>
 
               {/* Motion Sensitivity */}
               <div>
                 <div className="flex items-center justify-between mb-2">
-                  <label htmlFor="motion-sensitivity" className="text-sm text-slate-400">
+                  <label htmlFor="motion-sensitivity" className="type-word text-slate-400">
                     Motion Sensitivity
                   </label>
-                  <span className="text-sm text-white">{settings.motionSensitivity}%</span>
+                  <span className="type-word text-white">{settings.motionSensitivity}%</span>
                 </div>
                 <input
                   id="motion-sensitivity"
@@ -299,10 +299,10 @@ export function CreateProfileModal({ isOpen, onClose, onSubmit }: CreateProfileM
               {/* Audio Sensitivity */}
               <div>
                 <div className="flex items-center justify-between mb-2">
-                  <label htmlFor="audio-sensitivity" className="text-sm text-slate-400">
+                  <label htmlFor="audio-sensitivity" className="type-word text-slate-400">
                     Audio Sensitivity
                   </label>
-                  <span className="text-sm text-white">{settings.audioSensitivity}%</span>
+                  <span className="type-word text-white">{settings.audioSensitivity}%</span>
                 </div>
                 <input
                   id="audio-sensitivity"
@@ -319,10 +319,10 @@ export function CreateProfileModal({ isOpen, onClose, onSubmit }: CreateProfileM
               {/* Analysis Interval */}
               <div>
                 <div className="flex items-center justify-between mb-2">
-                  <label htmlFor="analysis-interval" className="text-sm text-slate-400">
+                  <label htmlFor="analysis-interval" className="type-word text-slate-400">
                     Analysis Interval
                   </label>
-                  <span className="text-sm text-white">{settings.analysisInterval}s</span>
+                  <span className="type-word text-white">{settings.analysisInterval}s</span>
                 </div>
                 <input
                   id="analysis-interval"
@@ -339,7 +339,7 @@ export function CreateProfileModal({ isOpen, onClose, onSubmit }: CreateProfileM
 
             {/* Feature Toggles */}
             <div className="space-y-3">
-              <h3 className="text-sm font-medium text-slate-300">Detection Features</h3>
+              <h3 className="type-label text-slate-300">Detection Features</h3>
               <div className="grid grid-cols-2 gap-3">
                 {scenario === 'baby' && (
                   <>
@@ -413,7 +413,7 @@ export function CreateProfileModal({ isOpen, onClose, onSubmit }: CreateProfileM
               type="submit"
               disabled={isSubmitting}
               aria-busy={isSubmitting}
-              className="px-6 py-2 bg-emerald-500 hover:bg-emerald-600 text-white font-medium rounded-lg transition-colors disabled:opacity-50 flex items-center gap-2"
+              className="px-6 py-2 bg-emerald-500 hover:bg-emerald-600 text-white type-label rounded-lg transition-colors disabled:opacity-50 flex items-center gap-2"
             >
               {isSubmitting ? (
                 <>
@@ -452,7 +452,7 @@ function FeatureToggle({ label, checked, onChange, disabled }: FeatureToggleProp
         disabled={disabled}
         className="w-4 h-4 rounded border-slate-500 bg-slate-600 text-emerald-500 focus:ring-emerald-500 focus:ring-offset-0"
       />
-      <span className="text-sm text-slate-300">{label}</span>
+      <span className="type-word text-slate-300">{label}</span>
     </label>
   );
 }

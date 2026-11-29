@@ -48,7 +48,7 @@ export function LanguageSelector({ className = '', variant = 'dropdown' }: Langu
       <select
         value={locale}
         onChange={(e) => setLocale(e.target.value as Locale)}
-        className={`bg-slate-700 border border-slate-600 rounded-lg px-3 py-2 text-white text-sm
+        className={`bg-slate-700 border border-slate-600 rounded-lg px-3 py-2 text-white type-word
           focus:ring-emerald-500 focus:border-emerald-500 ${className}`}
       >
         {languages.map(([code, name]) => (
@@ -65,11 +65,11 @@ export function LanguageSelector({ className = '', variant = 'dropdown' }: Langu
       <button
         onClick={() => setIsOpen(!isOpen)}
         className="flex items-center gap-2 px-3 py-2 bg-slate-700/50 hover:bg-slate-700 
-          border border-slate-600 rounded-lg text-white text-sm transition-colors"
+          border border-slate-600 rounded-lg text-white type-word transition-colors"
         aria-haspopup="listbox"
         aria-expanded={isOpen}
       >
-        <span className="text-base">🌐</span>
+        <span className="type-body">🌐</span>
         <span>{LANGUAGE_NAMES[locale]}</span>
         <svg
           className={`w-4 h-4 transition-transform ${isOpen ? 'rotate-180' : ''}`}
@@ -94,7 +94,7 @@ export function LanguageSelector({ className = '', variant = 'dropdown' }: Langu
                 setLocale(code);
                 setIsOpen(false);
               }}
-              className={`w-full text-left px-4 py-2 text-sm hover:bg-slate-700 transition-colors
+              className={`w-full text-left px-4 py-2 type-word hover:bg-slate-700 transition-colors
                 ${locale === code ? 'text-emerald-400 bg-slate-700/50' : 'text-white'}`}
               role="option"
               aria-selected={locale === code}

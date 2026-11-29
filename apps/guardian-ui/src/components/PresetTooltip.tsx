@@ -118,11 +118,11 @@ export function PresetTooltip({
 
           {/* Header */}
           <div className="flex items-center gap-2 mb-2">
-            <span className="font-semibold text-[var(--color-steel-100)]">
+            <span className="type-label text-[var(--color-steel-100)]">
               {preset.name}
             </span>
             {isSleep && (
-              <span className="px-1.5 py-0.5 text-[10px] font-medium uppercase tracking-wider
+              <span className="px-1.5 py-0.5 type-label   
                               bg-purple-500/20 text-purple-400 rounded">
                 Sleep Mode
               </span>
@@ -130,17 +130,17 @@ export function PresetTooltip({
           </div>
 
           {/* Description */}
-          <p className="text-xs text-[var(--color-steel-400)] mb-3 leading-relaxed">
+          <p className="type-word text-[var(--color-steel-400)] mb-3">
             {preset.description}
           </p>
 
           {/* Stats Row */}
-          <div className="flex items-center gap-3 text-xs">
+          <div className="flex items-center gap-3 type-word">
             {/* Pixel Threshold */}
             {preset.useAbsoluteThreshold && (
               <div className="flex items-center gap-1">
                 <span className="text-[var(--color-steel-500)]">Threshold:</span>
-                <span className="font-mono text-emerald-400">
+                <span className="type-readout text-emerald-400">
                   {preset.absolutePixelThreshold}px
                 </span>
               </div>
@@ -148,14 +148,14 @@ export function PresetTooltip({
 
             {/* Processing Mode */}
             <div className="flex items-center gap-1">
-              <span className={`text-[10px] font-medium uppercase tracking-wider ${processingColors[processingInfo.color]}`}>
+              <span className={`type-label ${processingColors[processingInfo.color]}`}>
                 {processingInfo.label}
               </span>
             </div>
           </div>
 
           {/* Interval & Delay */}
-          <div className="mt-2 pt-2 border-t border-[var(--color-steel-700)] text-[10px] text-[var(--color-steel-500)]">
+          <div className="mt-2 pt-2 border-t border-[var(--color-steel-700)] type-word text-[var(--color-steel-500)]">
             <span>Check every {preset.analysisInterval}s</span>
             {preset.alertDelay > 0 && (
               <span className="ml-2">
@@ -201,16 +201,16 @@ export function PresetInlineDescription({
   };
 
   return (
-    <div className={`text-xs text-[var(--color-steel-500)] ${className}`}>
+    <div className={`type-word text-[var(--color-steel-500)] ${className}`}>
       <p className="line-clamp-2">{preset.description}</p>
       <div className="flex items-center gap-2 mt-1">
         {showThreshold && preset.useAbsoluteThreshold && (
-          <span className="font-mono text-emerald-400/70">
+          <span className="type-readout text-emerald-400/70">
             {preset.absolutePixelThreshold}px
           </span>
         )}
         {showProcessing && (
-          <span className={`text-[10px] uppercase ${processingColors[processingInfo.color]}/70`}>
+          <span className={`type-word ${processingColors[processingInfo.color]}/70`}>
             {processingInfo.label}
           </span>
         )}
