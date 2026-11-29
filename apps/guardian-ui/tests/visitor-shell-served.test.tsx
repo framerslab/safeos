@@ -55,12 +55,10 @@ describe('visitor header, before script runs', () => {
     expect(page.querySelectorAll('.site-header__bar button')).toHaveLength(0);
   });
 
-  it('serves the brand as a working link home on every page, marked as the page being read on home', () => {
-    const home = header('/').querySelector('a.site-header__brand');
-    expect([home?.getAttribute('href'), home?.getAttribute('aria-label'), home?.getAttribute('aria-current')]).toEqual(['/', 'SafeOS Guardian, home', 'page']);
-    for (const pathname of ['/privacy/', '/faq/', '/blog/']) {
+  it('serves the brand as a working link home on every page, the home page included', () => {
+    for (const pathname of ['/', '/privacy/', '/faq/', '/blog/']) {
       const brand = header(pathname).querySelector('a.site-header__brand');
-      expect([pathname, brand?.getAttribute('href'), brand?.getAttribute('aria-current')]).toEqual([pathname, '/', null]);
+      expect([pathname, brand?.getAttribute('href'), brand?.getAttribute('aria-label')]).toEqual([pathname, '/', 'SafeOS Guardian, home']);
     }
     expect(header('/').querySelector('span.site-header__brand')).toBeNull();
   });

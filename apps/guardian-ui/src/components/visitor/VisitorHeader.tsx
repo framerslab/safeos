@@ -255,7 +255,7 @@ export function VisitorHeader() {
       data-scrolled={scrolled ? 'true' : undefined}
     >
       <div ref={barRef} className="site-header__bar">
-        <Link href="/" className="site-header__brand" aria-label="SafeOS Guardian, home" aria-current={isHome ? 'page' : undefined}>
+        <Link href="/" className="site-header__brand" aria-label="SafeOS Guardian, home">
           {brand}
         </Link>
 
