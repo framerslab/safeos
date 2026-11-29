@@ -854,7 +854,7 @@ async function holdSighting({ crop, sightingBy, holdAt, latest, savedName, wide,
   return { events: events(), times, card, settled, boxes, read };
 }
 
-async function lostFound({ page, crop, view, whole, slowPage, nextFrameAfter, captureFrame, framesBetween }) {
+async function lostFound({ page, crop, view, whole, nextFrameAfter, captureFrame, framesBetween }) {
   // The page's own copies of the settling search and the word read, for its longer tasks.
   await page.evaluate(`void (window.homeRunPage = { settle: ${settlePage}, words: ${cropWords} })`);
   // 0–2 seconds: Watch for, Lost and Found chosen, with Toffee's one saved photo.
@@ -919,7 +919,6 @@ async function lostFound({ page, crop, view, whole, slowPage, nextFrameAfter, ca
   ]).then(() => window.homeStartTimes), start + LOST_FOUND_START_AT + 1.5);
   assert.ok(pressAt, 'Start watching did not receive a click');
   if (!liveAt || liveAt - start > LOST_FOUND_START_AT + 1.5) throw slowStartError({ start, press: pressAt, live: liveAt });
-  await slowPage();
   await whole('The watch’s live picture with the meters', { controls: false });
 
   // 2–5 seconds: the watch compares the clip with Toffee's photo; the possible sighting arrives.

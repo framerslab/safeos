@@ -1,10 +1,12 @@
 /**
  * The watch's two colour reads, the colour histogram and the dominant colours, give the same
- * answer as the reads they replaced, which made a string key or an object for each pixel. Those
- * reads held the page's main thread for most of each comparison. The reads below are copied as
- * they were, and each case compares their answer with the module's, field by field.
+ * answer as the reads they replaced, which made a string key or an object for each pixel, in a
+ * fraction of their time. Those reads held the page's main thread for most of each comparison.
+ * The reads below are copied as they were; each case compares their answer with the module's,
+ * field by field, and the last compares their time.
  */
 
+import { performance } from 'node:perf_hooks';
 import {
   colorDistance,
   extractColorHistogram,
@@ -220,4 +222,54 @@ describe('the colour reads give the answers of the per-pixel reads they replaced
   it('on a camera-sized frame, at the 16 buckets a region is read with and the 3 colours a frame is', () => {
     expectSameReads(noise(640, 480, 17), [16], [3]);
   });
+});
+
+// =============================================================================
+// Their time
+// =============================================================================
+
+/** A camera-like frame: soft gradients, a darker shape and a little noise. */
+function cameraLike(width: number, height: number, seed: number): ImageData {
+  const next = numbers(seed);
+  const data = new Uint8ClampedArray(width * height * 4);
+  for (let y = 0; y < height; y++) {
+    for (let x = 0; x < width; x++) {
+      const inShape = (x - width * 0.6) ** 2 + (y - height * 0.55) ** 2 < (height * 0.3) ** 2;
+      const noise = Math.floor(next() * 9) - 4;
+      const at = (y * width + x) * 4;
+      data[at] = (inShape ? 90 : 150 + (x * 60) / width) + noise;
+      data[at + 1] = (inShape ? 70 : 140 + (y * 50) / height) + noise;
+      data[at + 2] = (inShape ? 60 : 120) + noise;
+      data[at + 3] = 255;
+    }
+  }
+  return new ImageData(data, width, height);
+}
+
+function median(times: number[]): number {
+  const sorted = [...times].sort((a, b) => a - b);
+  return sorted[Math.floor(sorted.length / 2)];
+}
+
+it('reads a frame in at most a quarter of the time the per-pixel reads take', () => {
+  // The reads the watch makes of each region and of the whole frame, on a 320 by 240 frame. The
+  // per-pixel reads take the same frame in turn with them, so a slower runner slows both.
+  const frame = cameraLike(320, 240, 29);
+  const reads = () => [extractColorHistogram(frame, 16), extractDominantColors(frame, 3)];
+  const byPixel = () => [readHistogramByPixel(frame, 16), readDominantColorsByPixel(frame, 3)];
+  const time = (read: () => unknown) => {
+    const start = performance.now();
+    read();
+    return performance.now() - start;
+  };
+  for (let warm = 0; warm < 3; warm++) {
+    reads();
+    byPixel();
+  }
+  const taken = { reads: [] as number[], byPixel: [] as number[] };
+  for (let run = 0; run < 9; run++) {
+    taken.reads.push(time(reads));
+    taken.byPixel.push(time(byPixel));
+  }
+  expect(median(taken.reads)).toBeLessThanOrEqual(median(taken.byPixel) / 4);
 });
