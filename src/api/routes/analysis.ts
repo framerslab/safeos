@@ -108,6 +108,27 @@ analysisRoutes.get('/:id', validate(IdParamsSchema, 'params'), async (req: Reque
 });
 
 /**
+ * DELETE /api/analysis/:id - Delete one of the caller's analysis results
+ *
+ * Answers 404, and deletes nothing, for a result on a stream the caller does
+ * not own.
+ */
+analysisRoutes.delete('/:id', validate(IdParamsSchema, 'params'), async (req: Request, res: Response) => {
+  try {
+    const db = await getSafeOSDatabase();
+    const { id } = req.params as { id: string };
+    const result = await db.run(`DELETE FROM analysis_results WHERE id = ? AND ${OWNED}`, [id, getProfileId(req)]);
+    if (!result || !result.changes) {
+      return notFound(res, 'Analysis result');
+    }
+    res.json({ deleted: id });
+  } catch (error) {
+    console.error('Failed to delete analysis result:', error);
+    internalError(res, 'Failed to delete analysis result');
+  }
+});
+
+/**
  * GET /api/analysis/stats - Get analysis statistics
  */
 analysisRoutes.get('/stats/summary', validate(AnalysisStatsQuerySchema, 'query'), async (req: Request, res: Response) => {
