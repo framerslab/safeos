@@ -217,7 +217,7 @@ export default function HelpPage() {
                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 19l-7-7 7-7" />
               </svg>
             </Link>
-            <h1 className="text-xl font-bold text-white">Help & FAQ</h1>
+            <h1 className="type-headline text-white">Help & FAQ</h1>
           </div>
         </div>
       </header>
@@ -251,20 +251,20 @@ export default function HelpPage() {
             {activeSection === 'getting-started' && (
               <div className="space-y-6">
                 <div className="bg-slate-800/50 rounded-xl border border-slate-700/50 p-6">
-                  <h2 className="text-2xl font-bold text-white mb-4">Getting Started with SafeOS</h2>
-                  <p className="text-lg text-slate-100 mb-6">
+                  <h2 className="type-part text-white mb-4">Getting Started with SafeOS</h2>
+                  <p className="type-body text-slate-100 mb-6">
                     Welcome to SafeOS Guardian! <Link href="/setup/" className="text-emerald-100 underline">Setup</Link> takes you through the first two steps, then its last key opens the page where the watch starts.
                   </p>
 
                   <div className="space-y-6">
                     {/* Step 1 */}
                     <div className="flex gap-4">
-                      <div className="w-10 h-10 rounded-full bg-emerald-500/20 text-emerald-100 text-lg flex items-center justify-center font-bold flex-shrink-0">
+                      <div className="w-10 h-10 rounded-full bg-emerald-500/20 text-emerald-100 type-entry flex items-center justify-center flex-shrink-0">
                         1
                       </div>
                       <div>
-                        <h3 className="text-lg text-white font-semibold mb-1">Turn on the camera</h3>
-                        <p className="text-lg text-slate-100">
+                        <h3 className="type-entry text-white mb-1">Turn on the camera</h3>
+                        <p className="type-body text-slate-100">
                           Setup&apos;s first step says what SafeOS does on this device. Press Turn on the camera, then allow the camera and microphone when your browser asks.
                         </p>
                       </div>
@@ -272,12 +272,12 @@ export default function HelpPage() {
 
                     {/* Step 2 */}
                     <div className="flex gap-4">
-                      <div className="w-10 h-10 rounded-full bg-emerald-500/20 text-emerald-100 text-lg flex items-center justify-center font-bold flex-shrink-0">
+                      <div className="w-10 h-10 rounded-full bg-emerald-500/20 text-emerald-100 type-entry flex items-center justify-center flex-shrink-0">
                         2
                       </div>
                       <div>
-                        <h3 className="text-lg text-white font-semibold mb-1">Say what it is watching</h3>
-                        <p className="text-lg text-slate-100">
+                        <h3 className="type-entry text-white mb-1">Say what it is watching</h3>
+                        <p className="type-body text-slate-100">
                           Step 2 shows the live picture with a Motion bar and a Sound bar. Wave or clap to test it, then choose a pet, a baby, an elderly relative, an empty place or a lost pet.
                         </p>
                       </div>
@@ -285,12 +285,12 @@ export default function HelpPage() {
 
                     {/* Step 3 */}
                     <div className="flex gap-4">
-                      <div className="w-10 h-10 rounded-full bg-emerald-500/20 text-emerald-100 text-lg flex items-center justify-center font-bold flex-shrink-0">
+                      <div className="w-10 h-10 rounded-full bg-emerald-500/20 text-emerald-100 type-entry flex items-center justify-center flex-shrink-0">
                         3
                       </div>
                       <div>
-                        <h3 className="text-lg text-white font-semibold mb-1">Start watching</h3>
-                        <p className="text-lg text-slate-100">
+                        <h3 className="type-entry text-white mb-1">Start watching</h3>
+                        <p className="type-body text-slate-100">
                           Setup ends on one key. It reads Open dashboard, or names the way you came from: Open Motion and sound, Open Lost and Found, Open People or Open Wildlife. With A lost pet chosen it reads Open Lost and Found. Press it, then the key that starts the watch there: Start watching on the dashboard and on Motion and sound, Start Monitoring on Wildlife, and ARM SYSTEM on People. Wildlife and People wait for the detection model: on a device that has not saved it, press Download detection model on that page first. On Lost and Found, add your pet&apos;s photos and press Start Monitoring, then Start watching on the page it opens.
                         </p>
                       </div>
@@ -310,8 +310,8 @@ export default function HelpPage() {
                       </svg>
                     </div>
                     <div className="flex-1 min-w-0">
-                      <h3 className="text-lg font-semibold text-white mb-1">Integrations &amp; setup guides</h3>
-                      <p className="text-sm text-slate-300 leading-relaxed">
+                      <h3 className="type-entry text-white mb-1">Integrations &amp; setup guides</h3>
+                      <p className="type-body text-slate-300">
                         Step-by-step walkthroughs for Resend email, Twilio SMS, Telegram, browser push, and Ollama.
                         Everything is optional — pick whichever channels you want.
                       </p>
@@ -322,18 +322,18 @@ export default function HelpPage() {
                   </div>
                 </Link>
 
-                <NotAMedicalDevice className="text-sm text-slate-400" />
+                <NotAMedicalDevice className="type-word text-slate-400" />
               </div>
             )}
 
             {activeSection === 'faq' && (
               <div className="bg-slate-800/50 rounded-xl border border-slate-700/50 overflow-hidden">
                 <div className="p-4 border-b border-slate-700/50 flex items-center justify-between">
-                  <h2 className="text-lg font-semibold text-white">Frequently Asked Questions</h2>
+                  <h2 className="type-entry text-white">Frequently Asked Questions</h2>
                   <select
                     value={faqCategory}
                     onChange={(e) => setFaqCategory(e.target.value)}
-                    className="px-3 py-1.5 bg-slate-700 border border-slate-600 rounded-lg text-sm text-white"
+                    className="px-3 py-1.5 bg-slate-700 border border-slate-600 rounded-lg type-body text-white"
                   >
                     {categories.map((cat) => (
                       <option key={cat} value={cat}>
@@ -351,7 +351,7 @@ export default function HelpPage() {
                         className="w-full p-4 text-left hover:bg-slate-700/30 transition-colors"
                       >
                         <div className="flex items-center justify-between">
-                          <h3 className="text-white font-medium pr-4">{faq.question}</h3>
+                          <h3 className="text-white type-entry pr-4">{faq.question}</h3>
                           <svg
                             className={`w-5 h-5 text-slate-400 transform transition-transform ${
                               expandedFaq === index ? 'rotate-180' : ''
@@ -377,7 +377,7 @@ export default function HelpPage() {
 
             {activeSection === 'shortcuts' && (
               <div className="bg-slate-800/50 rounded-xl border border-slate-700/50 p-6">
-                <h2 className="text-lg font-semibold text-white mb-4">Keyboard Shortcuts</h2>
+                <h2 className="type-entry text-white mb-4">Keyboard Shortcuts</h2>
                 <p className="text-slate-400 mb-6">
                   Use these keyboard shortcuts for faster navigation.
                 </p>
@@ -388,12 +388,12 @@ export default function HelpPage() {
             {activeSection === 'troubleshooting' && (
               <div className="space-y-6">
                 <div className="bg-slate-800/50 rounded-xl border border-slate-700/50 p-6">
-                  <h2 className="text-lg font-semibold text-white mb-4">Common Issues</h2>
+                  <h2 className="type-entry text-white mb-4">Common Issues</h2>
                   
                   <div className="space-y-4">
                     <div id="camera" className="p-4 bg-slate-700/30 rounded-lg">
-                      <h3 className="text-white font-medium mb-2">Camera not working</h3>
-                      <ul className="text-sm text-slate-300 space-y-1 list-disc list-inside">
+                      <h3 className="text-white type-entry mb-2">Camera not working</h3>
+                      <ul className="type-body text-slate-300 space-y-1 list-disc list-inside">
                         <li>If the browser blocked the camera for this site, open its site settings (the icon beside the address), set Camera to Allow, then go back to the dashboard and press Start watching</li>
                         <li>Make sure no other app is using the camera</li>
                         <li>Try refreshing the page</li>
@@ -402,8 +402,8 @@ export default function HelpPage() {
                     </div>
 
                     <div className="p-4 bg-slate-700/30 rounded-lg">
-                      <h3 className="text-white font-medium mb-2">Server AI analysis not running</h3>
-                      <ul className="text-sm text-slate-300 space-y-1 list-disc list-inside">
+                      <h3 className="text-white type-entry mb-2">Server AI analysis not running</h3>
+                      <ul className="type-word text-slate-300 space-y-1 list-disc list-inside">
                         <li>Ensure Ollama is running locally</li>
                         <li>Check that required models are installed</li>
                         <li>Verify network connection for cloud fallback</li>
@@ -411,8 +411,8 @@ export default function HelpPage() {
                     </div>
 
                     <div id="notifications" className="p-4 bg-slate-700/30 rounded-lg">
-                      <h3 className="text-white font-medium mb-2">Notifications not appearing</h3>
-                      <ul className="text-sm text-slate-300 space-y-1 list-disc list-inside">
+                      <h3 className="text-white type-entry mb-2">Notifications not appearing</h3>
+                      <ul className="type-body text-slate-300 space-y-1 list-disc list-inside">
                         <li>If the browser blocked notifications for this site, open its site settings (the icon beside the address) and set Notifications to Allow</li>
                         <li>Enable browser notifications in system settings</li>
                         <li>Check Settings → Notifications in SafeOS</li>
@@ -423,8 +423,8 @@ export default function HelpPage() {
                 </div>
 
                 <div className="bg-amber-500/10 border border-amber-500/30 rounded-xl p-6">
-                  <h3 className="text-amber-400 font-medium mb-2">Still having issues?</h3>
-                  <p className="text-slate-300 text-sm">
+                  <h3 className="text-amber-400 type-entry mb-2">Still having issues?</h3>
+                  <p className="text-slate-300 type-body">
                     If you&apos;re still experiencing problems, please reach out to our support team with
                     details about your browser, device, and the specific issue you&apos;re facing.
                   </p>
@@ -434,7 +434,7 @@ export default function HelpPage() {
 
             {activeSection === 'contact' && (
               <div className="bg-slate-800/50 rounded-xl border border-slate-700/50 p-6">
-                <h2 className="text-lg font-semibold text-white mb-4">Contact Support</h2>
+                <h2 className="type-entry text-white mb-4">Contact Support</h2>
                 <p className="text-slate-300 mb-6">
                   Need help? Reach out through any of these channels:
                 </p>
@@ -447,8 +447,8 @@ export default function HelpPage() {
                     className="p-4 bg-slate-700/30 rounded-lg hover:bg-slate-700/50 transition-colors"
                   >
                     <span className="text-slate-300">{contactIcons.github}</span>
-                    <h3 className="text-white font-medium mt-2">GitHub Issues</h3>
-                    <p className="text-sm text-slate-400">Report bugs and request features</p>
+                    <h3 className="text-white type-entry mt-2">GitHub Issues</h3>
+                    <p className="type-word text-slate-400">Report bugs and request features</p>
                   </a>
 
                   <a
@@ -456,8 +456,8 @@ export default function HelpPage() {
                     className="p-4 bg-slate-700/30 rounded-lg hover:bg-slate-700/50 transition-colors"
                   >
                     <span className="text-slate-300">{contactIcons.email}</span>
-                    <h3 className="text-white font-medium mt-2">Email Support</h3>
-                    <p className="text-sm text-slate-400">team@frame.dev</p>
+                    <h3 className="text-white type-entry mt-2">Email Support</h3>
+                    <p className="type-word text-slate-400">team@frame.dev</p>
                   </a>
 
                   <a
@@ -467,8 +467,8 @@ export default function HelpPage() {
                     className="p-4 bg-slate-700/30 rounded-lg hover:bg-slate-700/50 transition-colors"
                   >
                     <span className="text-slate-300">{contactIcons.twitter}</span>
-                    <h3 className="text-white font-medium mt-2">Twitter/X</h3>
-                    <p className="text-sm text-slate-400">@framedev</p>
+                    <h3 className="text-white type-entry mt-2">Twitter/X</h3>
+                    <p className="type-word text-slate-400">@framedev</p>
                   </a>
                 </div>
               </div>
