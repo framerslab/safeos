@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import path from 'node:path';
+import { monitorEventLoopDelay } from 'node:perf_hooks';
 import { fileURLToPath } from 'node:url';
 import { recordingSettings as settings } from './home-run-seed.mjs';
 import { enrol } from './lost-found-walk.mjs';
@@ -629,7 +630,55 @@ async function prepareLostFound({ page, baseUrl, view, photos }) {
   return { enrolled };
 }
 
+// Timing: the moment each step of a run ends, from the run's start, with the page's long
+// animation frames in each step and the scripts that spent the most of them.
+async function watchPageTasks(page) {
+  await page.evaluate(() => {
+    window.homeLongFrames = [];
+    new PerformanceObserver((list) => {
+      for (const frame of list.getEntries()) {
+        window.homeLongFrames.push({
+          at: (performance.timeOrigin + frame.startTime) / 1000,
+          seconds: frame.duration / 1000,
+          blocking: frame.blockingDuration / 1000,
+          scripts: frame.scripts.map((script) => ({
+            name: [script.invokerType, script.invoker, script.sourceFunctionName,
+              (script.sourceURL || '').split('/').pop()].filter(Boolean).join(' '),
+            seconds: script.duration / 1000,
+          })),
+        });
+      }
+    }).observe({ type: 'long-animation-frame' });
+  });
+}
+
+async function stepTimes(page, start, steps, lag) {
+  const frames = await page.evaluate(() => window.homeLongFrames ?? []);
+  const parts = [];
+  let from = start;
+  for (const [name, at] of steps) {
+    const inside = frames.filter((frame) => frame.at < at && frame.at + frame.seconds > from);
+    const busy = inside.reduce((sum, frame) => sum + Math.min(at, frame.at + frame.seconds) - Math.max(from, frame.at), 0);
+    parts.push(`${name} ${(at - start).toFixed(2)} (+${(at - from).toFixed(2)}, long frames ${busy.toFixed(2)})`);
+    from = at;
+  }
+  const byScript = new Map();
+  for (const frame of frames) {
+    for (const script of frame.scripts) byScript.set(script.name, (byScript.get(script.name) ?? 0) + script.seconds);
+  }
+  const top = [...byScript].sort((a, b) => b[1] - a[1]).slice(0, 4)
+    .map(([name, seconds]) => `${name} ${seconds.toFixed(2)} s`);
+  return `${parts.join(', ')}; scripts: ${top.join('; ') || 'none'}`
+    + `; recorder event loop delay mean ${(lag.mean / 1e6).toFixed(0)} ms, max ${(lag.max / 1e6).toFixed(0)} ms`;
+}
+
 async function lostFound({ page, crop, view, sample, whole, nextFrameAfter, captureFrame }) {
+  await watchPageTasks(page);
+  const lag = monitorEventLoopDelay({ resolution: 10 });
+  lag.enable();
+  const opened = Date.now() / 1000;
+  const steps = [];
+  const step = (name) => steps.push([name, Date.now() / 1000]);
   // 0–2 seconds: Watch for, Lost and Found chosen, with Toffee's one saved photo.
   // The wide crop cannot hold the heading with the whole Start watching key under the pet's row,
   // so it keeps the choice, Lost and Found, and the photo, with the heading above the crop.
@@ -639,11 +688,14 @@ async function lostFound({ page, crop, view, sample, whole, nextFrameAfter, capt
   await whole('Watch for with Toffee’s saved photo');
   const start = await browserTime(page);
   const end = start + view.seconds;
+  console.log(`Lost and Found opening: ${(start - opened).toFixed(2)} s`);
 
   // 2 seconds: the camera's frame comes into the crop in one step and Start watching is pressed.
   await sleepUntil(page, start, LOST_FOUND_START_AT);
+  step('two seconds');
   await scrollSubject(page, '.watch-frame__screen', crop.y + 4, 0);
   await settleEdges(page, crop, ['.watch-frame__screen'], { controls: false });
+  step('frame in view');
   if (view.size === 'square') {
     // The square crop cannot hold the whole frame with the meters under it: from the press, when
     // the meters come in, the pet's row "Comparing with Toffee’s photos" would run past the crop's
@@ -688,7 +740,9 @@ async function lostFound({ page, crop, view, sample, whole, nextFrameAfter, capt
   const { press: pressAt, live: liveAt } = await page.evaluate(() => window.homeStartTimes);
   assert.ok(pressAt, 'Start watching did not receive a click');
   if (!live || !liveAt || liveAt - start > LOST_FOUND_START_AT + 1.5) throw slowStart({ press: pressAt, live: liveAt });
+  step('live seen');
   await whole('The watch’s live picture with the meters', { controls: false });
+  step('live words');
 
   // 2–5 seconds: the watch compares the clip with Toffee's photo; the possible sighting arrives.
   const sightingBy = start + LOST_FOUND_HOLD_AT - 0.25;
@@ -696,10 +750,12 @@ async function lostFound({ page, crop, view, sample, whole, nextFrameAfter, capt
     // A timeout of 0 would wait for ever: wait at least a millisecond.
     { timeout: Math.max(1, Math.round((sightingBy - await browserTime(page)) * 1000)), polling: 50 }).catch(() => {});
   const events = await page.evaluate(() => window.homeWatchEvents);
+  step('sighting seen');
   const arrival = events.find(({ kind }) => kind === 'sighting');
   assert.ok(arrival && arrival.observedAt <= sightingBy,
     `No possible sighting ${LOST_FOUND_HOLD_AT - LOST_FOUND_START_AT} s after Start watching: ` + JSON.stringify({ liveAt: liveAt - start, events }));
   console.log(`Lost and Found: Start watching pressed at ${(pressAt - start).toFixed(2)} s, camera live at ${(liveAt - start).toFixed(2)} s, possible sighting at ${(arrival.observedAt - start).toFixed(2)} s, clip ${arrival.clipAt.toFixed(3)} s`);
+  steps.push(['pressed', pressAt], ['live', liveAt], ['sighting', arrival.observedAt]);
 
   // The entry's pictures are read before the hold, so the move into view is the hold's first step.
   const card = `.watch-list__body [data-alert-card][data-kind="sighting"][data-alert-at="${arrival.at}"]`;
@@ -707,30 +763,42 @@ async function lostFound({ page, crop, view, sample, whole, nextFrameAfter, capt
   const petPhoto = entry.getByRole('img', { name: `${PET}’s saved photo`, exact: true });
   await petPhoto.waitFor({ timeout: 2 * SECOND });
   await petPhoto.evaluate((image) => image.decode());
+  step('saved photo');
   // The close-up and the camera's picture come into the entry a moment after the sighting, from the
   // alert's own copies; until then the pair holds the saved photo alone.
   const kept = [`${card} .alert-picture__pair img`, ...(view.size === 'wide' ? [`${card} .alert-picture__frame img`] : [])];
   await page.waitForFunction((selectors) => selectors.every((selector) => document.querySelector(selector)?.getAttribute('src')?.startsWith('blob:')),
     kept, { timeout: 3 * SECOND, polling: 50 });
+  step('kept pictures');
   await readPicture(entry.locator('.alert-picture__pair img').first());
   const keep = view.size === 'wide'
     ? [`${card} .alert-picture__frame img`, `${card} .alert-picture__pair`, `${card} .alert-picture__words`]
     : [`${card} .alert-picture__pair`, `${card} .alert-picture__lead`];
   if (view.size === 'wide') await readPicture(entry.locator('.alert-picture__frame img').first());
+  step('pictures read');
 
   // 5–9 seconds: the possible sighting's entry, the camera's picture beside the saved photo.
   await sleepUntil(page, start, LOST_FOUND_HOLD_AT);
+  step('hold');
   await page.evaluate(() => window.homeStopKeepingRow?.());
   await scrollSubject(page, view.size === 'wide' ? card : `${card} .alert-picture__pair`, crop.y + 6, 0);
+  step('scrolled');
   await settleEdges(page, crop, keep);
+  step('settled');
   const checkEntry = async () => {
     const boxes = await Promise.all(keep.map((selector) => page.locator(selector).first().boundingBox()));
     assert.ok(boxes.every((box) => fits(box, crop)), 'The possible sighting left the frame: ' + JSON.stringify({ boxes, crop }));
     await whole('The held possible sighting');
   };
   await checkEntry();
+  step('checked');
   const words = await sample();
+  step('sampled');
   const pictureAt = await frameAfter(page, { nextFrameAfter, captureFrame }, await browserTime(page));
+  steps.push(['first held frame', pictureAt]);
+  steps.sort((a, b) => a[1] - b[1]);
+  console.log(`Lost and Found ${view.size}-${view.look} steps: ${await stepTimes(page, start, steps, lag)}`);
+  lag.disable();
   assert.ok(end - pictureAt >= ALERT_HOLD_SECONDS, 'The possible sighting did not stay in frame for 2.5 seconds');
   await holdThrough(page, end, checkEntry);
   const seen = await page.evaluate(() => window.homeWatchEvents);
