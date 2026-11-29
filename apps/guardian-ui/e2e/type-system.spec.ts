@@ -24,7 +24,8 @@
  * the 16.25 px words of the pages built in the look on the narrowest phones
  * (.app-shell--look, at 340 px and under). A line height may differ from the
  * role's by half a pixel, and body's may be 1.55 times its size, as the
- * home's sentences set it. Words drawn inside an SVG are measured by the article
+ * home's sentences set it; a select's line is not read, since Chromium draws
+ * a select's words at its own line whatever the page sets. Words drawn inside an SVG are measured by the article
  * walk (scripts/article-checks.mjs) and skipped here.
  *
  * @module e2e/type-system.spec
@@ -151,6 +152,8 @@ interface Read {
   inChooserOption: boolean;
   inLookShell: boolean;
   inHomeDiagramLabel: boolean;
+  /** A select's line is the browser's own: Chromium draws it at normal whatever a page sets. */
+  isSelect: boolean;
 }
 
 /** Runs in the page: every visible element with words of its own, and every text field. */
@@ -194,6 +197,7 @@ function readType(): Read[] {
       inChooserOption: Boolean(el.closest('.watch-for__option')),
       inLookShell: Boolean(el.closest('.app-shell--look')),
       inHomeDiagramLabel: Boolean(el.closest('.home-diagram__label')),
+      isSelect: el.tagName === 'SELECT',
     });
   };
 
@@ -248,7 +252,7 @@ const BODY_LINE = 1.55;
 /** The roles a read matches, by name; empty when it is in none. */
 function rolesFor(read: Read, width: number, larger: boolean): string[] {
   const face = faceOf(read.family);
-  if (!face || read.line === null) return [];
+  if (!face || (read.line === null && !read.isSelect)) return [];
   const step = stepOf(width);
   const sizeOf = (role: Role): Pair => (larger ? role.larger : role.sizes)[step];
 
@@ -257,6 +261,7 @@ function rolesFor(read: Read, width: number, larger: boolean): string[] {
   const sizeMatches = (want: number, got: number) => (want === 16 ? sixteen(got) : near(got, want));
 
   const lineMatches = (role: Role, size: number, line: number) =>
+    read.isSelect ||
     nearLine(read.line!, line) || (/body|sentence/.test(role.name) && nearLine(read.line!, size * BODY_LINE));
   const matches = (role: Role, asFace: Face) => {
     const [size, line] = sizeOf(role);
