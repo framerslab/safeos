@@ -1596,3 +1596,43 @@ html.light .alert-pictures-select {
 .alert-picture-dialog__pet .alert-picture-dialog__close-up {
   max-width: min(100%, 360px);
 }
+
+/* A tick box in the look (History's rows and Download a copy, People's and
+   Lost and Found's galleries): 24 px, a 2 px edge in the look's edge colour
+   on the look's ground; ticked, the solid key's fill with its ink's tick.
+   The element and the type in the selector outrank the app-wide box in
+   globals.css, whose green and steel fall under 4.5:1. */
+input.look-tick[type='checkbox'] {
+  appearance: none;
+  -webkit-appearance: none;
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  margin: 0;
+  border: 2px solid var(--ap-edge);
+  border-radius: 4px;
+  background-color: var(--ap-ground);
+  cursor: pointer;
+}
+
+input.look-tick[type='checkbox']:checked {
+  border-color: var(--ap-solid-ground);
+  background-color: var(--ap-solid-ground);
+}
+
+input.look-tick[type='checkbox']:checked::after {
+  content: '';
+  width: 12px;
+  height: 6px;
+  border-left: 3px solid var(--ap-solid-ink);
+  border-bottom: 3px solid var(--ap-solid-ink);
+  transform: translateY(-2px) rotate(-45deg);
+}
+
+input.look-tick[type='checkbox']:focus-visible {
+  outline: 2px solid var(--ap-ring);
+  outline-offset: 2px;
+}

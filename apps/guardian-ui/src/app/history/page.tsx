@@ -58,7 +58,7 @@ import {
   ONE_ALONE, ONE_FAILED, ONE_FAILED_SERVER, ONE_OFFLINE, ONE_ON_SERVER, ONE_WITH_PICTURE, RELOAD_FIRST, RESULT_ON_SERVER,
   SELECT, SELECT_NONE, SERVER_OFFLINE, SIGN_IN_TO_DELETE, TICK_TO_DELETE, allChoice, clearRefused, dayChoice,
   deleteAlertsKey, deleteEntries, deleteResultsKey, deleteSelectedOnServer, deleteSelectedQuestion, deletedAlerts, deletingAlerts,
-  entriesFor, keepWords, keyOf, listChoice, olderThan, selectAll, selectedWords, someRefused, someRefusedOnServer, tickName,
+  entriesFor, keepWords, keyOf, listChoice, noneRefused, olderThan, selectAll, selectedWords, someRefused, someRefusedOnServer, tickName,
   weekChoice, type ClearScope, type HistoryEntryRef, type HistorySource,
 } from '@/lib/history-delete';
 import { DeleteQuestion } from '@/components/history/DeleteQuestion';
@@ -535,7 +535,7 @@ export default function HistoryPage() {
         const answer = await deleteLocal(entries);
         if (answer.failed.length > 0) {
           setTicked(new Set(answer.failed.map((e) => e.key)));
-          setProblem({ words: answer.deleted.length === 0 ? CLEAR_FAILED : someRefused(answer.deleted.length, answer.failed.length) });
+          setProblem({ words: answer.deleted.length === 0 ? noneRefused(answer.failed.length) : someRefused(answer.deleted.length, answer.failed.length) });
           return;
         }
         say(deletedAlerts(answer.deleted.length));
@@ -727,7 +727,7 @@ export default function HistoryPage() {
 
   const tickBox = (key: string, described: string) => (
     <label className="history-row__tick" onClick={(event) => event.stopPropagation()}>
-      <input type="checkbox" checked={ticked.has(key)} onChange={() => toggle(key)} aria-label={tickName(described)} />
+      <input type="checkbox" className="look-tick" checked={ticked.has(key)} onChange={() => toggle(key)} aria-label={tickName(described)} />
     </label>
   );
 
@@ -786,6 +786,8 @@ export default function HistoryPage() {
         className="history-row"
         data-history-row=""
         data-ticked={selecting && ticked.has(event.key) ? '' : undefined}
+        data-acknowledged={event.acknowledged ? '' : undefined}
+        data-keys={selecting ? undefined : (event.acknowledged ? 0 : 1) + 1 + (withNotes ? 1 : 0)}
         {...(event.source === 'lost_found' ? { 'data-earlier-frame': '' } : {})}
         onClick={pressRow}
       >
@@ -864,7 +866,16 @@ export default function HistoryPage() {
       }
     };
     return (
-      <li key={row.key} role="listitem" className="history-row" data-history-row="" onClick={selecting ? () => toggle(row.key) : undefined}>
+      <li
+        key={row.key}
+        role="listitem"
+        className="history-row"
+        data-history-row=""
+        data-acknowledged={viewMode === 'alerts' && row.acknowledged ? '' : undefined}
+        data-keys={selecting ? undefined : (viewMode === 'alerts' && !row.acknowledged ? 1 : 0) + 1}
+        data-stateless={viewMode === 'alerts' ? undefined : ''}
+        onClick={selecting ? () => toggle(row.key) : undefined}
+      >
         {selecting && tickBox(row.key, described)}
         <div className="history-row__main">
           <div className="history-row__words">
@@ -1145,33 +1156,36 @@ export default function HistoryPage() {
         {local && !loading && !localError && (
           <section className="history-download" aria-labelledby="history-download">
             <h2 id="history-download" className="history-download__heading">Download a copy</h2>
-            <p className="history-quiet">A file of this device’s settings, alerts and saved pictures, to keep as a backup.</p>
             <div className="history-download__choices">
               <label className="history-check">
-                <input type="checkbox" checked={exportOnlyUnexportedFrames} onChange={(e) => setExportOnlyUnexportedFrames(e.target.checked)} />
+                <input type="checkbox" className="look-tick" checked={exportOnlyUnexportedFrames} onChange={(e) => setExportOnlyUnexportedFrames(e.target.checked)} />
                 <span>Only what was not downloaded before</span>
               </label>
               <label className="history-check">
-                <input type="checkbox" checked={exportIncludeFullFrames} onChange={(e) => setExportIncludeFullFrames(e.target.checked)} />
+                <input type="checkbox" className="look-tick" checked={exportIncludeFullFrames} onChange={(e) => setExportIncludeFullFrames(e.target.checked)} />
                 <span>Include full-size pictures (a larger file)</span>
               </label>
               {canCompress && (
                 <label className="history-check">
-                  <input type="checkbox" checked={exportCompressGzip} onChange={(e) => setExportCompressGzip(e.target.checked)} />
+                  <input type="checkbox" className="look-tick" checked={exportCompressGzip} onChange={(e) => setExportCompressGzip(e.target.checked)} />
                   <span>Compress the file (gzip)</span>
                 </label>
               )}
               <label className="history-check">
-                <input type="checkbox" checked={exportMarkExported} onChange={(e) => setExportMarkExported(e.target.checked)} />
+                <input type="checkbox" className="look-tick" checked={exportMarkExported} onChange={(e) => setExportMarkExported(e.target.checked)} />
                 <span>Mark what the file holds as downloaded</span>
               </label>
             </div>
             {exportFailed && (
               <p className="history-problem" role="alert"><ProblemGlyph /><span>The file could not be made. Press Download the file to try again.</span></p>
             )}
-            <button type="button" className="alert-pictures-key" disabled={isExportingLocal} onClick={() => void exportLocalBundle()}>
-              {isExportingLocal ? 'Making the file…' : 'Download the file'}
-            </button>
+            {/* The words say what the file holds, on the key's line. */}
+            <div className="history-download__go">
+              <p className="history-quiet">A file of this device’s settings, alerts and saved pictures, to keep as a backup.</p>
+              <button type="button" className="alert-pictures-key" disabled={isExportingLocal} onClick={() => void exportLocalBundle()}>
+                {isExportingLocal ? 'Making the file…' : 'Download the file'}
+              </button>
+            </div>
           </section>
         )}
       </div>

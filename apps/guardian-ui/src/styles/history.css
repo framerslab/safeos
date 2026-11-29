@@ -173,6 +173,28 @@ html.light .history-page {
   }
 }
 
+/* On a phone the key stands on the line's words too, its own words wrapping
+   inside it, so it never stands on a line of its own. */
+@media (max-width: 47.9375em) {
+  .history-kept {
+    flex-direction: row;
+    flex-wrap: wrap;
+    align-items: center;
+  }
+
+  .history-kept__words {
+    flex: 1 1 8rem;
+    min-width: 0;
+  }
+
+  .history-kept__key {
+    flex: 0 1 auto;
+    max-width: 9rem;
+    white-space: normal;
+    text-align: center;
+  }
+}
+
 /* Show, the search field, Select and Clear history. */
 .history-tools {
   display: flex;
@@ -210,13 +232,19 @@ html.light .history-page {
   font-size: 1rem;
 }
 
-html.light .history-field {
-  border-color: #495057;
+/* design-system.css sets every light select's edge (#e2e8f0) and every
+   light placeholder (#94a3b8) with !important; History's own win here. */
+html.light .history-page .history-field {
+  border-color: #495057 !important;
 }
 
 .history-field::placeholder {
   color: var(--ap-quiet);
   opacity: 1;
+}
+
+html.light .history-page .history-field::placeholder {
+  color: var(--ap-quiet) !important;
 }
 
 .history-search {
@@ -388,12 +416,61 @@ html.light .history-field {
   cursor: pointer;
 }
 
-.history-row__tick input {
-  width: 24px;
-  height: 24px;
-  margin: 0;
-  accent-color: var(--look-accent);
-  cursor: pointer;
+
+/* On a phone every key shares its line with the words or the keys it belongs
+   to: the divider runs under the picture and its words, and
+   - with a picture, unacknowledged: Open picture beside the state words,
+     then Acknowledge and Delete alert;
+   - with a picture, acknowledged: the state words, then Open picture beside
+     Delete alert;
+   - with one key and no picture: the state words and the key on one line;
+     a result with no state words has its key beside its words. */
+@media (max-width: 47.9375em) {
+  .history-row {
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-areas: 'main main' 'open open' 'state state' 'keys keys' 'more more';
+  }
+
+  .history-row > .history-row__main {
+    padding-bottom: 8px;
+    border-bottom: 1px solid var(--ap-divider);
+  }
+
+  .history-row > .history-row__state {
+    align-self: center;
+    padding-top: 0;
+    border-top: 0;
+  }
+
+  .history-row:has(> .history-row__open:not(:empty)):not([data-acknowledged]) {
+    grid-template-areas: 'main main' 'state open' 'keys keys' 'more more';
+  }
+
+  .history-row[data-acknowledged]:has(> .history-row__open:not(:empty)) {
+    grid-template-areas: 'main main' 'state state' 'open keys' 'more more';
+  }
+
+  .history-row[data-keys='1']:not(:has(> .history-row__open:not(:empty))) {
+    grid-template-areas: 'main main' 'state keys' 'more more';
+  }
+
+  .history-row[data-keys='1'][data-stateless] {
+    grid-template-areas: 'main keys' 'more more';
+  }
+
+  .history-row[data-stateless] > .history-row__main {
+    padding-bottom: 0;
+    border-bottom: 0;
+  }
+
+  .history-row[data-stateless] > .history-row__keys {
+    align-self: end;
+  }
+
+  .history-list[data-selecting] .history-row > .history-row__main {
+    padding-bottom: 0;
+    border-bottom: 0;
+  }
 }
 
 /* From 768 px: the picture and the words at the left, one column of keys at
@@ -583,11 +660,36 @@ html.light .history-clear {
   cursor: pointer;
 }
 
-.history-clear__choice input {
+/* The choices drawn in the look: the edge #9ca3af on the dark panel and
+   #495057 on the light one (7:1 each); the chosen one filled, with a ring
+   of the panel inside its edge. */
+.history-clear__choice input[type='radio'] {
+  appearance: none;
+  -webkit-appearance: none;
+  flex: none;
   width: 24px;
   height: 24px;
   margin: 0;
-  accent-color: var(--look-accent);
+  border: 2px solid #9ca3af;
+  border-radius: 50%;
+  background-color: var(--history-panel, #101a24);
+  cursor: pointer;
+}
+
+html.light .history-clear__choice input[type='radio'] {
+  border-color: #495057;
+}
+
+.history-clear__choice input[type='radio']:checked,
+html.light .history-clear__choice input[type='radio']:checked {
+  border-color: var(--ap-solid-ground);
+  background-color: var(--ap-solid-ground);
+  box-shadow: inset 0 0 0 4px var(--history-panel, #101a24);
+}
+
+.history-clear__choice input[type='radio']:disabled {
+  border-style: dashed;
+  cursor: not-allowed;
 }
 
 .history-clear__choice[data-none] {
@@ -745,9 +847,31 @@ html.light .history-clear {
   cursor: pointer;
 }
 
-.history-check input {
-  width: 24px;
-  height: 24px;
-  margin: 0;
-  accent-color: var(--look-accent);
+
+
+/* The words that say what the file holds, and its key, on one line; on a
+   phone the key's words wrap inside it. */
+.history-download__go {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+}
+
+.history-download__go > .history-quiet {
+  flex: 1 1 8rem;
+  min-width: 0;
+  max-width: 40rem;
+}
+
+.history-download__go > .alert-pictures-key {
+  flex: 0 1 auto;
+}
+
+@media (max-width: 47.9375em) {
+  .history-download__go > .alert-pictures-key {
+    max-width: 9rem;
+    white-space: normal;
+    text-align: center;
+  }
 }

@@ -148,6 +148,11 @@ export const deleteSelectedOnServer = (count: number, results = false): string =
 export const deleteResultsKey = (count: number): string => (count === 1 ? 'Delete 1 result' : `Delete ${count} results`);
 export const someRefused = (deleted: number, kept: number): string =>
   `Deleted ${alertsWord(deleted)}. ${kept} could not be deleted on this device. They stay ticked. Press ${deleteAlertsKey(kept)} to try again.`;
+/** The device refused every ticked alert: they stay ticked, and the select state's key tries again. */
+export const noneRefused = (kept: number): string =>
+  kept === 1
+    ? '1 alert could not be deleted on this device. It stays ticked. Press Delete 1 alert to try again.'
+    : `${kept} alerts could not be deleted on this device. They stay ticked. Press ${deleteAlertsKey(kept)} to try again.`;
 export const someRefusedOnServer = (kept: number): string =>
   kept === 1
     ? '1 alert could not be deleted on the server. It stays ticked. Press Delete 1 alert to try again.'

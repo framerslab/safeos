@@ -101,7 +101,7 @@ function FrameCard({
         >
           <input
             type="checkbox"
-            className="!w-6 !h-6 m-0 accent-emerald-500"
+            className="look-tick"
             checked={isSelected}
             onChange={onSelect}
             aria-label={tickPictureName(timeWords(frame.timestamp))}
