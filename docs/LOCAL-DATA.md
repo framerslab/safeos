@@ -36,7 +36,8 @@ stays. Clear history counts from a full read of the stores each time it opens, a
 age choices count at the time of that read: Delete deletes what the panel counted. A
 read the browser refuses counts nothing and offers no choice. While a reload notice
 stands (another tab updated SafeOS), every deleting key says "Reload this page before
-deleting." and acts on nothing, and a delete question open when the notice comes closes.
+deleting." and acts on nothing, and a row's or the select bar's delete question open
+when the notice comes closes.
 
 **Settings → Data on this device → Clear all data on this device** clears the records in both SafeOS
 databases, including microphone recordings and uploaded sounds. It resets local
