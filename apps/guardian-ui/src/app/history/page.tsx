@@ -21,6 +21,7 @@ import { sweepPicturesByAge } from '@/lib/alert-pictures/keeper';
 import { OpenPictureKey, PictureBlock } from '@/components/alert-pictures/PictureBlock';
 import { PictureDialogHost } from '@/components/alert-pictures/PictureDialog';
 import { KeyRow } from '@/components/alert-pictures/KeyRow';
+import { KeyRow as ViewRow } from '@/components/KeyRow';
 import { recordTime } from '@/lib/alert-groups';
 import { markSeen, onAlertsChanged, useDeviceAlerts } from '@/lib/device-alerts';
 import type { DeviceAlert } from '@/lib/alert-groups';
@@ -584,22 +585,24 @@ export default function HistoryPage() {
       <div className="max-w-6xl mx-auto p-4 sm:p-6">
         {/* Tabs & Filters */}
         <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 mb-6">
-          {/* View Mode Tabs */}
-          <div className="flex bg-slate-800 rounded-lg p-1">
+          {/* The three views: one row, each view's words on one line. Where
+              the row is wider than its place it scrolls inside itself, with
+              the shared row's two arrows. */}
+          <ViewRow className="bg-slate-800 rounded-lg [&>div]:gap-0">
             <button
               onClick={() => setViewMode('local')}
-              className={`px-4 py-2 rounded-md transition-colors ${viewMode === 'local'
-                  ? 'bg-slate-700 text-white'
-                  : 'text-slate-400 hover:text-white'
+              className={`px-4 py-2 rounded-md whitespace-nowrap transition-colors ${viewMode === 'local'
+                  ? 'type-key bg-slate-700 text-white'
+                  : 'type-key-rest text-slate-400 hover:text-white'
                 }`}
             >
               Local Timeline
             </button>
             <button
               onClick={() => setViewMode('alerts')}
-              className={`px-4 py-2 rounded-md transition-colors ${viewMode === 'alerts'
-                  ? 'bg-slate-700 text-white'
-                  : 'text-slate-400 hover:text-white'
+              className={`px-4 py-2 rounded-md whitespace-nowrap transition-colors ${viewMode === 'alerts'
+                  ? 'type-key bg-slate-700 text-white'
+                  : 'type-key-rest text-slate-400 hover:text-white'
                 }`}
               disabled={isStaticDeployment}
             >
@@ -607,15 +610,15 @@ export default function HistoryPage() {
             </button>
             <button
               onClick={() => setViewMode('analysis')}
-              className={`px-4 py-2 rounded-md transition-colors ${viewMode === 'analysis'
-                  ? 'bg-slate-700 text-white'
-                  : 'text-slate-400 hover:text-white'
+              className={`px-4 py-2 rounded-md whitespace-nowrap transition-colors ${viewMode === 'analysis'
+                  ? 'type-key bg-slate-700 text-white'
+                  : 'type-key-rest text-slate-400 hover:text-white'
                 }`}
               disabled={isStaticDeployment}
             >
               Analysis Results
             </button>
-          </div>
+          </ViewRow>
 
           {/* Filters */}
           {viewMode === 'local' ? (
@@ -692,7 +695,7 @@ export default function HistoryPage() {
                 <button
                   onClick={exportLocalBundle}
                   disabled={isExportingLocal}
-                  className="px-4 py-2 bg-emerald-500 hover:bg-emerald-600 text-white rounded-lg transition-colors disabled:opacity-50"
+                  className="type-key px-4 py-2 bg-emerald-500 hover:bg-emerald-600 text-white rounded-lg transition-colors disabled:opacity-50"
                 >
                   {isExportingLocal
                     ? 'Exporting…'
@@ -794,7 +797,7 @@ export default function HistoryPage() {
                       <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
                     </svg>
                   </div>
-                  <p className="text-slate-400">No local events yet</p>
+                  <p className="type-entry text-slate-400">No local events yet</p>
                   <p className="type-body text-slate-500 mt-1">Start monitoring or enable Lost &amp; Found/Security to record events offline</p>
                 </div>
               ) : (
@@ -1078,7 +1081,7 @@ export default function HistoryPage() {
                     <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11a6.002 6.002 0 00-4-5.659V5a2 2 0 10-4 0v.341C7.67 6.165 6 8.388 6 11v3.159c0 .538-.214 1.055-.595 1.436L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9" />
                   </svg>
                 </div>
-                <p className="text-slate-400">No alerts yet</p>
+                <p className="type-entry text-slate-400">No alerts yet</p>
                 <p className="type-body text-slate-500 mt-1">Alerts will appear here when detected</p>
               </div>
             ) : (
@@ -1162,7 +1165,7 @@ export default function HistoryPage() {
                     <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2" />
                   </svg>
                 </div>
-                <p className="text-slate-400">No analysis results yet</p>
+                <p className="type-entry text-slate-400">No analysis results yet</p>
                 <p className="type-body text-slate-500 mt-1">Start monitoring to see AI analysis</p>
               </div>
             ) : (
