@@ -5,7 +5,8 @@
  * Each picture has a key that opens it, so the viewer and its Acknowledge
  * and Delete picture are reached without a pointer. When a key in the open
  * picture leaves (Acknowledge once it is done) or the device refuses its
- * delete, focus goes to the picture's Close key. A delete the device refused,
+ * delete, focus goes to the picture's Close key. The line that says a delete
+ * was refused shows on that picture only, not on the next one. A delete the device refused,
  * followed by a read of the pictures that fails, says both and keeps the
  * pictures on screen, never "No saved pictures".
  */
@@ -80,6 +81,26 @@ it('a delete the device refused gives focus to the picture\'s Close key', async 
   fireEvent.click(within(question).getByRole('button', { name: 'Delete picture' }));
   expect(await viewer.findByText('The picture could not be deleted. Press Delete picture to try again.')).toBeTruthy();
   await waitFor(() => expect(document.activeElement).toBe(viewer.getByRole('button', { name: 'Close' })));
+});
+
+it('a refused delete\'s line stays with its picture: Next shows the next picture without it', async () => {
+  reads([frame('two', 2), frame('one', 1)]);
+  jest.mocked(deleteIntrusionFrame).mockResolvedValue('failed');
+  render(<IntrusionGallery />);
+  fireEvent.click(await screen.findByAltText(`2 people in view at ${timeWords(AT)}`));
+  const viewer = () => within(screen.getByRole('dialog'));
+  fireEvent.click(viewer().getByRole('button', { name: 'Delete picture' }));
+  fireEvent.click(within(screen.getByRole('alertdialog')).getByRole('button', { name: 'Delete picture' }));
+  const refused = 'The picture could not be deleted. Press Delete picture to try again.';
+  expect(await viewer().findByText(refused)).toBeTruthy();
+
+  fireEvent.click(viewer().getByRole('button', { name: 'Next picture' }));
+  expect(await viewer().findByRole('heading', { name: '1 person in view' })).toBeTruthy();
+  expect(viewer().queryByText(refused)).toBeNull();
+
+  fireEvent.click(viewer().getByRole('button', { name: 'Previous picture' }));
+  expect(await viewer().findByRole('heading', { name: '2 people in view' })).toBeTruthy();
+  expect(viewer().getByText(refused)).toBeTruthy();
 });
 
 it('Acknowledge, once done, gives focus to the picture\'s Close key', async () => {
