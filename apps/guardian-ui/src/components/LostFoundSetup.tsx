@@ -9,7 +9,7 @@
 
 'use client';
 
-import { MAX_PET_PHOTOS, MIN_PET_PHOTOS } from '@/lib/pet-photo-limits';
+import { MAX_PET_PHOTOS, MIN_PET_PHOTOS, PET_PHOTO_LONG_EDGE, PET_PHOTO_MAX_MB, PET_PHOTO_QUALITY } from '@/lib/pet-photo-limits';
 import { useState, useRef, useCallback } from 'react';
 import { 
   IconUpload, 
@@ -88,8 +88,8 @@ export function LostFoundSetup({ onComplete, onCancel }: LostFoundSetupProps) {
         return;
       }
       
-      if (file.size > 10 * 1024 * 1024) {
-        setError('Images must be under 10MB');
+      if (file.size > PET_PHOTO_MAX_MB * 1024 * 1024) {
+        setError(`Images must be under ${PET_PHOTO_MAX_MB}MB`);
         return;
       }
       
@@ -98,9 +98,9 @@ export function LostFoundSetup({ onComplete, onCancel }: LostFoundSetupProps) {
         const src = event.target?.result as string;
         (async () => {
           const preview = await createThumbnailFromSource(src, {
-            maxWidth: 768,
-            maxHeight: 768,
-            quality: 0.9,
+            maxWidth: PET_PHOTO_LONG_EDGE,
+            maxHeight: PET_PHOTO_LONG_EDGE,
+            quality: PET_PHOTO_QUALITY,
             mimeType: 'image/jpeg',
           });
           setImages(prev => [
@@ -315,7 +315,7 @@ export function LostFoundSetup({ onComplete, onCancel }: LostFoundSetupProps) {
                   Click to upload photos
                 </p>
                 <p className="text-sm text-[var(--color-steel-500)] mt-1">
-                  PNG, JPG up to 10MB (max {MAX_PET_PHOTOS} images)
+                  PNG, JPG up to {PET_PHOTO_MAX_MB}MB (max {MAX_PET_PHOTOS} images)
                 </p>
               </div>
             </div>

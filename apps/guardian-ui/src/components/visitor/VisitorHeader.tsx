@@ -37,7 +37,7 @@ interface HeaderLink {
 
 // The row's links, in the order a first visit needs them.
 const LINKS: HeaderLink[] = [
-  { href: '/#how-it-works', label: 'How it works' },
+  { href: '/how-it-works/', label: 'How it works', page: '/how-it-works' },
   { href: '/#uses', label: 'Uses' },
   { href: '/tutorials/', label: 'Guides', page: '/tutorials' },
   { href: '/faq/', label: 'FAQ', page: '/faq' },

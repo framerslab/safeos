@@ -80,7 +80,22 @@ export interface FingerprintOptions {
 /** The edge grid a reference photo is read on unless the caller asks for another. */
 export const DEFAULT_EDGE_GRID_SIZE = 8;
 
-const DEFAULT_OPTIONS: FingerprintOptions = {
+/** A photo is read at up to this many pixels a side before its summary is made. */
+export const FINGERPRINT_READ_SIZE = 256;
+
+/** The rounds of k-means that find a picture's main colours. */
+export const KMEANS_ROUNDS = 10;
+
+/** A pixel further than this from the corners' colour counts towards the size share. */
+export const BACKGROUND_DISTANCE = 50;
+
+/** How much each part of the summary counts in a comparison. */
+export const DEFAULT_COMPARE_WEIGHTS = { color: 0.4, dominant: 0.35, edge: 0.15, size: 0.1 } as const;
+
+/** The quick whole-picture check: the average colour's share and the main colours' share. */
+export const QUICK_CHECK_WEIGHTS = { average: 0.4, dominant: 0.6 } as const;
+
+export const DEFAULT_FINGERPRINT_OPTIONS: FingerprintOptions = {
   histogramBuckets: 32,
   dominantColorCount: 5,
   edgeGridSize: DEFAULT_EDGE_GRID_SIZE,
@@ -174,7 +189,7 @@ export function normalizeBrightness(color: RGB, targetLightness: number = 50): R
  * The number of levels each of red, green and blue is cut into for a
  * histogram of up to `buckets` buckets: 4 levels, each 64 wide, for 32.
  */
-function histogramLevels(buckets: number): number {
+export function histogramLevels(buckets: number): number {
   return Math.max(1, Math.ceil(Math.cbrt(buckets)));
 }
 
@@ -311,7 +326,7 @@ export function extractDominantColors(
   }
   
   // Run k-means iterations
-  for (let iter = 0; iter < 10; iter++) {
+  for (let iter = 0; iter < KMEANS_ROUNDS; iter++) {
     const clusters: RGB[][] = centroids.map(() => []);
     
     // Assign pixels to nearest centroid
@@ -548,7 +563,7 @@ export function estimateSizeRatio(imageData: ImageData): number {
   
   // Count non-background pixels
   let foregroundPixels = 0;
-  const bgThreshold = 50; // Distance threshold
+  const bgThreshold = BACKGROUND_DISTANCE;
   
   for (let i = 0; i < data.length; i += 4) {
     const pixel = { r: data[i], g: data[i + 1], b: data[i + 2] };
@@ -573,7 +588,7 @@ export function fingerprintOfPixels(
   name: string,
   options: Partial<FingerprintOptions> = {}
 ): VisualFingerprint {
-  const opts = { ...DEFAULT_OPTIONS, ...options };
+  const opts = { ...DEFAULT_FINGERPRINT_OPTIONS, ...options };
 
   const colorHistogram = extractColorHistogram(imageData, opts.histogramBuckets);
   const dominantColors = extractDominantColors(imageData, opts.dominantColorCount);
@@ -606,7 +621,7 @@ export async function generateFingerprint(
   options: Partial<FingerprintOptions> = {}
 ): Promise<VisualFingerprint> {
   const img = await loadImage(imageSource);
-  const imageData = getImageData(img, 256, 256);
+  const imageData = getImageData(img, FINGERPRINT_READ_SIZE, FINGERPRINT_READ_SIZE);
   const fingerprint = fingerprintOfPixels(imageData, name, options);
 
   // Create thumbnail
@@ -745,7 +760,7 @@ export function mergeFingerprints(
     return fingerprints[0];
   }
   
-  const opts = { ...DEFAULT_OPTIONS, ...options };
+  const opts = { ...DEFAULT_FINGERPRINT_OPTIONS, ...options };
   const base = fingerprints[0];
   const photos = fingerprints.map(photosIn);
   const totalPhotos = photos.reduce((sum, count) => sum + count, 0);
@@ -948,12 +963,7 @@ export const DEFAULT_SIZE_TOLERANCE = 50;
 export function compareFingerprints(
   fp1: VisualFingerprint,
   fp2: VisualFingerprint,
-  weights: { color: number; dominant: number; edge: number; size: number } = {
-    color: 0.4,
-    dominant: 0.35,
-    edge: 0.15,
-    size: 0.1,
-  },
+  weights: { color: number; dominant: number; edge: number; size: number } = DEFAULT_COMPARE_WEIGHTS,
   sizeTolerance: number = DEFAULT_SIZE_TOLERANCE
 ): ComparisonResult {
   // Color histogram match (Earth Mover's Distance approximation)
@@ -1187,6 +1197,6 @@ export function quickCompare(
     }
   }
   
-  return Math.round(avgMatch * 0.4 + dominantMatch * 0.6);
+  return Math.round(avgMatch * QUICK_CHECK_WEIGHTS.average + dominantMatch * QUICK_CHECK_WEIGHTS.dominant);
 }
 

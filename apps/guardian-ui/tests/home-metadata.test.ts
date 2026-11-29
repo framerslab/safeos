@@ -45,7 +45,7 @@ describe('the search result', () => {
     // The words that matter come first.
     expect(HOME_FULL_TITLE.slice(0, 40)).toBe('Free motion and sound alerts from an old');
     // A page below the root keeps its own title, and the layout's template adds the suffix.
-    expect(faqMetadata.title).toBe('FAQ');
+    expect(faqMetadata.title).toBe('FAQ: alerts, privacy, offline and the code');
   });
 
   it('describes the page in 146 characters that lead with what a person gets', () => {
@@ -175,9 +175,9 @@ describe('the install entry and the sitemap', () => {
     const entries = sitemap();
     const home = entries.find((entry) => entry.url === 'https://safeos.sh/');
     expect(home?.lastModified).toEqual(new Date(`${HOME_LAST_CHANGED}T00:00:00Z`));
-    // A page with no recorded day still gives the day of the build.
+    // Every other page gives its own recorded day too, never the day of the build.
     const faq = entries.find((entry) => entry.url === 'https://safeos.sh/faq/');
-    expect(Math.abs(new Date(faq?.lastModified as Date).getTime() - Date.now())).toBeLessThan(60_000);
+    expect(faq?.lastModified).toEqual(new Date(`${PAGE_LAST_CHANGED['/faq']}T00:00:00Z`));
   });
 
   it('keeps /donate a forward to About, out of the sitemap and the navigation', () => {

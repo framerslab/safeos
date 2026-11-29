@@ -13,6 +13,9 @@
 # versions capture the dashboard after setup; the pull request's own capture
 # checks that the dashboard's four ways to watch open their pages, and walks
 # the app's pages with scripts/app-checks.mjs.
+# The pull request's own capture also walks How it works, the six technical
+# posts and the FAQ at 390 and 1280 px in both looks
+# (scripts/article-checks.mjs).
 # Both versions capture the monitor on a device whose setup chose Lost & Found,
 # with no pet saved and with a pet; the pull request's own capture checks that
 # Watch for shows Lost and Found checked with "No pet saved" or the pet.
@@ -59,7 +62,7 @@ concurrency:
   cancel-in-progress: true
 
 env:
-  DEFAULT_ROUTES: / /monitor/ /setup/ /dashboard/ /history/ /settings/ /settings/data/ /settings/sounds/ /settings/notifications/ /settings/models/ /nap/ /admin/ /privacy/ /faq/ /help/ /help/integrations/telegram/ /security/ /wildlife/ /export/ /about/ /blog/ /blog/how-safeos-guardian-works/ /tutorials/ /tutorial/ /donate/ /terms/ /lost-found/ /lost-found/gallery/ /404.html
+  DEFAULT_ROUTES: / /how-it-works/ /monitor/ /setup/ /dashboard/ /history/ /settings/ /settings/data/ /settings/sounds/ /settings/notifications/ /settings/models/ /nap/ /admin/ /privacy/ /faq/ /help/ /help/integrations/telegram/ /security/ /wildlife/ /export/ /about/ /blog/ /blog/how-safeos-guardian-works/ /blog/object-detection-in-the-browser/ /blog/webcam-motion-detection-javascript/ /blog/image-similarity-by-colour-and-edges/ /blog/how-a-pwa-works-offline/ /blog/self-hosted-camera-ai-ollama/ /blog/playwright-fake-camera-ci/ /tutorials/ /tutorial/ /donate/ /terms/ /lost-found/ /lost-found/gallery/ /404.html
 
 jobs:
   # Every job runs on ubuntu-24.04: ubuntu-latest moved to Ubuntu 26.04, where the
@@ -169,6 +172,20 @@ jobs:
           # shellcheck disable=SC2086
           node scripts/capture-pictures.mjs http://127.0.0.1:4173 "$RUNNER_TEMP/pictures" $ROUTES
 
+      # How it works, the six posts, the FAQ and the blog's index at 390 and
+      # 1280 px in both looks: one row for every navigation row, no sideways scroll, the
+      # canonical address, one JSON-LD graph, and words at their readable
+      # size and contrast (scripts/article-checks.mjs).
+      - name: Walk How it works, the posts and the FAQ
+        if: ${{ !cancelled() && matrix.version == 'after' && steps.pictures-chromium.outcome == 'success' }}
+        run: |
+          curl -sf http://127.0.0.1:4173/ >/dev/null || (python3 -m http.server 4173 --bind 127.0.0.1 --directory out >/tmp/http.log 2>&1 &)
+          for i in $(seq 1 30); do
+            curl -sf http://127.0.0.1:4173/ >/dev/null && break
+            sleep 1
+          done
+          node scripts/article-checks.mjs http://127.0.0.1:4173 "$RUNNER_TEMP/pictures"
+
       - name: Set up Python for the home pixel sampler
         if: always() && matrix.version == 'after'
         uses: actions/setup-python@v5
@@ -202,6 +219,7 @@ jobs:
             ${{ runner.temp }}/pictures/*.png
             ${{ runner.temp }}/pictures/home-readability.json
             ${{ runner.temp }}/pictures/home-first-bounds.json
+            ${{ runner.temp }}/pictures/article-checks.json
           if-no-files-found: error
           retention-days: 14
 

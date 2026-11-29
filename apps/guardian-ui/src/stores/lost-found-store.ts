@@ -13,6 +13,7 @@ import { mergeFrameSettings } from './merge-frame-settings';
 import { EARLIER_SPOKEN_DEFAULT, SPOKEN_DEFAULT } from '../lib/lost-found-words';
 import type { VisualFingerprint } from '../lib/visual-fingerprint';
 import type { MatchResult, MatcherSettings } from '../lib/subject-matcher';
+import { DEFAULT_MATCHER_SETTINGS } from '../lib/subject-matcher';
 
 // =============================================================================
 // Types
@@ -161,14 +162,14 @@ export interface LostFoundState {
 
 export const DEFAULT_SETTINGS: LostFoundSettings = {
   // Detection
-  minConfidenceForAlert: 70,
-  minConfidenceForRecord: 50,
-  colorSensitivity: 50,
-  sizeTolerance: 50,
+  minConfidenceForAlert: DEFAULT_MATCHER_SETTINGS.minConfidenceForAlert,
+  minConfidenceForRecord: DEFAULT_MATCHER_SETTINGS.minConfidenceForRecord,
+  colorSensitivity: DEFAULT_MATCHER_SETTINGS.colorSensitivity,
+  sizeTolerance: DEFAULT_MATCHER_SETTINGS.sizeTolerance,
   
   // Processing
   processingMode: 'local',
-  scanGridSize: 8,
+  scanGridSize: DEFAULT_MATCHER_SETTINGS.scanGridSize,
   adaptiveLighting: true,
   motionPriority: true,
   

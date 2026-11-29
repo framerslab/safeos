@@ -16,6 +16,7 @@ import { openDB, type DBSchema, type IDBPDatabase, type IDBPObjectStore, type ID
 import { isCurrentFingerprint } from './visual-fingerprint';
 import { expiredPictureIds, type AlertKind, type Box } from './alert-pictures/rules';
 import { alertsChanged } from './tab-channel';
+import { DB_NAME, DB_VERSION, MAX_CACHED_ALERTS, MAX_INTRUSION_FRAMES, MAX_MONITORING_ALERTS } from './storage-limits';
 import { noteStorageFull } from './storage-full';
 import { matchFrameAlerted, recordTime, seenAfterRemoval } from './alert-groups';
 
@@ -311,12 +312,10 @@ export interface AlertPictureDB {
 // Configuration
 // =============================================================================
 
-const DB_NAME = 'safeos-guardian';
-const DB_VERSION = 8; // Each alert's picture set, in alert_picture
+
+export { MAX_MONITORING_ALERTS };
 
 const FRAME_BUFFER_MINUTES = 5;
-const MAX_CACHED_ALERTS = 500;
-export const MAX_MONITORING_ALERTS = 100;
 const MAX_MATCH_FRAMES = 500;
 
 // =============================================================================
@@ -2208,7 +2207,6 @@ export async function exportMatchFrames(
 // Intrusion Frame Management
 // =============================================================================
 
-const MAX_INTRUSION_FRAMES = 100;
 
 export interface IntrusionFrameDB {
   id: string;

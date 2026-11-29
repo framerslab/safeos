@@ -47,7 +47,7 @@ export const CONNECTIONS: Connection[] = [
   },
   {
     name: 'A server you connect',
-    when: 'Only after you save the address of a server you run and choose a processing mode that uses it.',
+    when: 'Only after you save the address of a server you run, while Processing Mode on Settings, Models is Hybrid or AI queue. Hybrid is the default.',
     sees: 'The monitor sends camera frames, with their motion and sound readings, to that server, and whoever runs it can see them. With cloud AI keys set, when Ollama is down or its analysis fails, the server sends the frame to the first of OpenRouter, OpenAI and Anthropic it has a key for and, if that one fails, to the next.',
     stop: 'Choose Local instant under Processing Mode on Settings, Models, or clear the server address.',
   },
@@ -73,7 +73,7 @@ export function DeviceConnections() {
       */}
       <table
         role="table"
-        className="block w-full text-left text-sm text-slate-300 sm:table sm:min-w-[44rem] sm:table-fixed [overflow-wrap:normal] [word-break:normal]"
+        className="block w-full text-left text-base text-slate-200 sm:table sm:min-w-[44rem] sm:table-fixed [overflow-wrap:normal] [word-break:normal]"
       >
         <caption className="sr-only">What leaves this device</caption>
         <colgroup className="hidden sm:table-column-group">
@@ -102,7 +102,7 @@ export function DeviceConnections() {
               </th>
               {[connection.when, connection.sees, connection.stop].map((words, index) => (
                 <td key={PARTS[index]} role="cell" className="block px-3 py-1 sm:table-cell sm:p-3">
-                  <span aria-hidden="true" className="block font-semibold text-slate-400 sm:hidden">
+                  <span aria-hidden="true" className="block font-semibold text-slate-300 sm:hidden">
                     {PARTS[index]}
                   </span>
                   {words}
