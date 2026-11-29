@@ -196,6 +196,8 @@ beforeEach(() => {
 
 afterEach(() => {
   cleanup();
+  // History keeps its Show choice in the address; the next test starts with none.
+  window.history.replaceState(null, '', '/');
   jest.restoreAllMocks();
   delete (globalThis as unknown as { BroadcastChannel?: unknown }).BroadcastChannel;
 });

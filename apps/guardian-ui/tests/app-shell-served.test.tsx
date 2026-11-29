@@ -87,7 +87,8 @@ it('marks a page built in the readable look on its shell, and every other app pa
     'app-shell--look',
     'look-part',
   ]);
-  const page = pageAt('/history/');
+  // Help is an app page still on its old layout.
+  const page = pageAt('/help/');
   const shell = page.body.firstElementChild;
   expect(shell?.classList.contains('app-shell')).toBe(true);
   expect(shell?.classList.contains('look-part')).toBe(false);

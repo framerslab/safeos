@@ -41,7 +41,7 @@ async function expectBundle(expected: string[] = ids) {
   Object.defineProperty(URL, 'createObjectURL', { configurable: true, value: jest.fn((blob: Blob) => { bundle = blob; return 'blob:bundle'; }) });
   Object.defineProperty(URL, 'revokeObjectURL', { configurable: true, value: jest.fn() });
   jest.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => {});
-  fireEvent.click(screen.getByRole('button', { name: 'Download Bundle (.json)' }));
+  fireEvent.click(screen.getByRole('button', { name: 'Download the file' }));
   await waitFor(() => expect(bundle).toBeDefined());
   const text = await new Promise<string>((resolve) => {
     const reader = new FileReader();
