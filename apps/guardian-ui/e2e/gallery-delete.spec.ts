@@ -80,17 +80,28 @@ test('People\'s bar of ticked pictures stays one row at 320 px, with arrow keys 
   await page.getByRole('checkbox', { name: /^Select the picture from / }).first().check();
   await expect(page.getByText('1 selected', { exact: true })).toBeVisible();
 
-  const keys = ['Select all 3', 'Cancel', 'Delete 1 picture'].map((name) => page.getByRole('button', { name, exact: true }));
+  // The gallery's head keeps Delete all and the downloads whole at 320 px.
+  for (const name of ['Delete all 3 pictures', 'JSON', 'CSV']) {
+    await expect(page.locator('[data-people-head]').getByRole('button', { name, exact: true })).toBeInViewport({ ratio: 1 });
+  }
+  const bar = page.locator('[data-people-select-bar]');
+  const keys = ['Select all 3', 'Cancel', 'Delete 1 picture'].map((name) => bar.getByRole('button', { name, exact: true }));
   const tops = await Promise.all(keys.map(async (key) => (await key.boundingBox())?.y));
   expect(new Set(tops.map((y) => Math.round(y ?? -1))).size, `the keys stand at ${tops.join(', ')}`).toBe(1);
   // The keys do not fit in 320 px, so the row scrolls inside itself, with a previous and a next key.
-  const next = page.getByRole('button', { name: 'Next keys', exact: true });
-  const previous = page.getByRole('button', { name: 'Previous keys', exact: true });
+  const next = bar.getByRole('button', { name: 'Next keys', exact: true });
+  const previous = bar.getByRole('button', { name: 'Previous keys', exact: true });
   await expect(next).toBeEnabled();
   await expect(previous).toBeDisabled();
   for (let press = 0; press < 6 && await next.isEnabled(); press += 1) await next.click();
   await expect(next).toBeDisabled();
-  await expect(keys[2]).toBeInViewport({ ratio: 1 });
+  // At the row's end its last key stands in view, its far edge inside the row.
+  await expect(keys[2]).toBeInViewport({ ratio: 0.9 });
+  const end = await keys[2].evaluate((el) => {
+    const row = el.parentElement!.getBoundingClientRect();
+    return { key: el.getBoundingClientRect().right, row: row.right };
+  });
+  expect(end.key, `Delete 1 picture ends at ${end.key}, its row at ${end.row}`).toBeLessThanOrEqual(end.row);
   // The arrow at its end is drawn at full colour with a dashed edge.
   const drawn = (key: typeof next) => key.evaluate((el) => {
     const style = getComputedStyle(el);

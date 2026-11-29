@@ -101,7 +101,7 @@ function FrameCard({
         >
           <input
             type="checkbox"
-            className="w-6 h-6 accent-emerald-500"
+            className="!w-6 !h-6 m-0 accent-emerald-500"
             checked={isSelected}
             onChange={onSelect}
             aria-label={tickPictureName(timeWords(frame.timestamp))}
@@ -547,25 +547,25 @@ export function IntrusionGallery({ className = '', limit }: IntrusionGalleryProp
     <div className={`bg-slate-900 border border-slate-700 rounded-xl overflow-hidden ${className}`}>
       {/* Header */}
       <div className="p-4 border-b border-slate-700">
-        <div className="flex items-center justify-between mb-4">
-          <h2 ref={headingRef} tabIndex={-1} className="text-lg font-semibold text-white flex items-center gap-2">
+        {/* The heading, Delete all and the two downloads on one line where
+            they fit. On a narrow screen each stands under the one before,
+            whole: the heading, then Delete all, then the downloads' row. */}
+        <div className="flex flex-wrap items-center gap-x-4 gap-y-2 mb-4" data-people-head="">
+          <h2 ref={headingRef} tabIndex={-1} className="mr-auto text-lg font-semibold text-white flex items-center gap-2">
             <IconAlertTriangle size={20} className="text-red-400" />
             People history
           </h2>
-          <div className="flex gap-2">
-            {(() => {
-              const count = frames.length;
-              return count > 0 && (
-                <button
-                  type="button"
-                  className="alert-pictures-key"
-                  aria-disabled={deletingCount !== null ? 'true' : undefined}
-                  onClick={() => { if (deletingCount === null) ask({ kind: 'all', count }); }}
-                >
-                  {deletingCount !== null && !viewingFrame ? `Deleting…` : deleteAllPicturesKey(count)}
-                </button>
-              );
-            })()}
+          {frames.length > 0 && (
+            <button
+              type="button"
+              className="alert-pictures-key"
+              aria-disabled={deletingCount !== null ? 'true' : undefined}
+              onClick={() => { if (deletingCount === null) ask({ kind: 'all', count: frames.length }); }}
+            >
+              {deletingCount !== null && !viewingFrame ? `Deleting…` : deleteAllPicturesKey(frames.length)}
+            </button>
+          )}
+          <div className="flex flex-nowrap gap-2">
             <button
               onClick={() => handleExport('json')}
               disabled={isExporting || frames.length === 0}
@@ -599,7 +599,7 @@ export function IntrusionGallery({ className = '', limit }: IntrusionGalleryProp
 
       {/* The ticked pictures: how many, Select all or none, Cancel, and their delete */}
       {selectedIds.size > 0 && (
-        <div className="px-4 py-2 bg-slate-800 border-b border-slate-700 flex flex-col gap-2">
+        <div className="px-4 py-2 bg-slate-800 border-b border-slate-700 flex flex-col gap-2" data-people-select-bar="">
           <span className="text-slate-200" role="status">
             {selectedIds.size} selected
           </span>
