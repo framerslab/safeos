@@ -791,8 +791,10 @@ html.light .alert-pictures-select {
   cursor: pointer;
 }
 
+/* The arrow at its end: drawn at full colour with a dashed edge, as an
+   inactive key is, so its glyph and edge keep their contrast. */
 .alert-pictures-keys__arrow:disabled {
-  opacity: 0.45;
+  border-style: dashed;
   cursor: default;
 }
 
