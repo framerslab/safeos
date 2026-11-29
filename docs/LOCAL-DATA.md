@@ -6,6 +6,30 @@ other scripts running on the same site can read browser storage.
 
 ## Clearing and signing out
 
+### Where each delete is
+
+Every delete asks once first, says what goes and how many, and says it cannot be
+undone. Nothing here has an undo: a deleted alert or picture leaves this device's
+store and every open tab at once.
+
+| What goes | Where | What stays |
+| --- | --- | --- |
+| One alert with its picture | History, **Delete alert** on its row | Every other alert |
+| Several alerts with their pictures | History, **Select**, tick the rows or **Select all**, then **Delete {n} alerts** | The rows not ticked |
+| Alerts older than a day or a week, the rows Show or the search lists, or everything | History, **Clear history** | Settings, pets, sounds and setup |
+| Every alert picture | History's line above the list, Settings → Detection and the watch's settings, **Delete all {n} alert pictures** | The alerts' words |
+| One picture | The opened picture's **Delete picture** (an alert's, People's or Lost and Found's) | An alert's words |
+| People's or Lost and Found's saved pictures | The gallery's **Delete all {n} pictures**, or its ticked pictures | A Lost and Found sighting's words in History |
+| A pet with its saved pictures | Lost and Found, the pet's delete | The sightings' words |
+| Everything on this device | Settings → Data on this device, **Clear all data on this device** | Nothing; setup starts again |
+
+History's deletes take the watch's alerts (each with its picture), the Lost and Found
+and People frames in `match_frame` and `intrusion_frame` in one transaction of the
+`safeos-guardian` database, and Wildlife's sightings from `safeos-animal-alerts`.
+A delete names the entries at the press, so an alert a running watch adds meanwhile
+stays. While a reload notice stands (another tab updated SafeOS), every deleting key
+says "Reload this page before deleting." and acts on nothing.
+
 **Settings → Data on this device → Clear all data on this device** clears the records in both SafeOS
 databases, including microphone recordings and uploaded sounds. It resets local
 monitoring state, schedules and appearance preferences and removes the SafeOS
@@ -16,8 +40,8 @@ The page reloads only after clearing succeeds. A failed operation displays an
 error and can be retried.
 
 The key asks in place first: "Clear all data on this device? Alerts, pictures,
-pets, sounds and settings leave this device." with **Clear all data** and
-**Cancel**; Cancel clears nothing. The worker stores the site again on the next
+pets, sounds and settings leave this device, and setup starts again. This cannot
+be undone." with **Clear all data** and **Cancel**; Cancel clears nothing. The worker stores the site again on the next
 load with a connection. When the browser reports the device offline, the question
 adds "SafeOS will not open again until you are back online." and nothing is
 cleared until Clear all data is pressed. The question follows the connection

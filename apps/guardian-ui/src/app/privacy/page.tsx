@@ -172,8 +172,11 @@ export default function PrivacyPage() {
                 runs safeos.sh, never receives them. They are deleted after the time you choose under Keep
                 alert pictures (3 days unless you choose 1, 7 or 30 days, or until you delete them); the
                 alert&apos;s words stay in History. A picture is also deleted with its alert when the alert
-                leaves under the limits above. You can delete one picture or all of them; Clear all data on
-                this device and signing out delete them too. SafeOS sends alert pictures to no server, a server you
+                leaves under the limits above. You can delete one picture from where it opens, and all of
+                them with Delete all alert pictures in History, Settings, Detection and the watch&apos;s settings.
+                History deletes an alert with its picture: Delete alert on its row, Select for several, and
+                Clear history for those older than a day or a week, or everything. Each delete asks first and
+                cannot be undone. Clear all data on this device and signing out delete them too. SafeOS sends alert pictures to no server, a server you
                 connect yourself included. Anyone who can open SafeOS in this browser can see the alerts and
                 their pictures. If the camera sees a street, a shared path or a neighbour&apos;s home, the
                 law where you live may treat its pictures as more than a private matter, and Keep alert
