@@ -2,7 +2,9 @@
 // Reads the encoded Watching recordings frame by frame and checks that the
 // movement alert the watch scrolled to is what each one shows for its last
 // 2.5 seconds. A screencast that missed the frame after the scroll encodes
-// the camera held to the end instead, and the alert never appears.
+// the camera held to the end instead, and the alert never appears. Checks too
+// that each Lost and Found poster, the run's first held frame, shows the entry
+// the run holds for its last 2.5 seconds, not the camera from before it.
 //
 // Usage: node scripts/home-run-held.mjs public
 import assert from 'node:assert/strict';
@@ -77,6 +79,21 @@ export function checkHeldAlert(file, { motionOverAt, pictureAt, seconds }) {
   return result;
 }
 
+// The poster of a Lost and Found run is its first held frame. A first held frame
+// kept before the page drew the entry's jump into view shows the camera there,
+// and the run's poster with it.
+export function checkHeldEntry(file, poster, { pictureAt, seconds }) {
+  assert.ok(Number.isFinite(pictureAt) && seconds - pictureAt >= HELD_SECONDS,
+    `${file} holds its entry ${(seconds - pictureAt).toFixed(2)} s, under ${HELD_SECONDS} s`);
+  const first = grey(poster, 0);
+  const hold = greyFrames(file, seconds - HELD_SECONDS);
+  const posterToHold = Math.max(...hold.map((frame) => difference(first, frame)));
+  console.log(`${file}: ${JSON.stringify({ pictureAt: Number(pictureAt.toFixed(2)), posterToHold: Number(posterToHold.toFixed(2)) })}`);
+  assert.ok(posterToHold <= STILL,
+    `${poster}, the first held frame at ${pictureAt.toFixed(2)} s, is not the entry ${file} holds for its last ${HELD_SECONDS} s: ${posterToHold.toFixed(2)} grey levels apart`);
+  return posterToHold;
+}
+
 if (process.argv[1] && pathToFileURL(path.resolve(process.argv[1])).href === import.meta.url) {
   const publicDir = path.resolve(process.argv[2] ?? 'public');
   const manifest = JSON.parse(readFileSync(path.join(publicDir, 'home/runs/runs.json'), 'utf8'));
@@ -94,9 +111,23 @@ if (process.argv[1] && pathToFileURL(path.resolve(process.argv[1])).href === imp
       }
     }
   }
+  const lostFound = manifest.runs.find(({ id }) => id === 'lost-found');
+  assert.ok(lostFound, 'The committed runs have no Lost and Found recording');
+  for (const [size, looks] of Object.entries(lostFound.variants)) {
+    for (const [look, variant] of Object.entries(looks)) {
+      try {
+        checkHeldEntry(path.join(publicDir, variant.video.path), path.join(publicDir, variant.poster.webp.path), {
+          pictureAt: variant.pictureAt, seconds: lostFound.seconds,
+        });
+      } catch (error) {
+        failures.push(`lost-found ${size}-${look}: ${error.message}`);
+      }
+    }
+  }
   if (failures.length) {
     console.error(failures.join('\n'));
     process.exit(1);
   }
-  console.log('Every Watching recording holds its alert in view for its last 2.5 seconds.');
+  console.log('Every Watching recording holds its alert in view for its last 2.5 seconds,'
+    + ' and every Lost and Found poster shows the entry its run holds.');
 }

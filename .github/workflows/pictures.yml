@@ -591,6 +591,6 @@ jobs:
         if: ${{ !cancelled() }}
         run: node --test scripts/home-run-scripts.test.mjs
 
-      - name: Check that each Watching recording holds its alert at the end
+      - name: Check that each Watching recording holds its alert at the end and each Lost and Found poster shows its held entry
         if: ${{ !cancelled() }}
         run: node scripts/home-run-held.mjs public
