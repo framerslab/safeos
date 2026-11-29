@@ -2,11 +2,11 @@
  * Blog Article Page
  *
  * One post, from the blog's list of posts (../posts), on the article frame
- * How it works uses too: the trail Home, Blog, the title, the day and the
- * team's byline, the post, its sign-off and the team's footer. The page prints
- * the post's structured data: a BlogPosting that is also a TechArticle, with
- * its trail, Frame as author and publisher, and the day the page-dates record
- * holds for its last change.
+ * How it works uses too: the trail Home, Blog and the post, the title, the day
+ * and the team's byline, the post, its sign-off and the team's footer. The
+ * page prints the post's structured data: a BlogPosting that is also a
+ * TechArticle, with its trail, Frame as author and publisher, and the day the
+ * page-dates record holds for its last change.
  *
  * @module app/blog/[slug]/page
  */
@@ -14,7 +14,7 @@
 import Link from 'next/link';
 import type { Metadata } from 'next';
 import { ArticleFrame } from '@/components/article/ArticleFrame';
-import { articleGraph } from '@/lib/article-structured-data';
+import { articleGraph, jsonLd } from '@/lib/article-structured-data';
 import { PAGE_LAST_CHANGED } from '@/lib/page-last-changed';
 import { pageMetadata } from '@/lib/page-metadata';
 import { POSTS, postBySlug, postDay } from '../posts';
@@ -105,9 +105,9 @@ export default function BlogArticlePage({
 
   return (
     <>
-      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(graph) }} />
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLd(graph) }} />
       <ArticleFrame
-        trail={[{ name: 'Home', href: '/' }, { name: 'Blog', href: '/blog/' }]}
+        trail={[{ name: 'Home', href: '/' }, { name: 'Blog', href: '/blog/' }, { name: post.title }]}
         title={post.title}
         dateLine={post.date}
         dateTime={published}

@@ -18,7 +18,7 @@ import type { Metadata } from 'next';
 import type { ReactNode } from 'react';
 import { ArticleFrame } from '@/components/article/ArticleFrame';
 import { DeviceConnections } from '@/components/DeviceConnections';
-import { articleGraph } from '@/lib/article-structured-data';
+import { articleGraph, jsonLd } from '@/lib/article-structured-data';
 import { PAGE_LAST_CHANGED } from '@/lib/page-last-changed';
 import { pageMetadata } from '@/lib/page-metadata';
 import { Code, CODE_COMMIT, Out, REPOSITORY, codeUrl } from './code';
@@ -97,7 +97,7 @@ export default function HowItWorksPage() {
 
   return (
     <>
-      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(graph) }} />
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLd(graph) }} />
       <ArticleFrame
         trail={[{ name: 'Home', href: '/' }, { name: 'How it works' }]}
         title={HEADLINE}

@@ -43,6 +43,15 @@ export const ORGANIZATION = {
   sameAs: [REPOSITORY, 'https://agentos.sh', 'https://paracosm.agentos.sh', 'https://wilds.ai/discord'],
 };
 
+/**
+ * The data as JSON for a `<script type="application/ld+json">`. Each "<" is
+ * written as \u003c, so a "</script>" in a title, an answer or a crumb cannot
+ * end the script early; JSON reads \u003c back as "<".
+ */
+export function jsonLd(data: unknown): string {
+  return JSON.stringify(data).replace(/</g, '\\u003c');
+}
+
 export function articleGraph(data: ArticleData) {
   const url = `${SITE_URL}${data.path}`;
   const card = socialImage();

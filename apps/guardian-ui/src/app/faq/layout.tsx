@@ -12,7 +12,7 @@
 
 import type { Metadata } from 'next';
 import { pageMetadata } from '@/lib/page-metadata';
-import { SITE_URL } from '@/lib/article-structured-data';
+import { SITE_URL, jsonLd } from '@/lib/article-structured-data';
 import { FAQ_ITEMS, answerHtml } from './questions';
 
 export const metadata: Metadata = pageMetadata({
@@ -56,8 +56,8 @@ export default function FAQLayout({ children }: { children: React.ReactNode }) {
     <>
       <script
         type="application/ld+json"
-        // A "<" in an answer's link cannot close the script: it is written as <.
-        dangerouslySetInnerHTML={{ __html: JSON.stringify(structuredData).replace(/</g, '\\u003c') }}
+        // A "<" in an answer's link cannot close the script: jsonLd writes it as \u003c.
+        dangerouslySetInnerHTML={{ __html: jsonLd(structuredData) }}
       />
       {children}
     </>

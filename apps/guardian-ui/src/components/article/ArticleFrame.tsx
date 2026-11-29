@@ -64,14 +64,15 @@ export function ArticleFrame({ trail, title, dateLine, dateTime, readTime, tags,
             <nav aria-label="Breadcrumb" className="min-w-0">
               <ol className="flex items-center gap-2 whitespace-nowrap text-slate-300">
                 {trail.map((crumb, index) => (
-                  <li key={crumb.name} className="flex items-center gap-2">
+                  <li key={crumb.name} className={`flex items-center gap-2${crumb.href ? '' : ' min-w-0'}`}>
                     {index > 0 && <span aria-hidden="true">›</span>}
                     {crumb.href ? (
                       <Link href={crumb.href} className="hover:text-white">
                         {crumb.name}
                       </Link>
                     ) : (
-                      <span aria-current="page" className="text-slate-200">
+                      // The page's own crumb gives way first: a long title ends in "…" on a narrow screen.
+                      <span aria-current="page" className="text-slate-200 truncate">
                         {crumb.name}
                       </span>
                     )}
@@ -83,7 +84,7 @@ export function ArticleFrame({ trail, title, dateLine, dateTime, readTime, tags,
               href="https://frame.dev"
               target="_blank"
               rel="noopener noreferrer"
-              className="flex items-center gap-2 text-slate-300 hover:text-white text-base"
+              className="flex shrink-0 items-center gap-2 text-slate-300 hover:text-white text-base"
             >
               Frame.dev
               <IconExternalLink size={14} />

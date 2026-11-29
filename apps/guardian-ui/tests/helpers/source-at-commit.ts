@@ -27,11 +27,16 @@ function pause(ms: number) {
   Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, ms);
 }
 
+/** What git says when another fetch holds the shallow checkout's lock or moved its shallow file. */
+const SHALLOW_LOCK = /shallow\.lock|shallow file has changed/;
+
 function ensureCommit(sha: string) {
   if (present.has(sha)) return;
   // Test files run in parallel workers, and two fetches into one shallow
-  // checkout collide on its lock: a fetch that fails looks for the commit
-  // again, since the other may have brought it, then waits and tries again.
+  // checkout collide on its lock: a fetch that fails on the lock looks for
+  // the commit again, since the other may have brought it, then waits and
+  // tries again. Any other failure, such as a commit the remote lacks, a
+  // network or a sign-in error, throws at once with git's words.
   for (let attempt = 1; ; attempt += 1) {
     try {
       git(['cat-file', '-e', `${sha}^{commit}`]);
@@ -43,7 +48,7 @@ function ensureCommit(sha: string) {
       git(['fetch', '--no-tags', '--depth=1', 'origin', sha]);
       break;
     } catch (error) {
-      if (attempt >= 30) throw error;
+      if (attempt >= 30 || !SHALLOW_LOCK.test(String((error as { stderr?: unknown }).stderr ?? error))) throw error;
       pause(1000);
     }
   }
