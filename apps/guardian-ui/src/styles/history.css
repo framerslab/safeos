@@ -398,8 +398,22 @@ html.light .history-field {
 @media (min-width: 48em) {
   .history-row {
     grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-rows: auto auto 1fr;
     grid-template-areas: 'main open' 'main keys' 'state keys' 'more more';
     column-gap: 16px;
+    row-gap: 8px;
+  }
+
+  /* One column of keys at the row's end, 8 px apart, each as wide as the widest. */
+  .history-row > .history-row__open,
+  .history-row > .history-row__keys {
+    align-self: start;
+    width: 100%;
+  }
+
+  .history-row__keys .alert-pictures-keys__row {
+    flex: 1 1 auto;
+    gap: 8px;
   }
 
   .history-row > .history-row__state {
