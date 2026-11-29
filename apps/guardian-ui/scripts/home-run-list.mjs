@@ -64,6 +64,40 @@ export function slowStartError({ start, press, live }) {
     + ` (Start watching pressed at ${(press - start).toFixed(2)} s)`), { slowStart: true });
 }
 
+// The page as a slow runner's recorder meets it. From the moment the watch shows its live picture,
+// when the page starts to compare the camera's frames on its main thread, each answer the page
+// gives the recorder comes `seconds` late, as an answer waits there behind a comparison. Calls
+// that answer at once, as page.locator(), stay as they are. Gives the page to record with.
+export async function answerLate(context, page, seconds) {
+  let late = false;
+  await context.exposeBinding('homeRunWatchLive', () => { late = true; });
+  await context.addInitScript(() => {
+    const observer = new MutationObserver(() => {
+      if (!document.querySelector('.watch-frame[data-phase="live"]')) return;
+      observer.disconnect();
+      window.homeRunWatchLive();
+    });
+    observer.observe(document, { subtree: true, childList: true, attributes: true, attributeFilter: ['data-phase'] });
+  });
+  const kinds = new Set(['Page', 'Frame', 'Locator', 'FrameLocator', 'ElementHandle', 'JSHandle', 'Mouse', 'Keyboard', 'Touchscreen']);
+  const wrap = (value) => (value && typeof value === 'object' && kinds.has(value.constructor?.name) ? slow(value) : value);
+  const slow = (target) => new Proxy(target, {
+    get(object, key) {
+      const value = Reflect.get(object, key, object);
+      if (typeof value !== 'function') return wrap(value);
+      return (...args) => {
+        const result = value.apply(object, args);
+        if (!result || typeof result.then !== 'function') return wrap(result);
+        return result.then(async (answer) => {
+          if (late) await new Promise((resolve) => setTimeout(resolve, seconds * 1000));
+          return wrap(answer);
+        });
+      };
+    },
+  });
+  return slow(page);
+}
+
 export const browserTime = (page) => page.evaluate(() => (performance.timeOrigin + performance.now()) / 1000);
 
 function sleepUntil(page, start, offset) {
