@@ -26,7 +26,7 @@ export default function GalleryPage() {
             Back to Lost & Found
           </Link>
           
-          <h1 className="text-2xl font-bold text-white mb-2">
+          <h1 className="type-headline text-white mb-2">
             Possible sightings
           </h1>
           <p className="text-[var(--color-steel-400)]">

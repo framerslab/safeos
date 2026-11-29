@@ -174,7 +174,7 @@ export default function LostFoundPage() {
       <div className="max-w-4xl mx-auto">
         {/* Header */}
         <div className="mb-8">
-          <h1 className="text-2xl font-bold text-white mb-2">
+          <h1 className="type-headline text-white mb-2">
             Lost and Found
           </h1>
           <p className="text-[var(--color-steel-400)]">
@@ -194,7 +194,7 @@ export default function LostFoundPage() {
             {activeSubject && (
               <div className="space-y-4">
                 <div className="flex items-center justify-between">
-                  <h2 className="text-lg font-semibold text-white">
+                  <h2 className="type-entry text-white">
                     Currently Watching
                   </h2>
                   {!isWatching && activeSubject.type !== 'person' && (
@@ -244,10 +244,10 @@ export default function LostFoundPage() {
                 <div className="w-12 h-12 rounded-full bg-[var(--color-steel-800)] flex items-center justify-center mx-auto mb-3 group-hover:bg-emerald-500/20 transition-colors">
                   <IconPlus size={24} className="text-[var(--color-steel-400)] group-hover:text-emerald-400 transition-colors" />
                 </div>
-                <p className="text-[var(--color-steel-300)] font-medium group-hover:text-white transition-colors">
+                <p className="text-[var(--color-steel-300)] type-label group-hover:text-white transition-colors">
                   Add New Subject to Watch
                 </p>
-                <p className="text-sm text-[var(--color-steel-500)] mt-1">
+                <p className="type-body text-[var(--color-steel-500)] mt-1">
                   Upload photos of your lost pet
                 </p>
               </button>
@@ -256,7 +256,7 @@ export default function LostFoundPage() {
             {/* Saved subjects */}
             {savedSubjects.length > 0 && (
               <div>
-                <h2 className="text-lg font-semibold text-white mb-4">
+                <h2 className="type-entry text-white mb-4">
                   Saved Subjects
                 </h2>
                 <div className="grid gap-4 sm:grid-cols-2">
@@ -289,18 +289,18 @@ export default function LostFoundPage() {
                         {/* Info */}
                         <div className="flex-1 min-w-0">
                           <div className="flex items-center gap-2">
-                            <h3 className="font-medium text-white truncate">
+                            <h3 className="type-entry text-white truncate">
                               {subject.name}
                             </h3>
-                            <span className="px-2 py-0.5 bg-[var(--color-steel-700)] text-[var(--color-steel-400)] text-xs rounded-full">
+                            <span className="px-2 py-0.5 bg-[var(--color-steel-700)] text-[var(--color-steel-400)] type-word rounded-full">
                               {getSubjectTypeLabel(subject.type)}
                             </span>
                           </div>
-                          <p className="text-sm text-[var(--color-steel-400)] mt-1">
+                          <p className="type-word text-[var(--color-steel-400)] mt-1">
                             {countLine(subject.id)}Created {new Date(subject.createdAt).toLocaleDateString()}
                           </p>
                           {subject.description && (
-                            <p className="text-sm text-[var(--color-steel-500)] mt-1 truncate">
+                            <p className="type-word text-[var(--color-steel-500)] mt-1 truncate">
                               {subject.description}
                             </p>
                           )}
@@ -319,7 +319,7 @@ export default function LostFoundPage() {
                   ))}
                 </div>
                 {undeleted && (
-                  <p role="alert" className="mt-4 text-base text-[var(--color-steel-100)]">
+                  <p role="alert" className="mt-4 type-body text-[var(--color-steel-100)]">
                     {`${undeleted} could not be deleted on this device.`}
                   </p>
                 )}
@@ -338,8 +338,8 @@ export default function LostFoundPage() {
                       <IconHistory size={20} className="text-blue-400" />
                     </div>
                     <div>
-                      <p className="font-medium text-white">Saved pictures</p>
-                      <p className="text-sm text-[var(--color-steel-400)]">
+                      <p className="type-label text-white">Saved pictures</p>
+                      <p className="type-body text-[var(--color-steel-400)]">
                         Every picture the watch saved for a possible sighting
                       </p>
                     </div>
@@ -355,7 +355,7 @@ export default function LostFoundPage() {
                 <div className="w-16 h-16 rounded-full bg-[var(--color-steel-800)] flex items-center justify-center mx-auto mb-4">
                   <IconSearch size={32} className="text-[var(--color-steel-500)]" />
                 </div>
-                <h3 className="text-lg font-medium text-white mb-2">
+                <h3 className="type-entry text-white mb-2">
                   No Subjects Yet
                 </h3>
                 <p className="text-[var(--color-steel-400)] max-w-md mx-auto">
@@ -367,22 +367,22 @@ export default function LostFoundPage() {
 
             {/* Info section */}
             <div className="p-4 bg-[var(--color-steel-900)] border border-[var(--color-steel-700)] rounded-xl">
-              <h3 className="font-medium text-white mb-2">How it works</h3>
-              <ul className="space-y-2 text-sm text-[var(--color-steel-400)]">
+              <h3 className="type-entry text-white mb-2">How it works</h3>
+              <ul className="space-y-2 type-word text-[var(--color-steel-400)]">
                 <li className="flex items-start gap-2">
-                  <span className="w-5 h-5 rounded-full bg-emerald-500/20 text-emerald-400 flex items-center justify-center text-xs flex-shrink-0 mt-0.5">1</span>
+                  <span className="w-5 h-5 rounded-full bg-emerald-500/20 text-emerald-400 flex items-center justify-center type-word flex-shrink-0 mt-0.5">1</span>
                   Upload clear photos of the subject from different angles
                 </li>
                 <li className="flex items-start gap-2">
-                  <span className="w-5 h-5 rounded-full bg-emerald-500/20 text-emerald-400 flex items-center justify-center text-xs flex-shrink-0 mt-0.5">2</span>
+                  <span className="w-5 h-5 rounded-full bg-emerald-500/20 text-emerald-400 flex items-center justify-center type-word flex-shrink-0 mt-0.5">2</span>
                   Your browser records the photos&apos; colours, a coarse edge grid and size
                 </li>
                 <li className="flex items-start gap-2">
-                  <span className="w-5 h-5 rounded-full bg-emerald-500/20 text-emerald-400 flex items-center justify-center text-xs flex-shrink-0 mt-0.5">3</span>
+                  <span className="w-5 h-5 rounded-full bg-emerald-500/20 text-emerald-400 flex items-center justify-center type-word flex-shrink-0 mt-0.5">3</span>
                   Start monitoring and keep the monitor open; it checks one to two frames a second
                 </li>
                 <li className="flex items-start gap-2">
-                  <span className="w-5 h-5 rounded-full bg-emerald-500/20 text-emerald-400 flex items-center justify-center text-xs flex-shrink-0 mt-0.5">4</span>
+                  <span className="w-5 h-5 rounded-full bg-emerald-500/20 text-emerald-400 flex items-center justify-center type-word flex-shrink-0 mt-0.5">4</span>
                   Get an alert when the colours and shape are like the photos; another animal or an object of similar colour can set it off too
                 </li>
               </ul>

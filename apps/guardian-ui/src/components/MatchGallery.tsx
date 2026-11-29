@@ -80,7 +80,7 @@ function SightingPicture({ picture, opened = false }: { picture: KeptSightingPic
   if (view.status === 'loading') return null;
   if (view.status === 'unreadable' || undrawn === picture.id) {
     return (
-      <p className={`flex items-center justify-center p-2 text-center text-[var(--color-steel-100)] ${opened ? 'h-64 text-base' : 'h-full text-sm'}`}>
+      <p className={`flex items-center justify-center p-2 text-center text-[var(--color-steel-100)] ${opened ? 'h-64 type-word' : 'h-full '}`}>
         {UNREADABLE}
       </p>
     );
@@ -389,7 +389,7 @@ export function MatchGallery({ subjectId, onClose }: MatchGalleryProps) {
       {/* Header */}
       <div className="p-4 border-b border-[var(--color-steel-700)]">
         <div className="flex items-center justify-between mb-4">
-          <h2 ref={heading} tabIndex={-1} className="text-lg font-semibold text-white">
+          <h2 ref={heading} tabIndex={-1} className="type-entry text-white">
             Saved pictures
           </h2>
           {onClose && (
@@ -407,7 +407,7 @@ export function MatchGallery({ subjectId, onClose }: MatchGalleryProps) {
           {/* Filter button */}
           <button
             onClick={() => setShowFilters(!showFilters)}
-            className={`px-3 py-1.5 rounded-lg text-sm flex items-center gap-2 transition-colors ${
+            className={`px-3 py-1.5 rounded-lg type-key-rest flex items-center gap-2 transition-colors ${
               showFilters
                 ? 'bg-emerald-500/20 text-emerald-400'
                 : 'bg-[var(--color-steel-800)] text-[var(--color-steel-300)] hover:bg-[var(--color-steel-700)]'
@@ -421,7 +421,7 @@ export function MatchGallery({ subjectId, onClose }: MatchGalleryProps) {
           <select
             value={sort}
             onChange={(e) => setSort(e.target.value as SortType)}
-            className="px-3 py-1.5 bg-[var(--color-steel-800)] text-[var(--color-steel-300)] rounded-lg text-sm border-none focus:outline-none focus:ring-1 focus:ring-emerald-500"
+            className="px-3 py-1.5 bg-[var(--color-steel-800)] text-[var(--color-steel-300)] rounded-lg type-body border-none focus:outline-none focus:ring-1 focus:ring-emerald-500"
           >
             <option value="newest">Newest First</option>
             <option value="oldest">Oldest First</option>
@@ -434,18 +434,18 @@ export function MatchGallery({ subjectId, onClose }: MatchGalleryProps) {
           {/* Selection actions */}
           {selectedIds.size > 0 && (
             <div className="flex items-center gap-2">
-              <span className="text-xs text-[var(--color-steel-400)]">
+              <span className="type-word text-[var(--color-steel-400)]">
                 {selectedIds.size} selected
               </span>
               <button
                 onClick={handleBulkAcknowledge}
-                className="px-3 py-1.5 bg-emerald-600 hover:bg-emerald-500 text-white rounded-lg text-sm"
+                className="px-3 py-1.5 bg-emerald-600 hover:bg-emerald-500 text-white rounded-lg type-key-rest"
               >
                 Acknowledge
               </button>
               <button
                 onClick={handleBulkDelete}
-                className="px-3 py-1.5 bg-red-600 hover:bg-red-500 text-white rounded-lg text-sm"
+                className="px-3 py-1.5 bg-red-600 hover:bg-red-500 text-white rounded-lg type-key-rest"
               >
                 Delete
               </button>
@@ -454,20 +454,20 @@ export function MatchGallery({ subjectId, onClose }: MatchGalleryProps) {
           
           {/* Export */}
           <div className="relative group">
-            <button className="px-3 py-1.5 bg-[var(--color-steel-800)] text-[var(--color-steel-300)] hover:bg-[var(--color-steel-700)] rounded-lg text-sm flex items-center gap-2">
+            <button className="px-3 py-1.5 bg-[var(--color-steel-800)] text-[var(--color-steel-300)] hover:bg-[var(--color-steel-700)] rounded-lg type-key-rest flex items-center gap-2">
               <IconDownload size={16} />
               Export
             </button>
             <div className="absolute right-0 mt-1 w-32 bg-[var(--color-steel-800)] rounded-lg shadow-lg border border-[var(--color-steel-700)] opacity-0 invisible group-hover:opacity-100 group-hover:visible transition-all z-10">
               <button
                 onClick={() => handleExport('json')}
-                className="w-full px-3 py-2 text-left text-sm text-[var(--color-steel-300)] hover:bg-[var(--color-steel-700)]"
+                className="w-full px-3 py-2 text-left type-key-rest text-[var(--color-steel-300)] hover:bg-[var(--color-steel-700)]"
               >
                 Export JSON
               </button>
               <button
                 onClick={() => handleExport('csv')}
-                className="w-full px-3 py-2 text-left text-sm text-[var(--color-steel-300)] hover:bg-[var(--color-steel-700)]"
+                className="w-full px-3 py-2 text-left type-key-rest text-[var(--color-steel-300)] hover:bg-[var(--color-steel-700)]"
               >
                 Export CSV
               </button>
@@ -487,7 +487,7 @@ export function MatchGallery({ subjectId, onClose }: MatchGalleryProps) {
               <button
                 key={f.id}
                 onClick={() => setFilter(f.id as FilterType)}
-                className={`px-3 py-1 rounded-full text-xs transition-colors ${
+                className={`px-3 py-1 rounded-full type-key-rest transition-colors ${
                   filter === f.id
                     ? 'bg-emerald-500 text-white'
                     : 'bg-[var(--color-steel-800)] text-[var(--color-steel-400)] hover:bg-[var(--color-steel-700)]'
@@ -500,16 +500,16 @@ export function MatchGallery({ subjectId, onClose }: MatchGalleryProps) {
         )}
 
         {undeleted > 0 && !selectedFrame && (
-          <p role="alert" className="mt-3 text-base text-[var(--color-steel-100)]">{deleteFailed(undeleted)}</p>
+          <p role="alert" className="mt-3 type-word text-[var(--color-steel-100)]">{deleteFailed(undeleted)}</p>
         )}
         {unmarked > 0 && (
-          <p role="alert" className="mt-3 text-base text-[var(--color-steel-100)]">{marksFailed(unmarked)}</p>
+          <p role="alert" className="mt-3 type-word text-[var(--color-steel-100)]">{marksFailed(unmarked)}</p>
         )}
       </div>
       
       {readFailed && (
         <div className="text-center py-12">
-          <p role="alert" className="text-base text-[var(--color-steel-100)]">{READ_FAILED}</p>
+          <p role="alert" className="type-word text-[var(--color-steel-100)]">{READ_FAILED}</p>
           <button
             type="button"
             onClick={() => {
@@ -536,7 +536,7 @@ export function MatchGallery({ subjectId, onClose }: MatchGalleryProps) {
       ) : (
         <div className="p-4">
           {/* Select all checkbox */}
-          <label className="flex items-center gap-2 mb-4 cursor-pointer text-sm text-[var(--color-steel-400)]">
+          <label className="flex items-center gap-2 mb-4 cursor-pointer type-body text-[var(--color-steel-400)]">
             <input
               type="checkbox"
               checked={selectedIds.size === filteredFrames.length && filteredFrames.length > 0}
@@ -642,7 +642,7 @@ export function MatchGallery({ subjectId, onClose }: MatchGalleryProps) {
                   </div>
 
                   {/* The picture's words, under it on their own ground */}
-                  <div className="bg-[var(--color-steel-800)] p-2 text-base leading-snug">
+                  <div className="bg-[var(--color-steel-800)] p-2 type-word">
                     {name && (
                       <p className="break-words text-[var(--color-steel-100)]">
                         {isSighting(frame) ? sightingQuestion(name) : name}
@@ -742,21 +742,21 @@ export function MatchGallery({ subjectId, onClose }: MatchGalleryProps) {
               {/* Details */}
               <div className="p-4 space-y-4">
                 <div>
-                  <p className="text-lg font-semibold text-white">
+                  <p className="type-entry text-white">
                     {title}
                   </p>
                   {selectedName && (
-                    <p className="text-base text-[var(--color-steel-200)]">
+                    <p className="type-word text-[var(--color-steel-200)]">
                       {sightingLines(selectedName)[0]}
                     </p>
                   )}
-                  <p className="text-base text-[var(--color-steel-200)]">
+                  <p className="type-word text-[var(--color-steel-200)]">
                     {new Date(selectedFrame.timestamp).toLocaleString()}
                   </p>
                 </div>
 
                 {undeleted > 0 && (
-                  <p role="alert" className="text-base text-[var(--color-steel-100)]">{deleteFailed(undeleted)}</p>
+                  <p role="alert" className="type-word text-[var(--color-steel-100)]">{deleteFailed(undeleted)}</p>
                 )}
 
                 {/* Actions */}
