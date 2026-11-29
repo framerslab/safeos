@@ -55,16 +55,31 @@ async function seedPeople(page: Page, ages: number[]) {
   }), ages);
 }
 
-const peopleFrames = (page: Page) => page.evaluate(() => new Promise<number>((resolve, reject) => {
+const peopleFrames = async (page: Page) => (await peopleIds(page)).length;
+
+/** The ids in the People frames store, sorted. */
+const peopleIds = (page: Page) => page.evaluate(() => new Promise<string[]>((resolve, reject) => {
   const opening = indexedDB.open('safeos-guardian');
   opening.onerror = () => reject(opening.error);
   opening.onsuccess = () => {
     const db = opening.result;
-    const request = db.transaction('intrusion_frame').objectStore('intrusion_frame').count();
-    request.onsuccess = () => { db.close(); resolve(request.result); };
+    db.onversionchange = () => db.close();
+    const request = db.transaction('intrusion_frame').objectStore('intrusion_frame').getAllKeys();
+    request.onsuccess = () => { db.close(); resolve((request.result as string[]).map(String).sort()); };
     request.onerror = () => { db.close(); reject(request.error); };
   };
 }));
+
+/** The watch alerts' ids in alert_cache and the pictures' ids in alert_picture, sorted. */
+async function storedIds(page: Page) {
+  const reading = await readDatabase(page);
+  return {
+    alerts: reading.alerts.filter((a) => a.monitoring).map((a) => String(a.id)).sort(),
+    pictures: reading.pictures.map((p) => String(p.id)).sort(),
+  };
+}
+
+const keptLine = (page: Page) => page.locator('.history-kept__line');
 
 async function openHistory(page: Page) {
   await page.goto('/history/', { waitUntil: 'networkidle' });
@@ -168,6 +183,12 @@ test('Select ticks rows, Select all counts every row, and the bar deletes the ti
   let reading = await readDatabase(page);
   expect(reading.alerts.filter((a) => a.monitoring)).toHaveLength(2);
   expect(reading.pictures).toHaveLength(2);
+  const kept = await storedIds(page);
+  // A reload reads the two that stay, and the three are gone from every store.
+  await page.reload({ waitUntil: 'networkidle' });
+  await expect(rows(page)).toHaveCount(2);
+  expect(await storedIds(page)).toEqual(kept);
+  await expect(keptLine(page)).toHaveText('2 alerts in History. 2 alert pictures are kept on this device, deleted after 3 days.');
 
   await page.getByRole('button', { name: 'Select', exact: true }).click();
   await page.getByRole('button', { name: 'Select all 2' }).click();
@@ -238,4 +259,116 @@ test('The kept line counts the alerts and pictures, and Delete all alert picture
   const reading = await readDatabase(page);
   expect(reading.alerts.filter((a) => a.monitoring)).toHaveLength(3);
   expect(reading.pictures.filter((p) => p.state === 'kept')).toHaveLength(0);
+});
+
+test('Clear history deletes what is older than a day, then the alerts a Show choice lists, and a reload shows them gone', async ({ page }) => {
+  // Motion alerts at 1 and 2 hours and at 30 and 50 hours, each with its picture; People frames at 3, 5 and 40 hours.
+  await seedMotion(page, [HOUR, 2 * HOUR, 30 * HOUR, 50 * HOUR]);
+  await seedPeople(page, [3 * HOUR, 5 * HOUR, 40 * HOUR]);
+  await openHistory(page);
+  await expect(rows(page)).toHaveCount(7);
+  await expect(keptLine(page)).toHaveText('7 alerts in History. 4 alert pictures are kept on this device, deleted after 3 days.');
+  const before = await storedIds(page);
+  expect(before.alerts).toHaveLength(4);
+  const newest = before.alerts.filter((id) => !/seed[23]x$/.test(id));
+
+  await page.getByRole('button', { name: 'Clear history', exact: true }).click();
+  const panel = page.getByRole('group', { name: 'Clear history' });
+  await expect(panel.getByRole('radio', { name: 'Everything in History (7)' })).toBeChecked();
+  await expect(panel.getByRole('radio', { name: 'Older than a week (none)' })).toBeDisabled();
+  await panel.getByRole('radio', { name: 'Older than a day (3)' }).check();
+  await panel.getByRole('button', { name: 'Delete 3 alerts', exact: true }).click();
+  await expect(rows(page)).toHaveCount(4);
+  await expect(status(page)).toContainText('Deleted 3 alerts.');
+  await expect(keptLine(page)).toHaveText('4 alerts in History. 2 alert pictures are kept on this device, deleted after 3 days.');
+  expect(await storedIds(page)).toEqual({ alerts: newest, pictures: newest.map((id) => id.replace(/^motion-/, 'picture-')).sort() });
+  expect(await peopleIds(page)).toEqual(['people-0', 'people-1']);
+
+  await page.reload({ waitUntil: 'networkidle' });
+  await expect(rows(page)).toHaveCount(4);
+  await expect(keptLine(page)).toHaveText('4 alerts in History. 2 alert pictures are kept on this device, deleted after 3 days.');
+
+  // With Show narrowed to People, Clear history offers the alerts the list shows, and starts on them.
+  await page.getByLabel('Show', { exact: true }).selectOption({ label: 'People' });
+  await expect(rows(page)).toHaveCount(2);
+  await page.getByRole('button', { name: 'Clear history', exact: true }).click();
+  await expect(panel.getByRole('radio', { name: 'The 2 alerts this list shows' })).toBeChecked();
+  await expect(panel.getByRole('radio', { name: 'Everything in History (4)' })).toBeVisible();
+  await panel.getByRole('button', { name: 'Delete 2 alerts', exact: true }).click();
+  await expect(page.getByText('No People alerts in History.')).toBeVisible();
+  await expect(status(page)).toContainText('Deleted 2 alerts.');
+  await expect(keptLine(page)).toHaveText('2 alerts in History. 2 alert pictures are kept on this device, deleted after 3 days.');
+  expect(await peopleIds(page)).toEqual([]);
+  expect((await storedIds(page)).alerts).toEqual(newest);
+
+  await page.reload({ waitUntil: 'networkidle' });
+  await expect(page.getByText('No People alerts in History.')).toBeVisible();
+  await page.getByRole('button', { name: 'Show all alerts' }).click();
+  await expect(rows(page)).toHaveCount(2);
+  expect(await storedIds(page)).toEqual({ alerts: newest, pictures: newest.map((id) => id.replace(/^motion-/, 'picture-')).sort() });
+  expect(await peopleIds(page)).toEqual([]);
+});
+
+test('With the reload notice up, every deleting key in History is inactive, names the notice and deletes nothing', async ({ page }) => {
+  await seedMotion(page, [HOUR, 2 * HOUR]);
+  await openHistory(page);
+  await expect(rows(page)).toHaveCount(2);
+  // Another tab opens a later version of the database, which closes this tab's connection.
+  await page.evaluate(() => new Promise<void>((resolve, reject) => {
+    void indexedDB.databases().then((all) => {
+      const version = all.find((d) => d.name === 'safeos-guardian')?.version ?? 1;
+      const opening = indexedDB.open('safeos-guardian', version + 1);
+      const late = setTimeout(() => reject(new Error('the later version was held up')), 10_000);
+      opening.onerror = () => { clearTimeout(late); reject(opening.error); };
+      opening.onsuccess = () => { clearTimeout(late); opening.result.close(); resolve(); };
+    });
+  }));
+  await expect(page.getByText('Reload this page before deleting.', { exact: true }).first()).toBeVisible();
+  const before = await storedIds(page);
+
+  const inactive = async (key: ReturnType<Page['getByRole']>) => {
+    await expect(key).toHaveAttribute('aria-disabled', 'true');
+    await expect(key).toHaveAccessibleDescription('Reload this page before deleting.');
+    await key.focus();
+    await page.keyboard.press('Enter');
+    await expect(page.getByRole('alertdialog')).toHaveCount(0);
+  };
+  await inactive(rows(page).first().getByRole('button', { name: /^Delete alert: / }));
+  await inactive(page.getByRole('button', { name: 'Delete all 2 alert pictures', exact: true }));
+  await inactive(page.getByRole('button', { name: 'Clear history', exact: true }));
+  await expect(page.getByRole('group', { name: 'Clear history' })).toHaveCount(0);
+
+  await page.getByRole('button', { name: 'Select', exact: true }).click();
+  await rows(page).first().click();
+  await inactive(page.locator('[data-select-bar]').getByRole('button', { name: 'Delete 1 alert', exact: true }));
+
+  await expect(rows(page)).toHaveCount(2);
+  expect(await storedIds(page)).toEqual(before);
+});
+
+test('From 768 px the row\'s keys stand in one column, each as wide as the widest, 8 px apart; on a phone they end at the row\'s edge', async ({ page }) => {
+  await seedMotion(page, [HOUR]);
+  for (const width of [1280, 390]) {
+    await page.setViewportSize({ width, height: 900 });
+    await openHistory(page);
+    const row = rows(page).first();
+    const keys = row.locator('.history-row__open .alert-pictures-key, .history-row__keys .alert-pictures-key');
+    await expect(keys).toHaveCount(3);
+    const boxes = (await keys.evaluateAll((all) => all.map((el) => {
+      const box = el.getBoundingClientRect();
+      return { words: el.textContent?.trim() ?? '', left: box.left, right: box.right, top: box.top, bottom: box.bottom, width: box.width };
+    })));
+    expect(boxes.map((box) => box.words)).toEqual(['Open picture', 'Acknowledge', 'Delete alert']);
+    const [open, acknowledge, remove] = boxes;
+    if (width >= 768) {
+      for (const box of [acknowledge, remove]) {
+        expect(Math.abs(box.width - open.width), `${box.words} is ${box.width} px wide, Open picture ${open.width}`).toBeLessThanOrEqual(1);
+        expect(Math.abs(box.left - open.left), `${box.words} starts at ${box.left}, Open picture at ${open.left}`).toBeLessThanOrEqual(1);
+      }
+      expect(Math.abs(acknowledge.top - open.bottom - 8), `Acknowledge is ${acknowledge.top - open.bottom} px under Open picture`).toBeLessThanOrEqual(1);
+      expect(Math.abs(remove.top - acknowledge.bottom - 8), `Delete alert is ${remove.top - acknowledge.bottom} px under Acknowledge`).toBeLessThanOrEqual(1);
+    } else {
+      expect(Math.abs(remove.right - open.right), `Delete alert ends at ${remove.right}, Open picture at ${open.right}`).toBeLessThanOrEqual(1);
+    }
+  }
 });
