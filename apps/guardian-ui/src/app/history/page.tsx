@@ -565,7 +565,7 @@ export default function HistoryPage() {
                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 19l-7-7 7-7" />
               </svg>
             </Link>
-            <h1 className="text-xl font-bold text-white">History</h1>
+            <h1 className="type-headline text-white">History</h1>
           </div>
 
           <button
@@ -621,11 +621,11 @@ export default function HistoryPage() {
           {viewMode === 'local' ? (
             <div className="flex flex-col sm:flex-row items-start sm:items-center gap-3">
               <div className="flex items-center gap-2">
-                <span className="text-sm text-slate-400">Type:</span>
+                <span className="type-word text-slate-400">Type:</span>
                 <select
                   value={localFilter}
                   onChange={(e) => setLocalFilter(e.target.value as LocalFilterType)}
-                  className="px-3 py-2 bg-slate-800 border border-slate-700 rounded-lg text-white text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500"
+                  className="px-3 py-2 bg-slate-800 border border-slate-700 rounded-lg text-white type-body focus:outline-none focus:ring-2 focus:ring-emerald-500"
                 >
                   <option value="all">All</option>
                   <option value="alerts">Alerts</option>
@@ -634,7 +634,7 @@ export default function HistoryPage() {
                   <option value="wildlife">Wildlife</option>
                 </select>
               </div>
-              <label className="flex items-center gap-2 text-sm text-slate-300 select-none">
+              <label className="flex items-center gap-2 type-body text-slate-300 select-none">
                 <input
                   type="checkbox"
                   checked={localUnackOnly}
@@ -646,11 +646,11 @@ export default function HistoryPage() {
             </div>
           ) : (
             <div className="flex items-center gap-2">
-              <span className="text-sm text-slate-400">Filter:</span>
+              <span className="type-word text-slate-400">Filter:</span>
               <select
                 value={filter}
                 onChange={(e) => setFilter(e.target.value as FilterSeverity)}
-                className="px-3 py-2 bg-slate-800 border border-slate-700 rounded-lg text-white text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500"
+                className="px-3 py-2 bg-slate-800 border border-slate-700 rounded-lg text-white type-body focus:outline-none focus:ring-2 focus:ring-emerald-500"
               >
                 <option value="all">All</option>
                 <option value="critical">Critical</option>
@@ -684,8 +684,8 @@ export default function HistoryPage() {
             <section className="bg-slate-800/50 rounded-xl border border-slate-700/50 p-4 sm:p-6">
               <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
                 <div>
-                  <h2 className="text-lg font-semibold text-white">Offline Export</h2>
-                  <p className="text-sm text-slate-400">
+                  <h2 className="type-entry text-white">Offline Export</h2>
+                  <p className="type-word text-slate-400">
                     Download a local-first bundle (settings + alerts + saved frames) for backups or sharing.
                   </p>
                 </div>
@@ -704,7 +704,7 @@ export default function HistoryPage() {
 
               <div className="mt-4 flex flex-col sm:flex-row gap-4">
                 <label
-                  className="flex items-center gap-2 text-sm text-slate-300 select-none"
+                  className="flex items-center gap-2 type-body text-slate-300 select-none"
                   title="Only include frames that are not yet marked as exported (useful for incremental backups)."
                 >
                   <input
@@ -716,7 +716,7 @@ export default function HistoryPage() {
                   Only unexported frames (incremental)
                 </label>
                 <label
-                  className="flex items-center gap-2 text-sm text-slate-300 select-none"
+                  className="flex items-center gap-2 type-body text-slate-300 select-none"
                   title="Include full stored images (larger download). Disable for lightweight metadata-only exports."
                 >
                   <input
@@ -728,7 +728,7 @@ export default function HistoryPage() {
                   Include full frames (larger file)
                 </label>
                 <label
-                  className="flex items-center gap-2 text-sm text-slate-300 select-none"
+                  className="flex items-center gap-2 type-body text-slate-300 select-none"
                   title="Compress the export using gzip for smaller downloads (requires a modern browser)."
                 >
                   <input
@@ -741,7 +741,7 @@ export default function HistoryPage() {
                   Compress (gzip)
                 </label>
                 <label
-                  className="flex items-center gap-2 text-sm text-slate-300 select-none"
+                  className="flex items-center gap-2 type-body text-slate-300 select-none"
                   title="After a successful download, mark included frames as exported so future incremental exports don’t repeat them."
                 >
                   <input
@@ -755,12 +755,12 @@ export default function HistoryPage() {
               </div>
 
               {typeof window !== 'undefined' && !('CompressionStream' in window) && (
-                <div className="mt-2 text-xs text-slate-500">
+                <div className="mt-2 type-word text-slate-500">
                   Tip: gzip export requires a modern browser (CompressionStream API).
                 </div>
               )}
 
-              <div className="mt-3 text-xs text-slate-500">
+              <div className="mt-3 type-word text-slate-500">
                 {isStaticDeployment
                   ? 'This build keeps history on this device. The local timeline works offline.'
                   : 'Local timeline works offline; remote history requires the API.'}
@@ -774,7 +774,7 @@ export default function HistoryPage() {
                   value={localQuery}
                   onChange={(e) => setLocalQuery(e.target.value)}
                   placeholder="Search events, notes, subjects…"
-                  className="flex-1 px-3 py-2 bg-slate-800 border border-slate-700 rounded-lg text-white text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500"
+                  className="flex-1 px-3 py-2 bg-slate-800 border border-slate-700 rounded-lg text-white type-body focus:outline-none focus:ring-2 focus:ring-emerald-500"
                   aria-label="Search local timeline"
                 />
                 {localQuery.trim().length > 0 && (
@@ -795,7 +795,7 @@ export default function HistoryPage() {
                     </svg>
                   </div>
                   <p className="text-slate-400">No local events yet</p>
-                  <p className="text-sm text-slate-500 mt-1">Start monitoring or enable Lost &amp; Found/Security to record events offline</p>
+                  <p className="type-body text-slate-500 mt-1">Start monitoring or enable Lost &amp; Found/Security to record events offline</p>
                 </div>
               ) : (
                 <div role="list" className="space-y-3">
@@ -943,27 +943,27 @@ export default function HistoryPage() {
                           <div className="flex items-center justify-between gap-3">
                             <div className="flex items-center gap-2 min-w-0">
                               {!earlierFrame && (
-                                <span className={`px-2 py-0.5 text-xs font-medium rounded ${colors.text} ${colors.bg}`}>
+                                <span className={`px-2 py-0.5 type-label rounded ${colors.text} ${colors.bg}`}>
                                   {event.severity.toUpperCase()}
                                 </span>
                               )}
-                              <span className="text-sm font-medium text-white truncate">
+                              <span className="type-label text-white truncate">
                                 {event.title}
                               </span>
                             </div>
-                            <span className="text-xs text-slate-500 whitespace-nowrap">
+                            <span className="type-word text-slate-500 whitespace-nowrap">
                               {Number.isFinite(event.timestamp) ? formatDate(new Date(event.timestamp).toISOString()) : null}
                             </span>
                           </div>
 
                           {event.description && (
-                            <p className="text-sm text-slate-200 mt-1">
+                            <p className="type-word text-slate-200 mt-1">
                               {event.description}
                             </p>
                           )}
 
                           <div className="mt-2 flex items-center justify-between gap-3">
-                            <div className="flex items-center gap-2 text-xs text-slate-500 truncate">
+                            <div className="flex items-center gap-2 type-word text-slate-500 truncate">
                               {event.acknowledged ? (
                                 <span className="text-emerald-400">✓ Acknowledged</span>
                               ) : (
@@ -978,14 +978,14 @@ export default function HistoryPage() {
                             <div className="flex items-center gap-2">
                               <button
                                 onClick={toggleDetails}
-                                className="px-3 py-1.5 text-xs font-medium bg-slate-700/40 text-slate-200 rounded hover:bg-slate-700 transition-colors"
+                                className="px-3 py-1.5 type-key bg-slate-700/40 text-slate-200 rounded hover:bg-slate-700 transition-colors"
                               >
                                 {isExpanded ? 'Hide' : 'Details'}
                               </button>
                               {!event.acknowledged && (
                                 <button
                                   onClick={acknowledgeEvent}
-                                  className="px-3 py-1.5 text-xs font-medium bg-emerald-500/20 text-emerald-400 rounded hover:bg-emerald-500/30 transition-colors"
+                                  className="px-3 py-1.5 type-key bg-emerald-500/20 text-emerald-400 rounded hover:bg-emerald-500/30 transition-colors"
                                 >
                                   Acknowledge
                                 </button>
@@ -995,7 +995,7 @@ export default function HistoryPage() {
 
                           {isExpanded && (
                             <div className="mt-3 pt-3 border-t border-slate-700/40 space-y-3">
-                              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs text-slate-400">
+                              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 type-word text-slate-400">
                                 <div>
                                   <span className="text-slate-500">Type:</span> {event.type}
                                 </div>
@@ -1031,26 +1031,26 @@ export default function HistoryPage() {
 
                               {(event.type === 'lost_found' || event.type === 'intrusion') && (
                                 <div className="space-y-2">
-                                  <label className="block text-xs text-slate-400">Notes</label>
+                                  <label className="block type-body text-slate-400">Notes</label>
                                   <textarea
                                     value={notesDraft}
                                     onChange={(e) => setNotesDraft(e.target.value)}
                                     rows={3}
-                                    className="w-full px-3 py-2 bg-slate-900/50 border border-slate-700 rounded-lg text-white text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500"
+                                    className="w-full px-3 py-2 bg-slate-900/50 border border-slate-700 rounded-lg text-white type-body focus:outline-none focus:ring-2 focus:ring-emerald-500"
                                     placeholder="Add context, what you did, outcomes…"
                                   />
                                   <div className="flex flex-wrap items-center gap-2">
                                     <button
                                       onClick={saveNotes}
                                       disabled={isSavingNotes}
-                                      className="px-3 py-1.5 text-xs font-medium bg-emerald-500/20 text-emerald-300 rounded hover:bg-emerald-500/30 transition-colors disabled:opacity-60"
+                                      className="px-3 py-1.5 type-key bg-emerald-500/20 text-emerald-300 rounded hover:bg-emerald-500/30 transition-colors disabled:opacity-60"
                                     >
                                       {isSavingNotes ? 'Saving…' : 'Save Notes'}
                                     </button>
                                     {!exported && (
                                       <button
                                         onClick={markThisExported}
-                                        className="px-3 py-1.5 text-xs font-medium bg-slate-700/40 text-slate-200 rounded hover:bg-slate-700 transition-colors"
+                                        className="px-3 py-1.5 type-key bg-slate-700/40 text-slate-200 rounded hover:bg-slate-700 transition-colors"
                                       >
                                         Mark Exported
                                       </button>
@@ -1079,7 +1079,7 @@ export default function HistoryPage() {
                   </svg>
                 </div>
                 <p className="text-slate-400">No alerts yet</p>
-                <p className="text-sm text-slate-500 mt-1">Alerts will appear here when detected</p>
+                <p className="type-body text-slate-500 mt-1">Alerts will appear here when detected</p>
               </div>
             ) : (
               filteredAlerts.map((alert) => {
@@ -1113,13 +1113,13 @@ export default function HistoryPage() {
                     <div className="flex items-start justify-between gap-4">
                       <div className="flex-1">
                         <div className="flex items-center gap-2 mb-1">
-                          <span className={`px-2 py-0.5 text-xs font-medium rounded ${colors.text} ${colors.bg}`}>
+                          <span className={`px-2 py-0.5 type-label rounded ${colors.text} ${colors.bg}`}>
                             {alert.severity.toUpperCase()}
                           </span>
-                          <span className="text-xs text-slate-500">{alert.alert_type}</span>
+                          <span className="type-word text-slate-500">{alert.alert_type}</span>
                         </div>
                         <p className="text-white">{alert.message}</p>
-                        <p className="text-xs text-slate-500 mt-1">
+                        <p className="type-word text-slate-500 mt-1">
                           {formatDate(alert.created_at)}
                           {alert.acknowledged && (
                             <span className="ml-2 text-emerald-400">
@@ -1132,7 +1132,7 @@ export default function HistoryPage() {
                         {!alert.acknowledged && (
                           <button
                             onClick={handleAcknowledge}
-                            className="px-3 py-1.5 text-xs font-medium bg-emerald-500/20 text-emerald-400 rounded hover:bg-emerald-500/30 transition-colors"
+                            className="px-3 py-1.5 type-key bg-emerald-500/20 text-emerald-400 rounded hover:bg-emerald-500/30 transition-colors"
                           >
                             Acknowledge
                           </button>
@@ -1163,7 +1163,7 @@ export default function HistoryPage() {
                   </svg>
                 </div>
                 <p className="text-slate-400">No analysis results yet</p>
-                <p className="text-sm text-slate-500 mt-1">Start monitoring to see AI analysis</p>
+                <p className="type-body text-slate-500 mt-1">Start monitoring to see AI analysis</p>
               </div>
             ) : (
               filteredAnalysis.map((result) => {
@@ -1176,15 +1176,15 @@ export default function HistoryPage() {
                     <div className="flex items-start justify-between gap-4">
                       <div className="flex-1">
                         <div className="flex items-center gap-2 mb-1">
-                          <span className={`px-2 py-0.5 text-xs font-medium rounded ${colors.text} ${colors.bg}`}>
+                          <span className={`px-2 py-0.5 type-label rounded ${colors.text} ${colors.bg}`}>
                             {result.concern_level.toUpperCase()}
                           </span>
-                          <span className="text-xs text-slate-500">
+                          <span className="type-word text-slate-500">
                             {result.model_used} • {result.processing_time_ms}ms
                           </span>
                         </div>
                         <p className="text-white">{result.description}</p>
-                        <p className="text-xs text-slate-500 mt-1">
+                        <p className="type-word text-slate-500 mt-1">
                           {formatDate(result.created_at)}
                         </p>
                       </div>
@@ -1200,44 +1200,44 @@ export default function HistoryPage() {
         {!loading && !activeError && (
           <div className="mt-8 grid grid-cols-2 sm:grid-cols-4 gap-4">
             <div className="p-4 bg-slate-800/50 rounded-xl border border-slate-700/50 text-center">
-              <p className="text-2xl font-bold text-white">
+              <p className="type-numeral text-white">
                 {viewMode === 'local'
                   ? localTimelineEvents.length
                   : viewMode === 'alerts'
                     ? alerts.length
                     : analysisResults.length}
               </p>
-              <p className="text-sm text-slate-400">Total</p>
+              <p className="type-word text-slate-400">Total</p>
             </div>
             <div className="p-4 bg-red-500/10 rounded-xl border border-red-500/30 text-center">
-              <p className="text-2xl font-bold text-red-400">
+              <p className="type-numeral text-red-400">
                 {viewMode === 'local'
                   ? localTimelineEvents.filter((e) => e.severity === 'critical' || e.severity === 'high').length
                   : viewMode === 'alerts'
                     ? alerts.filter((a) => a.severity === 'critical' || a.severity === 'high').length
                     : analysisResults.filter((a) => a.concern_level === 'critical' || a.concern_level === 'high').length}
               </p>
-              <p className="text-sm text-red-400/70">Critical/High</p>
+              <p className="type-word text-red-400/70">Critical/High</p>
             </div>
             <div className="p-4 bg-yellow-500/10 rounded-xl border border-yellow-500/30 text-center">
-              <p className="text-2xl font-bold text-yellow-400">
+              <p className="type-numeral text-yellow-400">
                 {viewMode === 'local'
                   ? localTimelineEvents.filter((e) => e.severity === 'medium').length
                   : viewMode === 'alerts'
                     ? alerts.filter((a) => a.severity === 'medium').length
                     : analysisResults.filter((a) => a.concern_level === 'medium').length}
               </p>
-              <p className="text-sm text-yellow-400/70">Medium</p>
+              <p className="type-word text-yellow-400/70">Medium</p>
             </div>
             <div className="p-4 bg-green-500/10 rounded-xl border border-green-500/30 text-center">
-              <p className="text-2xl font-bold text-green-400">
+              <p className="type-numeral text-green-400">
                 {viewMode === 'local'
                   ? localTimelineEvents.filter((e) => !e.acknowledged).length
                   : viewMode === 'alerts'
                     ? alerts.filter((a) => !a.acknowledged).length
                     : analysisResults.filter((a) => a.concern_level === 'none' || a.concern_level === 'low').length}
               </p>
-              <p className="text-sm text-green-400/70">
+              <p className="type-word text-green-400/70">
                 {viewMode === 'local'
                   ? 'Unacknowledged'
                   : viewMode === 'alerts'
