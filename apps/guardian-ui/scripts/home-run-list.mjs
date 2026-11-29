@@ -71,6 +71,12 @@ export function lateAnswerSeconds(text) {
   return seconds;
 }
 
+// The moment the held entry shows from, among recorded frames in their order: the first frame
+// for which `shows` holds.
+export function heldFrom(recorded, shows) {
+  return recorded.find(shows).at;
+}
+
 // The page as a slow runner's recorder meets it. From the moment the watch shows its live picture,
 // when the page starts to compare the camera's frames on its main thread, each answer the page
 // gives the recorder comes `seconds` late, as an answer waits there behind a comparison. Calls
@@ -967,7 +973,7 @@ async function lostFound({ page, crop, view, whole, nextFrameAfter, captureFrame
   assert.ok(recorded.length, 'No frame was recorded after the possible sighting came into view');
   const picture = (file) => greyPicture(file, { crop, scale: view.scale });
   const last = picture(recorded.at(-1).file);
-  const pictureAt = recorded.find(({ file }) => pictureDifference(picture(file), last) <= SAME_PICTURE).at;
+  const pictureAt = heldFrom(recorded, ({ file }) => pictureDifference(picture(file), last) <= SAME_PICTURE);
   const timeline = `${sighted}, ${own}, its pictures decoded at ${at(held.times.pictures)}, held from ${at(held.times.hold)},`
     + ` read by ${at(held.times.held)}, drawn by ${at(held.times.drawn)}, first held frame at ${at(pictureAt)}`;
   console.log(`Lost and Found ${view.size}-${view.look}: ${timeline}`);

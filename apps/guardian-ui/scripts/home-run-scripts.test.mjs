@@ -10,7 +10,7 @@ import { fileURLToPath } from 'node:url';
 import { checkFlashFrames, spool } from './home-run-frames.mjs';
 import { checkHeldAlert, checkHeldEntry } from './home-run-held.mjs';
 import { cssReferences, recordingInputs, verifyBundle } from './home-run-inputs.mjs';
-import { lateAnswerSeconds, omittedRuns, recipes, recordAgainOnSlowStart, settingsMoves, slowStartError } from './home-run-list.mjs';
+import { heldFrom, lateAnswerSeconds, omittedRuns, recipes, recordAgainOnSlowStart, settingsMoves, slowStartError } from './home-run-list.mjs';
 import { barredWording } from './home-wording.cjs';
 
 const scripts = path.dirname(fileURLToPath(import.meta.url));
@@ -278,6 +278,14 @@ test('a variant whose camera starts slowly is recorded again, at most twice, and
 });
 
 // Start watching pressed 2.8 s into the run and the live picture at 3.6 s: the camera took 0.8 s.
+test('the held entry shows from the first frame of the last unbroken run of frames that show it', () => {
+  const recorded = [6.3, 6.4, 6.5, 6.6, 6.7].map((at) => ({ at }));
+  // The entry at 6.4 s, the camera again at 6.5 s, the entry from 6.6 s to the end.
+  const shows = ({ at }) => at !== 6.3 && at !== 6.5;
+  assert.equal(heldFrom(recorded, shows), 6.6);
+  assert.equal(heldFrom(recorded, ({ at }) => at !== 6.3), 6.4);
+});
+
 test('a late-answer delay is a number of seconds a timer can wait', () => {
   assert.equal(lateAnswerSeconds(undefined), 0);
   assert.equal(lateAnswerSeconds('0.25'), 0.25);
