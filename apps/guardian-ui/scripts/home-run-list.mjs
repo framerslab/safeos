@@ -710,6 +710,37 @@ async function checkPromptEncode(page) {
 // under public/, with the SHA-256 of the bytes handed over.
 async function prepareLostFound({ page, baseUrl, view, photos }) {
   assert.ok(Array.isArray(photos) && photos.length, 'The Lost and Found run names no photos');
+  // Diagnostic: the page's JPEG encodes, object URLs and long frames with their scripts.
+  await page.addInitScript(() => {
+    const now = () => (performance.timeOrigin + performance.now()) / 1000;
+    window.homeEncodes = [];
+    const toBlob = HTMLCanvasElement.prototype.toBlob;
+    HTMLCanvasElement.prototype.toBlob = function (callback, ...rest) {
+      const entry = { size: `${this.width}x${this.height}`, calledAt: now(), doneAt: null };
+      window.homeEncodes.push(entry);
+      return toBlob.call(this, (blob) => {
+        entry.doneAt = now();
+        callback(blob);
+      }, ...rest);
+    };
+    window.homeObjectUrls = [];
+    const createObjectURL = URL.createObjectURL;
+    URL.createObjectURL = function (object) {
+      window.homeObjectUrls.push([now(), object?.type ?? '', object?.size ?? 0]);
+      return createObjectURL.call(URL, object);
+    };
+    window.homeLongFrames = [];
+    try {
+      new PerformanceObserver((list) => {
+        for (const frame of list.getEntries()) {
+          const scripts = (frame.scripts ?? []).map((script) => `${(script.invoker ?? '').slice(0, 40)}@${(script.sourceURL ?? '').split('/').pop().slice(0, 24)} ${(script.duration / 1000).toFixed(2)}`);
+          window.homeLongFrames.push([(performance.timeOrigin + frame.startTime) / 1000, frame.duration / 1000, scripts.join(' + ')]);
+        }
+      }).observe({ type: 'long-animation-frame', buffered: true });
+    } catch {
+      // No long frames to read.
+    }
+  });
   const publicDir = fileURLToPath(new URL('../public/', import.meta.url));
   const { given } = await enrol(page, baseUrl, { name: PET, photos: photos.map((file) => path.join(publicDir, file)) });
   const enrolled = given.map(({ file, sha256 }) => ({ file: path.relative(publicDir, file).split(path.sep).join('/'), sha256 }));
@@ -937,6 +968,20 @@ async function lostFound({ page, crop, view, whole, nextFrameAfter, captureFrame
     + ` (clip ${arrival.clipAt.toFixed(3)} s)`;
   const own = (view.size === 'wide' ? ['close-up', 'camera’s picture'] : ['close-up'])
     .map((name, index) => `its ${name} ${held.times.own?.[index] ? `in at ${at(held.times.own[index])}` : 'not in'}`).join(', ');
+  {
+    // Diagnostic: the sighting's encodes, object URLs and the long frames from it to its pictures.
+    const { encodes, longFrames, urls } = await page.evaluate(() => ({ encodes: window.homeEncodes, longFrames: window.homeLongFrames, urls: window.homeObjectUrls }));
+    const from = arrival.observedAt - 1;
+    const to = held.times.pictures ?? latest;
+    const busy = longFrames.reduce((sum, [begin, length]) => sum + Math.max(0, Math.min(to, begin + length) - Math.max(arrival.observedAt, begin)), 0);
+    const asked = encodes.filter(({ calledAt }) => calledAt >= from && calledAt <= to)
+      .map(({ size, calledAt, doneAt }) => `${size} asked ${at(calledAt)} back ${doneAt ? at(doneAt) : 'never'}`).join('; ');
+    const made = urls.filter(([time]) => time >= from && time <= to).map(([time, type, size]) => `${type || '?'} ${size} at ${at(time)}`).join('; ');
+    const frames = longFrames.filter(([begin, length]) => begin + length >= arrival.observedAt - 0.5 && begin <= to)
+      .map(([begin, length, scripts]) => `${at(begin)} ${length.toFixed(2)} [${scripts}]`).join('; ');
+    console.log(`Lost and Found ${view.size}-${view.look} pictures: ${sighted}, ${own}; encodes ${asked || 'none'}; object URLs ${made || 'none'};`
+      + ` long frames sighting to pictures ${busy.toFixed(2)} s of ${(to - arrival.observedAt).toFixed(2)} s: ${frames}`);
+  }
   assert.ok(held.times.pictures,
     `The possible sighting's pictures were not all in by ${at(latest)}: ${sighted}, ${own}; ${JSON.stringify(held.missing)}`);
   const keep = LOST_FOUND_KEEP[view.size].map((selector) => held.card + selector);
