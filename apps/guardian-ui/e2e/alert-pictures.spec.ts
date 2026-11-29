@@ -1781,7 +1781,9 @@ test.describe('The group and the notice: order, sizes and faults', () => {
     await test.info().attach('text-step-frames.json', { body: JSON.stringify(read, null, 2), contentType: 'application/json' });
     expect.soft(read.frames[0].transitions, 'transitions still running when the text step returned').toBe('');
     expect(read.frames.slice(1), 'what the page changed after the text step returned').toEqual([]);
-    await keepSwitch(found).evaluate((key) => key.closest('.alert-pictures-row')!.scrollIntoView({ block: 'center' }));
+    // The page scrolls smoothly: the row comes into view in one step, and the picture waits for rest.
+    await keepSwitch(found).evaluate((key) => key.closest('.alert-pictures-row')!.scrollIntoView({ block: 'center', behavior: 'instant' }));
+    await pageAtRest(page);
     await page.screenshot({ path: test.info().outputPath('switch-row-320-px-200-per-cent.png') });
   });
 
