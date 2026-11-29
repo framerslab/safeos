@@ -196,3 +196,49 @@ test('Lost and Found\'s tick boxes stand in 44 px targets, and Select all reads 
   const words = await page.getByText('Select all (2)', { exact: true }).evaluate((el) => getComputedStyle(el).fontSize);
   expect(words).toBe('16px');
 });
+
+/** A tick box's drawn colours: its edge, its ground, and the tick's line when ticked. */
+const tickDrawn = (box: ReturnType<Page['locator']>) => box.evaluate((el) => {
+  const style = getComputedStyle(el);
+  return {
+    appearance: style.appearance,
+    edge: style.borderTopColor,
+    ground: style.backgroundColor,
+    tick: (el as HTMLInputElement).checked ? getComputedStyle(el, '::after').borderLeftColor : '',
+  };
+});
+
+const TICK = {
+  dark: { edge: 'rgb(156, 163, 175)', ground: 'rgb(31, 41, 55)', fill: 'rgb(74, 222, 128)', tick: 'rgb(11, 19, 27)' },
+  light: { edge: 'rgb(75, 85, 99)', ground: 'rgb(255, 255, 255)', fill: 'rgb(20, 83, 45)', tick: 'rgb(255, 255, 255)' },
+} as const;
+
+for (const look of ['dark', 'light'] as const) {
+  test.describe(`The galleries' tick boxes in the ${look} look`, () => {
+    test.use({ colorScheme: look });
+
+    test(`People's and Lost and Found's tick boxes draw in the look's colours, ${look}`, async ({ page, context }) => {
+      const colours = TICK[look];
+      const unticked = { appearance: 'none', edge: colours.edge, ground: colours.ground, tick: '' };
+      const ticked = { appearance: 'none', edge: colours.fill, ground: colours.fill, tick: colours.tick };
+      await seedDevice(context, { pictures: { noticeAnswered: true } });
+      await seedPeople(page, 2);
+      await page.goto('/security/', { waitUntil: 'networkidle' });
+      await page.getByRole('button', { name: 'History', exact: true }).click();
+      const people = page.getByRole('checkbox', { name: /^Select the picture from / });
+      await expect(people).toHaveCount(2);
+      await people.first().check();
+      expect(await tickDrawn(people.first()), 'a ticked picture in People').toEqual(ticked);
+      expect(await tickDrawn(people.last()), 'an unticked picture in People').toEqual(unticked);
+
+      await seedSaved(page, 2, 0);
+      await page.goto('/lost-found/gallery/', { waitUntil: 'networkidle' });
+      const found = page.getByRole('checkbox', { name: /^Select the picture from / });
+      await expect(found).toHaveCount(2);
+      await found.first().check();
+      expect(await tickDrawn(found.first()), 'a ticked picture in Lost and Found').toEqual(ticked);
+      expect(await tickDrawn(found.last()), 'an unticked picture in Lost and Found').toEqual(unticked);
+      expect(await tickDrawn(page.getByRole('checkbox', { name: /^Select all/ })), 'Select all, unticked').toEqual(unticked);
+    });
+  });
+}

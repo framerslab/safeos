@@ -23,7 +23,7 @@ const rows = (page: Page) => page.locator('[data-history-list] > [role="listitem
 const status = (page: Page) => page.locator('[data-history-status]');
 
 /** Motion alerts, each with its kept picture, `ages` before now (newest first in History). */
-async function seedMotion(page: Page, ages: number[], options: { pictures?: boolean } = {}) {
+async function seedMotion(page: Page, ages: number[], options: { pictures?: boolean; acknowledged?: boolean } = {}) {
   const now = Date.now();
   await seedPictureRows(page, ages.map((age, i) => {
     const at = now - age;
@@ -31,7 +31,7 @@ async function seedMotion(page: Page, ages: number[], options: { pictures?: bool
     const pictureId = `picture-${at}-seed${i}x`;
     const withPicture = options.pictures !== false;
     return {
-      alert: savedAlert(id, at, { kind: 'motion', ...(withPicture ? { pictureId } : {}) }),
+      alert: savedAlert(id, at, { kind: 'motion', ...(withPicture ? { pictureId } : {}), ...(options.acknowledged ? { acknowledged: true } : {}) }),
       ...(withPicture ? { picture: keptPicture(pictureId, at) } : {}),
     };
   }));
@@ -372,7 +372,149 @@ test('From 768 px the row\'s keys stand in one column, each as wide as the wides
         }
       }
     } else {
-      expect(Math.abs(remove.right - open.right), `Delete alert ends at ${remove.right}, Open picture at ${open.right}`).toBeLessThanOrEqual(1);
+      // On a phone an acknowledged row's Open picture and Delete alert stand on one line, Delete alert at the row's end.
+      const rowBox = await row.boundingBox();
+      expect(Math.abs((open.top + open.bottom) / 2 - (remove.top + remove.bottom) / 2), `Open picture stands at ${open.top}, Delete alert at ${remove.top}`).toBeLessThanOrEqual(1);
+      expect(open.right, 'Open picture stands before Delete alert').toBeLessThanOrEqual(remove.left);
+      expect(rowBox && rowBox.x + rowBox.width - remove.right, `Delete alert ends ${rowBox && rowBox.x + rowBox.width - remove.right} px from the row's edge`).toBeLessThanOrEqual(20);
     }
   }
 });
+
+/**
+ * The keys under `root` that stand alone on their line: no other control and
+ * no words share the line through the key's middle. Each answer names the key.
+ */
+function loneKeys(root: ReturnType<Page['locator']>) {
+  return root.evaluate((element: Element) => {
+    const shown = (r: DOMRect) => r.width > 1 && r.height > 1;
+    const parts: Array<{ el: Element; r: DOMRect }> = [];
+    for (const el of Array.from(element.querySelectorAll('button, a, select, input, textarea'))) {
+      const style = getComputedStyle(el);
+      const r = el.getBoundingClientRect();
+      if (shown(r) && style.visibility !== 'hidden') parts.push({ el, r });
+    }
+    const walker = document.createTreeWalker(element, NodeFilter.SHOW_TEXT);
+    for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+      if (!node.textContent?.trim() || !node.parentElement) continue;
+      const range = document.createRange();
+      range.selectNodeContents(node);
+      for (const r of Array.from(range.getClientRects())) if (shown(r)) parts.push({ el: node.parentElement, r });
+    }
+    const keys = Array.from(element.querySelectorAll<HTMLElement>('button')).filter((key) => {
+      const r = key.getBoundingClientRect();
+      return shown(r) && getComputedStyle(key).visibility !== 'hidden';
+    });
+    return keys.filter((key) => {
+      const k = key.getBoundingClientRect();
+      const middle = k.top + k.height / 2;
+      return !parts.some(({ el, r }) => !key.contains(el) && !el.contains(key)
+        && r.top <= middle && r.bottom >= middle && (r.right <= k.left + 1 || r.left >= k.right - 1));
+    }).map((key) => key.getAttribute('aria-label') || key.textContent?.trim() || key.className);
+  });
+}
+
+for (const width of [390, 320]) {
+  test(`At ${width} px no key in History stands alone on its line: each shares it with the words or the keys it belongs to`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 844 });
+    // Watch alerts with their pictures, one with none, and a People frame with its Details.
+    await seedMotion(page, [HOUR]);
+    await seedMotion(page, [2 * HOUR], { acknowledged: true });
+    await seedMotion(page, [3 * HOUR], { pictures: false, acknowledged: true });
+    await seedPeople(page, [4 * HOUR]);
+    await openHistory(page);
+    await expect(rows(page)).toHaveCount(4);
+    await expect(rows(page).first().getByRole('button', { name: /^Open picture: / })).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Delete all 2 alert pictures' })).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Download the file' })).toBeVisible();
+    expect(await loneKeys(page.locator('#main-content')), 'keys alone on their line').toEqual([]);
+  });
+}
+
+/** "rgb(r, g, b)" as its three numbers. */
+const channels = (colour: string): number[] => (colour.match(/[\d.]+/g) ?? []).slice(0, 3).map(Number);
+/** The contrast between two computed colours. */
+function contrast(a: string, b: string): number {
+  const light = (colour: string) => {
+    const [r, g, b2] = channels(colour).map((v) => {
+      const s = v / 255;
+      return s <= 0.03928 ? s / 12.92 : ((s + 0.055) / 1.055) ** 2.4;
+    });
+    return 0.2126 * r + 0.7152 * g + 0.0722 * b2;
+  };
+  const [hi, lo] = [light(a), light(b)].sort((x, y) => y - x);
+  return (hi + 0.05) / (lo + 0.05);
+}
+
+/** A tick box's drawn colours: its edge, its ground, and the tick's line when ticked. */
+const tickDrawn = (box: ReturnType<Page['locator']>) => box.evaluate((el) => {
+  const style = getComputedStyle(el);
+  const tick = getComputedStyle(el, '::after');
+  return {
+    appearance: style.appearance,
+    edge: style.borderTopColor,
+    ground: style.backgroundColor,
+    tick: (el as HTMLInputElement).checked ? tick.borderLeftColor : '',
+  };
+});
+
+const LOOK = {
+  dark: { edge: 'rgb(156, 163, 175)', ground: 'rgb(31, 41, 55)', fill: 'rgb(74, 222, 128)', tick: 'rgb(11, 19, 27)', radio: 'rgb(156, 163, 175)', panel: 'rgb(16, 26, 36)' },
+  light: { edge: 'rgb(75, 85, 99)', ground: 'rgb(255, 255, 255)', fill: 'rgb(20, 83, 45)', tick: 'rgb(255, 255, 255)', radio: 'rgb(73, 80, 87)', panel: 'rgb(241, 243, 244)' },
+} as const;
+
+for (const look of ['dark', 'light'] as const) {
+  test.describe(`History's fields, tick boxes and choices in the ${look} look`, () => {
+    test.use({ colorScheme: look });
+
+    test(`Show's edge and the search's placeholder take History's colours, ${look}`, async ({ page }) => {
+      await seedMotion(page, [HOUR]);
+      await openHistory(page);
+      const show = page.getByLabel('Show', { exact: true });
+      const search = page.getByRole('searchbox', { name: 'Search alerts and notes' });
+      const edge = await show.evaluate((el) => getComputedStyle(el).borderTopColor);
+      const ground = await search.evaluate((el) => getComputedStyle(el).backgroundColor);
+      const placeholder = await search.evaluate((el) => getComputedStyle(el, '::placeholder').color);
+      if (look === 'light') expect(edge, 'Show\'s edge is the look\'s #495057').toBe('rgb(73, 80, 87)');
+      expect(contrast(edge, await show.evaluate((el) => getComputedStyle(el).backgroundColor)), `Show's edge ${edge}`).toBeGreaterThanOrEqual(4.5);
+      expect(contrast(placeholder, ground), `the placeholder ${placeholder} on ${ground}`).toBeGreaterThanOrEqual(7);
+    });
+
+    test(`The rows' tick boxes and Download a copy's boxes draw in the look's colours, ${look}`, async ({ page }) => {
+      await seedMotion(page, [HOUR, 2 * HOUR]);
+      await openHistory(page);
+      const colours = LOOK[look];
+      const unticked = page.getByRole('checkbox', { name: 'Include full-size pictures (a larger file)' });
+      const ticked = page.getByRole('checkbox', { name: 'Mark what the file holds as downloaded' });
+      await expect(unticked).not.toBeChecked();
+      await expect(ticked).toBeChecked();
+      expect(await tickDrawn(unticked), 'an unticked box in Download a copy').toEqual({ appearance: 'none', edge: colours.edge, ground: colours.ground, tick: '' });
+      expect(await tickDrawn(ticked), 'a ticked box in Download a copy').toEqual({ appearance: 'none', edge: colours.fill, ground: colours.fill, tick: colours.tick });
+
+      await page.getByRole('button', { name: 'Select', exact: true }).click();
+      const boxes = page.getByRole('checkbox', { name: /^Select: Motion, / });
+      await expect(boxes).toHaveCount(2);
+      await boxes.first().check();
+      expect(await tickDrawn(boxes.first()), 'a ticked row').toEqual({ appearance: 'none', edge: colours.fill, ground: colours.fill, tick: colours.tick });
+      expect(await tickDrawn(boxes.last()), 'an unticked row').toEqual({ appearance: 'none', edge: colours.edge, ground: colours.ground, tick: '' });
+    });
+
+    test(`Clear history's choices draw their edge in the look's colour, at 4.5:1 or more, ${look}`, async ({ page }) => {
+      await seedMotion(page, [HOUR, 2 * DAY]);
+      await openHistory(page);
+      await page.getByRole('button', { name: 'Clear history', exact: true }).click();
+      const panel = page.getByRole('group', { name: 'Clear history' });
+      const colours = LOOK[look];
+      const unchosen = panel.getByRole('radio', { name: 'Older than a day (1)' });
+      await expect(unchosen).not.toBeChecked();
+      const drawn = await unchosen.evaluate((el) => ({ appearance: getComputedStyle(el).appearance, edge: getComputedStyle(el).borderTopColor }));
+      expect(drawn, 'an unchosen choice').toEqual({ appearance: 'none', edge: colours.radio });
+      const ground = await panel.evaluate((el) => getComputedStyle(el).backgroundColor);
+      expect(ground).toBe(colours.panel);
+      expect(contrast(drawn.edge, ground), `the edge ${drawn.edge} on ${ground}`).toBeGreaterThanOrEqual(4.5);
+      const chosen = panel.getByRole('radio', { name: 'Everything in History (2)' });
+      await expect(chosen).toBeChecked();
+      expect(await chosen.evaluate((el) => getComputedStyle(el).backgroundColor), 'a chosen choice is filled').toBe(colours.fill);
+    });
+  });
+}
