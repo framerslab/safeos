@@ -34,8 +34,12 @@
 /* Import the settings pages' list and rows */
 @import '../styles/settings.css';
 
-/* Import setup's two steps, last, so its rules follow the keys' and the app's */
+/* Import setup's two steps, so its rules follow the keys' and the app's */
 @import '../styles/setup.css';
+
+/* Import the type roles, last, so a role set on an element wins over an old
+   class's type */
+@import '../styles/type.css';
 
 /* =============================================================================
    Additional Base Styles
@@ -230,16 +234,6 @@ a:focus-visible {
 
 .animate-pulse-subtle {
   animation: pulse-subtle 3s ease-in-out infinite;
-}
-
-/* =============================================================================
-   Responsive Typography
-   ============================================================================= */
-
-@media (max-width: 640px) {
-  .text-heading-lg {
-    font-size: 1.5rem;
-  }
 }
 
 /* =============================================================================

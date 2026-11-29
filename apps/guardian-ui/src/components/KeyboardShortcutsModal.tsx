@@ -82,7 +82,7 @@ export function KeyboardShortcutsModal({ isOpen, onClose }: KeyboardShortcutsMod
         <div className="flex items-center justify-between px-6 py-4 border-b border-slate-700 bg-slate-800/50">
           <div className="flex items-center gap-3">
             <KeyboardIcon className="w-5 h-5 text-blue-400" />
-            <h2 className="text-lg font-semibold text-white">Keyboard Shortcuts</h2>
+            <h2 className="type-entry text-white">Keyboard Shortcuts</h2>
           </div>
           <button
             onClick={onClose}
@@ -102,7 +102,7 @@ export function KeyboardShortcutsModal({ isOpen, onClose }: KeyboardShortcutsMod
 
               return (
                 <div key={categoryKey} className="space-y-3">
-                  <h3 className="flex items-center gap-2 text-sm font-medium text-slate-300">
+                  <h3 className="flex items-center gap-2 type-group text-slate-300">
                     <span>{category.icon}</span>
                     <span>{category.label}</span>
                   </h3>
@@ -112,8 +112,8 @@ export function KeyboardShortcutsModal({ isOpen, onClose }: KeyboardShortcutsMod
                         key={index}
                         className="flex items-center justify-between py-2 px-3 rounded-lg bg-slate-800/50 hover:bg-slate-800 transition-colors"
                       >
-                        <span className="text-sm text-slate-300">{shortcut.description}</span>
-                        <kbd className="inline-flex items-center gap-1 px-2 py-1 text-xs font-mono font-medium text-slate-300 bg-slate-700 border border-slate-600 rounded shadow-sm">
+                        <span className="type-word text-slate-300">{shortcut.description}</span>
+                        <kbd className="inline-flex items-center gap-1 px-2 py-1 type-label text-slate-300 bg-slate-700 border border-slate-600 rounded shadow-sm">
                           {formatShortcutKey(shortcut.key, shortcut.modifiers)}
                         </kbd>
                       </div>
@@ -126,8 +126,8 @@ export function KeyboardShortcutsModal({ isOpen, onClose }: KeyboardShortcutsMod
 
           {/* Footer hint */}
           <div className="mt-6 pt-4 border-t border-slate-700">
-            <p className="text-xs text-slate-500 text-center">
-              Press <kbd className="px-1.5 py-0.5 text-xs font-mono bg-slate-700 rounded">?</kbd> anytime to toggle this help
+            <p className="type-word text-slate-500 text-center">
+              Press <kbd className="px-1.5 py-0.5 type-label bg-slate-700 rounded">?</kbd> anytime to toggle this help
             </p>
           </div>
         </div>

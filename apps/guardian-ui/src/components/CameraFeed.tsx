@@ -647,7 +647,7 @@ export function CameraFeed({
                   height: `${z.height}%`,
                 }}
               >
-                <div className="absolute top-1 left-1 text-[10px] px-1.5 py-0.5 rounded bg-slate-900/70 text-emerald-200 border border-emerald-500/20">
+                <div className="absolute top-1 left-1 type-word px-1.5 py-0.5 rounded bg-slate-900/70 text-emerald-200 border border-emerald-500/20">
                   {z.name}
                 </div>
               </div>
@@ -660,7 +660,7 @@ export function CameraFeed({
         <div className="absolute inset-0 flex items-center justify-center bg-slate-900/80">
           <div className="text-center">
             <div className="w-12 h-12 border-4 border-slate-600 border-t-emerald-500 rounded-full animate-spin mx-auto" />
-            <p className="text-slate-400 mt-4 text-sm">Initializing camera...</p>
+            <p className="text-slate-400 mt-4 type-word">Initializing camera...</p>
           </div>
         </div>
       )}
@@ -670,13 +670,13 @@ export function CameraFeed({
         <div className="absolute inset-0 flex items-center justify-center bg-slate-900/80">
           <div className="text-center px-4">
             <div className="w-12 h-12 rounded-full bg-red-500/20 flex items-center justify-center mx-auto">
-              <span className="text-2xl">📷</span>
+              <span className="type-entry">📷</span>
             </div>
-            <p className="text-red-400 mt-4 text-sm font-medium">Camera Error</p>
-            <p className="text-slate-500 mt-1 text-xs max-w-xs">{error}</p>
+            <p className="text-red-400 mt-4 type-label">Camera Error</p>
+            <p className="text-slate-500 mt-1 type-word max-w-xs">{error}</p>
             {enabled && <button
               onClick={initCamera}
-              className="mt-4 px-4 py-2 bg-slate-700 hover:bg-slate-600 text-white rounded-lg text-sm transition-colors"
+              className="mt-4 px-4 py-2 bg-slate-700 hover:bg-slate-600 text-white rounded-lg type-key-rest transition-colors"
             >
               Retry
             </button>}
@@ -685,13 +685,13 @@ export function CameraFeed({
       )}
 
       {cameraActive && videoPaused && !error && (
-        <p role="status" className="absolute top-4 left-4 right-4 rounded-lg bg-slate-900/90 p-3 text-sm text-amber-300">
+        <p role="status" className="absolute top-4 left-4 right-4 rounded-lg bg-slate-900/90 p-3 type-body text-amber-300">
           Camera paused: the device is not sending video. Monitoring resumes when video returns.
         </p>
       )}
 
       {cameraActive && microphoneUnavailable && (
-        <p role="status" className="absolute bottom-4 left-4 right-4 rounded-lg bg-slate-900/90 p-3 text-sm text-amber-300">
+        <p role="status" className="absolute bottom-4 left-4 right-4 rounded-lg bg-slate-900/90 p-3 type-body text-amber-300">
           Microphone unavailable. Video monitoring continues.
         </p>
       )}
@@ -702,7 +702,7 @@ export function CameraFeed({
           {/* Recording indicator */}
           <div {...{ [LIVE_MARK]: '' }} className="absolute top-4 left-4 flex items-center gap-2 px-3 py-1.5 bg-slate-900/60 rounded-full backdrop-blur-sm">
             <div className="w-2 h-2 rounded-full bg-red-500 animate-pulse" />
-            <span className="text-xs text-white">LIVE</span>
+            <span className="type-word text-white">LIVE</span>
           </div>
 
           {/* Motion indicator */}
@@ -714,7 +714,7 @@ export function CameraFeed({
           {/* Debug overlay */}
           {showDebug && (
             <div {...{ [LIVE_MARK]: '' }} className="absolute bottom-4 left-4 right-4 p-3 bg-slate-900/80 rounded-lg backdrop-blur-sm">
-              <div className="grid grid-cols-3 gap-4 text-xs">
+              <div className="grid grid-cols-3 gap-4 type-word">
                 <div>
                   <span className="text-slate-500">Motion:</span>
                   <span className="text-white ml-2">{motionScore}%</span>

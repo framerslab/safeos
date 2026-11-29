@@ -57,9 +57,9 @@ html.light {
   padding: 12px 16px;
   background: var(--ap-ground);
   color: var(--ap-ink);
-  font-size: 1rem;
-  line-height: 1.5;
-  font-weight: 400;
+  font-size: var(--type-word-size);
+  line-height: var(--type-word-line);
+  font-weight: var(--weight-regular);
 }
 
 /* Cards stand on the panel's ground with a divider between them. */
@@ -160,7 +160,7 @@ html.light {
   align-items: center;
   gap: 8px;
   min-width: 0;
-  font-weight: 600;
+  font-weight: var(--weight-bold);
   color: var(--ap-ink);
 }
 
@@ -255,7 +255,7 @@ html.light {
   background: var(--ap-acknowledge-ground);
   color: var(--ap-acknowledge-ink);
   font: inherit;
-  font-weight: 600;
+  font-weight: var(--weight-bold);
   cursor: pointer;
 }
 
@@ -269,7 +269,7 @@ html.light {
   padding: 12px 16px;
   background: var(--ap-ground);
   color: var(--ap-quiet);
-  font-size: 1rem;
+  font-size: var(--type-word-size);
   text-align: center;
 }
 
@@ -286,8 +286,8 @@ html.light {
   border-radius: 6px;
   background: var(--ap-ground);
   color: var(--ap-ink);
-  font-size: 1rem;
-  line-height: 1.5;
+  font-size: var(--type-word-size);
+  line-height: var(--type-word-line);
 }
 
 .alert-picture p {
@@ -296,15 +296,16 @@ html.light {
 }
 
 .alert-picture__lead {
-  font-size: 1.125rem;
-  line-height: 1.4;
-  font-weight: 600;
+  font-family: var(--font-display);
+  font-size: var(--type-entry-size);
+  line-height: var(--type-entry-line);
+  font-weight: var(--weight-bold);
   color: var(--ap-ink);
 }
 
 .alert-picture__quiet {
-  font-size: 1rem;
-  font-weight: 400;
+  font-size: var(--type-word-size);
+  font-weight: var(--weight-regular);
   color: var(--ap-quiet);
 }
 
@@ -485,12 +486,6 @@ html.light {
   }
 }
 
-/* The wide page: the lead lines a size up. */
-@media (min-width: 1440px) {
-  .alert-picture__lead {
-    font-size: 1.25rem;
-  }
-}
 
 /* -----------------------------------------------------------------------------
    The picture's lines on a card: not kept, could not be saved
@@ -505,7 +500,7 @@ html.light {
 .alert-picture__link,
 .alert-pictures-link {
   color: var(--ap-ink);
-  font-size: 1rem;
+  font-size: var(--type-word-size);
   text-decoration: underline;
   text-decoration-color: var(--ap-accent);
   text-decoration-thickness: 2px;
@@ -531,8 +526,8 @@ html.light {
   border-bottom: 1px solid var(--ap-divider);
   background: var(--ap-ground);
   color: var(--ap-ink);
-  font-size: 1rem;
-  line-height: 1.5;
+  font-size: var(--type-word-size);
+  line-height: var(--type-word-line);
 }
 
 .alert-list-line__words svg {
@@ -561,9 +556,9 @@ html.light {
 .alert-pictures-question {
   background: var(--ap-ground);
   color: var(--ap-ink);
-  font-size: 1rem;
-  line-height: 1.5;
-  font-weight: 400;
+  font-size: var(--type-word-size);
+  line-height: var(--type-word-line);
+  font-weight: var(--weight-regular);
 }
 
 .alert-pictures-group p,
@@ -574,17 +569,20 @@ html.light {
 }
 
 .alert-pictures-line {
-  font-size: 1.125rem;
-  line-height: 1.5;
+  font-size: var(--type-body-size);
+  line-height: var(--type-body-line);
   color: var(--ap-ink);
 }
 
 .alert-pictures-line--strong {
-  font-weight: 600;
+  font-family: var(--font-display);
+  font-size: var(--type-entry-size);
+  line-height: var(--type-entry-line);
+  font-weight: var(--weight-bold);
 }
 
 .alert-pictures-quiet {
-  font-size: 1rem;
+  font-size: var(--type-word-size);
   color: var(--ap-quiet);
 }
 
@@ -617,7 +615,7 @@ html.light {
 .alert-pictures-row__label {
   flex: 1 1 0;
   min-width: 0;
-  font-size: 1.125rem;
+  font-size: var(--type-body-size);
   color: var(--ap-ink);
   overflow-wrap: anywhere;
 }
@@ -676,7 +674,7 @@ html.light {
   background: var(--ap-ground);
   color: var(--ap-ink);
   font: inherit;
-  font-size: 1rem;
+  font-size: var(--type-word-size);
 }
 
 /* The light look gives every select a pale edge, a white fill and its own
@@ -717,8 +715,8 @@ html.light .alert-pictures-select {
   background: var(--ap-ground);
   color: var(--ap-ink);
   font: inherit;
-  font-size: 1rem;
-  font-weight: 600;
+  font-size: var(--type-word-size);
+  font-weight: var(--weight-bold);
   white-space: nowrap;
   cursor: pointer;
 }
@@ -807,10 +805,11 @@ html.light .alert-pictures-select {
 }
 
 .alert-pictures-group__heading {
+  font-family: var(--font-display);
   margin: 0;
-  font-size: 1.25rem;
-  line-height: 1.4;
-  font-weight: 600;
+  font-size: var(--type-entry-size);
+  line-height: var(--type-entry-line);
+  font-weight: var(--weight-bold);
   color: var(--ap-ink);
 }
 
@@ -909,10 +908,6 @@ html.light .alert-pictures-select {
   .alert-pictures-group {
     grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
   }
-
-  .alert-pictures-line {
-    font-size: 1.25rem;
-  }
 }
 
 /* The notice and the delete question stand over the page. */
@@ -947,10 +942,11 @@ html.light .alert-pictures-select {
 }
 
 .alert-pictures-notice__title {
+  font-family: var(--font-display);
   margin: 0;
-  font-size: 1.5rem;
-  line-height: 1.3;
-  font-weight: 600;
+  font-size: var(--type-entry-size);
+  line-height: var(--type-entry-line);
+  font-weight: var(--weight-bold);
   color: var(--ap-ink);
 }
 
@@ -1043,9 +1039,9 @@ html.light .alert-pictures-select {
   padding: 4px 8px;
   background: var(--ap-ground);
   color: var(--ap-ink);
-  font-size: 1rem;
-  line-height: 1.25;
-  font-weight: 400;
+  font-size: var(--type-word-size);
+  line-height: var(--type-word-line);
+  font-weight: var(--weight-regular);
 }
 
 .alert-live__plate p {
@@ -1115,9 +1111,9 @@ html.light .alert-pictures-select {
   overflow-y: auto;
   background: var(--ap-ground);
   color: var(--ap-ink);
-  font-size: 1rem;
-  line-height: 1.5;
-  font-weight: 400;
+  font-size: var(--type-word-size);
+  line-height: var(--type-word-line);
+  font-weight: var(--weight-regular);
   outline: none;
 }
 
@@ -1136,13 +1132,14 @@ html.light .alert-pictures-select {
 }
 
 .alert-picture-dialog__title {
+  font-family: var(--font-display);
   flex: 1 1 0;
   min-width: 0;
   margin: 0;
   padding-top: 6px;
-  font-size: 1.25rem;
-  line-height: 1.3;
-  font-weight: 600;
+  font-size: var(--type-entry-size);
+  line-height: var(--type-entry-line);
+  font-weight: var(--weight-bold);
   color: var(--ap-ink);
   overflow-wrap: anywhere;
 }
@@ -1184,7 +1181,7 @@ html.light .alert-pictures-select {
   padding: 2px 8px;
   background: var(--ap-ground);
   color: var(--ap-quiet);
-  font-size: 1rem;
+  font-size: var(--type-word-size);
 }
 
 /* The close-up at its own size, up to the column's width. */
@@ -1301,9 +1298,9 @@ html.light .alert-pictures-select {
   border-radius: 6px;
   background: var(--ap-ground);
   color: var(--ap-ink);
-  font-size: 1rem;
-  line-height: 1.5;
-  font-weight: 400;
+  font-size: var(--type-word-size);
+  line-height: var(--type-word-line);
+  font-weight: var(--weight-regular);
 }
 
 .alert-picture[data-form='row'] {
@@ -1321,11 +1318,12 @@ html.light .alert-pictures-select {
 }
 
 .alert-picture__kind {
-  font-weight: 600;
+  font-family: var(--font-display);
+  font-weight: var(--weight-bold);
 }
 
 .alert-picture__level {
-  font-weight: 400;
+  font-weight: var(--weight-regular);
 }
 
 /* The tile that says a picture could not be read. */
@@ -1445,9 +1443,9 @@ html.light .alert-pictures-select {
   border-radius: 6px;
   background: var(--ap-ground);
   color: var(--ap-ink);
-  font-size: 1rem;
-  line-height: 1.5;
-  font-weight: 400;
+  font-size: var(--type-word-size);
+  line-height: var(--type-word-line);
+  font-weight: var(--weight-regular);
 }
 
 .alert-pictures-note-picture p {
@@ -1496,11 +1494,6 @@ html.light .alert-pictures-select {
   }
 }
 
-@media (min-width: 1440px) {
-  .alert-pictures-note-picture .alert-pictures-line {
-    font-size: 1.25rem;
-  }
-}
 
 /* -----------------------------------------------------------------------------
    A Lost and Found sighting
@@ -1553,7 +1546,7 @@ html.light .alert-pictures-select {
 }
 
 .alert-picture__pair-label {
-  line-height: 1.4;
+  line-height: var(--type-word-line);
 }
 
 .alert-picture__pair:empty {
@@ -1561,8 +1554,8 @@ html.light .alert-pictures-select {
 }
 
 .alert-picture__time {
-  font-size: 1rem;
-  font-weight: 400;
+  font-size: var(--type-word-size);
+  font-weight: var(--weight-regular);
   color: var(--ap-ink);
 }
 
@@ -1575,8 +1568,8 @@ html.light .alert-pictures-select {
 
 .alert-picture-dialog__time {
   margin: 2px 0 0;
-  font-size: 1rem;
-  font-weight: 400;
+  font-size: var(--type-word-size);
+  font-weight: var(--weight-regular);
   color: var(--ap-ink);
 }
 

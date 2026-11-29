@@ -3155,14 +3155,14 @@ for (const look of ['dark', 'light'] as const) {
         const sound = historyRows(page).filter({ hasText: soundTime }).filter({ hasText: 'Sound' }).first();
         await expect(motion).toBeVisible();
 
-        // The Motion row: the close-up's thumbnail in its tile, the kind at 600 and its level at 400,
+        // The Motion row: the close-up's thumbnail in its tile, the kind at 700 and its level at 400,
         // the date and time in the quiet tone, and Open picture named with the kind, the date and the time.
         const thumbnail = motion.getByRole('img', { name: closeUpName(motionTime), exact: true });
         await expect(thumbnail).toBeVisible();
         const tile = (await motion.locator('.alert-picture__tile').boundingBox())!;
         expect([Math.round(tile.width), Math.round(tile.height)]).toEqual(width === 390 ? [112, 84] : [160, 120]);
         const kind = motion.getByText('Motion', { exact: true });
-        expect(await kind.evaluate((el) => getComputedStyle(el).fontWeight)).toBe('600');
+        expect(await kind.evaluate((el) => getComputedStyle(el).fontWeight)).toBe('700');
         const level = motion.getByText(LEVELS);
         await expect(level).toBeVisible();
         expect(await level.evaluate((el) => getComputedStyle(el).fontWeight)).toBe('400');

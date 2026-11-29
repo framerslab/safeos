@@ -1,0 +1,212 @@
+/**
+ * Type: one class for each role of the home page's type.
+ *
+ * Every page sets its words through these roles, or through its own classes
+ * that read the same tokens (the home's in visitor.css, the app's in app.css,
+ * settings.css, watch.css and setup.css). Two faces: Space Grotesk for
+ * headings, the wordmark and figures read before their words; Inter for
+ * everything else. JetBrains Mono sets code and nothing else. Two weights,
+ * 400 and 700. Sizes and lines are the --type-* tokens of design-system.css,
+ * in rem, so the browser's text size scales them; Larger text steps each
+ * role under 24 px one step up (html.large-text, below). The table of roles
+ * is in docs/DEVELOPMENT.md, "Type", and e2e/type-system.spec.ts reads every
+ * page against it.
+ */
+
+:root {
+  --type-code-size: 0.9375rem;      /* 15px */
+  --type-code-line: 1.5rem;         /* 24px */
+}
+
+/* Larger text (Settings, Look): each role under 24 px one step up. The
+   headline, a part, a numeral and the wordmark keep their sizes. */
+html.large-text {
+  --type-body-size: 1.25rem;        /* 20px */
+  --type-body-line: 1.875rem;       /* 30px */
+  --type-word-size: 1.125rem;       /* 18px */
+  --type-word-line: 1.75rem;        /* 28px */
+  --type-key-size: 1.25rem;         /* 20px */
+  --type-key-line: 1.75rem;         /* 28px */
+  --type-entry-size: 1.375rem;      /* 22px */
+  --type-entry-line: 1.75rem;       /* 28px */
+  --type-code-size: 1.0625rem;      /* 17px */
+  --type-code-line: 1.625rem;       /* 26px */
+}
+
+@media (min-width: 90em) {
+  html.large-text {
+    --type-body-size: 1.375rem;     /* 22px */
+    --type-body-line: 2.125rem;     /* 34px */
+    --type-entry-size: 1.5rem;      /* 24px */
+    --type-entry-line: 1.875rem;    /* 30px */
+  }
+}
+
+/* Code alone is monospaced: a block at the code size, code in a sentence at
+   the size of the words around it. */
+code,
+kbd,
+samp,
+pre {
+  font-family: var(--font-mono);
+  font-weight: var(--weight-regular);
+  letter-spacing: normal;
+}
+
+code,
+kbd,
+samp {
+  font-size: 1em;
+  line-height: inherit;
+}
+
+pre {
+  font-size: var(--type-code-size);
+  line-height: var(--type-code-line);
+}
+
+/* -----------------------------------------------------------------------------
+   Headings: Space Grotesk 700 in sentence case, on balanced lines
+   ----------------------------------------------------------------------------- */
+
+.type-headline,
+.type-part,
+.type-entry,
+.type-group,
+.type-numeral {
+  font-family: var(--font-display);
+  font-weight: var(--weight-bold);
+  letter-spacing: normal;
+  text-transform: none;
+}
+
+.type-headline,
+.type-part,
+.type-entry,
+.type-group {
+  text-wrap: balance;
+}
+
+/* A page's first heading. */
+.type-headline {
+  font-size: var(--type-headline-size);
+  line-height: var(--type-headline-line);
+}
+
+/* A part of a page. */
+.type-part {
+  font-size: var(--type-part-size);
+  line-height: var(--type-part-line);
+}
+
+/* The title of one thing: a card, a list item, a question, a dialog. */
+.type-entry {
+  font-size: var(--type-entry-size);
+  line-height: var(--type-entry-line);
+}
+
+/* A short heading over a group of rows or links. */
+.type-group {
+  font-size: var(--type-word-size);
+  line-height: var(--type-word-line);
+}
+
+/* A figure read before its words. */
+.type-numeral {
+  font-size: var(--type-numeral-size);
+  line-height: var(--type-numeral-line);
+  font-variant-numeric: tabular-nums;
+}
+
+/* -----------------------------------------------------------------------------
+   Words: Inter
+   ----------------------------------------------------------------------------- */
+
+.type-body,
+.type-word,
+.type-label,
+.type-key,
+.type-key-rest,
+.type-start,
+.type-readout {
+  font-family: var(--font-sans);
+  letter-spacing: normal;
+  text-transform: none;
+}
+
+/* Every sentence a person reads. */
+.type-body {
+  font-size: var(--type-body-size);
+  line-height: var(--type-body-line);
+  font-weight: var(--weight-regular);
+  text-wrap: pretty;
+}
+
+/* A caption, a hint, a meta line, a value beside a row's name. */
+.type-word {
+  font-size: var(--type-word-size);
+  line-height: var(--type-word-line);
+  font-weight: var(--weight-regular);
+}
+
+/* An item's name, a field's name, a column's head, a badge's words. */
+.type-label {
+  font-size: var(--type-word-size);
+  line-height: var(--type-word-line);
+  font-weight: var(--weight-bold);
+}
+
+/* A key's words: 700 on a solid key, the chosen option and the current view;
+   .type-key-rest at 400 on an outlined key at rest and a waiting key. */
+.type-key,
+.type-key-rest {
+  font-size: var(--type-word-size);
+  line-height: var(--type-word-line);
+}
+
+.type-key {
+  font-weight: var(--weight-bold);
+}
+
+.type-key-rest {
+  font-weight: var(--weight-regular);
+}
+
+/* The start key of a first screen. */
+.type-start {
+  font-size: var(--type-key-size);
+  line-height: var(--type-key-line);
+  font-weight: var(--weight-bold);
+}
+
+/* A reading, a time, a count, a size, an id, a table's cell. */
+.type-readout {
+  font-size: var(--type-word-size);
+  line-height: var(--type-word-line);
+  font-weight: var(--weight-regular);
+  font-variant-numeric: tabular-nums;
+}
+
+/* A link that stands in the words: the size of the words around it, at 700. */
+.type-link {
+  font-weight: var(--weight-bold);
+}
+
+/* A block of code; code in a sentence takes the code element's own rule. */
+.type-code {
+  font-family: var(--font-mono);
+  font-size: var(--type-code-size);
+  line-height: var(--type-code-line);
+  font-weight: var(--weight-regular);
+  letter-spacing: normal;
+}
+
+/* The wordmark, where a page draws it outside the headers. */
+.type-wordmark {
+  font-family: var(--font-display);
+  font-size: var(--type-wordmark-size);
+  line-height: var(--type-wordmark-line);
+  font-weight: var(--weight-bold);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}

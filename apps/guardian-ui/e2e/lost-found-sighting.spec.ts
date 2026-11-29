@@ -263,10 +263,10 @@ for (const look of ['dark', 'light'] as const) {
           expect(shown.ratio, `${words} at 7:1 or more`).toBeGreaterThanOrEqual(7);
         }
 
-        // The question at 600, the time, the two lines, Open picture and Acknowledge.
+        // The question at 700, the time, the two lines, Open picture and Acknowledge.
         const question = card.getByText(QUESTION, { exact: true });
         await expect(question).toBeVisible();
-        expect(await question.evaluate((el) => getComputedStyle(el).fontWeight)).toBe('600');
+        expect(await question.evaluate((el) => getComputedStyle(el).fontWeight)).toBe('700');
         await expect(card.getByText(LIKE_LINE, { exact: true })).toBeVisible();
         await expect(card.getByText(COMPARE_LINE, { exact: true })).toBeVisible();
         await expect(card.getByRole('button', { name: /^Open picture: / })).toBeVisible();
