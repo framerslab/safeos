@@ -42,25 +42,27 @@ html.large-text {
   }
 }
 
+/* Words with no role of their own read as body. Tailwind's base sets the
+   body's line to inherit and its own face for code; it comes after this
+   sheet, so these element rules name html to stand over it. */
+html body {
+  line-height: var(--type-body-line);
+}
+
 /* Code alone is monospaced: a block at the code size, code in a sentence at
    the size of the words around it. */
-code,
-kbd,
-samp,
-pre {
+html :is(code, kbd, samp, pre) {
   font-family: var(--font-mono);
   font-weight: var(--weight-regular);
   letter-spacing: normal;
 }
 
-code,
-kbd,
-samp {
+html :is(code, kbd, samp) {
   font-size: 1em;
   line-height: inherit;
 }
 
-pre {
+html pre {
   font-size: var(--type-code-size);
   line-height: var(--type-code-line);
 }
