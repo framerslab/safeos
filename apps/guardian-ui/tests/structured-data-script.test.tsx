@@ -34,7 +34,8 @@ it('writes a "<" in a post title as \\u003c, so the title stays in the JSON-LD',
   const html = renderToStaticMarkup(<BlogArticlePage params={{ slug: POSTS[0].slug }} />);
   const script = /<script type="application\/ld\+json">([\s\S]*?)<\/script>/.exec(html)?.[1] ?? '';
   expect(script).not.toContain('<');
-  expect(html).not.toContain('<p id="spilled">');
+  // The page's one script ends once: a "</script>" in the data would end it again.
+  expect(html.split('</script>')).toHaveLength(2);
   const data = JSON.parse(script) as { '@graph': Record<string, unknown>[] };
   expect(data['@graph'][0].headline).toBe(TITLE);
 });
