@@ -17,6 +17,7 @@ import {
 } from '@/components/icons';
 import { useTheme, useAccessibility } from '@/lib/theme-manager';
 import { BackButton } from '@/components/BackButton';
+import { KeyRow } from '@/components/KeyRow';
 
 // =============================================================================
 // Types
@@ -263,11 +264,11 @@ export default function AppearanceSettingsPage() {
             </p>
           </div>
 
-          <div className="mt-4 flex gap-2">
+          <KeyRow className="key-row--start mt-4">
             <button className="btn btn-primary type-key">Primary</button>
             <button className="btn btn-secondary">Secondary</button>
             <button className="btn btn-ghost">Ghost</button>
-          </div>
+          </KeyRow>
         </div>
       </section>
 

@@ -110,7 +110,7 @@ export default function EscalationSettingsPage() {
                         {alertEscalationLevels.map((level, index) => (
                             <div
                                 key={level.level}
-                                className={`relative flex items-start gap-4 p-4 rounded-lg border transition-all ${testingLevel === level.level
+                                className={`relative flex flex-wrap sm:flex-nowrap items-start gap-4 p-4 rounded-lg border transition-all ${testingLevel === level.level
                                         ? 'bg-emerald-500/10 border-emerald-500/30'
                                         : 'bg-slate-900/50 border-slate-700/50'
                                     }`}
@@ -121,14 +121,14 @@ export default function EscalationSettingsPage() {
                                     {level.level}
                                 </div>
 
-                                {/* Content */}
-                                <div className="flex-1 min-w-0">
-                                    <div className="flex items-center gap-2 mb-1">
+                                {/* Content: on a phone the volume and Test take the next line */}
+                                <div className="flex-1 basis-32 min-w-0">
+                                    <div className="flex flex-wrap items-center gap-2 mb-1">
                                         <h3 className="type-body text-white">{level.name}</h3>
                                         <select
                                             value={level.soundType}
                                             onChange={(e) => updateAlertEscalationLevel(level.level, { soundType: e.target.value as AlertSoundType })}
-                                            className="px-2 py-0.5 type-body bg-slate-800 border border-slate-700 text-slate-300 rounded"
+                                            className="max-w-full px-2 py-0.5 type-body bg-slate-800 border border-slate-700 text-slate-300 rounded"
                                             aria-label={`Sound type for level ${level.level}`}
                                         >
                                             {SOUND_TYPES.map((t) => (
@@ -141,12 +141,12 @@ export default function EscalationSettingsPage() {
                                     <p className="type-word text-slate-400 mb-3">{level.description}</p>
 
                                     {/* Delay control */}
-                                    <div className="flex items-center gap-4">
+                                    <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
                                         <label className="type-body text-slate-500">Delay:</label>
                                         {index === 0 ? (
                                             <span className="type-word text-slate-400">Immediate</span>
                                         ) : (
-                                            <div className="flex items-center gap-2">
+                                            <div className="flex flex-wrap items-center gap-2">
                                                 <input
                                                     type="number"
                                                     min="10"
@@ -163,7 +163,7 @@ export default function EscalationSettingsPage() {
                                 </div>
 
                                 {/* Volume & Test */}
-                                <div className="flex-shrink-0 text-right">
+                                <div className="flex-shrink-0 ml-auto text-right">
                                     <div className="mb-2">
                                         <span className="type-word text-slate-500">Volume</span>
                                         <div className="flex items-center justify-end gap-2">

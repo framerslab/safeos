@@ -21,6 +21,7 @@ import {
   type DayOfWeek,
 } from '../../../lib/schedule-manager';
 import { BackButton } from '@/components/BackButton';
+import { KeyRow } from '@/components/KeyRow';
 
 // =============================================================================
 // Constants
@@ -253,8 +254,9 @@ export default function ScheduleSettingsPage() {
             ))}
           </div>
 
-          {/* Quick select buttons */}
-          <div className="mt-4 flex gap-2">
+          {/* Quick select buttons: one row, which scrolls with its two arrow
+              keys where the four do not fit */}
+          <KeyRow className="key-row--start mt-4">
             <button
               onClick={() => updateQuietHoursSettings({ days: [0, 1, 2, 3, 4, 5, 6] })}
               className="px-3 py-1.5 type-key-rest text-slate-400 hover:text-white transition-colors"
@@ -279,7 +281,7 @@ export default function ScheduleSettingsPage() {
             >
               Clear
             </button>
-          </div>
+          </KeyRow>
         </section>
 
         {/* Mode Selection */}
