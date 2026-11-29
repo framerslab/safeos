@@ -217,6 +217,7 @@ export default function HistoryPage() {
   const [kept, setKept] = useState<LocalEvent[] | null>(null);
   const statusRef = useRef<HTMLParagraphElement>(null);
   const selectKey = useRef<HTMLButtonElement>(null);
+  const selectAllKey = useRef<HTMLButtonElement>(null);
   const clearKey = useRef<HTMLButtonElement>(null);
   const legendRef = useRef<HTMLLegendElement>(null);
   const askedFrom = useRef<HTMLElement | null>(null);
@@ -979,9 +980,9 @@ export default function HistoryPage() {
                 {selecting ? (
                   <>
                     <button
+                      ref={selectAllKey}
                       type="button"
                       className="alert-pictures-key"
-                      autoFocus
                       onClick={() => setTicked(allTicked ? new Set() : new Set(shownKeys))}
                     >
                       {allTicked ? SELECT_NONE : selectAll(rowsShown)}
@@ -1000,7 +1001,17 @@ export default function HistoryPage() {
                   </>
                 ) : (
                   <>
-                    <button ref={selectKey} type="button" className="alert-pictures-key" onClick={() => { setSelecting(true); setProblem(null); }}>
+                    <button
+                      ref={selectKey}
+                      type="button"
+                      className="alert-pictures-key"
+                      onClick={() => {
+                        setSelecting(true);
+                        setProblem(null);
+                        // Focus moves to Select all as the select state starts.
+                        requestAnimationFrame(() => selectAllKey.current?.focus());
+                      }}
+                    >
                       {SELECT}
                     </button>
                     {local && (

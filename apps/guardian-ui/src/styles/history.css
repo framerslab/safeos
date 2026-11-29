@@ -295,8 +295,6 @@ html.light .history-field {
   border-radius: 8px;
   background: var(--ap-ground);
   color: var(--ap-ink);
-  content-visibility: auto;
-  contain-intrinsic-size: auto 200px;
 }
 
 .history-row > .history-row__main { grid-area: main; }

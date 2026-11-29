@@ -805,14 +805,14 @@ for (const look of ['dark', 'light'] as const) {
         expect(await wordsOf(earlier)).not.toMatch(/82|%|match/i);
 
         for (const row of [sighting, earlier]) expect(await wordsOf(row)).not.toMatch(FORBIDDEN);
-        // Both list under Lost & Found, and neither under Alerts.
-        const type = page.locator('select').filter({ has: page.locator('option[value="lost_found"]') });
-        await type.selectOption('lost_found');
+        // Both list under Show's Lost and Found, and neither under Motion.
+        const show = page.getByLabel('Show', { exact: true });
+        await show.selectOption('lost-found');
         await expect(sighting).toBeVisible();
         await expect(earlier).toBeVisible();
-        await type.selectOption('alerts');
+        await show.selectOption('motion');
         await expect(rows.filter({ hasText: QUESTION })).toHaveCount(0);
-        await type.selectOption('all');
+        await show.selectOption('all');
         await sighting.getByRole('button', { name: /^Open picture: / }).click();
         const dialog = page.getByRole('dialog', { name: QUESTION, exact: true });
         await expect(dialog.getByRole('img', { name: PET_PHOTO, exact: true })).toBeVisible();
