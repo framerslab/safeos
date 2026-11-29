@@ -313,15 +313,17 @@ jobs:
   # It walks the watch's Watch for (e2e/watch-for.spec.ts) with axe in both
   # looks, a pet changed while the watch compares
   # (e2e/watch-for-pet-change.spec.ts), and a sighting's entry with the camera's
-  # picture beside the pet's photo (e2e/lost-found-sighting.spec.ts). The other
-  # specs in e2e/ are not run here.
+  # picture beside the pet's photo (e2e/lost-found-sighting.spec.ts), and
+  # reads every page's type (e2e/type-system.spec.ts). The other specs in e2e/
+  # are not run here.
   # ---------------------------------------------------------------------------
   web-lost-found:
     name: Web app Lost & Found browser test
     runs-on: ubuntu-24.04
     # Thirteen walks on one build, Watch for's among them with axe in both looks,
-    # and a sighting's, which waits past the Cooldown Period twice.
-    timeout-minutes: 55
+    # and a sighting's, which waits past the Cooldown Period twice; then the
+    # type walk over every page.
+    timeout-minutes: 80
     defaults:
       run:
         working-directory: apps/guardian-ui
@@ -365,6 +367,27 @@ jobs:
             e2e/watch-for-pet-change.spec.ts e2e/lost-found-sighting.spec.ts e2e/lost-found-words.spec.ts \
             e2e/github-link-new-tab.spec.ts \
             --project=chromium
+
+      # Every page's type against the roles (e2e/type-system.spec.ts): each
+      # page at 320, 390, 768 and 1280 px in both looks, on a first visit and
+      # set up, and at 390 px with Larger text. It runs after the walks above
+      # whether they pass or not, on the same build and server.
+      - name: Walk every page's type
+        if: ${{ !cancelled() }}
+        env:
+          PLAYWRIGHT_BASE_URL: http://127.0.0.1:4173
+        run: |
+          if ! curl -sf http://127.0.0.1:4173/ >/dev/null; then
+            python3 -m http.server 4173 --bind 127.0.0.1 --directory out >/tmp/http-type.log 2>&1 &
+            for i in $(seq 1 30); do
+              curl -sf http://127.0.0.1:4173/ >/dev/null && break
+              sleep 1
+            done
+          fi
+          # Its own output folder, so the pictures the walks above left in
+          # test-results stay for the uploads below.
+          npx playwright test e2e/type-system.spec.ts --project=chromium --retries=0 --workers=4 \
+            --reporter=list --output="$RUNNER_TEMP/type-walk-results"
 
       - name: Upload the test's report
         if: failure()

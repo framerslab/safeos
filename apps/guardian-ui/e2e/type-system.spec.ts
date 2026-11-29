@@ -1,0 +1,390 @@
+/**
+ * Every page sets its type in the home's roles
+ *
+ * Opens every page of the site at 320, 390, 768 and 1280 px wide, in the
+ * light and the dark look, on a first visit and on a device that has been
+ * set up, and at 390 px with Larger text on. For every visible element that
+ * holds words of its own (and every text field), it reads the computed face,
+ * weight, size and line height, and fails when they match none of the roles
+ * in the Type table of docs/DEVELOPMENT.md:
+ *
+ *   headline, part, entry, group, numeral and the wordmark in Space Grotesk;
+ *   body, word, label, key, start key, readout and a link in Inter;
+ *   code in JetBrains Mono, and only inside pre, code, kbd or samp;
+ *   two weights, 400 and 700.
+ *
+ * Each failure names the route, width, look, state, the element (a short
+ * CSS path), its first words and the values read, as
+ *   /settings/ 390 dark first-visit: h1.set-page__title "Settings" is Space Grotesk 600 28px/36px
+ *
+ * Three settings outside the table are allowed by name: the home's large
+ * lockup (.home-lockup, from 768 px), the 15 px option words of the watch
+ * chooser under 360 px (.watch-for__option), and the 16.25 px words of the
+ * pages built in the look on the narrowest phones (.app-shell--look, at
+ * 340 px and under). Words drawn inside an SVG are measured by the article
+ * walk (scripts/article-checks.mjs) and skipped here.
+ *
+ * @module e2e/type-system.spec
+ */
+
+import { readdirSync, statSync } from 'node:fs';
+import path from 'node:path';
+import { test, expect, type Browser, type Page } from '@playwright/test';
+import { setUpDevice } from './helpers/seeded-device';
+
+test.skip(({ browserName }) => browserName !== 'chromium', 'One browser reads the computed type');
+
+// =============================================================================
+// The roles
+// =============================================================================
+
+type Face = 'Space Grotesk' | 'Inter' | 'JetBrains Mono';
+/** Size and line height in CSS px. */
+type Pair = readonly [number, number];
+/** One pair for each step: under 768, from 768, from 1024, from 1440 px. */
+type Steps = readonly [Pair, Pair, Pair, Pair];
+
+interface Role {
+  name: string;
+  face: Face;
+  weights: readonly number[];
+  sizes: Steps;
+  /** The sizes with Larger text on. */
+  larger: Steps;
+}
+
+const all = (p: Pair): Steps => [p, p, p, p];
+
+const ROLES: readonly Role[] = [
+  { name: 'headline', face: 'Space Grotesk', weights: [700],
+    sizes: [[30, 34], [40, 46], [48, 52], [52, 56]], larger: [[30, 34], [40, 46], [48, 52], [52, 56]] },
+  { name: 'part', face: 'Space Grotesk', weights: [700],
+    sizes: [[26, 32], [30, 36], [32, 40], [36, 44]], larger: [[26, 32], [30, 36], [32, 40], [36, 44]] },
+  { name: 'entry', face: 'Space Grotesk', weights: [700],
+    sizes: [[20, 26], [20, 26], [20, 26], [22, 28]], larger: [[22, 28], [22, 28], [22, 28], [24, 30]] },
+  { name: 'group', face: 'Space Grotesk', weights: [700], sizes: all([16, 24]), larger: all([18, 28]) },
+  { name: 'numeral', face: 'Space Grotesk', weights: [700],
+    sizes: [[28, 32], [32, 36], [40, 44], [40, 44]], larger: [[28, 32], [32, 36], [40, 44], [40, 44]] },
+  { name: 'wordmark', face: 'Space Grotesk', weights: [400, 700],
+    sizes: [[16, 18], [16, 18], [16, 18], [18, 20]], larger: [[16, 18], [16, 18], [16, 18], [18, 20]] },
+  { name: 'body', face: 'Inter', weights: [400],
+    sizes: [[18, 28], [18, 28], [18, 28], [20, 30]], larger: [[20, 30], [20, 30], [20, 30], [22, 34]] },
+  { name: 'word', face: 'Inter', weights: [400], sizes: all([16, 24]), larger: all([18, 28]) },
+  { name: 'label', face: 'Inter', weights: [700], sizes: all([16, 24]), larger: all([18, 28]) },
+  { name: 'key', face: 'Inter', weights: [400, 700], sizes: all([16, 24]), larger: all([18, 28]) },
+  { name: 'start key', face: 'Inter', weights: [700], sizes: all([18, 24]), larger: all([20, 28]) },
+  { name: 'readout', face: 'Inter', weights: [400], sizes: all([16, 24]), larger: all([18, 28]) },
+  { name: 'link in a sentence', face: 'Inter', weights: [700],
+    sizes: [[18, 28], [18, 28], [18, 28], [20, 30]], larger: [[20, 30], [20, 30], [20, 30], [22, 34]] },
+];
+
+/** A block of code: JetBrains Mono 400 at 15/24 (17/26 with Larger text). */
+const CODE_BLOCK: Role = {
+  name: 'code', face: 'JetBrains Mono', weights: [400], sizes: all([15, 24]), larger: all([17, 26]),
+};
+
+const stepOf = (width: number): number => (width >= 1440 ? 3 : width >= 1024 ? 2 : width >= 768 ? 1 : 0);
+
+// =============================================================================
+// The pages
+// =============================================================================
+
+// The walk runs from apps/guardian-ui, as CI runs it.
+const APP_DIR = path.join(process.cwd(), 'src', 'app');
+
+/** Every page.tsx under src/app as its address; each post of the blog by its slug. */
+function routes(): string[] {
+  const found: string[] = [];
+  const walk = (dir: string, parts: string[]) => {
+    for (const name of readdirSync(dir).sort()) {
+      const full = path.join(dir, name);
+      if (statSync(full).isDirectory()) {
+        if (name === 'posts') continue;
+        if (name.startsWith('[')) {
+          if (name === '[slug]' && parts.join('/') === 'blog') {
+            const posts = readdirSync(path.join(APP_DIR, 'blog', 'posts'))
+              .filter((f) => f.endsWith('.tsx') && f !== 'parts.tsx')
+              .map((f) => f.replace(/\.tsx$/, ''));
+            for (const slug of posts) found.push(`/blog/${slug}/`);
+          }
+          continue;
+        }
+        walk(full, [...parts, name]);
+      } else if (name === 'page.tsx') {
+        found.push(parts.length ? `/${parts.join('/')}/` : '/');
+      }
+    }
+  };
+  walk(APP_DIR, []);
+  // The not-found page, as the static build serves it.
+  found.push('/404.html');
+  return found;
+}
+
+const WIDTHS = [
+  { width: 320, height: 640, phone: true },
+  { width: 390, height: 844, phone: true },
+  { width: 768, height: 1024, phone: false },
+  { width: 1280, height: 800, phone: false },
+] as const;
+
+const LOOKS = ['light', 'dark'] as const;
+type State = 'first-visit' | 'set-up' | 'larger-text';
+
+// =============================================================================
+// Reading a page
+// =============================================================================
+
+interface Read {
+  path: string;
+  words: string;
+  family: string;
+  weight: number;
+  size: number;
+  line: number | null;
+  inPre: boolean;
+  inCode: boolean;
+  inLockup: boolean;
+  inChooserOption: boolean;
+  inLookShell: boolean;
+}
+
+/** Runs in the page: every visible element with words of its own, and every text field. */
+function readType(): Read[] {
+  const out: Read[] = [];
+  const seen = new Set<Element>();
+  const short = (el: Element): string => {
+    const names: string[] = [];
+    let node: Element | null = el;
+    while (node && node !== document.body && names.length < 4) {
+      let name = node.tagName.toLowerCase();
+      if (node.id) name += `#${node.id}`;
+      const classes = Array.from(node.classList).filter((c) => !/[:[\]/]/.test(c)).slice(0, 2);
+      if (classes.length) name += `.${classes.join('.')}`;
+      names.unshift(name);
+      node = node.parentElement;
+    }
+    return names.join(' > ');
+  };
+  const hidden = (el: Element): boolean => {
+    if (el.closest('svg, script, style, noscript, template, .sr-only')) return true;
+    if (!el.checkVisibility({ opacityProperty: true, visibilityProperty: true })) return true;
+    const box = el.getBoundingClientRect();
+    if (box.width <= 1 || box.height <= 1) return true;
+    if (box.right <= 0 || box.bottom <= 0) return true;
+    return false;
+  };
+  const record = (el: Element, words: string) => {
+    const style = getComputedStyle(el);
+    const line = parseFloat(style.lineHeight);
+    out.push({
+      path: short(el),
+      words: words.replace(/\s+/g, ' ').trim().slice(0, 60),
+      family: style.fontFamily,
+      weight: Number(style.fontWeight),
+      size: parseFloat(style.fontSize),
+      line: Number.isFinite(line) ? line : null,
+      inPre: Boolean(el.closest('pre')),
+      inCode: Boolean(el.closest('pre, code, kbd, samp')),
+      inLockup: Boolean(el.closest('.home-lockup')),
+      inChooserOption: Boolean(el.closest('.watch-for__option')),
+      inLookShell: Boolean(el.closest('.app-shell--look')),
+    });
+  };
+
+  const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+  while (walker.nextNode()) {
+    const text = walker.currentNode as Text;
+    if (!text.nodeValue || !text.nodeValue.trim()) continue;
+    const el = text.parentElement;
+    if (!el || seen.has(el)) continue;
+    seen.add(el);
+    if (hidden(el)) continue;
+    const range = document.createRange();
+    range.selectNodeContents(text);
+    const drawn = Array.from(range.getClientRects()).some((r) => r.width >= 1 && r.height >= 1);
+    if (!drawn) continue;
+    const own = Array.from(el.childNodes)
+      .filter((n) => n.nodeType === Node.TEXT_NODE)
+      .map((n) => n.nodeValue ?? '')
+      .join(' ');
+    record(el, own);
+  }
+
+  const fields = document.querySelectorAll(
+    'textarea, select, input:not([type]), input[type="text"], input[type="search"], input[type="email"], input[type="url"], input[type="tel"], input[type="number"], input[type="password"]'
+  );
+  for (const field of Array.from(fields)) {
+    if (hidden(field)) continue;
+    const words =
+      (field as HTMLInputElement).value ||
+      (field as HTMLInputElement).placeholder ||
+      field.getAttribute('aria-label') ||
+      field.tagName.toLowerCase();
+    record(field, words);
+  }
+  return out;
+}
+
+const faceOf = (family: string): Face | null => {
+  const first = family.split(',')[0].replace(/["']/g, '').trim();
+  if (/space.?grotesk/i.test(first)) return 'Space Grotesk';
+  if (/jetbrains/i.test(first)) return 'JetBrains Mono';
+  if (/inter/i.test(first)) return 'Inter';
+  return null;
+};
+
+const near = (a: number, b: number) => Math.abs(a - b) < 0.05;
+
+/** The roles a read matches, by name; empty when it is in none. */
+function rolesFor(read: Read, width: number, larger: boolean): string[] {
+  const face = faceOf(read.family);
+  if (!face || read.line === null) return [];
+  const step = stepOf(width);
+  const sizeOf = (role: Role): Pair => (larger ? role.larger : role.sizes)[step];
+
+  // The pages built in the look set their 16 px words at 16.25 px at 340 px and under.
+  const sixteen = (size: number) => near(size, 16) || (width <= 340 && read.inLookShell && near(size, 16.25));
+  const sizeMatches = (want: number, got: number) => (want === 16 ? sixteen(got) : near(got, want));
+
+  const matches = (role: Role, asFace: Face) => {
+    const [size, line] = sizeOf(role);
+    return role.face === asFace && role.weights.includes(read.weight) && sizeMatches(size, read.size) && near(read.line!, line);
+  };
+
+  if (face === 'JetBrains Mono') {
+    if (!read.inCode) return [];
+    if (read.inPre) return matches(CODE_BLOCK, 'JetBrains Mono') ? ['code'] : [];
+    // Code in a sentence takes the size and line of the words around it.
+    const inline = ROLES.filter((r) => r.face === 'Inter').some((r) => {
+      const [size, line] = sizeOf(r);
+      return read.weight === 400 && sizeMatches(size, read.size) && near(read.line!, line);
+    });
+    return inline ? ['code in a sentence'] : [];
+  }
+  const named = ROLES.filter((r) => matches(r, face)).map((r) => r.name);
+  if (named.length) return named;
+  // The watch chooser's option words under 360 px.
+  if (width < 360 && read.inChooserOption && face === 'Inter' && near(read.size, 15) && [400, 700].includes(read.weight)) {
+    return ['chooser option under 360 px'];
+  }
+  return [];
+}
+
+const describe = (r: Read) =>
+  `${faceOf(r.family) ?? r.family.split(',')[0]} ${r.weight} ${r.size}px/${r.line === null ? 'normal' : `${r.line}px`}`;
+
+// =============================================================================
+// The walk
+// =============================================================================
+
+/**
+ * Waits for the fonts and for the page's words to settle (a client page fills
+ * in after it starts; an old address forwards to its new page), then reads.
+ */
+async function settledReads(page: Page): Promise<Read[]> {
+  for (let attempt = 0; ; attempt += 1) {
+    try {
+      await page.waitForLoadState('load');
+      await page.evaluate(() => document.fonts.ready.then(() => undefined));
+      let last = -1;
+      for (let i = 0; i < 20; i += 1) {
+        const now = await page.evaluate(() => document.body.innerText.length);
+        if (now === last) break;
+        last = now;
+        await page.waitForTimeout(250);
+      }
+      return await page.evaluate(readType);
+    } catch (error) {
+      // A forward replaced the page while it was read: read the new one.
+      if (attempt >= 3 || !/context was destroyed|navigat/i.test(String(error))) throw error;
+      await page.waitForTimeout(500);
+    }
+  }
+}
+
+async function walkRoute(browser: Browser, route: string): Promise<string[]> {
+  const findings: string[] = [];
+  const runs: { state: State; look: (typeof LOOKS)[number]; sizes: readonly (typeof WIDTHS)[number][] }[] = [];
+  for (const look of LOOKS) {
+    runs.push({ state: 'first-visit', look, sizes: WIDTHS });
+    runs.push({ state: 'set-up', look, sizes: WIDTHS });
+  }
+  runs.push({ state: 'larger-text', look: 'dark', sizes: WIDTHS.filter((w) => w.width === 390) });
+
+  for (const run of runs) {
+    for (const phone of [true, false]) {
+      const sizes = run.sizes.filter((s) => s.phone === phone);
+      if (!sizes.length) continue;
+      const context = await browser.newContext({
+        viewport: { width: sizes[0].width, height: sizes[0].height },
+        isMobile: phone,
+        hasTouch: phone,
+        colorScheme: run.look,
+        reducedMotion: 'reduce',
+      });
+      if (run.state === 'set-up') await setUpDevice(context, { use: 'pet' });
+      await context.addInitScript((larger: boolean) => {
+        localStorage.setItem('safeos-notification-prompt-dismissed', String(Date.now()));
+        localStorage.setItem('safeos-pwa-prompt-dismissed', String(Date.now()));
+        if (larger) {
+          localStorage.setItem('guardian-theme', JSON.stringify({
+            state: { themeMode: 'system', accessibility: { largeText: true } }, version: 0,
+          }));
+        }
+      }, run.state === 'larger-text');
+      const page = await context.newPage();
+      try {
+        for (const size of sizes) {
+          await page.setViewportSize({ width: size.width, height: size.height });
+          const answer = await page.goto(route, { waitUntil: 'load', timeout: 60_000 });
+          if (answer && answer.status() >= 400 && route !== '/404.html') {
+            findings.push(`${route} ${size.width} ${run.look} ${run.state}: the page answered ${answer.status()}`);
+            continue;
+          }
+          const reads = await settledReads(page);
+          for (const read of reads) {
+            if (read.inLockup && size.width >= 768) continue;
+            if (rolesFor(read, size.width, run.state === 'larger-text').length) continue;
+            findings.push(
+              `${route} ${size.width} ${run.look} ${run.state}: ${read.path} "${read.words}" is ${describe(read)}, not a role`
+            );
+          }
+        }
+      } finally {
+        await context.close();
+      }
+    }
+  }
+  return findings;
+}
+
+/** One line for each element and style, with the widths, looks and states it was read at. */
+function summarise(findings: string[]): string[] {
+  const grouped = new Map<string, string[]>();
+  for (const line of findings) {
+    const match = line.match(/^(\S+) (\d+) (\S+) (\S+): (.*)$/);
+    if (!match) {
+      grouped.set(line, []);
+      continue;
+    }
+    const [, , width, look, state, what] = match;
+    const at = grouped.get(what) ?? [];
+    at.push(`${width} ${look} ${state}`);
+    grouped.set(what, at);
+  }
+  return Array.from(grouped, ([what, at]) => (at.length ? `${what} (at ${at.join(', ')})` : what));
+}
+
+for (const route of routes()) {
+  test(`every word on ${route} is set in a role`, async ({ browser }, testInfo) => {
+    test.setTimeout(300_000);
+    const findings = await walkRoute(browser, route);
+    const lines = summarise(findings);
+    await testInfo.attach('type findings', { body: findings.join('\n') || 'none', contentType: 'text/plain' });
+    console.log(`type walk ${route}: ${findings.length} findings, ${lines.length} distinct`);
+    const shown = lines.slice(0, 80);
+    const more = lines.length > shown.length ? `\n...and ${lines.length - shown.length} more (attached)` : '';
+    expect(findings.length, `${route}: words outside the roles\n${shown.join('\n')}${more}`).toBe(0);
+  });
+}
