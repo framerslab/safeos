@@ -81,8 +81,8 @@ export default function EscalationSettingsPage() {
                           className="bg-slate-800/50 hover:bg-slate-700/50 text-slate-400 hover:text-white"
                         />
                         <div>
-                            <h1 className="text-xl font-bold text-white">Alert Escalation</h1>
-                            <p className="text-sm text-slate-400">
+                            <h1 className="type-headline text-white">Alert Escalation</h1>
+                            <p className="type-word text-slate-400">
                                 Configure how alerts increase in urgency over time
                             </p>
                         </div>
@@ -95,8 +95,8 @@ export default function EscalationSettingsPage() {
 
                 {/* How It Works */}
                 <div className="bg-amber-500/5 border border-amber-500/20 rounded-xl p-4">
-                    <h3 className="text-sm font-medium text-amber-300 mb-2">How Escalation Works</h3>
-                    <p className="text-sm text-slate-400">
+                    <h3 className="type-body text-amber-300 mb-2">How Escalation Works</h3>
+                    <p className="type-body text-slate-400">
                         When an alert is not acknowledged, it automatically escalates through these levels.
                         Each level increases volume and changes the sound to ensure you notice critical events.
                     </p>
@@ -104,7 +104,7 @@ export default function EscalationSettingsPage() {
 
                 {/* Escalation Timeline */}
                 <section className="bg-slate-800/50 rounded-xl border border-slate-700/50 p-6">
-                    <h2 className="text-lg font-semibold text-white mb-6">Escalation Timeline</h2>
+                    <h2 className="type-entry text-white mb-6">Escalation Timeline</h2>
 
                     <div className="space-y-4">
                         {alertEscalationLevels.map((level, index) => (
@@ -116,7 +116,7 @@ export default function EscalationSettingsPage() {
                                     }`}
                             >
                                 {/* Level indicator */}
-                                <div className={`flex-shrink-0 w-10 h-10 rounded-lg flex items-center justify-center font-bold ${LEVEL_COLORS[level.level as keyof typeof LEVEL_COLORS]
+                                <div className={`flex-shrink-0 w-10 h-10 rounded-lg flex items-center justify-center type-label ${LEVEL_COLORS[level.level as keyof typeof LEVEL_COLORS]
                                     }`}>
                                     {level.level}
                                 </div>
@@ -124,11 +124,11 @@ export default function EscalationSettingsPage() {
                                 {/* Content */}
                                 <div className="flex-1 min-w-0">
                                     <div className="flex items-center gap-2 mb-1">
-                                        <h3 className="font-medium text-white">{level.name}</h3>
+                                        <h3 className="type-body text-white">{level.name}</h3>
                                         <select
                                             value={level.soundType}
                                             onChange={(e) => updateAlertEscalationLevel(level.level, { soundType: e.target.value as AlertSoundType })}
-                                            className="px-2 py-0.5 text-xs font-mono bg-slate-800 border border-slate-700 text-slate-300 rounded"
+                                            className="px-2 py-0.5 type-body bg-slate-800 border border-slate-700 text-slate-300 rounded"
                                             aria-label={`Sound type for level ${level.level}`}
                                         >
                                             {SOUND_TYPES.map((t) => (
@@ -138,13 +138,13 @@ export default function EscalationSettingsPage() {
                                             ))}
                                         </select>
                                     </div>
-                                    <p className="text-sm text-slate-400 mb-3">{level.description}</p>
+                                    <p className="type-word text-slate-400 mb-3">{level.description}</p>
 
                                     {/* Delay control */}
                                     <div className="flex items-center gap-4">
-                                        <label className="text-xs text-slate-500">Delay:</label>
+                                        <label className="type-body text-slate-500">Delay:</label>
                                         {index === 0 ? (
-                                            <span className="text-xs text-slate-400">Immediate</span>
+                                            <span className="type-word text-slate-400">Immediate</span>
                                         ) : (
                                             <div className="flex items-center gap-2">
                                                 <input
@@ -154,9 +154,9 @@ export default function EscalationSettingsPage() {
                                                     step="10"
                                                     value={level.delaySeconds}
                                                     onChange={(e) => updateLevelDelay(index, Number(e.target.value))}
-                                                    className="w-20 px-2 py-1 text-sm bg-slate-800 border border-slate-600 rounded text-white text-center"
+                                                    className="w-20 px-2 py-1 type-readout bg-slate-800 border border-slate-600 rounded text-white text-center"
                                                 />
-                                                <span className="text-xs text-slate-500">seconds after previous</span>
+                                                <span className="type-word text-slate-500">seconds after previous</span>
                                             </div>
                                         )}
                                     </div>
@@ -165,7 +165,7 @@ export default function EscalationSettingsPage() {
                                 {/* Volume & Test */}
                                 <div className="flex-shrink-0 text-right">
                                     <div className="mb-2">
-                                        <span className="text-xs text-slate-500">Volume</span>
+                                        <span className="type-word text-slate-500">Volume</span>
                                         <div className="flex items-center justify-end gap-2">
                                             <input
                                                 type="number"
@@ -174,16 +174,16 @@ export default function EscalationSettingsPage() {
                                                 step="0.1"
                                                 value={Number(level.volumeMultiplier.toFixed(1))}
                                                 onChange={(e) => updateAlertEscalationLevel(level.level, { volumeMultiplier: Number(e.target.value) })}
-                                                className="w-16 px-2 py-1 text-sm bg-slate-800 border border-slate-600 rounded text-white text-center font-mono"
+                                                className="w-16 px-2 py-1 type-readout bg-slate-800 border border-slate-600 rounded text-white text-center"
                                                 aria-label={`Volume multiplier for level ${level.level}`}
                                             />
-                                            <span className="text-xs text-slate-500 font-mono">x</span>
+                                            <span className="type-word text-slate-500">x</span>
                                         </div>
                                     </div>
                                     <button
                                         onClick={() => testEscalationLevel(level)}
                                         disabled={testingLevel !== null}
-                                        className={`px-3 py-1.5 text-xs font-medium rounded-lg transition-colors ${testingLevel === level.level
+                                        className={`px-3 py-1.5 type-key rounded-lg transition-colors ${testingLevel === level.level
                                                 ? 'bg-emerald-500/20 text-emerald-400'
                                                 : 'bg-slate-700/50 text-slate-300 hover:bg-slate-700'
                                             }`}
@@ -201,12 +201,12 @@ export default function EscalationSettingsPage() {
                     </div>
 
                     <div className="mt-4 flex items-center justify-between">
-                        <p className="text-xs text-slate-500">
+                        <p className="type-body text-slate-500">
                             Changes are saved locally and affect live alert escalation immediately.
                         </p>
                         <button
                             onClick={resetAlertEscalationLevels}
-                            className="px-4 py-2 text-xs text-slate-400 hover:text-white transition-colors"
+                            className="px-4 py-2 type-key-rest text-slate-400 hover:text-white transition-colors"
                         >
                             Reset escalation defaults
                         </button>
@@ -215,11 +215,11 @@ export default function EscalationSettingsPage() {
 
                 {/* Global Timing Settings */}
                 <section className="bg-slate-800/50 rounded-xl border border-slate-700/50 p-6">
-                    <h2 className="text-lg font-semibold text-white mb-4">Timing Settings</h2>
+                    <h2 className="type-entry text-white mb-4">Timing Settings</h2>
 
                     <div className="grid sm:grid-cols-2 gap-4">
                         <div>
-                            <label className="block text-sm font-medium text-slate-300 mb-2">
+                            <label className="block type-label text-slate-300 mb-2">
                                 Cooldown Period: {timingSettings.cooldownPeriod}s
                             </label>
                             <input
@@ -231,13 +231,13 @@ export default function EscalationSettingsPage() {
                                 onChange={(e) => updateTimingSettings({ cooldownPeriod: Number(e.target.value) })}
                                 className="w-full h-2 bg-slate-700 rounded-lg appearance-none cursor-pointer"
                             />
-                            <p className="text-xs text-slate-500 mt-1">
+                            <p className="type-word text-slate-500 mt-1">
                                 Shortest time between repeated alerts for one event; a rise in severity alerts sooner
                             </p>
                         </div>
 
                         <div>
-                            <label className="block text-sm font-medium text-slate-300 mb-2">
+                            <label className="block type-label text-slate-300 mb-2">
                                 Emergency Escalation: {timingSettings.emergencyEscalationDelay}s
                             </label>
                             <input
@@ -249,7 +249,7 @@ export default function EscalationSettingsPage() {
                                 onChange={(e) => updateTimingSettings({ emergencyEscalationDelay: Number(e.target.value) })}
                                 className="w-full h-2 bg-slate-700 rounded-lg appearance-none cursor-pointer"
                             />
-                            <p className="text-xs text-slate-500 mt-1">
+                            <p className="type-word text-slate-500 mt-1">
                                 Time before auto-escalation to emergency level (0 = disabled)
                             </p>
                         </div>
@@ -258,8 +258,8 @@ export default function EscalationSettingsPage() {
 
                 {/* Per-Severity Cooldowns */}
                 <section className="bg-slate-800/50 rounded-xl border border-slate-700/50 p-6">
-                    <h2 className="text-lg font-semibold text-white mb-2">Per-Severity Cooldowns</h2>
-                    <p className="text-sm text-slate-400 mb-6">
+                    <h2 className="type-entry text-white mb-2">Per-Severity Cooldowns</h2>
+                    <p className="type-body text-slate-400 mb-6">
                         Set different cooldown periods for each alert severity level. Lower severity alerts
                         wait longer before repeating, while critical alerts have no cooldown.
                     </p>
@@ -270,9 +270,9 @@ export default function EscalationSettingsPage() {
                             <div className="flex items-center justify-between mb-2">
                                 <div className="flex items-center gap-2">
                                     <span className="w-3 h-3 rounded-full bg-blue-500" />
-                                    <label className="text-sm font-medium text-slate-300">Info</label>
+                                    <label className="type-label text-slate-300">Info</label>
                                 </div>
-                                <span className="text-sm font-mono text-blue-400">{severityCooldowns.info}s</span>
+                                <span className="type-readout text-blue-400">{severityCooldowns.info}s</span>
                             </div>
                             <input
                                 type="range"
@@ -294,9 +294,9 @@ export default function EscalationSettingsPage() {
                             <div className="flex items-center justify-between mb-2">
                                 <div className="flex items-center gap-2">
                                     <span className="w-3 h-3 rounded-full bg-emerald-500" />
-                                    <label className="text-sm font-medium text-slate-300">Low</label>
+                                    <label className="type-label text-slate-300">Low</label>
                                 </div>
-                                <span className="text-sm font-mono text-emerald-400">{severityCooldowns.low}s</span>
+                                <span className="type-readout text-emerald-400">{severityCooldowns.low}s</span>
                             </div>
                             <input
                                 type="range"
@@ -318,9 +318,9 @@ export default function EscalationSettingsPage() {
                             <div className="flex items-center justify-between mb-2">
                                 <div className="flex items-center gap-2">
                                     <span className="w-3 h-3 rounded-full bg-yellow-500" />
-                                    <label className="text-sm font-medium text-slate-300">Medium</label>
+                                    <label className="type-label text-slate-300">Medium</label>
                                 </div>
-                                <span className="text-sm font-mono text-yellow-400">{severityCooldowns.medium}s</span>
+                                <span className="type-readout text-yellow-400">{severityCooldowns.medium}s</span>
                             </div>
                             <input
                                 type="range"
@@ -342,9 +342,9 @@ export default function EscalationSettingsPage() {
                             <div className="flex items-center justify-between mb-2">
                                 <div className="flex items-center gap-2">
                                     <span className="w-3 h-3 rounded-full bg-orange-500" />
-                                    <label className="text-sm font-medium text-slate-300">High</label>
+                                    <label className="type-label text-slate-300">High</label>
                                 </div>
-                                <span className="text-sm font-mono text-orange-400">{severityCooldowns.high}s</span>
+                                <span className="type-readout text-orange-400">{severityCooldowns.high}s</span>
                             </div>
                             <input
                                 type="range"
@@ -366,9 +366,9 @@ export default function EscalationSettingsPage() {
                             <div className="flex items-center justify-between mb-2">
                                 <div className="flex items-center gap-2">
                                     <span className="w-3 h-3 rounded-full bg-red-500" />
-                                    <label className="text-sm font-medium text-slate-300">Critical</label>
+                                    <label className="type-label text-slate-300">Critical</label>
                                 </div>
-                                <span className="text-sm font-mono text-red-400">
+                                <span className="type-readout text-red-400">
                                     {severityCooldowns.critical === 0 ? 'No cooldown' : `${severityCooldowns.critical}s`}
                                 </span>
                             </div>
@@ -385,7 +385,7 @@ export default function EscalationSettingsPage() {
                                            [&::-webkit-slider-thumb]:rounded-full [&::-webkit-slider-thumb]:cursor-pointer"
                                 aria-label="Critical severity cooldown"
                             />
-                            <p className="text-xs text-slate-500 mt-2">
+                            <p className="type-body text-slate-500 mt-2">
                                 Critical alerts typically have no cooldown to ensure immediate attention.
                             </p>
                         </div>
@@ -400,7 +400,7 @@ export default function EscalationSettingsPage() {
                             high: 60,
                             critical: 0,
                         })}
-                        className="mt-4 px-4 py-2 text-xs text-slate-400 hover:text-white transition-colors"
+                        className="mt-4 px-4 py-2 type-key-rest text-slate-400 hover:text-white transition-colors"
                     >
                         Reset to defaults
                     </button>
@@ -410,8 +410,8 @@ export default function EscalationSettingsPage() {
                 <section className="bg-slate-800/50 rounded-xl border border-slate-700/50 p-6">
                     <div className="flex items-center justify-between">
                         <div>
-                            <h3 className="font-medium text-white">Auto-Emergency Mode</h3>
-                            <p className="text-sm text-slate-400 mt-1">
+                            <h3 className="type-body text-white">Auto-Emergency Mode</h3>
+                            <p className="type-word text-slate-400 mt-1">
                                 Automatically escalate high-severity alerts to emergency after timeout
                             </p>
                         </div>

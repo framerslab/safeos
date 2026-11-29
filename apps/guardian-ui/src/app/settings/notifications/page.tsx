@@ -390,8 +390,8 @@ export default function NotificationsSettingsPage() {
         <BackButton className="mb-4" />
 
         <header className="mb-8">
-          <h1 className="text-2xl sm:text-3xl font-bold text-white mb-2">Notifications</h1>
-          <p className="text-sm text-slate-300 leading-relaxed">
+          <h1 className="type-headline text-white mb-2">Notifications</h1>
+          <p className="type-body text-slate-300">
             How SafeOS Guardian reaches you when something is detected. Browser push works offline.
             Email, SMS, and Telegram require an online monitoring server.
           </p>
@@ -400,7 +400,7 @@ export default function NotificationsSettingsPage() {
         {saveMessage && (
           <div
             role="status"
-            className={`mb-4 px-4 py-3 rounded-lg text-sm ${
+            className={`mb-4 px-4 py-3 rounded-lg type-word ${
               saveMessage.type === 'success'
                 ? 'bg-emerald-500/15 border border-emerald-500/30 text-emerald-200'
                 : 'bg-red-500/15 border border-red-500/30 text-red-200'
@@ -410,7 +410,7 @@ export default function NotificationsSettingsPage() {
           </div>
         )}
 
-        <div className="mb-6 p-4 text-sm text-slate-300 border border-slate-700 rounded-lg">
+        <div className="mb-6 p-4 type-body text-slate-300 border border-slate-700 rounded-lg">
           <p>Provider secrets stay in memory while this page is open. They are not saved in browser storage.
             Enter them again after leaving this page. Test messages send them to your configured SafeOS server.</p>
           <button type="button" className="mt-2 underline" onClick={() => {
@@ -424,9 +424,9 @@ export default function NotificationsSettingsPage() {
           <div className="mb-6 p-4 bg-amber-500/10 border border-amber-500/40 rounded-lg">
             <div className="flex items-start gap-3">
               <IconWarning size={20} className="text-amber-300 flex-shrink-0 mt-0.5" />
-              <div className="text-sm text-amber-100">
-                <p className="font-semibold mb-1">No monitoring server connected</p>
-                <p className="text-amber-100/90 leading-relaxed">
+              <div className="type-body text-amber-100">
+                <p className="type-label mb-1">No monitoring server connected</p>
+                <p className="text-amber-100/90 type-body">
                   Email, SMS, and Telegram alerts require a SafeOS API server. Browser push still
                   works on this device while the app is open. See{' '}
                   <Link href="/help/integrations" className="underline">
@@ -495,7 +495,7 @@ export default function NotificationsSettingsPage() {
                   className="w-full px-4 py-3 bg-slate-900/60 border border-slate-600 rounded-lg text-white placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-emerald-500/50"
                 />
                 {settings.emailRecipient && !isValidEmail(settings.emailRecipient) && (
-                  <p className="mt-1 text-xs text-amber-300">Doesn&apos;t look like a valid email address.</p>
+                  <p className="mt-1 type-word text-amber-300">Doesn&apos;t look like a valid email address.</p>
                 )}
               </Field>
 
@@ -545,9 +545,9 @@ export default function NotificationsSettingsPage() {
                       value={settings.emailResendApiKey}
                       onChange={(e) => update('emailResendApiKey', e.target.value)}
                       placeholder="re_xxxxxxxxxxxxxxxxxxxxxxxx"
-                      className="w-full px-4 py-3 bg-slate-900/60 border border-slate-600 rounded-lg text-white placeholder-slate-500 font-mono text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500/50"
+                      className="w-full px-4 py-3 bg-slate-900/60 border border-slate-600 rounded-lg text-white placeholder-slate-500 type-body focus:outline-none focus:ring-2 focus:ring-emerald-500/50"
                     />
-                    <p className="mt-1 text-xs text-slate-400">
+                    <p className="mt-1 type-word text-slate-400">
                       Get one at{' '}
                       <a
                         href="https://resend.com/api-keys"
@@ -583,9 +583,9 @@ export default function NotificationsSettingsPage() {
                       value={settings.emailSenderOverride}
                       onChange={(e) => update('emailSenderOverride', e.target.value)}
                       placeholder='SafeOS Alerts <alerts@yourdomain.com>'
-                      className="w-full px-4 py-3 bg-slate-900/60 border border-slate-600 rounded-lg text-white placeholder-slate-500 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500/50"
+                      className="w-full px-4 py-3 bg-slate-900/60 border border-slate-600 rounded-lg text-white placeholder-slate-500 type-body focus:outline-none focus:ring-2 focus:ring-emerald-500/50"
                     />
-                    <p className="mt-1 text-xs text-slate-400">
+                    <p className="mt-1 type-body text-slate-400">
                       Must be a domain verified in your Resend account. Leave blank to use the server&apos;s
                       default sender.
                     </p>
@@ -598,7 +598,7 @@ export default function NotificationsSettingsPage() {
                   type="button"
                   onClick={handleTestEmail}
                   disabled={!canTestEmail || testEmailStatus.type === 'sending' || !apiOnline}
-                  className="px-4 py-2.5 bg-emerald-600 hover:bg-emerald-500 disabled:bg-slate-700 disabled:text-slate-400 disabled:cursor-not-allowed text-white text-sm font-medium rounded-lg transition-colors inline-flex items-center justify-center gap-2"
+                  className="px-4 py-2.5 bg-emerald-600 hover:bg-emerald-500 disabled:bg-slate-700 disabled:text-slate-400 disabled:cursor-not-allowed text-white type-key rounded-lg transition-colors inline-flex items-center justify-center gap-2"
                 >
                   {testEmailStatus.type === 'sending' ? (
                     <>
@@ -615,7 +615,7 @@ export default function NotificationsSettingsPage() {
 
                 <Link
                   href="/help/integrations/resend"
-                  className="text-xs text-emerald-300 hover:text-emerald-200 underline-offset-2 hover:underline inline-flex items-center gap-1"
+                  className="type-link text-emerald-300 hover:text-emerald-200 underline-offset-2 hover:underline inline-flex items-center gap-1"
                 >
                   How do I set up Resend?
                   <IconExternalLink size={12} />
@@ -623,13 +623,13 @@ export default function NotificationsSettingsPage() {
               </div>
 
               {testEmailStatus.type === 'success' && (
-                <div className="px-3 py-2 bg-emerald-500/15 border border-emerald-500/30 rounded-lg text-xs text-emerald-200 inline-flex items-center gap-2">
+                <div className="px-3 py-2 bg-emerald-500/15 border border-emerald-500/30 rounded-lg type-word text-emerald-200 inline-flex items-center gap-2">
                   <IconCheck size={14} />
-                  Test email queued (message id <span className="font-mono">{testEmailStatus.messageId.slice(0, 8)}…</span>). Check your inbox.
+                  Test email queued (message id <span className="type-readout">{testEmailStatus.messageId.slice(0, 8)}…</span>). Check your inbox.
                 </div>
               )}
               {testEmailStatus.type === 'error' && (
-                <div className="px-3 py-2 bg-red-500/15 border border-red-500/30 rounded-lg text-xs text-red-200">
+                <div className="px-3 py-2 bg-red-500/15 border border-red-500/30 rounded-lg type-word text-red-200">
                   Test failed: {testEmailStatus.message}
                 </div>
               )}
@@ -681,10 +681,10 @@ export default function NotificationsSettingsPage() {
                   value={settings.smsRecipient}
                   onChange={(e) => update('smsRecipient', e.target.value)}
                   placeholder="+15551234567"
-                  className="w-full px-4 py-3 bg-slate-900/60 border border-slate-600 rounded-lg text-white placeholder-slate-500 font-mono text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500/50"
+                  className="w-full px-4 py-3 bg-slate-900/60 border border-slate-600 rounded-lg text-white placeholder-slate-500 type-body focus:outline-none focus:ring-2 focus:ring-emerald-500/50"
                 />
                 {settings.smsRecipient && !isValidPhone(settings.smsRecipient) && (
-                  <p className="mt-1 text-xs text-amber-300">
+                  <p className="mt-1 type-word text-amber-300">
                     Use E.164 format: <code className="px-1 bg-slate-900 rounded">+15551234567</code>
                   </p>
                 )}
@@ -737,9 +737,9 @@ export default function NotificationsSettingsPage() {
                       value={settings.smsAccountSid}
                       onChange={(e) => update('smsAccountSid', e.target.value)}
                       placeholder="ACxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
-                      className="w-full px-4 py-3 bg-slate-900/60 border border-slate-600 rounded-lg text-white placeholder-slate-500 font-mono text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500/50"
+                      className="w-full px-4 py-3 bg-slate-900/60 border border-slate-600 rounded-lg text-white placeholder-slate-500 type-body focus:outline-none focus:ring-2 focus:ring-emerald-500/50"
                     />
-                    <p className="mt-1 text-xs text-slate-400">
+                    <p className="mt-1 type-word text-slate-400">
                       Find at{' '}
                       <a
                         href="https://console.twilio.com/"
@@ -776,9 +776,9 @@ export default function NotificationsSettingsPage() {
                       value={settings.smsAuthToken}
                       onChange={(e) => update('smsAuthToken', e.target.value)}
                       placeholder="••••••••••••••••••••••••••••••••"
-                      className="w-full px-4 py-3 bg-slate-900/60 border border-slate-600 rounded-lg text-white placeholder-slate-500 font-mono text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500/50"
+                      className="w-full px-4 py-3 bg-slate-900/60 border border-slate-600 rounded-lg text-white placeholder-slate-500 type-body focus:outline-none focus:ring-2 focus:ring-emerald-500/50"
                     />
-                    <p className="mt-1 text-xs text-slate-400">
+                    <p className="mt-1 type-word text-slate-400">
                       Reveal on the Twilio Console under <strong>Account Info</strong>. Treat like a password.
                     </p>
                   </Field>
@@ -813,10 +813,10 @@ export default function NotificationsSettingsPage() {
                       value={settings.smsFromNumber}
                       onChange={(e) => update('smsFromNumber', e.target.value)}
                       placeholder="+15551234567"
-                      className="w-full px-4 py-3 bg-slate-900/60 border border-slate-600 rounded-lg text-white placeholder-slate-500 font-mono text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500/50"
+                      className="w-full px-4 py-3 bg-slate-900/60 border border-slate-600 rounded-lg text-white placeholder-slate-500 type-body focus:outline-none focus:ring-2 focus:ring-emerald-500/50"
                     />
                     {settings.smsFromNumber && !isValidPhone(settings.smsFromNumber) && (
-                      <p className="mt-1 text-xs text-amber-300">
+                      <p className="mt-1 type-word text-amber-300">
                         Use E.164 format: <code className="px-1 bg-slate-900 rounded">+15551234567</code>
                       </p>
                     )}
@@ -829,7 +829,7 @@ export default function NotificationsSettingsPage() {
                   type="button"
                   onClick={handleTestSms}
                   disabled={!canTestSms || testSmsStatus.type === 'sending' || !apiOnline}
-                  className="px-4 py-2.5 bg-emerald-600 hover:bg-emerald-500 disabled:bg-slate-700 disabled:text-slate-400 disabled:cursor-not-allowed text-white text-sm font-medium rounded-lg transition-colors inline-flex items-center justify-center gap-2"
+                  className="px-4 py-2.5 bg-emerald-600 hover:bg-emerald-500 disabled:bg-slate-700 disabled:text-slate-400 disabled:cursor-not-allowed text-white type-key rounded-lg transition-colors inline-flex items-center justify-center gap-2"
                 >
                   {testSmsStatus.type === 'sending' ? (
                     <>
@@ -846,7 +846,7 @@ export default function NotificationsSettingsPage() {
 
                 <Link
                   href="/help/integrations/twilio"
-                  className="text-xs text-emerald-300 hover:text-emerald-200 underline-offset-2 hover:underline inline-flex items-center gap-1"
+                  className="type-link text-emerald-300 hover:text-emerald-200 underline-offset-2 hover:underline inline-flex items-center gap-1"
                 >
                   Twilio setup walkthrough
                   <IconExternalLink size={12} />
@@ -854,13 +854,13 @@ export default function NotificationsSettingsPage() {
               </div>
 
               {testSmsStatus.type === 'success' && (
-                <div className="px-3 py-2 bg-emerald-500/15 border border-emerald-500/30 rounded-lg text-xs text-emerald-200 inline-flex items-center gap-2">
+                <div className="px-3 py-2 bg-emerald-500/15 border border-emerald-500/30 rounded-lg type-word text-emerald-200 inline-flex items-center gap-2">
                   <IconCheck size={14} />
-                  Test SMS queued (sid <span className="font-mono">{testSmsStatus.sid.slice(0, 10)}…</span>). Check your phone.
+                  Test SMS queued (sid <span className="type-readout">{testSmsStatus.sid.slice(0, 10)}…</span>). Check your phone.
                 </div>
               )}
               {testSmsStatus.type === 'error' && (
-                <div className="px-3 py-2 bg-red-500/15 border border-red-500/30 rounded-lg text-xs text-red-200">
+                <div className="px-3 py-2 bg-red-500/15 border border-red-500/30 rounded-lg type-word text-red-200">
                   Test failed: {testSmsStatus.message}
                 </div>
               )}
@@ -882,7 +882,7 @@ export default function NotificationsSettingsPage() {
             disabled={!apiOnline || !serverStatus?.telegramEnabled}
           />
           {apiOnline && serverStatus && !serverStatus.telegramEnabled && (
-            <p className="mt-2 text-xs text-slate-400">
+            <p className="mt-2 type-body text-slate-400">
               Save your own Telegram bot token in your profile to enable alerts. See{' '}
               <Link href="/help/integrations/telegram" className="text-emerald-300 underline-offset-2 hover:underline">
                 Telegram setup
@@ -926,21 +926,21 @@ export default function NotificationsSettingsPage() {
 
         {/* ----- Save ---------------------------------------------------- */}
         <div className="mt-6 flex flex-col sm:flex-row gap-3 sm:items-center sm:justify-between">
-          <p className="text-xs text-slate-400">
+          <p className="type-body text-slate-400">
             Changes are saved on this device immediately, and synced to your profile when online.
           </p>
           <button
             type="button"
             onClick={handleSave}
             disabled={isSaving}
-            className="px-5 py-2.5 bg-emerald-600 hover:bg-emerald-500 disabled:bg-slate-700 disabled:text-slate-400 text-white text-sm font-semibold rounded-lg transition-colors inline-flex items-center justify-center gap-2"
+            className="px-5 py-2.5 bg-emerald-600 hover:bg-emerald-500 disabled:bg-slate-700 disabled:text-slate-400 text-white type-key rounded-lg transition-colors inline-flex items-center justify-center gap-2"
           >
             {isSaving ? 'Saving…' : 'Save changes'}
           </button>
         </div>
 
         {serverStatusError && (
-          <p className="mt-6 text-xs text-amber-300">Server status unavailable: {serverStatusError}</p>
+          <p className="mt-6 type-word text-amber-300">Server status unavailable: {serverStatusError}</p>
         )}
       </div>
     </div>
@@ -969,8 +969,8 @@ function Section({
           {icon}
         </span>
         <div className="min-w-0">
-          <h2 className="text-base sm:text-lg font-semibold text-white">{title}</h2>
-          {subtitle && <p className="text-xs sm:text-sm text-slate-400 leading-relaxed mt-0.5">{subtitle}</p>}
+          <h2 className="type-entry text-white">{title}</h2>
+          {subtitle && <p className="type-word text-slate-400 mt-0.5">{subtitle}</p>}
         </div>
       </header>
       <div>{children}</div>
@@ -1014,8 +1014,8 @@ function Toggle({
         />
       </button>
       <div className="min-w-0 flex-1">
-        <div className="text-sm font-medium text-white">{label}</div>
-        {description && <div className="text-xs text-slate-400 mt-0.5 leading-relaxed">{description}</div>}
+        <div className="type-label text-white">{label}</div>
+        {description && <div className="type-word text-slate-400 mt-0.5">{description}</div>}
       </div>
     </label>
   );
@@ -1034,7 +1034,7 @@ function Field({
 }) {
   return (
     <div>
-      <label htmlFor={htmlFor} className="flex items-center gap-2 text-sm font-medium text-slate-200 mb-2">
+      <label htmlFor={htmlFor} className="flex items-center gap-2 type-label text-slate-200 mb-2">
         <span>{label}</span>
         {tooltip && <HelpTooltip label={tooltip.label}>{tooltip.body}</HelpTooltip>}
       </label>

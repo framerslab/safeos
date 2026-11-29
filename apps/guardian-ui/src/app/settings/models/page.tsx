@@ -90,8 +90,8 @@ export default function AIModelsPage() {
                           className="bg-slate-800/50 hover:bg-slate-700/50 text-slate-400 hover:text-white"
                         />
                         <div>
-                            <h1 className="text-xl font-bold text-white">AI Models</h1>
-                            <p className="text-sm text-slate-400">Configure local and cloud AI processing</p>
+                            <h1 className="type-headline text-white">AI Models</h1>
+                            <p className="type-word text-slate-400">Configure local and cloud AI processing</p>
                         </div>
                     </div>
                     <ModelStatusBadge />
@@ -103,8 +103,8 @@ export default function AIModelsPage() {
 
                 {/* Processing Mode Selection */}
                 <section className="bg-slate-800/50 rounded-xl border border-slate-700/50 p-6">
-                    <h2 className="text-lg font-semibold text-white mb-4">Processing Mode</h2>
-                    <p className="text-sm text-slate-400 mb-6">
+                    <h2 className="type-entry text-white mb-4">Processing Mode</h2>
+                    <p className="type-body text-slate-400 mb-6">
                         Choose how your video feed is analyzed. Local processing keeps everything on your device.
                     </p>
 
@@ -130,14 +130,14 @@ export default function AIModelsPage() {
                                     </div>
                                     <div className="flex-1 text-left">
                                         <div className="flex items-center gap-2 mb-1">
-                                            <span className="font-medium text-white">{info.label}</span>
+                                            <span className="type-label text-white">{info.label}</span>
                                             {info.isInstant && (
-                                                <span className="px-2 py-0.5 text-xs font-medium bg-green-500/20 text-green-400 rounded">
+                                                <span className="px-2 py-0.5 type-label bg-green-500/20 text-green-400 rounded">
                                                     Instant
                                                 </span>
                                             )}
                                         </div>
-                                        <p className="text-sm text-slate-400">{info.description}</p>
+                                        <p className="type-word text-slate-400">{info.description}</p>
                                     </div>
                                 </button>
                             );
@@ -161,13 +161,13 @@ export default function AIModelsPage() {
                                 }`} />
                         </div>
                         <div>
-                            <h3 className={`font-medium ${modeInfo.color === 'green' ? 'text-emerald-300' :
+                            <h3 className={`type-body ${modeInfo.color === 'green' ? 'text-emerald-300' :
                                 modeInfo.color === 'amber' ? 'text-amber-300' :
                                     'text-blue-300'
                                 }`}>
                                 Current: {modeInfo.label}
                             </h3>
-                            <p className="text-sm text-slate-400 mt-1">
+                            <p className="type-word text-slate-400 mt-1">
                                 {modeInfo.isInstant
                                     ? 'All analysis happens on your device with instant response times.'
                                     : 'Analysis may be queued for AI processing with potential delays.'}
@@ -179,11 +179,11 @@ export default function AIModelsPage() {
                 {/* Ollama Server Status */}
                 <section className="bg-slate-800/50 rounded-xl border border-slate-700/50 p-6">
                     <div className="flex items-center justify-between mb-4">
-                        <h2 className="text-lg font-semibold text-white">Ollama Server</h2>
+                        <h2 className="type-entry text-white">Ollama Server</h2>
                         <button
                             onClick={checkOllamaStatus}
                             disabled={isCheckingOllama}
-                            className="flex items-center gap-2 px-3 py-1.5 text-sm text-slate-300 hover:text-white bg-slate-700/50 hover:bg-slate-700 rounded-lg transition-colors disabled:opacity-50"
+                            className="flex items-center gap-2 px-3 py-1.5 type-key-rest text-slate-300 hover:text-white bg-slate-700/50 hover:bg-slate-700 rounded-lg transition-colors disabled:opacity-50"
                         >
                             <RefreshIcon className={isCheckingOllama ? 'animate-spin' : ''} />
                             {isCheckingOllama ? 'Checking...' : 'Refresh'}
@@ -204,12 +204,12 @@ export default function AIModelsPage() {
 
                         {ollamaStatus.connected && ollamaStatus.models.length > 0 && (
                             <div className="mt-4">
-                                <h4 className="text-sm font-medium text-slate-300 mb-2">Available Models</h4>
+                                <h4 className="type-body text-slate-300 mb-2">Available Models</h4>
                                 <div className="flex flex-wrap gap-2">
                                     {ollamaStatus.models.map((model) => (
                                         <span
                                             key={model}
-                                            className="px-2 py-1 text-xs font-mono bg-slate-700/50 text-slate-300 rounded"
+                                            className="px-2 py-1 type-word bg-slate-700/50 text-slate-300 rounded"
                                         >
                                             {model}
                                         </span>
@@ -219,18 +219,18 @@ export default function AIModelsPage() {
                         )}
 
                         {!ollamaStatus.connected && (
-                            <div className="mt-3 text-sm text-slate-400">
+                            <div className="mt-3 type-word text-slate-400">
                                 <p className="mb-2">To enable Ollama:</p>
                                 <ol className="list-decimal list-inside space-y-1 text-slate-500">
-                                    <li>On your SafeOS server, install Ollama: <code className="px-1 py-0.5 bg-slate-700 rounded text-xs">brew install ollama</code></li>
-                                    <li>Start the model server: <code className="px-1 py-0.5 bg-slate-700 rounded text-xs">ollama serve</code></li>
-                                    <li>Pull models: <code className="px-1 py-0.5 bg-slate-700 rounded text-xs">ollama pull moondream</code></li>
+                                    <li>On your SafeOS server, install Ollama: <code className="px-1 py-0.5 bg-slate-700 rounded">brew install ollama</code></li>
+                                    <li>Start the model server: <code className="px-1 py-0.5 bg-slate-700 rounded">ollama serve</code></li>
+                                    <li>Pull models: <code className="px-1 py-0.5 bg-slate-700 rounded">ollama pull moondream</code></li>
                                 </ol>
                             </div>
                         )}
 
                         {ollamaStatus.lastChecked && (
-                            <p className="mt-3 text-xs text-slate-500">
+                            <p className="mt-3 type-word text-slate-500">
                                 Last checked: {ollamaStatus.lastChecked.toLocaleTimeString()}
                             </p>
                         )}
@@ -239,13 +239,13 @@ export default function AIModelsPage() {
 
                 {/* Browser AI Model */}
                 <section className="bg-slate-800/50 rounded-xl border border-slate-700/50 p-6">
-                    <h2 className="text-lg font-semibold text-white mb-4">Browser AI Model</h2>
-                    <p className="text-sm text-slate-400 mb-4">
+                    <h2 className="type-entry text-white mb-4">Browser AI Model</h2>
+                    <p className="type-body text-slate-400 mb-4">
                         Download the shared person and animal detection model used by Security and Wildlife.
                         Once saved, it can load offline while browser storage is retained.
                     </p>
                     <ModelDownloadProgress />
-                    <p className="text-sm text-slate-400 mt-4">
+                    <p className="type-body text-slate-400 mt-4">
                         The model and the packages that run it keep their own licences:{' '}
                         <a href="/third-party-notices.txt" className="text-emerald-400 hover:text-emerald-300">
                             Third-party notices
@@ -255,7 +255,7 @@ export default function AIModelsPage() {
 
                 {/* Recommended Models */}
                 <section className="bg-slate-800/50 rounded-xl border border-slate-700/50 p-6">
-                    <h2 className="text-lg font-semibold text-white mb-4">Recommended Ollama Models</h2>
+                    <h2 className="type-entry text-white mb-4">Recommended Ollama Models</h2>
                     <div className="space-y-3">
                         <ModelRecommendation
                             name="moondream"
@@ -317,17 +317,17 @@ function ModelRecommendation({
             </div>
             <div className="flex-1">
                 <div className="flex items-center gap-2 mb-1">
-                    <span className="font-mono font-medium text-white">{name}</span>
-                    <span className="text-xs text-slate-500">{size}</span>
+                    <span className="type-word text-white">{name}</span>
+                    <span className="type-word text-slate-500">{size}</span>
                     {installed && (
-                        <span className="px-1.5 py-0.5 text-xs bg-emerald-500/20 text-emerald-400 rounded">
+                        <span className="px-1.5 py-0.5 type-word bg-emerald-500/20 text-emerald-400 rounded">
                             Installed
                         </span>
                     )}
                 </div>
-                <p className="text-sm text-slate-400">{description}</p>
+                <p className="type-word text-slate-400">{description}</p>
                 {!installed && (
-                    <p className="mt-2 text-xs text-slate-500">
+                    <p className="mt-2 type-word text-slate-500">
                         Install: <code className="px-1 py-0.5 bg-slate-700 rounded">ollama pull {name}</code>
                     </p>
                 )}

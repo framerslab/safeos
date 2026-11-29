@@ -220,9 +220,9 @@ export default function SoundsSettingsPage() {
             className="mb-4 px-3 justify-start bg-slate-800/50 hover:bg-slate-700/60 text-slate-400 hover:text-white"
           >
             <IconChevronLeft size={18} aria-hidden="true" />
-            <span className="text-sm font-medium">Back to Settings</span>
+            <span className="type-label">Back to Settings</span>
           </BackButton>
-          <h1 className="text-2xl font-bold text-white flex items-center gap-3">
+          <h1 className="type-headline text-white flex items-center gap-3">
             <svg className="w-6 h-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
               <path d="M11 5L6 9H2v6h4l5 4V5z" />
               <path d="M19.07 4.93a10 10 0 0 1 0 14.14M15.54 8.46a5 5 0 0 1 0 7.07" />
@@ -242,7 +242,7 @@ export default function SoundsSettingsPage() {
 
         {/* Usage Guide */}
         <section className="bg-blue-500/10 border border-blue-500/30 rounded-xl p-4 mb-6">
-          <h2 className="text-sm font-semibold text-blue-400 mb-2 flex items-center gap-2">
+          <h2 className="type-entry text-blue-400 mb-2 flex items-center gap-2">
             <svg className="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
               <path d="M9 18V5l12-2v13" />
               <circle cx="6" cy="18" r="3" />
@@ -250,14 +250,14 @@ export default function SoundsSettingsPage() {
             </svg>
             How Custom Sounds Work
           </h2>
-          <div className="text-sm text-slate-300 space-y-2">
+          <div className="type-word text-slate-300 space-y-2">
             <p>
               Custom sounds replace or supplement the default alert tones. Each sound can be
               set to play for a kind of alert.
             </p>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 mt-3">
               <div className="p-2 bg-slate-800/50 rounded-lg">
-                <span className="font-medium text-emerald-400 flex items-center gap-1">
+                <span className="type-label text-emerald-400 flex items-center gap-1">
                   <svg className="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
                     <circle cx="11" cy="4" r="2" />
                     <circle cx="18" cy="8" r="2" />
@@ -266,43 +266,43 @@ export default function SoundsSettingsPage() {
                   </svg>
                   Pet Recall
                 </span>
-                <p className="text-xs text-slate-400 mt-1">
+                <p className="type-word text-slate-400 mt-1">
                   Record &quot;Come home Buddy!&quot; to play when your dog shows on the outdoor camera
                 </p>
               </div>
               <div className="p-2 bg-slate-800/50 rounded-lg">
-                <span className="font-medium text-red-400 flex items-center gap-1">
+                <span className="type-label text-red-400 flex items-center gap-1">
                   <svg className="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
                     <circle cx="12" cy="8" r="4" />
                     <path d="M20 21a8 8 0 1 0-16 0" />
                   </svg>
                   Night Alert
                 </span>
-                <p className="text-xs text-slate-400 mt-1">
+                <p className="type-body text-slate-400 mt-1">
                   Upload a loud siren for movement at night
                 </p>
               </div>
               <div className="p-2 bg-slate-800/50 rounded-lg">
-                <span className="font-medium text-purple-400 flex items-center gap-1">
+                <span className="type-label text-purple-400 flex items-center gap-1">
                   <svg className="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
                     <circle cx="12" cy="8" r="4" />
                     <path d="M20 21a8 8 0 1 0-16 0" />
                   </svg>
                   Baby Monitor
                 </span>
-                <p className="text-xs text-slate-400 mt-1">
+                <p className="type-body text-slate-400 mt-1">
                   Play a lullaby when there is no movement for 5 min
                 </p>
               </div>
               <div className="p-2 bg-slate-800/50 rounded-lg">
-                <span className="font-medium text-amber-400 flex items-center gap-1">
+                <span className="type-label text-amber-400 flex items-center gap-1">
                   <svg className="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
                     <circle cx="11" cy="11" r="8" />
                     <line x1="21" y1="21" x2="16.65" y2="16.65" />
                   </svg>
                   Lost &amp; Found
                 </span>
-                <p className="text-xs text-slate-400 mt-1">
+                <p className="type-body text-slate-400 mt-1">
                   Special alert when a missing pet or item is spotted
                 </p>
               </div>
@@ -322,7 +322,7 @@ export default function SoundsSettingsPage() {
               <line x1="12" y1="5" x2="12" y2="19" />
               <line x1="5" y1="12" x2="19" y2="12" />
             </svg>
-            <span className="font-medium">Add Custom Sound</span>
+            <span className="type-label">Add Custom Sound</span>
           </button>
         )}
 
@@ -330,7 +330,7 @@ export default function SoundsSettingsPage() {
         {showUploader && (
           <div className="mb-6">
             <div className="flex items-center justify-between mb-4">
-              <h2 className="text-lg font-semibold text-white">Add New Sound</h2>
+              <h2 className="type-entry text-white">Add New Sound</h2>
               <button
                 onClick={() => setShowUploader(false)}
                 className="text-slate-400 hover:text-white transition-colors"
@@ -347,12 +347,12 @@ export default function SoundsSettingsPage() {
 
         {/* Sound List */}
         <section>
-          <h2 className="text-lg font-semibold text-white mb-4 flex items-center gap-2">
+          <h2 className="type-entry text-white mb-4 flex items-center gap-2">
             <svg className="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
               <path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z" />
             </svg>
             Your Sounds
-            <span className="text-sm font-normal text-slate-500">({sounds.length})</span>
+            <span className="type-word text-slate-500">({sounds.length})</span>
           </h2>
 
           {isLoading ? (
@@ -370,7 +370,7 @@ export default function SoundsSettingsPage() {
                 </svg>
               </div>
               <p className="text-slate-400">No custom sounds yet</p>
-              <p className="text-sm text-slate-500 mt-1">
+              <p className="type-word text-slate-500 mt-1">
                 Click &quot;Add Custom Sound&quot; to get started
               </p>
             </div>
@@ -452,24 +452,24 @@ function SoundCard({
         {/* Info */}
         <div className="flex-1 min-w-0">
           <div className="flex items-center gap-2">
-            <h3 className="text-white font-medium truncate">{sound.name}</h3>
-            <span className="text-xs text-slate-500">
+            <h3 className="text-white type-body truncate">{sound.name}</h3>
+            <span className="type-word text-slate-500">
               {sound.source === 'recording' ? soundCardIcons.microphone : soundCardIcons.file}
             </span>
             {sound.loop && (
-              <span className="text-xs px-1.5 py-0.5 bg-blue-500/20 text-blue-400 rounded flex items-center gap-1">
+              <span className="type-word px-1.5 py-0.5 bg-blue-500/20 text-blue-400 rounded flex items-center gap-1">
                 {soundCardIcons.loop} Loop
               </span>
             )}
             {sound.repeatCount > 0 && (
-              <span className="text-xs px-1.5 py-0.5 bg-purple-500/20 text-purple-400 rounded">
+              <span className="type-word px-1.5 py-0.5 bg-purple-500/20 text-purple-400 rounded">
                 ×{sound.repeatCount + 1}
               </span>
             )}
           </div>
 
           {sound.description && (
-            <p className="text-sm text-slate-500 truncate mt-0.5">{sound.description}</p>
+            <p className="type-word text-slate-500 truncate mt-0.5">{sound.description}</p>
           )}
 
           {/* Triggers */}
@@ -477,7 +477,7 @@ function SoundCard({
             {sound.triggers.map((trigger) => (
               <span
                 key={trigger}
-                className="text-xs px-1.5 py-0.5 bg-slate-700 text-slate-300 rounded"
+                className="type-word px-1.5 py-0.5 bg-slate-700 text-slate-300 rounded"
               >
                 {TRIGGER_DESCRIPTIONS[trigger].icon} {TRIGGER_DESCRIPTIONS[trigger].label}
               </span>
@@ -485,7 +485,7 @@ function SoundCard({
           </div>
 
           {/* Stats */}
-          <div className="flex items-center gap-4 mt-2 text-xs text-slate-500">
+          <div className="flex items-center gap-4 mt-2 type-word text-slate-500">
             <span className="flex items-center gap-1">{soundCardIcons.volume} {sound.volume}%</span>
             <span className="flex items-center gap-1">{soundCardIcons.clock} {formatDuration(sound.durationSeconds)}</span>
             <span className="flex items-center gap-1">{soundCardIcons.chart} Played {sound.playCount}x</span>
@@ -578,7 +578,7 @@ function EditSoundModal({ sound, onSave, onClose }: EditSoundModalProps) {
       <div className="w-full max-w-lg bg-slate-800 rounded-xl shadow-2xl overflow-hidden">
         {/* Header */}
         <div className="p-4 border-b border-slate-700 flex items-center justify-between">
-          <h2 className="text-lg font-semibold text-white">Edit Sound</h2>
+          <h2 className="type-entry text-white">Edit Sound</h2>
           <button
             onClick={onClose}
             className="text-slate-400 hover:text-white transition-colors"
@@ -591,7 +591,7 @@ function EditSoundModal({ sound, onSave, onClose }: EditSoundModalProps) {
         <div className="p-4 space-y-4 max-h-[70vh] overflow-y-auto">
           {/* Name */}
           <div>
-            <label className="block text-sm text-slate-400 mb-1">Name</label>
+            <label className="block type-body text-slate-400 mb-1">Name</label>
             <input
               type="text"
               value={name}
@@ -603,7 +603,7 @@ function EditSoundModal({ sound, onSave, onClose }: EditSoundModalProps) {
 
           {/* Description */}
           <div>
-            <label className="block text-sm text-slate-400 mb-1">Description</label>
+            <label className="block type-body text-slate-400 mb-1">Description</label>
             <textarea
               value={description}
               onChange={(e) => setDescription(e.target.value)}
@@ -615,9 +615,9 @@ function EditSoundModal({ sound, onSave, onClose }: EditSoundModalProps) {
 
           {/* Volume */}
           <div>
-            <div className="flex justify-between text-sm mb-1">
+            <div className="flex justify-between type-word mb-1">
               <label className="text-slate-400">Volume</label>
-              <span className="text-emerald-400 font-mono">{volume}%</span>
+              <span className="text-emerald-400 type-readout">{volume}%</span>
             </div>
             <input
               type="range"
@@ -644,12 +644,12 @@ function EditSoundModal({ sound, onSave, onClose }: EditSoundModalProps) {
                 }}
                 className="w-4 h-4 rounded border-slate-600 bg-slate-900 text-emerald-500"
               />
-              <span className="text-sm text-slate-400">Loop continuously</span>
+              <span className="type-word text-slate-400">Loop continuously</span>
             </label>
 
             {!loop && (
               <div className="flex items-center gap-2">
-                <label className="text-sm text-slate-400">Repeat</label>
+                <label className="type-body text-slate-400">Repeat</label>
                 <input
                   type="number"
                   min={0}
@@ -659,16 +659,16 @@ function EditSoundModal({ sound, onSave, onClose }: EditSoundModalProps) {
                   className="w-16 px-2 py-1 bg-slate-900/50 border border-slate-600 rounded-lg
                              text-white text-center focus:border-blue-500 focus:outline-none"
                 />
-                <span className="text-xs text-slate-500">×</span>
+                <span className="type-word text-slate-500">×</span>
               </div>
             )}
           </div>
 
           {/* Priority */}
           <div>
-            <div className="flex justify-between text-sm mb-1">
+            <div className="flex justify-between type-word mb-1">
               <label className="text-slate-400">Priority</label>
-              <span className="text-blue-400 font-mono">{priority}/10</span>
+              <span className="text-blue-400 type-readout">{priority}/10</span>
             </div>
             <input
               type="range"
@@ -685,14 +685,14 @@ function EditSoundModal({ sound, onSave, onClose }: EditSoundModalProps) {
 
           {/* Triggers */}
           <div>
-            <label className="block text-sm text-slate-400 mb-2">Triggers</label>
+            <label className="block type-body text-slate-400 mb-2">Triggers</label>
             <div className="grid grid-cols-2 gap-2">
               {(Object.entries(TRIGGER_DESCRIPTIONS) as [SoundTrigger, typeof TRIGGER_DESCRIPTIONS[SoundTrigger]][]).map(
                 ([trigger, info]) => (
                   <button
                     key={trigger}
                     onClick={() => toggleTrigger(trigger)}
-                    className={`p-2 rounded-lg text-left transition-colors text-sm ${
+                    className={`p-2 rounded-lg text-left transition-colors type-key-rest ${
                       triggers.includes(trigger)
                         ? 'bg-emerald-500/10 border border-emerald-500/50 text-emerald-400'
                         : 'bg-slate-900/50 border border-slate-600 text-slate-400 hover:bg-slate-800'
@@ -711,7 +711,7 @@ function EditSoundModal({ sound, onSave, onClose }: EditSoundModalProps) {
           <button
             onClick={onClose}
             className="flex-1 py-2 bg-slate-700 text-slate-300 rounded-lg
-                       font-medium hover:bg-slate-600 transition-colors"
+                       type-key hover:bg-slate-600 transition-colors"
           >
             Cancel
           </button>
@@ -719,7 +719,7 @@ function EditSoundModal({ sound, onSave, onClose }: EditSoundModalProps) {
             onClick={handleSave}
             disabled={isSaving || !name.trim() || triggers.length === 0}
             className="flex-1 py-2 bg-emerald-500 text-white rounded-lg
-                       font-medium hover:bg-emerald-600 transition-colors
+                       type-key hover:bg-emerald-600 transition-colors
                        disabled:opacity-50 disabled:cursor-not-allowed"
           >
             {isSaving ? 'Saving...' : 'Save Changes'}

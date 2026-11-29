@@ -8630,8 +8630,8 @@ export async function checkApp(browser, baseUrl, outDir) {
   };
   const LIST_FIRST_STYLES = [
     styleOf('Space_Grotesk', '700', '16px', INK.dark), styleOf('Space_Grotesk', '400', '16px', QUIET.dark),
-    styleOf('Space_Grotesk', '600', '24px', INK.dark), styleOf('Inter', '400', '18px', INK.dark),
-    styleOf('Inter', '400', '16px', QUIET.dark), styleOf('Inter', '600', '16px', QUIET.dark),
+    styleOf('Space_Grotesk', '700', '30px', INK.dark), styleOf('Inter', '400', '18px', INK.dark),
+    styleOf('Inter', '400', '16px', QUIET.dark), styleOf('Space_Grotesk', '700', '16px', QUIET.dark),
     styleOf('Inter', '700', '16px', INK.dark),
   ];
   const LIST_FIRST_BOXES = [/^button\.settings-row$/, /^a\.settings-row$/, /^section\.set-group\..*set-group--headed/,

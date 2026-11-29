@@ -48,7 +48,7 @@ export function SpokenAlertVoice() {
           save(event.target.value || null);
           changed();
         }}
-        className="mt-2 min-h-11 w-full rounded-lg border border-slate-500 bg-slate-800 px-3 text-base text-white"
+        className="mt-2 min-h-11 w-full rounded-lg border border-slate-500 bg-slate-800 px-3 type-body text-white"
       >
         <option value="">Use a voice on this device</option>
         {choice && !choiceIsAvailable && <option value={choice}>Saved online voice is unavailable</option>}
