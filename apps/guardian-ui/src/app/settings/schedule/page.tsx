@@ -303,7 +303,7 @@ export default function ScheduleSettingsPage() {
                 }`}
                 aria-pressed={quietHoursSettings.mode === mode.value}
               >
-                <span className="type-numeral" aria-hidden="true">{mode.icon}</span>
+                <span aria-hidden="true">{mode.icon}</span>
                 <div className="flex-1">
                   <div className="type-label text-white">{mode.label}</div>
                   <div className="type-word text-slate-400">{mode.description}</div>
@@ -424,10 +424,10 @@ function ScheduledPresetsSection() {
         {schedules.length === 0 ? (
           <div className="text-center py-8 bg-slate-800/30 rounded-xl border border-slate-700/50">
             <ClockIcon className="w-12 h-12 mx-auto text-slate-600 mb-3" />
-            <p className="text-slate-400 mb-4">No scheduled presets yet</p>
+            <p className="type-entry text-slate-400 mb-4">No scheduled presets yet</p>
             <button
               onClick={() => setShowNewForm(true)}
-              className="px-4 py-2 bg-emerald-600 hover:bg-emerald-500 text-white rounded-lg transition-colors"
+              className="type-key px-4 py-2 bg-emerald-600 hover:bg-emerald-500 text-white rounded-lg transition-colors"
             >
               Create Schedule
             </button>
@@ -746,7 +746,7 @@ function ScheduleForm({ initialData, onSave, onCancel }: ScheduleFormProps) {
         </button>
         <button
           type="submit"
-          className="px-4 py-2 bg-emerald-600 hover:bg-emerald-500 text-white rounded-lg transition-colors"
+          className="type-key px-4 py-2 bg-emerald-600 hover:bg-emerald-500 text-white rounded-lg transition-colors"
         >
           Save Schedule
         </button>

@@ -229,7 +229,7 @@ export default function SoundsSettingsPage() {
             </svg>
             Custom Sounds
           </h1>
-          <p className="text-slate-400 mt-2">
+          <p className="type-body text-slate-400 mt-2">
             Upload or record custom sounds to play when something happens on the watch.
           </p>
         </div>
@@ -369,7 +369,7 @@ export default function SoundsSettingsPage() {
                   <line x1="16" y1="9" x2="22" y2="15" />
                 </svg>
               </div>
-              <p className="text-slate-400">No custom sounds yet</p>
+              <p className="type-entry text-slate-400">No custom sounds yet</p>
               <p className="type-word text-slate-500 mt-1">
                 Click &quot;Add Custom Sound&quot; to get started
               </p>

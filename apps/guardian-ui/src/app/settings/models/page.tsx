@@ -197,7 +197,7 @@ export default function AIModelsPage() {
                         <div className="flex items-center gap-3 mb-3">
                             <div className={`w-3 h-3 rounded-full ${ollamaStatus.connected ? 'bg-emerald-500 animate-pulse' : 'bg-red-500'
                                 }`} />
-                            <span className={ollamaStatus.connected ? 'text-emerald-300' : 'text-red-300'}>
+                            <span className={`type-word ${ollamaStatus.connected ? 'text-emerald-300' : 'text-red-300'}`}>
                                 {ollamaStatus.connected ? 'Connected' : 'Not Connected'}
                             </span>
                         </div>

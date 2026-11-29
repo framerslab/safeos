@@ -473,7 +473,7 @@ export default function DetectionSettingsPage() {
                     aria-expanded={isExpanded}
                   >
                     <div className="flex items-center gap-3">
-                      <span className="type-numeral" aria-hidden="true">{scenario.icon}</span>
+                      <span aria-hidden="true">{scenario.icon}</span>
                       <div>
                         <div className="flex items-center gap-2">
                           <span className="type-label text-white">{scenario.name}</span>
