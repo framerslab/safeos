@@ -199,7 +199,8 @@ export default function AdminDashboard() {
       {/* Header */}
       <header className="border-b border-slate-700/50 bg-slate-800/50 backdrop-blur-sm relative z-10">
         <div className="max-w-7xl mx-auto px-4 py-4">
-          <div className="flex items-center justify-between">
+          {/* The heading, then the status; on a narrow screen the status takes the next line. */}
+          <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
             <div className="flex items-center gap-4">
               <DashboardBackLink />
               <div>
