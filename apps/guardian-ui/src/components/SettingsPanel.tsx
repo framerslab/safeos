@@ -147,7 +147,7 @@ export function SettingsPanel() {
                         }
                       `}
                     >
-                      <span className="type-part block mb-1">
+                      <span className="block mb-1">
                         {scenario === 'pet' ? (
                           <svg className="w-6 h-6 mx-auto" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
                             <circle cx="11" cy="4" r="2" />

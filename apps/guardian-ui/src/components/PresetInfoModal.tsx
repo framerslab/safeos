@@ -76,7 +76,7 @@ function ModeCard({ preset, icon, useCase, isSleep }: ModeCardProps) {
       </p>
 
       {/* Use Case */}
-      <div className="type-word text-[var(--color-steel-500)] mb-3 italic">
+      <div className="type-word text-[var(--color-steel-500)] mb-3">
         Best for: {useCase}
       </div>
 

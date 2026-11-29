@@ -84,7 +84,7 @@ function DetectionCard({ detection, onAcknowledge }: DetectionCardProps) {
     >
       {/* A badge that leaves no room for the name stands under it, so neither breaks inside a word. */}
       <div className="flex flex-wrap items-center gap-3">
-        <span className="type-numeral">{getSizeIcon(detection.sizeCategory)}</span>
+        <span className="type-label">{getSizeIcon(detection.sizeCategory)}</span>
         <div className="min-w-0 flex-[1_1_10ch]">
           <div className="type-label text-white">{detection.displayName}</div>
           <div className="type-word text-slate-400">
@@ -418,7 +418,7 @@ export default function WildlifePage() {
             <div className="flex items-center gap-4">
               <Link
                 href="/"
-                className="flex items-center gap-2 text-slate-400 hover:text-white"
+                className="type-key flex items-center gap-2 text-slate-400 hover:text-white"
               >
                 <IconChevronLeft size={20} />
                 <span className="hidden sm:inline">Back</span>

@@ -243,8 +243,8 @@ export default function AdminDashboard() {
                     onClick={() => setActiveTab(tab.id)}
                     className={`w-full flex items-center gap-3 px-4 py-3 rounded-lg transition-colors ${
                       activeTab === tab.id
-                        ? 'bg-slate-700 text-white'
-                        : 'text-slate-400 hover:text-white hover:bg-slate-800'
+                        ? 'type-key bg-slate-700 text-white'
+                        : 'type-key-rest text-slate-400 hover:text-white hover:bg-slate-800'
                     }`}
                   >
                     <span>{tab.icon}</span>

@@ -205,7 +205,7 @@ export default function ExportPage() {
           <div className="flex flex-col sm:flex-row gap-3 justify-center">
             <Link
               href="/history"
-              className="inline-flex items-center justify-center px-5 py-3 bg-emerald-600 hover:bg-emerald-500 rounded-lg transition-colors"
+              className="type-key inline-flex items-center justify-center px-5 py-3 bg-emerald-600 hover:bg-emerald-500 rounded-lg transition-colors"
             >
               Use Offline Export (History)
             </Link>

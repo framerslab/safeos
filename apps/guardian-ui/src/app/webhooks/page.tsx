@@ -185,7 +185,7 @@ export default function WebhooksPage() {
           <div className="flex flex-col sm:flex-row gap-3 justify-center">
             <Link
               href="/history"
-              className="inline-flex items-center justify-center px-5 py-3 bg-emerald-600 hover:bg-emerald-500 rounded-lg transition-colors"
+              className="type-key inline-flex items-center justify-center px-5 py-3 bg-emerald-600 hover:bg-emerald-500 rounded-lg transition-colors"
             >
               Use local timeline + offline export
             </Link>
@@ -338,7 +338,7 @@ export default function WebhooksPage() {
                     </button>
                     <button
                       type="submit"
-                      className="px-4 py-2 bg-emerald-600 hover:bg-emerald-700 text-white rounded-lg transition-colors"
+                      className="type-key px-4 py-2 bg-emerald-600 hover:bg-emerald-700 text-white rounded-lg transition-colors"
                     >
                       Create Webhook
                     </button>

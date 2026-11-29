@@ -263,7 +263,7 @@ export function CreateProfileModal({ isOpen, onClose, onSubmit }: CreateProfileM
                           : 'border-slate-600 bg-slate-700/50 hover:border-slate-500'
                       } disabled:opacity-50`}
                     >
-                      <span className="type-part mb-2 block">{info.icon}</span>
+                      <span className="mb-2 block">{info.icon}</span>
                       <span className="type-label text-white block">{info.name}</span>
                       <span className="type-word text-slate-400 line-clamp-2">{info.description}</span>
                     </button>
