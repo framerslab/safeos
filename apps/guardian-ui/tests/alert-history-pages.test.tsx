@@ -41,7 +41,7 @@ async function expectBundle(expected: string[] = ids) {
   Object.defineProperty(URL, 'createObjectURL', { configurable: true, value: jest.fn((blob: Blob) => { bundle = blob; return 'blob:bundle'; }) });
   Object.defineProperty(URL, 'revokeObjectURL', { configurable: true, value: jest.fn() });
   jest.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => {});
-  fireEvent.click(screen.getByRole('button', { name: 'Download Bundle (.json)' }));
+  fireEvent.click(screen.getByRole('button', { name: 'Download the file' }));
   await waitFor(() => expect(bundle).toBeDefined());
   const text = await new Promise<string>((resolve) => {
     const reader = new FileReader();
@@ -96,7 +96,7 @@ it.each(['Monitor', 'History'])('shows history saved before the update when %s o
     const { Providers, Monitor, History, monitoring } = await app();
     const Page = page === 'Monitor' ? Monitor : History;
     render(<Providers><Page /></Providers>);
-    if (page === 'History') fireEvent.click(screen.getByRole('button', { name: /Local Timeline/i }));
+    if (page === 'History') fireEvent.click(screen.getByRole('tab', { name: 'On this device' }));
     for (const id of six) expect(await screen.findByText(id)).toBeTruthy();
     expect(listed(monitoring)).toEqual([...six].sort());
     expect(listed(monitoring)).not.toContain('engine-old');
@@ -117,7 +117,7 @@ it.each(['server expiry', 'server 401', 'local guest expiry'])('shows the same h
   const earlier = auth.getState().profile?.id;
   expect(earlier).toBeTruthy();
   render(<Providers><History /></Providers>);
-  fireEvent.click(screen.getByRole('button', { name: /Local Timeline/i }));
+  fireEvent.click(screen.getByRole('tab', { name: 'On this device' }));
   for (const id of ids) expect(await screen.findByText(id)).toBeTruthy();
   const copy = await stored('alert_cache');
   if (renewal === 'server 401') ended = true;
@@ -144,7 +144,7 @@ it.each(['server expiry', 'server 401', 'local guest expiry'])('shows the same h
   expect((await stored('alert_cache')).filter((alert) => alert.monitoring)).toEqual([]);
 });
 
-it('lists a card whose event repeated by its newest alert in the Local Timeline', async () => {
+it('lists a card whose event repeated by its newest alert on "On this device"', async () => {
   (await oldTab({ alerts: [] })).close();
   const { Providers, History, auth, monitoring } = await app();
   await act(async () => { await auth.getState().initialize(); });
@@ -157,7 +157,7 @@ it('lists a card whose event repeated by its newest alert in the Local Timeline'
     await monitoring.getState().hydrateAlerts();
   });
   render(<Providers><History /></Providers>);
-  fireEvent.click(screen.getByRole('button', { name: /Local Timeline/i }));
+  fireEvent.click(screen.getByRole('tab', { name: 'On this device' }));
   await screen.findByText('repeated-card');
   // Newest first: the critical alert at 10:20 is the newest reading.
   expect(screen.getAllByText(/^(repeated-card|later-card)$/).map((node) => node.textContent)).toEqual(['repeated-card', 'later-card']);
@@ -174,7 +174,7 @@ it('shows history and keeps the session in memory when the session write fails',
     return put.apply(this, args);
   });
   render(<Providers><History /></Providers>);
-  fireEvent.click(screen.getByRole('button', { name: /Local Timeline/i }));
+  fireEvent.click(screen.getByRole('tab', { name: 'On this device' }));
   await act(async () => { await auth.getState().initialize(); });
   for (const id of ids) expect(await screen.findByText(id)).toBeTruthy();
   expect(auth.getState().sessionToken).toBe('server-token');
@@ -296,7 +296,7 @@ it('shows all saved history, with what the older tab saved meanwhile, once it cl
     expect(listed(next.monitoring)).toEqual([...four].sort());
     monitor.unmount();
     render(<next.Providers><next.History /></next.Providers>);
-    fireEvent.click(screen.getByRole('button', { name: /Local Timeline/i }));
+    fireEvent.click(screen.getByRole('tab', { name: 'On this device' }));
     for (const id of four) expect(await screen.findByText(id)).toBeTruthy();
     await expectBundle(four);
     expect((await stored('alert_cache')).find((alert) => alert.id === 'old-tab-new')).toMatchObject({ savedBeforeUpgrade: true });

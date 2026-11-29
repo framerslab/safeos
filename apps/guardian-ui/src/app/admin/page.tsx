@@ -9,7 +9,7 @@
 'use client';
 
 import React, { useState, useEffect } from 'react';
-import Link from 'next/link';
+import { DashboardBackLink } from '@/components/app/DashboardBackLink';
 import { getApiUrl } from '@/lib/env';
 import { useAuthStore } from '@/stores/auth-store';
 import { IconCamera, IconLock, IconCheck } from '../../components/icons';
@@ -201,11 +201,7 @@ export default function AdminDashboard() {
         <div className="max-w-7xl mx-auto px-4 py-4">
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-4">
-              <Link href="/" className="text-slate-400 hover:text-white transition-colors" aria-label="Go back to dashboard">
-                <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 19l-7-7 7-7" />
-                </svg>
-              </Link>
+              <DashboardBackLink />
               <div>
                 <h1 className="type-headline text-white">Admin Dashboard</h1>
                 <p className="type-word text-slate-400">System management & human review</p>

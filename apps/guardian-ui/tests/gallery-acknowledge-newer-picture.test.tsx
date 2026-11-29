@@ -8,7 +8,7 @@
  */
 import './helpers/browser-data';
 import React from 'react';
-import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { act, within, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { MatchGallery } from '@/components/MatchGallery';
 import { getSavedSightingPictures, type KeptSightingPicture } from '@/lib/client-db';
 import { pictureStampNow } from '@/lib/local-data-generation';
@@ -46,7 +46,9 @@ it('acknowledges a sighting only while its card has the picture shown', async ()
   // The gallery's reads end with the first picture until it has read the second.
   read.mockResolvedValue([shown]);
   render(<MatchGallery />);
-  const acknowledge = await screen.findByRole('button', { name: 'Acknowledge this picture' });
+  // The picture opens, and its own Acknowledge stands at its foot.
+  fireEvent.click(await screen.findByRole('button', { name: 'Open this picture' }));
+  const acknowledge = within(screen.getByRole('dialog')).getByRole('button', { name: 'Acknowledge' });
 
   expect(await keep(SECOND, AT + 10_000)).toEqual({ result: 'saved', deleted: [] });
   expect(await db.repeatCachedAlert(alert(SECOND))).toEqual({ kind: 'updated', repeats: 1 });
@@ -60,6 +62,7 @@ it('acknowledges a sighting only while its card has the picture shown', async ()
 
   // Read again, the gallery shows the second picture, and Acknowledge is for it.
   await act(async () => { await new Promise((resolve) => setTimeout(resolve, 20)); });
-  fireEvent.click(screen.getByRole('button', { name: 'Acknowledge this picture' }));
+  if (!screen.queryByRole('dialog')) fireEvent.click(await screen.findByRole('button', { name: 'Open this picture' }));
+  fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Acknowledge' }));
   await waitFor(async () => expect(await stored()).toMatchObject({ pictureId: SECOND, acknowledged: true }));
 });

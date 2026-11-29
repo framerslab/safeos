@@ -829,7 +829,7 @@ const SAVE_FAILED_LINE = 'This picture could not be saved on this device. It sho
 const RAN_OUT_LINE = 'This device ran out of room for pictures. The oldest were deleted to keep the newest.';
 const OUT_OF_ROOM_LINE = 'This device is out of room, so new alert pictures are not kept. Free space on the device to keep them.';
 const WINDOW_LINE = 'This window keeps no pictures. To keep them, open SafeOS in a normal browser window.';
-const DELETE_FAILED_LINE = 'The pictures could not be deleted. Press Delete all pictures to try again.';
+const DELETE_FAILED_LINE = /^The pictures could not be deleted\. Press Delete (all \d+ alert pictures|1 alert picture) to try again\.$/;
 const AFTER_CHOICES = ['1 day', '3 days', '7 days', '30 days', 'Until I delete them'];
 const DAY = 86_400_000;
 
@@ -838,7 +838,7 @@ const group = (page: Page) => page.getByRole('group', { name: 'Alert pictures', 
 const keepSwitch = (root: Page | Locator) => root.getByRole('switch', { name: 'Keep alert pictures', exact: true });
 const afterSelect = (root: Page | Locator) => root.getByLabel('Delete pictures after', { exact: true });
 const countLine = (root: Page | Locator) => root.getByRole('status').filter({ hasText: /kept on this device$/ });
-const deleteAll = (root: Page | Locator) => root.getByRole('button', { name: 'Delete all pictures', exact: true });
+const deleteAll = (root: Page | Locator) => root.getByRole('button', { name: /^Delete (all \d+ alert pictures|1 alert picture)$/ });
 const startKey = (page: Page) => page.locator('.watch-frame').getByRole('button', { name: 'Start watching', exact: true });
 const live = (page: Page) => page.locator('.watch-frame[data-phase="live"]');
 const listLine = (page: Page, line: string) => page.locator('.alert-list-line').filter({ hasText: line });
@@ -1258,10 +1258,10 @@ for (const width of [390, 1280]) {
       await checkGroup(group(settings));
 
       await deleteAll(onWatch).click();
-      const question = page.getByRole('alertdialog', { name: 'Delete all 3 alert pictures from this device? The alerts’ words stay.', exact: true });
+      const question = page.getByRole('alertdialog', { name: 'Delete all 3 alert pictures from this device? The alerts’ words stay. This cannot be undone.', exact: true });
       await expect(question).toBeVisible();
       await expect(question.getByRole('button', { name: 'Keep them', exact: true })).toBeFocused();
-      await question.getByRole('button', { name: 'Delete all pictures', exact: true }).click();
+      await question.getByRole('button', { name: /^Delete \d+ pictures?$/ }).click();
       await expect(question).toHaveCount(0);
       await expect(countLine(onWatch)).toHaveText('No pictures kept on this device');
       await expect(deleteAll(onWatch)).toHaveCount(0);
@@ -1435,7 +1435,7 @@ test.describe('Keeping pictures, 1280 px', () => {
 
         if (way === 'Delete all pictures') {
           await deleteAll(group(other)).click();
-          await other.getByRole('alertdialog').getByRole('button', { name: 'Delete all pictures', exact: true }).click();
+          await other.getByRole('alertdialog').getByRole('button', { name: /^Delete \d+ pictures?$/ }).click();
           await expect(countLine(group(other))).toHaveText('No pictures kept on this device');
         } else if (way === 'Clear all data on this device') {
           await other.getByRole('button', { name: 'Clear all data on this device', exact: true }).click();
@@ -1500,7 +1500,7 @@ test.describe('Keeping pictures, 1280 px', () => {
     await page.evaluate(() => { window.__camera!.moving.width = 0; });
 
     await deleteAll(group(other)).click();
-    await other.getByRole('alertdialog').getByRole('button', { name: 'Delete all pictures', exact: true }).click();
+    await other.getByRole('alertdialog').getByRole('button', { name: /^Delete \d+ pictures?$/ }).click();
     await expect(group(other).getByText(DELETE_FAILED_LINE, { exact: true })).toBeVisible();
     await expect(held.locator('.alert-picture__wait'), 'the save waits until after the failed deletion').toBeVisible();
 
@@ -1534,7 +1534,7 @@ test.describe('Keeping pictures, 1280 px', () => {
     await other.goto('/settings/detection/', { waitUntil: 'networkidle' });
     await setFault(other, { deleteAllAbortsAfterMs: WAIT_MS });
     await deleteAll(group(other)).click();
-    await other.getByRole('alertdialog').getByRole('button', { name: 'Delete all pictures', exact: true }).click();
+    await other.getByRole('alertdialog').getByRole('button', { name: /^Delete \d+ pictures?$/ }).click();
     const pressed = Date.now();
     // While it waits, the watch raises its next alert, and takes its picture.
     await page.evaluate(() => { window.__camera!.moving.width = 1 / 3; });
@@ -2014,7 +2014,7 @@ test.describe('The group and the notice: order, sizes and faults', () => {
       const found = group(page);
       await expect(countLine(found)).toHaveText('3 pictures kept on this device');
       await deleteAll(found).click();
-      await page.getByRole('alertdialog').getByRole('button', { name: 'Delete all pictures', exact: true }).click();
+      await page.getByRole('alertdialog').getByRole('button', { name: /^Delete \d+ pictures?$/ }).click();
       const failed = found.getByText(DELETE_FAILED_LINE, { exact: true });
       await expect(failed).toBeVisible();
       await expect(found.locator('.alert-picture__problem')).toHaveCount(1);
@@ -2024,7 +2024,7 @@ test.describe('The group and the notice: order, sizes and faults', () => {
       // With the store restored the same key deletes them.
       await setFault(page, {});
       await deleteAll(found).click();
-      await page.getByRole('alertdialog').getByRole('button', { name: 'Delete all pictures', exact: true }).click();
+      await page.getByRole('alertdialog').getByRole('button', { name: /^Delete \d+ pictures?$/ }).click();
       await expect(countLine(found)).toHaveText('No pictures kept on this device');
       await expect(failed).toHaveCount(0);
       expect(await keptCount(page)).toBe(0);
@@ -2041,7 +2041,7 @@ test.describe('The group and the notice: order, sizes and faults', () => {
     const found = group(page);
     await expect(countLine(found)).toHaveText('3 pictures kept on this device');
     await deleteAll(found).click();
-    await page.getByRole('alertdialog').getByRole('button', { name: 'Delete all pictures', exact: true }).click();
+    await page.getByRole('alertdialog').getByRole('button', { name: /^Delete \d+ pictures?$/ }).click();
     // While the store works, the person moves on to the Keep alert pictures switch.
     await keepSwitch(found).focus();
     await expect(countLine(found)).toHaveText('No pictures kept on this device', { timeout: 15_000 });
@@ -2057,7 +2057,7 @@ test.describe('The group and the notice: order, sizes and faults', () => {
     const found = group(page);
     await expect(countLine(found)).toHaveText('3 pictures kept on this device');
     await deleteAll(found).click();
-    await page.getByRole('alertdialog').getByRole('button', { name: 'Delete all pictures', exact: true }).click();
+    await page.getByRole('alertdialog').getByRole('button', { name: /^Delete \d+ pictures?$/ }).click();
     await expect(countLine(found)).toHaveText('No pictures kept on this device', { timeout: 15_000 });
     await expect(deleteAll(found)).toHaveCount(0);
     await expect.poll(() => afterSelect(found).evaluate((el) => el === document.activeElement)).toBe(true);
@@ -2441,7 +2441,7 @@ describeInBothLooks('The live box offline and on wider pictures', () => {
 
 const LOADING_LINE = 'Loading the picture…';
 const READ_FAILED_LINE = 'This picture could not be read on this device. Delete it to clear it; the alert’s words stay.';
-const DELETE_QUESTION = 'Delete this picture? The alert’s words stay.';
+const DELETE_QUESTION = 'Delete this picture? The alert’s words stay. This cannot be undone.';
 const PICTURE_DELETE_FAILED_LINE = 'The picture could not be deleted. Press Delete picture to try again.';
 const DELETED_LINE = 'You deleted its picture.';
 const SOUND_CAME_LINE = 'What the camera saw when the sound came.';
@@ -3924,7 +3924,9 @@ describeInBothLooks('The privacy page and the notices, 1280 px', () => {
       'They are kept in this browser\'s IndexedDB on this device; Frame, which runs safeos.sh, never receives them.',
       'They are deleted after the time you choose under Keep alert pictures (3 days unless you choose 1, 7 or 30 days, or until you delete them); the alert\'s words stay in History.',
       'A picture is also deleted with its alert when the alert leaves under the limits above.',
-      'You can delete one picture or all of them; Clear all data on this device and signing out delete them too.',
+      'You can delete one picture from where it opens, and all of them with Delete all alert pictures in History, Settings, Detection and the watch\'s settings.',
+      'History deletes an alert with its picture: Delete alert on its row, Select for several, and Clear history for those older than a day or a week, or everything.',
+      'Each delete asks first and cannot be undone. Clear all data on this device and signing out delete them too.',
       'SafeOS sends alert pictures to no server, a server you connect yourself included.',
       'Anyone who can open SafeOS in this browser can see the alerts and their pictures.',
       'Alerts are never removed because of their age; their pictures are, after the time you choose.',

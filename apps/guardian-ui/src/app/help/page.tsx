@@ -121,6 +121,11 @@ const faqs: FAQItem[] = [
   },
   {
     category: 'privacy',
+    question: 'How do I delete alerts and pictures?',
+    answer: 'In History, Delete alert on a row deletes that alert with its picture, Select ticks several for one delete, and Clear history deletes the alerts older than a day or a week, or everything. Delete all alert pictures, above History\'s list and in Settings, Detection, deletes every alert picture and keeps the alerts\' words. An opened picture has its own Delete picture, and the People and Lost and Found galleries delete all their pictures in one press. Each delete asks first and cannot be undone. Settings, Data on this device clears everything, settings and setup too.',
+  },
+  {
+    category: 'privacy',
     question: 'Do you store my data on servers?',
     answer: 'No. safeos.sh runs no server of ours. Settings, alerts and saved frames are kept in this browser\'s own storage. If you run the optional SafeOS server yourself, it stores what it receives on that server.',
   },
@@ -212,11 +217,6 @@ export default function HelpPage() {
       <header className="p-4 sm:p-6 border-b border-slate-700/50">
         <div className="max-w-6xl mx-auto flex items-center justify-between">
           <div className="flex items-center gap-4">
-            <Link href="/" className="text-slate-400 hover:text-white transition-colors">
-              <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 19l-7-7 7-7" />
-              </svg>
-            </Link>
             <h1 className="type-headline text-white">Help & FAQ</h1>
           </div>
         </div>

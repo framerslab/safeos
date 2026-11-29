@@ -159,8 +159,8 @@ close-up. Deleting the picture here also removes it from History. The sighting's
 words stay. Deleting the pet deletes its saved pictures the same way, and a picture of it
 that is being saved is not kept. Pictures this
 device cannot read, cannot delete, or cannot mark as exported, are named in the gallery.
-The watch links to **Open in History**, which opens History on its Local Timeline,
-also on a device that uses a server. Choosing another pet starts a new comparison
+The watch links to **Open in History**, which opens History on "On this device",
+its first tab, also on a device that uses a server. Choosing another pet starts a new comparison
 without restarting the camera.
 
 When another tab of this browser clears all local data (**Clear all data on this
@@ -351,7 +351,9 @@ again each time the **Cooldown Period** has passed, with "Repeated N times". A r
 after that makes a new entry. Each entry keeps one picture set in `alert_picture` while
 **Keep alert pictures** is on. The gallery and History open that same picture. The watch
 writes no frame for each check. Frames earlier versions saved in `match_frame` stay in
-the gallery and History until their own delete controls or **Clear all data on this device**.
+the gallery and History until their own delete controls (an opened picture's **Delete picture**, the
+gallery's **Delete all {n} pictures** or its ticked pictures, History's **Delete alert**, **Select** and
+**Clear history**) or **Clear all data on this device**.
 The panel's recent readings, the newest 20 checks that scored with their frames, stay in
 this tab's memory alone and go when the page closes. History lists an earlier frame with
 its own thumbnail and "Could this be {name}?", with no score.
@@ -406,7 +408,7 @@ earlier picture leaves with it, and a delete of the earlier picture leaves the n
 dark picture offers **Brighten the picture**, which
 brightens the view alone; a brightened view shows only with the picture it was made of. A
 control that leaves the open picture with a repeat (**Brighten the picture**, when the newer
-picture is not dark) leaves focus on **Close**. **History → Local Timeline** lists each watch alert with its
+picture is not dark) leaves focus on **Close**. **History → On this device** lists each watch alert with its
 thumbnail, its kind, level, date and time, and **Open picture**.
 
 The pictures are kept in the `alert_picture` store of the `safeos-guardian` database
@@ -528,9 +530,35 @@ The People picture library, Wildlife sightings and pictures kept by an
 earlier version of Lost and Found have no automatic deletion by age. The
 **Delete pictures after** choice applies to the alert pictures described above.
 
+History lists the alerts this device keeps, newest first, on its first tab, **On this device**
+(the tabs show only with a server of your own: **Server alerts** and **Server analysis**; on
+safeos.sh or another static host, once its address is saved in Settings, Server, and History's
+requests go to that address with the session token you signed in with). Of the
+frames an earlier version of Lost and Found kept, it shows the newest 250; **Clear history**'s
+**Everything in History** counts and deletes every kept entry, the older frames among them, from
+a full read of the device's stores each time it opens (a read the browser refuses counts nothing
+and offers **Try again**). Above
+the list one line counts the alerts and the alert pictures, beside **Delete all {n} alert
+pictures**. **Show** narrows the list to unacknowledged alerts or one kind (Motion, Sound,
+Picture change, Lost and Found, People, Wildlife) and keeps its choice in the address
+(`?show=people`); the search field looks through the alerts' words and notes and stays out of
+the address. Each row carries **Delete alert**; **Select** ticks rows (a press on a row ticks it,
+and **Select all {n}** ticks every row the list shows) for one **Delete {n} alerts** in the bar at
+the foot; **Clear history** deletes the alerts older than a day, older than a week, the rows the
+list shows, or everything, each with its count. Every delete asks once and says it cannot be
+undone; an alert goes with its picture, and settings, pets, sounds and setup stay. On a server
+tab the same keys delete on the server (`DELETE /api/alerts/:id`, `DELETE /api/analysis/:id`,
+the signed-in owner's own rows only), and a row leaves only once the server answers.
+When the device or the server refuses a delete, the alerts stay; in the select state they stay
+ticked, and the words name the bar's **Delete {n} alerts** key (an analysis result's **Delete {n}
+results**) to try again. One delete runs at a time: while it is on its way, the other deleting keys
+are inactive.
+**Download a copy**, under the list, saves a file of this device's settings, alerts and saved
+pictures.
+
 Monitor alerts are written to the `safeos-guardian` IndexedDB alert cache. Saved alerts
-belong to the browser, not to a session or a profile: Monitor, **History → Local
-Timeline** and History's offline export show the same records on every page and in every
+belong to the browser, not to a session or a profile: Monitor, **History → On this
+device** and History's **Download a copy** show the same records on every page and in every
 tab, the dashboard lists the newest of those not marked as seen beside the other ways'
 alerts and counts them on History's link, and anyone who uses SafeOS in this
 browser sees them until someone signs out or clears local data. Reading and writing them
