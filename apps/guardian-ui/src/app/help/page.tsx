@@ -234,8 +234,8 @@ export default function HelpPage() {
                     onClick={() => setActiveSection(section.id)}
                     className={`w-full flex items-center gap-3 px-4 py-3 rounded-lg transition-colors ${
                       activeSection === section.id
-                        ? 'bg-slate-700 text-white'
-                        : 'text-slate-400 hover:text-white hover:bg-slate-800'
+                        ? 'type-key bg-slate-700 text-white'
+                        : 'type-key-rest text-slate-400 hover:text-white hover:bg-slate-800'
                     }`}
                   >
                     <span>{section.icon}</span>
