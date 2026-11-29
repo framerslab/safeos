@@ -10,6 +10,7 @@ const app = path.join(__dirname, '..');
 const publicDir = path.join(app, 'public');
 const bundle = 'home/runs';
 const record = bundle + '/runs.json';
+const photos = 'home/lost-found/photos.json';
 const verify = (directory: string) => spawnSync(
   process.execPath,
   [path.join(app, 'scripts', 'home-run-inputs.mjs'), '--verify-files', directory],
@@ -35,6 +36,9 @@ function changed(mutate: (manifest: FileManifest, directory: string) => void) {
         fs.copyFileSync(path.join(publicDir, clip), path.join(directory, clip));
       }
     }
+    // Lost and Found, the first run, is checked against its photos' record.
+    fs.mkdirSync(path.join(directory, path.dirname(photos)), { recursive: true });
+    fs.copyFileSync(path.join(publicDir, photos), path.join(directory, photos));
     mutate(manifest, directory);
     fs.writeFileSync(path.join(directory, record), JSON.stringify(manifest));
     return verify(directory);
