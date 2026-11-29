@@ -3962,7 +3962,7 @@ export async function checkApp(browser, baseUrl, outDir) {
   // The words' sizes, faces, weights and colours at each layout width, then
   // every word of the dashboard measured, and its quiet words from their
   // own pixels.
-  const HEADING_TYPE = { 390: ['30px', '46px'], 820: ['40px', '60px'], 1280: ['48px', '72px'], 1920: ['52px', '78px'] };
+  const HEADING_TYPE = { 390: ['30px', '34px'], 820: ['40px', '46px'], 1280: ['48px', '52px'], 1920: ['52px', '56px'] };
   for (const width of LAYOUT_WIDTHS) {
     for (const look of LOOKS) {
       await open({ name: 'dashboard, readable', width, look }, async (page, context, check) => {
@@ -3971,7 +3971,7 @@ export async function checkApp(browser, baseUrl, outDir) {
         await page.evaluate(() => document.fonts.ready);
         const wide = width >= 1440;
         const body = wide ? ['20px', '30px'] : ['18px', '28px'];
-        const entry = wide ? ['22px', '34px'] : ['20px', '30px'];
+        const entry = wide ? ['22px', '28px'] : ['20px', '26px'];
         const keyInk = look === 'light' ? 'rgb(255, 255, 255)' : PAGE.dark;
         // [what, selector, face, weight, size, line, colour]; a null is not read.
         const parts = [
@@ -3979,8 +3979,8 @@ export async function checkApp(browser, baseUrl, outDir) {
           ['the line', '#dash-line', 'inter', '400', ...body, INK[look]],
           ['the statement', '.dash-statement', 'inter', '400', ...body, INK[look]],
           ['the new alerts sentence', 'p.dash-new', 'inter', '400', ...body, null],
-          ['the label of the ways', 'section.ways .dash-label', 'inter', '400', ...body, null],
-          ['the label of the alerts', 'section.since .dash-label', 'inter', '400', ...body, null],
+          ['the label of the ways', 'section.ways .dash-label', 'grotesk', '700', '16px', '24px', null],
+          ['the label of the alerts', 'section.since .dash-label', 'grotesk', '700', '16px', '24px', null],
           ["the key's label", '.dash-key-place .dash-key', 'inter', '700', '18px', null, keyInk],
           ["a way's name", '.way__name', 'grotesk', '700', ...entry, INK[look]],
           ["a way's line", '.way__line', 'inter', '400', '16px', '24px', QUIET[look]],

@@ -16,26 +16,26 @@
 
 :root {
   --phone-bar-height: 4rem; /* 64px */
-  --app-heading-line: 2.875rem; /* 46px */
-  --app-entry-line: 1.875rem; /* 30px */
+  /* The dashboard's state heading keeps this much room while its words
+     change, so the page under it does not move: a layout value, not type. */
+  --dash-head-room: 2.875rem; /* 46px */
 }
 
 @media (min-width: 48em) {
   :root {
-    --app-heading-line: 3.75rem; /* 60px */
+    --dash-head-room: 3.75rem; /* 60px */
   }
 }
 
 @media (min-width: 64em) {
   :root {
-    --app-heading-line: 4.5rem; /* 72px */
+    --dash-head-room: 4.5rem; /* 72px */
   }
 }
 
 @media (min-width: 90em) {
   :root {
-    --app-heading-line: 4.875rem; /* 78px */
-    --app-entry-line: 2.125rem; /* 34px */
+    --dash-head-room: 4.875rem; /* 78px */
   }
 }
 
@@ -857,7 +857,7 @@ html:has(.app-shell) {
   display: flex;
   align-items: center;
   gap: 12px;
-  min-height: var(--app-heading-line);
+  min-height: var(--dash-head-room);
 }
 
 @media (min-width: 48em) {
@@ -878,7 +878,7 @@ html:has(.app-shell) {
   font-family: var(--font-display);
   font-weight: var(--weight-bold);
   font-size: var(--type-headline-size);
-  line-height: var(--app-heading-line);
+  line-height: var(--type-headline-line);
   color: var(--color-steel-50);
   text-wrap: balance;
 }
@@ -1068,10 +1068,11 @@ html[data-app-started='true'] .needs-script {
 .dash-label {
   margin: 0 0 8px;
   color: var(--color-steel-50);
-  font-family: var(--font-sans);
-  font-size: var(--type-body-size);
-  line-height: var(--type-body-line);
-  font-weight: var(--weight-regular);
+  font-family: var(--font-display);
+  font-size: var(--type-word-size);
+  line-height: var(--type-word-line);
+  font-weight: var(--weight-bold);
+  text-wrap: balance;
 }
 
 .ways {
@@ -1149,7 +1150,7 @@ html[data-app-started='true'] .needs-script {
   font-family: var(--font-display);
   font-weight: var(--weight-bold);
   font-size: var(--type-entry-size);
-  line-height: var(--app-entry-line);
+  line-height: var(--type-entry-line);
 }
 
 .way__line {
