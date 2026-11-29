@@ -575,7 +575,7 @@ export function BackendSettings({ onClose, isModal = false, className = '' }: Ba
                 href="https://www.linode.com/"
                 target="_blank"
                 rel="noopener noreferrer"
-                className="px-3 py-1.5 bg-slate-700 hover:bg-slate-600 rounded text-slate-300 transition-colors"
+                className="type-key-rest px-3 py-1.5 bg-slate-700 hover:bg-slate-600 rounded text-slate-300 transition-colors"
               >
                 Linode Signup
               </a>
@@ -583,7 +583,7 @@ export function BackendSettings({ onClose, isModal = false, className = '' }: Ba
                 href="https://github.com/framerslab/safeos/blob/master/docs/DEPLOYMENT.md"
                 target="_blank"
                 rel="noopener noreferrer"
-                className="px-3 py-1.5 bg-slate-700 hover:bg-slate-600 rounded text-slate-300 transition-colors"
+                className="type-key-rest px-3 py-1.5 bg-slate-700 hover:bg-slate-600 rounded text-slate-300 transition-colors"
               >
                 Documentation
               </a>

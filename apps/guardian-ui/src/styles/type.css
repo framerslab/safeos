@@ -220,6 +220,59 @@ html pre {
 }
 
 /* -----------------------------------------------------------------------------
+   Words with no class of their own. Where the tag names the purpose, the tag
+   gives the role: a button, a tab, a menu row and a summary are a key at
+   rest; an h1 the headline; a column's or a row's head a label; a table's
+   cell a readout; the words in a field body. Each rule names html and a tag,
+   so it stands over the browser's and Tailwind's base styles, which come
+   after this sheet, and under any class: a role class, or a page's own class
+   that reads the tokens, sets the element as it does anywhere. Every other
+   element inherits, and takes a role class when it is not a sentence.
+   ----------------------------------------------------------------------------- */
+
+html button,
+html summary,
+html body :where([role='tab']),
+html body :where([role='menuitem']) {
+  font-family: var(--font-sans);
+  font-size: var(--type-word-size);
+  line-height: var(--type-word-line);
+  font-weight: var(--weight-regular);
+}
+
+html h1 {
+  font-family: var(--font-display);
+  font-size: var(--type-headline-size);
+  line-height: var(--type-headline-line);
+  font-weight: var(--weight-bold);
+  text-wrap: balance;
+}
+
+html th {
+  font-family: var(--font-sans);
+  font-size: var(--type-word-size);
+  line-height: var(--type-word-line);
+  font-weight: var(--weight-bold);
+}
+
+html td {
+  font-family: var(--font-sans);
+  font-size: var(--type-word-size);
+  line-height: var(--type-word-line);
+  font-weight: var(--weight-regular);
+  font-variant-numeric: tabular-nums;
+}
+
+html input,
+html select,
+html textarea {
+  font-family: var(--font-sans);
+  font-size: var(--type-body-size);
+  line-height: var(--type-body-line);
+  font-weight: var(--weight-regular);
+}
+
+/* -----------------------------------------------------------------------------
    A long read (components/article/ArticleFrame.tsx): the posts and How it
    works. Its title is the headline; its sections are parts, their
    subsections entries, its sentences body and its links 700.

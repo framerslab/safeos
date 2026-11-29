@@ -1189,6 +1189,9 @@ html.light .maker-mark__image--light {
   background: var(--color-steel-900);
 }
 
+/* The card's summary holds a glyph, a heading, tags and a sentence, each set
+   by its own class; the summary itself takes the type around it, never the
+   key a summary is by default (styles/type.css). */
 .home-detection__card summary {
   display: grid;
   grid-template-columns: auto minmax(0, 1fr) auto;
@@ -1196,6 +1199,10 @@ html.light .maker-mark__image--light {
   gap: 8px 12px;
   min-height: 64px;
   padding: 16px;
+  font-family: inherit;
+  font-size: inherit;
+  line-height: inherit;
+  font-weight: inherit;
   cursor: pointer;
   list-style: none;
 }
@@ -1558,6 +1565,7 @@ html.reduce-motion .home-run__frame[data-loading='true']::after {
   font-family: inherit;
   font-size: inherit;
   line-height: inherit;
+  font-weight: inherit;
   background: transparent;
   border: 0;
   cursor: pointer;
