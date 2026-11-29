@@ -132,8 +132,10 @@ export function recordingInputs(ids) {
   return { inputDigest: hash.digest('hex'), inputs: Object.fromEntries(inputs) };
 }
 
-const ordered = ['watching', 'dashboard', 'alert', 'lost-found', 'settings'];
-const launch = ['watching', 'dashboard', 'lost-found', 'settings'];
+// The home page's order: Lost and Found first, then Watching. The garden alert
+// run, when it is recorded, follows them.
+const ordered = ['lost-found', 'watching', 'alert'];
+const launch = ['lost-found', 'watching'];
 const sizes = ['square', 'wide'];
 const looks = ['dark', 'light'];
 const mediaPrefix = 'home/runs/';
@@ -155,7 +157,7 @@ export function verifyBundle(directory) {
   assert.ok(manifest.browser && manifest.encoder, 'Missing recording tool versions');
   const ids = manifest.runs.map(({ id }) => id);
   assert.equal(new Set(ids).size, ids.length, 'Duplicate run ID: ' + ids.join(', '));
-  assert.ok(ids.length >= 3 && ids.length <= 5, 'Expected three to five runs');
+  assert.ok(ids.length >= 2 && ids.length <= 3, 'Expected two or three runs');
   for (const id of launch) assert.ok(ids.includes(id), 'Missing required run: ' + id);
   assert.deepEqual(ids, ordered.filter((id) => ids.includes(id)), 'Runs are outside the published order');
   assert.equal(new Set(manifest.runs.map(({ key }) => key)).size, ids.length, 'Run keys must be unique');
@@ -192,7 +194,7 @@ export function verifyBundle(directory) {
     assert.ok(Number.isFinite(run.seconds) && run.seconds > 0, id + ': missing duration');
     assert.ok(run.posterAt >= 0 && run.posterAt < run.seconds, id + ': poster is outside the recording');
     assert.ok(run.eventAt >= 0 && run.eventAt <= run.seconds, id + ': missing event time');
-    assert.ok(id === 'settings' ? run.clip === null : clipPaths.has(run.clip), id + ': invalid clip');
+    assert.ok(clipPaths.has(run.clip), id + ': invalid clip');
     assert.ok(description?.trim() && longDescription?.length, id + ': missing text equivalent');
     assert.doesNotMatch([run.key, description, ...longDescription].join(' '), barredWording, id + ': barred caption');
     checkWords(visibleWords, id);
@@ -309,8 +311,8 @@ function checkDigestScope(manifest) {
       writeFileSync(name, bytes);
     }
   };
-  proof(path.join(appPath, 'src/app/settings/page.tsx'), true);
-  proof(path.join(appPath, 'src/app/history/page.tsx'), true);
+  proof(path.join(appPath, 'src/app/monitor/page.tsx'), true);
+  proof(path.join(appPath, 'src/app/lost-found/page.tsx'), true);
   proof(path.join(appPath, 'tailwind.config.js'), true);
   proof('README.md', false);
 }

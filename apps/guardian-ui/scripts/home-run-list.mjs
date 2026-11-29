@@ -781,49 +781,8 @@ async function lostFound({ page, crop, view, sample, whole, nextFrameAfter, capt
   };
 }
 
+// The runs the home page plays, in its order: Lost and Found first, then Watching.
 export const recipes = [
-  {
-    id: 'watching',
-    key: 'Watching',
-    route: WATCH,
-    state: 'motion-alert',
-    clip: 'home/sample-clip.wide.mp4',
-    inputOffset: WATCH_CLIP_START,
-    settings: {
-      ...settings,
-      severityCooldowns: { info: 10, low: 10, medium: 10, high: 10, critical: 10 },
-    },
-    seconds: 9,
-    anchor: '.watch-frame__screen',
-    description: 'On a kitten clip, the kitten walks past, Motion crosses its line and the alert arrives.',
-    longDescription: [
-      'The kitten faces the camera on a grey carpet, then gets up and walks past.',
-      'Motion crosses its line and a movement alert arrives.',
-      'The watch scrolls to Alerts and holds the movement alert and its picture in view.',
-    ],
-    prepare: prepareWatching,
-    record: watching,
-  },
-  {
-    id: 'dashboard',
-    key: 'Dashboard',
-    route: '/dashboard/',
-    state: 'B',
-    clip: 'home/sample-clip.mp4',
-    seconds: 7,
-    settings: {
-      ...settings,
-      globalSettings: { ...settings.globalSettings, motionSensitivity: 0 },
-      timingSettings: { cooldownPeriod: 30, minimumMotionDuration: 200, emergencyEscalationDelay: 300 },
-    },
-    description: "The kitten clip's movement and sound alerts, and the picture one of them kept.",
-    longDescription: [
-      '0–2 seconds. Since you last looked shows movement and sound alerts from the kitten clip.',
-      '2–7 seconds. The movement alert opens its kept picture of the kitten with its face in view.',
-    ],
-    prepare: prepareDashboard,
-    record: dashboard,
-  },
   {
     id: 'lost-found',
     key: 'Lost and Found',
@@ -849,24 +808,25 @@ export const recipes = [
     record: lostFound,
   },
   {
-    id: 'settings',
-    key: 'Settings',
-    route: '/settings/',
-    state: 'list',
-    clip: null,
-    seconds: 6,
-    anchor: 'nav[aria-label="Settings pages"]',
-    description: 'Settings say what the device watches for and what raises an alert.',
-    longDescription: [
-      '0–2 seconds. Settings shows Detection first, then the settings that follow it.',
-      '2–5 seconds. The list moves on a screen at a time.',
-      '5–6 seconds. The final settings remain on screen.',
-    ],
-    async prepare({ page, baseUrl }) {
-      await open(page, baseUrl, '/settings/');
-      const list = page.getByRole('navigation', { name: 'Settings pages', exact: true });
-      await list.locator('a').first().filter({ hasText: /^Detection/ }).waitFor();
+    id: 'watching',
+    key: 'Watching',
+    route: WATCH,
+    state: 'motion-alert',
+    clip: 'home/sample-clip.wide.mp4',
+    inputOffset: WATCH_CLIP_START,
+    settings: {
+      ...settings,
+      severityCooldowns: { info: 10, low: 10, medium: 10, high: 10, critical: 10 },
     },
-    record: siteSettings,
+    seconds: 9,
+    anchor: '.watch-frame__screen',
+    description: 'On a kitten clip, the kitten walks past, Motion crosses its line and the alert arrives.',
+    longDescription: [
+      'The kitten faces the camera on a grey carpet, then gets up and walks past.',
+      'Motion crosses its line and a movement alert arrives.',
+      'The watch scrolls to Alerts and holds the movement alert and its picture in view.',
+    ],
+    prepare: prepareWatching,
+    record: watching,
   },
 ];
