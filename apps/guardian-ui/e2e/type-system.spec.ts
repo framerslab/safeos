@@ -18,12 +18,15 @@
  * CSS path), its first words and the values read, as
  *   /settings/ 390 dark first-visit: h1.set-page__title "Settings" is Space Grotesk 600 28px/36px
  *
- * Four settings outside the table are allowed by name: the home's large
+ * Five settings outside the table are allowed by name: the home's large
  * lockup (.home-lockup, from 768 px), the home diagram's stage names in
- * Space Grotesk 700 at the body's size (.home-diagram__label), the 15 px
- * option words of the watch chooser under 360 px (.watch-for__option), and
- * the 16.25 px words of the pages built in the look on the narrowest phones
- * (.app-shell--look, at 340 px and under). A line height may differ from the
+ * Space Grotesk 700 at the body's size (.home-diagram__label), the caption
+ * under the home's recordings, whose letters close by 0.03 em at 352 px and
+ * under (.home-run__caption), the 15 px option words of the watch chooser
+ * under 360 px (.watch-for__option), and the 16.25 px words of the pages
+ * built in the look on the narrowest phones (.app-shell--look sets
+ * --type-word-size to 1.015625rem at 340 px and under; the walk reads that
+ * token on the element itself). A line height may differ from the
  * role's by half a pixel, and body's may be 1.55 times its size, as the
  * home's sentences set it; a select's line is not read, since Chromium draws
  * a select's words at its own line whatever the page sets. Words drawn
@@ -36,7 +39,8 @@
  *     the wordmark (capitals, 0.08 em) and the home's lockup;
  *   - a key reads as a key: a button, a tab or a menu row whose own words
  *     are Inter 400 at the body's size reads as a sentence, and fails;
- *   - at 320 px the page is no wider than its viewport.
+ *   - at 320 px the page is no wider than its viewport; a page that is names
+ *     the elements that run past its edge.
  *
  * @module e2e/type-system.spec
  */
@@ -162,7 +166,9 @@ interface Read {
   inCode: boolean;
   inLockup: boolean;
   inChooserOption: boolean;
-  inLookShell: boolean;
+  /** The word size token reads the narrowest phones' 16.25 px here. */
+  narrowWords: boolean;
+  inRunCaption: boolean;
   inHomeDiagramLabel: boolean;
   /** A select's line is the browser's own: Chromium draws it at normal whatever a page sets. */
   isSelect: boolean;
@@ -214,7 +220,8 @@ function readType(): Read[] {
       inCode: Boolean(el.closest('pre, code, kbd, samp, .type-code')),
       inLockup: Boolean(el.closest('.home-lockup')),
       inChooserOption: Boolean(el.closest('.watch-for__option')),
-      inLookShell: Boolean(el.closest('.app-shell--look')),
+      narrowWords: style.getPropertyValue('--type-word-size').trim() === '1.015625rem',
+      inRunCaption: Boolean(el.closest('.home-run__caption')),
       inHomeDiagramLabel: Boolean(el.closest('.home-diagram__label')),
       isSelect: el.tagName === 'SELECT',
       transform: style.textTransform,
@@ -280,7 +287,7 @@ function rolesFor(read: Read, width: number, larger: boolean): string[] {
   const sizeOf = (role: Role): Pair => (larger ? role.larger : role.sizes)[step];
 
   // The pages built in the look set their 16 px words at 16.25 px at 340 px and under.
-  const sixteen = (size: number) => near(size, 16) || (width <= 340 && read.inLookShell && near(size, 16.25));
+  const sixteen = (size: number) => near(size, 16) || (width <= 340 && read.narrowWords && near(size, 16.25));
   const sizeMatches = (want: number, got: number) => (want === 16 ? sixteen(got) : near(got, want));
 
   const lineMatches = (role: Role, size: number, line: number) =>
@@ -320,12 +327,14 @@ function rolesFor(read: Read, width: number, larger: boolean): string[] {
  * What a style does to the words' case or spacing outside the roles, or null.
  * The wordmark is set in capitals with its letters 0.08 em apart.
  */
-function caseOrSpacing(read: Read): string | null {
+function caseOrSpacing(read: Read, width: number): string | null {
   if (read.transform !== 'none' && !read.inWordmark) {
     return `is drawn in ${read.transform} by its style, where the words keep the case they are written in`;
   }
   if (Math.abs(read.spacing) < 0.01) return null;
   if (read.inWordmark && near(read.spacing, 0.08 * read.size)) return null;
+  // The home's recording caption closes its letters to hold its lines at 352 px and under.
+  if (read.inRunCaption && width <= 352 && near(read.spacing, -0.03 * read.size)) return null;
   return `has its letters ${Number(read.spacing.toFixed(2))}px apart, where no role spaces letters`;
 }
 
@@ -335,6 +344,50 @@ function keyAsSentence(read: Read, width: number, larger: boolean): boolean {
   const body = ROLES.find((r) => r.name === 'body')!;
   const [size] = (larger ? body.larger : body.sizes)[stepOf(width)];
   return near(read.size, size);
+}
+
+/**
+ * Runs in the page: how much wider than its viewport the page is, and the
+ * innermost elements that run past its right edge outside a row that
+ * scrolls inside itself (at most three, with their right edges).
+ */
+function wider(): { by: number; past: string[] } {
+  const root = document.documentElement;
+  const edge = root.clientWidth;
+  const by = root.scrollWidth - edge;
+  if (by <= 1) return { by, past: [] };
+  const name = (el: Element) => {
+    let n = el.tagName.toLowerCase();
+    const classes = Array.from(el.classList).filter((c) => !/[:[\]/]/.test(c)).slice(0, 2);
+    if (classes.length) n += `.${classes.join('.')}`;
+    const parent = el.parentElement;
+    if (parent && parent !== document.body) {
+      const up = Array.from(parent.classList).filter((c) => !/[:[\]/]/.test(c)).slice(0, 2);
+      n = `${parent.tagName.toLowerCase()}${up.length ? `.${up.join('.')}` : ''} > ${n}`;
+    }
+    return n;
+  };
+  const clipped = (el: Element) => {
+    for (let up = el.parentElement; up && up !== document.body; up = up.parentElement) {
+      if (getComputedStyle(up).overflowX !== 'visible') return true;
+    }
+    return false;
+  };
+  const over = new Set<Element>();
+  for (const el of Array.from(document.body.querySelectorAll('*'))) {
+    if (el.closest('svg')) continue;
+    const box = el.getBoundingClientRect();
+    if (box.width > 0 && box.right > edge + 1 && !clipped(el)) over.add(el);
+  }
+  const innermost = Array.from(over).filter((el) => !Array.from(el.children).some((c) => over.has(c)));
+  const past = innermost
+    .sort((a, b) => b.getBoundingClientRect().right - a.getBoundingClientRect().right)
+    .slice(0, 3)
+    .map((el) => {
+      const words = (el.textContent ?? '').replace(/\s+/g, ' ').trim().slice(0, 40);
+      return `${name(el)}${words ? ` "${words}"` : ''} ends at ${Math.round(el.getBoundingClientRect().right)} px`;
+    });
+  return { by, past };
 }
 
 const describe = (r: Read) =>
@@ -418,17 +471,18 @@ async function walkRoute(browser: Browser, route: string): Promise<string[]> {
               findings.push(`${at}: ${who} is ${describe(read)}, not a role`);
               continue;
             }
-            const styled = caseOrSpacing(read);
+            const styled = caseOrSpacing(read, size.width);
             if (styled) findings.push(`${at}: ${who} ${styled}`);
             if (keyAsSentence(read, size.width, larger)) {
               findings.push(`${at}: ${who} is a key at ${describe(read)}, the body's size, where a key is key or start key`);
             }
           }
           if (size.width === 320) {
-            const sideways = await page.evaluate(
-              () => document.documentElement.scrollWidth - document.documentElement.clientWidth
-            );
-            if (sideways > 1) findings.push(`${at}: the page is ${Math.round(sideways)} px wider than its viewport`);
+            const sideways = await page.evaluate(wider);
+            if (sideways.by > 1) {
+              const past = sideways.past.length ? `: ${sideways.past.join('; ')}` : '';
+              findings.push(`${at}: the page is ${Math.round(sideways.by)} px wider than its viewport${past}`);
+            }
           }
         }
       } finally {
