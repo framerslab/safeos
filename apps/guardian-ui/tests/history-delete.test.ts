@@ -10,7 +10,7 @@
 
 const mockDeleteSaved = jest.fn();
 const mockDeleteDetections = jest.fn();
-const mockForgetDeletedPictures = jest.fn(async () => undefined);
+const mockForgetDeletedPictures = jest.fn(async (_ids: string[]) => undefined);
 
 jest.mock('@/stores/monitoring-store', () => ({
   useMonitoringStore: { getState: () => ({ deleteSaved: mockDeleteSaved }) },
@@ -18,7 +18,9 @@ jest.mock('@/stores/monitoring-store', () => ({
 jest.mock('@/stores/animal-alert-store', () => ({
   useAnimalAlertStore: { getState: () => ({ deleteDetections: mockDeleteDetections }) },
 }));
-jest.mock('@/lib/alert-pictures/keeper', () => ({ forgetDeletedPictures: mockForgetDeletedPictures }));
+jest.mock('@/lib/alert-pictures/keeper', () => ({
+  forgetDeletedPictures: (ids: string[]) => mockForgetDeletedPictures(ids),
+}));
 
 import {
   allChoice, bySource, dayChoice, deleteAlertsKey, deleteEntries, deleteSelectedQuestion, deletedAlerts, entriesFor,

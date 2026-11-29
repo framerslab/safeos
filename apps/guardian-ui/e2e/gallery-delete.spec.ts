@@ -37,7 +37,7 @@ async function seedPeople(page: Page, count: number) {
 }
 
 test('People\'s gallery deletes an opened picture and then all its pictures, asking each time', async ({ page, context }) => {
-  await seedDevice(context, { use: 'security', pictures: { noticeAnswered: true } });
+  await seedDevice(context, { pictures: { noticeAnswered: true } });
   await seedPeople(page, 3);
   await page.goto('/security/', { waitUntil: 'networkidle' });
 

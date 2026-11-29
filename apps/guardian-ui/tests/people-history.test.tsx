@@ -8,7 +8,7 @@
  */
 
 import React from 'react';
-import { cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { within, cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { IntrusionGallery } from '@/components/IntrusionGallery';
 import { timeWords } from '@/lib/alert-pictures/words';
 import { deleteIntrusionFrame, getAllIntrusionFrames, getIntrusionStats } from '@/lib/client-db';
@@ -72,18 +72,27 @@ it('opens a picture with its count and no score on its boxes', async () => {
   plain(container);
 });
 
-it('asks before it deletes a picture, or the pictures chosen, in the same words', async () => {
-  const { container } = await openGallery();
-  const asked = jest.spyOn(window, 'confirm').mockReturnValue(false);
-  fireEvent.click(screen.getAllByRole('button', { name: 'Delete' })[0]);
-  expect(asked).toHaveBeenLastCalledWith('Delete this picture?');
+it('asks before it deletes a picture, or the pictures chosen, in its own question and never the browser\'s', async () => {
+  await openGallery();
+  const browser = jest.spyOn(window, 'confirm');
+  // The cards carry no delete of their own; an opened picture does.
+  expect(screen.queryByRole('button', { name: 'Delete' })).toBeNull();
+  fireEvent.click(screen.getAllByRole('img')[0]);
+  fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Delete picture' }));
+  const one = screen.getByRole('alertdialog', { name: 'Delete this picture? This cannot be undone.' });
+  expect(document.activeElement).toBe(within(one).getByRole('button', { name: 'Keep it' }));
+  fireEvent.click(within(one).getByRole('button', { name: 'Keep it' }));
+  fireEvent.keyDown(screen.getByRole('dialog'), { key: 'Escape' });
 
-  const choose = Array.from(container.querySelectorAll('.bottom-2.left-2'));
-  fireEvent.click(choose[0]);
-  fireEvent.click(screen.getByRole('button', { name: 'Delete Selected' }));
-  expect(asked).toHaveBeenLastCalledWith('Delete 1 picture?');
-  fireEvent.click(choose[1]);
-  fireEvent.click(screen.getByRole('button', { name: 'Delete Selected' }));
-  expect(asked).toHaveBeenLastCalledWith('Delete 2 pictures?');
+  const ticks = screen.getAllByRole('checkbox', { name: /^Select the picture from / });
+  fireEvent.click(ticks[0]);
+  fireEvent.click(screen.getByRole('button', { name: 'Delete 1 picture' }));
+  expect(screen.getByRole('alertdialog', { name: 'Delete 1 picture? This cannot be undone.' })).toBeTruthy();
+  fireEvent.click(screen.getByRole('button', { name: 'Keep it' }));
+  fireEvent.click(ticks[1]);
+  fireEvent.click(screen.getByRole('button', { name: 'Delete 2 pictures' }));
+  expect(screen.getByRole('alertdialog', { name: 'Delete 2 pictures? This cannot be undone.' })).toBeTruthy();
+  fireEvent.click(screen.getByRole('button', { name: 'Keep them' }));
+  expect(browser).not.toHaveBeenCalled();
   expect(deleteIntrusionFrame).not.toHaveBeenCalled();
 });
