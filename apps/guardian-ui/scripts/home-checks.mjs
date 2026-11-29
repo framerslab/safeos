@@ -619,14 +619,15 @@ export async function checkHomePage(browser, baseUrl, outDir) {
     // the skip link's #main-content and start Tab there.
     await visit(page);
     const order = [];
-    for (let i = 0; i < 9; i += 1) {
+    for (let i = 0; i < 10; i += 1) {
       await page.keyboard.press('Tab');
       order.push(await page.evaluate(() => {
         const element = document.activeElement;
         return element.getAttribute('aria-label') || element.textContent.trim();
       }));
     }
-    const wanted = ['Skip to content', 'How it works', 'Uses', 'Guides', 'FAQ', 'Privacy', GITHUB_HEADER_NAME, 'Switch to the light look', 'Start setup'];
+    // The brand links home on the home page too, so it is the first stop after the skip link.
+    const wanted = ['Skip to content', 'SafeOS Guardian, home', 'How it works', 'Uses', 'Guides', 'FAQ', 'Privacy', GITHUB_HEADER_NAME, 'Switch to the light look', 'Start setup'];
     expect(order.join(' > ') === wanted.join(' > '), `header: the Tab order is ${order.join(' > ')}`);
   });
 
@@ -924,9 +925,10 @@ export async function checkHomePage(browser, baseUrl, outDir) {
             if (box.left < -0.5 || box.right > screen + 0.5) out.push(`${name} runs off the screen`);
             if (box.height < 43.5) out.push(`${name} is ${Math.round(box.height)} px tall`);
           }
-          const want = phone ? [githubName, 'Switch to the dark look|Switch to the light look', 'Menu']
-            : screen < 1024 ? ['How it works', 'Uses', 'Guides', 'FAQ', githubName, 'Switch to the dark look|Switch to the light look', 'Start setup']
-              : ['How it works', 'Uses', 'Guides', 'FAQ', 'Privacy', githubName, 'Switch to the dark look|Switch to the light look', 'Start setup'];
+          const brand = 'SafeOS Guardian, home';
+          const want = phone ? [brand, githubName, 'Switch to the dark look|Switch to the light look', 'Menu']
+            : screen < 1024 ? [brand, 'How it works', 'Uses', 'Guides', 'FAQ', githubName, 'Switch to the dark look|Switch to the light look', 'Start setup']
+              : [brand, 'How it works', 'Uses', 'Guides', 'FAQ', 'Privacy', githubName, 'Switch to the dark look|Switch to the light look', 'Start setup'];
           if (names.length !== want.length || names.some((name, i) => !want[i].split('|').includes(name))) out.push(`its items are ${names.join(', ')}`);
           if (nav.querySelector('[aria-label="Help"], [aria-label*="otification"]')) out.push('it holds a bell or a shortcuts key');
           const links = nav.querySelector('.site-header__links');
@@ -1591,7 +1593,8 @@ export async function checkHomePage(browser, baseUrl, outDir) {
         lang: document.documentElement.lang,
       };
     });
-    expect(tags.title === `${HEADLINE} | SafeOS Guardian`, `search and card: the title is "${tags.title}"`);
+    // The site's name leads the title, so a narrow tab or a cut search result still shows it.
+    expect(tags.title === `SafeOS Guardian: ${HEADLINE}`, `search and card: the title is "${tags.title}"`);
     expect(tags.description === DESCRIPTION && tags.description.length === 146, `search and card: the description is "${tags.description}"`);
     expect(/^https?:\/\/[^/]+\/$/.test(tags.canonical || ''), `search and card: the canonical address is ${tags.canonical}`);
     expect(tags.keywords === null, 'search and card: a keywords tag is present');
