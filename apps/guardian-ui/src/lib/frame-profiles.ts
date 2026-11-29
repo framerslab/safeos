@@ -21,3 +21,14 @@ export const FRAME_PROFILES: readonly FrameProfile[] = [
   { site: 'GitHub', href: 'https://github.com/framerslab' },
   { site: 'Discord', href: 'https://wilds.ai/discord' },
 ];
+
+/**
+ * The Organization data's sameAs, the same on every page that names Frame: the
+ * SafeOS repository, Frame's profiles, then the other things Frame makes.
+ */
+export const ORGANIZATION_SAME_AS: readonly string[] = [
+  'https://github.com/framerslab/safeos',
+  ...FRAME_PROFILES.map((profile) => profile.href),
+  'https://agentos.sh',
+  'https://paracosm.agentos.sh',
+];

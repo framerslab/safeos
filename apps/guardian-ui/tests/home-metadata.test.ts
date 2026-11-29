@@ -19,6 +19,7 @@ import HomePage, { metadata } from '@/app/page';
 import sitemap from '@/app/sitemap';
 import { metadata as faqMetadata } from '@/app/faq/layout';
 import { CARD_ALT, HOME_DESCRIPTION, HOME_FULL_TITLE, HOME_TITLE, pageMetadata, socialImage } from '@/lib/page-metadata';
+import { ORGANIZATION as ARTICLE_ORGANIZATION } from '@/lib/article-structured-data';
 import { HOME_LAST_CHANGED, PAGE_LAST_CHANGED } from '@/lib/page-last-changed';
 import appPackage from '../package.json';
 import { served, words } from './helpers/served-html';
@@ -159,6 +160,8 @@ describe('structured data', () => {
       'https://agentos.sh',
       'https://paracosm.agentos.sh',
     ]);
+    // An article page names the same organisation with the same addresses.
+    expect(ARTICLE_ORGANIZATION.sameAs).toEqual(organization.sameAs);
   });
 });
 

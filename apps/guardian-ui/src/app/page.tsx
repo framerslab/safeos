@@ -18,7 +18,7 @@ import { HomeStart } from '@/components/home/HomeStart';
 import { HomeBenefits, HomeUses, HomeHow, HomeFree, HomeClosing } from '@/components/home/HomeSections';
 import { Brand, HomeLockup } from '@/components/home/Brand';
 import { HOME_DESCRIPTION, HOME_TITLE, SITE_NAME, pageMetadata, socialImage } from '@/lib/page-metadata';
-import { FRAME_PROFILES } from '@/lib/frame-profiles';
+import { ORGANIZATION_SAME_AS } from '@/lib/frame-profiles';
 import { HOME_LAST_CHANGED } from '@/lib/page-last-changed';
 import { homeRunPreloadScript } from '@/lib/capture-preload';
 import type { HomeRunManifest } from '@/lib/home-runs';
@@ -83,7 +83,7 @@ function structuredData() {
     name: 'Frame',
     url: 'https://frame.dev',
     email: 'team@frame.dev',
-    sameAs: [REPOSITORY, ...FRAME_PROFILES.map((profile) => profile.href), 'https://agentos.sh', 'https://paracosm.agentos.sh'],
+    sameAs: [...ORGANIZATION_SAME_AS],
   };
   return [webApplication, organization];
 }
