@@ -1224,6 +1224,8 @@ async function captureHistoryStates(browser, baseUrl, outDir) {
         localStorage.setItem('safeos-pwa-prompt-dismissed', String(Date.now()));
       });
       const page = await context.newPage();
+      // No step waits longer than this: a state that does not come is named and the next one tried.
+      page.setDefaultTimeout(20_000);
       const shot = async (state) => {
         const file = path.join(outDir, `history-${state}-${size.width}-${look}.png`);
         await page.screenshot({ path: file, animations: 'disabled', caret: 'hide' });
@@ -1237,7 +1239,8 @@ async function captureHistoryStates(browser, baseUrl, outDir) {
       try {
         await page.goto(new URL('/history/', baseUrl).toString(), { waitUntil: 'networkidle', timeout: 60_000 });
         await page.waitForFunction(async () => (await indexedDB.databases()).some((d) => d.name === 'safeos-guardian'), null, { timeout: 15_000 });
-        await page.evaluate(async ({ ages, minute }) => {
+        const late = (what) => new Promise((_, reject) => setTimeout(() => reject(new Error(`${what} took over 30 s`)), 30_000));
+        await Promise.race([late('writing the alerts'), page.evaluate(async ({ ages, minute }) => {
           const photo = (n) => new Promise((resolve, reject) => {
             const image = new Image();
             image.onload = () => resolve(image);
@@ -1302,13 +1305,18 @@ async function captureHistoryStates(browser, baseUrl, outDir) {
             tx.onerror = () => reject(tx.error);
           });
           db.close();
-        }, { ages: [4, 35, 180, 26 * 60], minute: MINUTE });
+        }, { ages: [4, 35, 180, 26 * 60], minute: MINUTE })]);
         await page.reload({ waitUntil: 'networkidle', timeout: 60_000 });
         const rows = page.locator('[data-history-row]');
         await rows.first().waitFor({ timeout: 30_000 });
         await page.waitForFunction(() => document.querySelectorAll('[data-history-row] .alert-picture[data-status="shown"] img').length >= 2, null, { timeout: 30_000 });
-        await page.evaluate(() => Promise.all([...document.images].filter((image) => !image.complete)
-          .map((image) => new Promise((resolve) => { image.onload = image.onerror = resolve; }))));
+        // The pictures in the window have loaded; a lazy picture below it never loads, so it is not waited for.
+        await Promise.race([late('the pictures'), page.evaluate(() => Promise.race([
+          Promise.all([...document.images]
+            .filter((image) => !image.complete && image.getBoundingClientRect().top < window.innerHeight)
+            .map((image) => new Promise((resolve) => { image.onload = image.onerror = resolve; }))),
+          new Promise((resolve) => setTimeout(resolve, 10_000)),
+        ]))]);
         await shot('first');
 
         const select = page.getByRole('button', { name: 'Select', exact: true });
