@@ -60,6 +60,9 @@ html :is(code, kbd, samp, pre) {
 html :is(code, kbd, samp) {
   font-size: 1em;
   line-height: inherit;
+  /* A long name or address in a sentence breaks inside its column, so a
+     page never runs wider than a 320 px screen. */
+  overflow-wrap: anywhere;
 }
 
 html pre {

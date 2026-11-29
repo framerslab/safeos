@@ -264,7 +264,7 @@ export default function AppearanceSettingsPage() {
           </div>
 
           <div className="mt-4 flex gap-2">
-            <button className="btn btn-primary">Primary</button>
+            <button className="btn btn-primary type-key">Primary</button>
             <button className="btn btn-secondary">Secondary</button>
             <button className="btn btn-ghost">Ghost</button>
           </div>
