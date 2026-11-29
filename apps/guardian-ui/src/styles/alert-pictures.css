@@ -1046,7 +1046,9 @@ html.light .alert-pictures-select {
   padding: 4px 8px;
   background: var(--ap-ground);
   color: var(--ap-ink);
-  font-size: var(--type-word-size);
+  /* 16 px at every width: the plate sits over the camera picture, not in the
+     look's column, so it does not take the narrowest phones' 16.25 px. */
+  font-size: 1rem;
   line-height: var(--type-word-line);
   font-weight: var(--weight-regular);
 }
