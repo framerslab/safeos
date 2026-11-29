@@ -7,11 +7,15 @@
  * @module lib/camera-constraints
  */
 
+/** The camera size every watch asks for; the camera may give another. */
+export const CAMERA_IDEAL_WIDTH = 1280;
+export const CAMERA_IDEAL_HEIGHT = 720;
+
 export function cameraConstraints(deviceId: string, audio: boolean): MediaStreamConstraints {
   return {
     video: {
-      width: { ideal: 1280 },
-      height: { ideal: 720 },
+      width: { ideal: CAMERA_IDEAL_WIDTH },
+      height: { ideal: CAMERA_IDEAL_HEIGHT },
       ...(deviceId ? { deviceId: { exact: deviceId } } : { facingMode: 'environment' }),
     },
     audio,

@@ -1033,11 +1033,11 @@ export async function checkHomePage(browser, baseUrl, outDir) {
     expect(last.name === 'none' || parseFloat(last.duration) < 0.001, `header, reduced motion: the Menu panel still fades (${last.name}, ${last.duration})`);
   });
 
-  // Guides, FAQ and Privacy open with their own H1 and the same header and footer.
+  // How it works, Guides, FAQ and Privacy open with their own H1 and the same header and footer.
   await open({ name: 'header, links', width: 1280, height: 800 }, async (page) => {
     await visit(page);
     const footerGroups = await page.evaluate(() => [...document.querySelectorAll('footer h2')].map((heading) => heading.textContent.trim()).join(', '));
-    for (const [link, address] of [['Guides', '/tutorials/'], ['FAQ', '/faq/'], ['Privacy', '/privacy/']]) {
+    for (const [link, address] of [['How it works', '/how-it-works/'], ['Guides', '/tutorials/'], ['FAQ', '/faq/'], ['Privacy', '/privacy/']]) {
       await visit(page);
       await Promise.all([
         page.waitForURL((url) => url.pathname === address, { timeout: 15_000 }),
@@ -1512,7 +1512,7 @@ export async function checkHomePage(browser, baseUrl, outDir) {
     same(seen.footer.map(slashless), [
       'Use it: Start setup /setup',
       'Uses: A baby\'s nap /#baby-nap | A pet while you are out /#pet-out | An elderly parent /#elderly-parent | A lost pet near home /#lost-pet | Backyard wildlife /#wildlife',
-      'Learn: How it works /#how-it-works | Guides /tutorials | FAQ /faq | Help /help | Blog /blog',
+      'Learn: How it works /how-it-works | Guides /tutorials | FAQ /faq | Help /help | Blog /blog',
       `About: About SafeOS /about | ${GITHUB_NAME} https://github.com/framerslab/safeos | Discord https://wilds.ai/discord | team@frame.dev mailto:team@frame.dev`,
       'Legal: Privacy /privacy | Terms /terms | MIT License https://github.com/framerslab/safeos/blob/master/LICENSE | Security policy https://github.com/framerslab/safeos/blob/master/SECURITY.md',
       'From Frame: Frame https://frame.dev | AgentOS https://agentos.sh | Paracosm https://paracosm.agentos.sh',
@@ -1546,7 +1546,6 @@ export async function checkHomePage(browser, baseUrl, outDir) {
   // The header's and the footer's anchors land below the bar, not under it.
   for (const [from, link, hash, target] of [
     ['/', 'Uses', '#uses', '#uses-title'],
-    ['/', 'How it works', '#how-it-works', '#detection-title'],
     ...[
       ['A baby’s nap', 'baby-nap'],
       ['A pet while you are out', 'pet-out'],

@@ -48,6 +48,7 @@ function structuredData() {
   const webApplication = {
     '@context': 'https://schema.org',
     '@type': 'WebApplication',
+    '@id': `${SITE_URL}/#app`,
     name: SITE_NAME,
     url: `${SITE_URL}/`,
     description: HOME_DESCRIPTION,

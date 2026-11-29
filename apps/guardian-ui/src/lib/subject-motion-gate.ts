@@ -1,3 +1,7 @@
+/** The gate's grid: 8 columns by 6 rows, 40 by 40 pixel cells at 320 by 240. */
+export const GATE_COLUMNS = 8;
+export const GATE_ROWS = 6;
+
 /**
  * The largest mean RGB change among the parts of the picture, on a 0–100 scale.
  * The 8 × 6 grid gives 40 × 40 pixel cells at the detectors' default size.
@@ -7,8 +11,8 @@ export function subjectMotionLevel(current: ImageData, previous: ImageData | nul
   if (!previous || previous.width !== width || previous.height !== height) return 0;
 
   const before = previous.data;
-  const columns = Math.min(8, width);
-  const rows = Math.min(6, height);
+  const columns = Math.min(GATE_COLUMNS, width);
+  const rows = Math.min(GATE_ROWS, height);
   let largestMean = 0;
 
   for (let row = 0; row < rows; row++) {

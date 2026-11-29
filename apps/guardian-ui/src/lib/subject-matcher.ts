@@ -71,7 +71,7 @@ export interface MatcherState {
   averageConfidence: number;
 }
 
-const DEFAULT_SETTINGS: MatcherSettings = {
+export const DEFAULT_MATCHER_SETTINGS: MatcherSettings = {
   minConfidenceForAlert: 70,
   minConfidenceForRecord: 50,
   colorSensitivity: 50,
@@ -119,7 +119,10 @@ export function regionEdgeSignature(imageData: ImageData, gridSize: number): num
  */
 
 /** The most a frame is brightened or darkened, in levels of 0 to 255. */
-const MAX_LIGHTING_CORRECTION = 64;
+export const MAX_LIGHTING_CORRECTION = 64;
+
+/** A cell of the scan grid has moved when its mean change from the last frame is over this many levels. */
+export const REGION_MOVED_LEVELS = 10;
 
 /**
  * The share of each frame's brightness taken into the settled brightness. At
@@ -225,7 +228,7 @@ export class SubjectMatcher {
   private ctx: CanvasRenderingContext2D | null = null;
 
   constructor(settings?: Partial<MatcherSettings>) {
-    this.settings = { ...DEFAULT_SETTINGS, ...settings };
+    this.settings = { ...DEFAULT_MATCHER_SETTINGS, ...settings };
     this.state = {
       isActive: false,
       lastMatch: null,
@@ -834,7 +837,7 @@ export class SubjectMatcher {
 
         // Mark cell as having motion if average diff > threshold
         const avgDiff = samples > 0 ? diff / (samples * 3) : 0;
-        this.motionMask.push(avgDiff > 10);
+        this.motionMask.push(avgDiff > REGION_MOVED_LEVELS);
       }
     }
   }

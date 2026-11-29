@@ -1,0 +1,38 @@
+{
+  "model": {
+    "float32Weights": 4508600,
+    "graphNodes": 641,
+    "inputSize": 300,
+    "classes": 80,
+    "source": "The manifest at https://storage.googleapis.com/tfjs-models/savedmodel/ssdlite_mobilenet_v2/model.json (its node list and weights list, counted 27 November 2026; the resize node Preprocessor/map/while/ResizeImage/ResizeBilinear and its 300 by 300 size read from weight shard 5 on 25 November 2026); the class list in https://unpkg.com/@tensorflow-models/coco-ssd@2.2.3/dist/classes.js"
+  },
+  "measure": {
+    "run": "https://github.com/framerslab/safeos/actions/runs/46084541214",
+    "commit": "017b33bae66de4bd1f47603de741fe6d603a461e",
+    "date": "2026-11-27",
+    "runner": "A GitHub-hosted ubuntu-24.04 runner with no graphics card: Intel Xeon 6975P-C, 4 logical CPUs, Chromium 143",
+    "camera": "The sample clip, 640 by 480 pixels",
+    "backend": "cpu",
+    "classes": [
+      { "name": "Laptop class", "slowdown": 1, "inferenceMedianMs": 1724.1, "lostFoundPerSecond": 2, "watchFramesPerSecond": 4.98 },
+      { "name": "Laptop class", "slowdown": 2, "inferenceMedianMs": 3526.2, "lostFoundPerSecond": 2.03, "watchFramesPerSecond": 4.98 },
+      { "name": "Phone class", "slowdown": 4, "inferenceMedianMs": 7242, "lostFoundPerSecond": 1.07, "watchFramesPerSecond": 4.98 },
+      { "name": "Phone class", "slowdown": 6, "inferenceMedianMs": 10802.4, "lostFoundPerSecond": 0.63, "watchFramesPerSecond": 5 }
+    ]
+  },
+  "server": {
+    "bufferMinutes": { "value": 10, "source": "src/db/index.ts", "pattern": "const BUFFER_MINUTES = (\\d+);" },
+    "queueMotion": { "value": 10, "source": "src/api/server.ts", "pattern": "const motionThreshold = (\\d+);" },
+    "queueSound": { "value": 15, "source": "src/api/server.ts", "pattern": "const audioThreshold = (\\d+);" },
+    "frameMaxMiB": { "value": 2, "source": "src/api/server.ts", "pattern": "const MAX_FRAME_BYTES = (\\d+) \\* 1024 \\* 1024;" },
+    "frameMaxPixels": { "value": 16000000, "source": "src/api/server.ts", "pattern": "const MAX_FRAME_PIXELS = ([\\d_]+);" },
+    "framesPerMinute": { "value": 30, "source": "src/api/server.ts", "pattern": "const MAX_FRAMES_PER_MINUTE = (\\d+);" },
+    "analysesAtOnce": { "value": 2, "source": "src/queues/analysis-queue.ts", "pattern": "const DEFAULT_CONCURRENCY = (\\d+);" },
+    "deliveryCooldownMinutes": { "value": 5, "source": "src/queues/analysis-queue.ts", "pattern": "const DELIVERY_COOLDOWN_MS = (\\d+) \\* 60 \\* 1000;" }
+  },
+  "serverModels": {
+    "moondreamGB": 1.7,
+    "llavaGB": 4.7,
+    "source": "https://ollama.com/library/moondream and https://ollama.com/library/llava, read 27 November 2026; docs/DOCKER.md"
+  }
+}

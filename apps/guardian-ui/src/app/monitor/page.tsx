@@ -56,6 +56,15 @@ import { holdPicture, noticeAnswered, picturesInNotifications, startPictureWatch
 import { readAccountClearMarker } from '../../lib/local-data-generation';
 import { useNoticeGate } from '../../components/alert-pictures/PicturesNotice';
 import { getNotificationManager } from '../../lib/notification-manager';
+import {
+  LOST_FOUND_INTERVAL_MS,
+  LOST_FOUND_LONGEST_INTERVAL_MS,
+  PICTURE_CHANGE_SEVERITY_RATIOS,
+  SEVERITY_POINTS,
+  SHORTEST_INTERVAL_MS,
+  STILLNESS_CHECK_MS,
+  lineForSensitivity,
+} from '../../lib/watch-numbers';
 import { useBackendStatus } from '@/contexts/BackendStatusContext';
 
 // =============================================================================
@@ -325,7 +334,13 @@ export default function MonitorPage() {
   useEffect(() => {
     if (!isLostFoundWatching || !activeSubject) return;
 
-    const intervalMs = Math.max(250, Math.min(1500, lostFoundSettings.processingMode === 'local' ? 500 : 900));
+    const intervalMs = Math.max(
+      SHORTEST_INTERVAL_MS,
+      Math.min(
+        LOST_FOUND_LONGEST_INTERVAL_MS,
+        lostFoundSettings.processingMode === 'local' ? LOST_FOUND_INTERVAL_MS.local : LOST_FOUND_INTERVAL_MS.other,
+      ),
+    );
     const interval = setInterval(() => {
       const video = videoRef.current;
       if (video) {
@@ -825,7 +840,7 @@ export default function MonitorPage() {
     timeoutId: null,
   });
 
-  const sensitivityToThreshold = (sensitivity: number) => Math.max(0, Math.min(100, 100 - sensitivity));
+  const sensitivityToThreshold = lineForSensitivity;
 
   const clampNumber = (value: number, min: number, max: number) => Math.max(min, Math.min(max, value));
 
@@ -915,9 +930,9 @@ export default function MonitorPage() {
 
   const classifyDeltaSeverity = (value: number, threshold: number): 'low' | 'medium' | 'high' | 'critical' => {
     const delta = value - threshold;
-    if (delta >= 40) return 'critical';
-    if (delta >= 25) return 'high';
-    if (delta >= 10) return 'medium';
+    if (delta >= SEVERITY_POINTS.critical) return 'critical';
+    if (delta >= SEVERITY_POINTS.high) return 'high';
+    if (delta >= SEVERITY_POINTS.medium) return 'medium';
     return 'low';
   };
 
@@ -1389,7 +1404,9 @@ export default function MonitorPage() {
 
     const severity: AlertSeverity | null = !triggered
       ? null
-      : ratioNow >= 10 ? 'critical' : ratioNow >= 5 ? 'high' : ratioNow >= 2 ? 'medium' : 'low';
+      : ratioNow >= PICTURE_CHANGE_SEVERITY_RATIOS.critical ? 'critical'
+      : ratioNow >= PICTURE_CHANGE_SEVERITY_RATIOS.high ? 'high'
+      : ratioNow >= PICTURE_CHANGE_SEVERITY_RATIOS.medium ? 'medium' : 'low';
     const outcome = readDetector(pixelEventRef.current, now, severity, {
       severitySeconds: severity ? getCooldownForSeverity(severity) : undefined,
       cooldownPeriodSeconds: timingSettings.cooldownPeriod,
@@ -1466,7 +1483,7 @@ export default function MonitorPage() {
     if (!currentPreset.motionDetectionEnabled && !currentPreset.pixelDetectionEnabled) return;
 
     const thresholdMs = minutes * 60_000;
-    const checkIntervalMs = 15_000;
+    const checkIntervalMs = STILLNESS_CHECK_MS;
 
     const interval = window.setInterval(() => {
       const now = Date.now();
@@ -1647,7 +1664,7 @@ export default function MonitorPage() {
               motion: sensitivityToThreshold(currentPreset.motionSensitivity),
               audio: sensitivityToThreshold(currentPreset.audioSensitivity),
             }}
-            frameIntervalMs={Math.max(250, currentPreset.analysisInterval * 1000)}
+            frameIntervalMs={Math.max(SHORTEST_INTERVAL_MS, currentPreset.analysisInterval * 1000)}
             pixelDetection={{
               enabled: currentPreset.pixelDetectionEnabled,
               sensitivity: Math.max(0, Math.min(100, 100 - currentPreset.pixelThreshold)),

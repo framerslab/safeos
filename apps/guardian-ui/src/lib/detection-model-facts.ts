@@ -12,6 +12,9 @@
 
 export const MODEL_URL = 'https://storage.googleapis.com/tfjs-models/savedmodel/ssdlite_mobilenet_v2/model.json';
 
+/** The Cache Storage cache the loader writes each model file to. */
+export const MODEL_CACHE = 'safeos-detection-model-v1';
+
 /** The manifest (model.json), in bytes. */
 export const MODEL_MANIFEST_BYTES = 527_315;
 

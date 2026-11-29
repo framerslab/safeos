@@ -48,6 +48,7 @@ import { keepWatchTimes, rememberWay, watchEnded, watchStarted } from '../../lib
 import { announceWatch } from '../../lib/tab-channel';
 import { dropStart, takeStart, type StartRequest } from '../../lib/camera-handoff';
 import { useStartGuard } from '../../lib/start-guard';
+import { WILDLIFE_INTERVAL_MS, WILDLIFE_MOVEMENT_LINE, WILDLIFE_SCORE_LINE } from '../../lib/watch-numbers';
 
 // =============================================================================
 // Sub-Components
@@ -321,7 +322,7 @@ export default function WildlifePage() {
   useEffect(() => {
     if (!isMonitoring || modelStatus !== 'ready') return;
 
-    const intervalMs = 1000;
+    const intervalMs = WILDLIFE_INTERVAL_MS;
     let cancelled = false;
 
     const id = window.setInterval(async () => {
@@ -662,8 +663,8 @@ export default function WildlifePage() {
                     <input
                       type="range"
                       id="wildlife-alert-line"
-                      min={10}
-                      max={90}
+                      min={WILDLIFE_SCORE_LINE.min}
+                      max={WILDLIFE_SCORE_LINE.max}
                       value={settings.confidenceThreshold * 100}
                       onChange={(e) => updateSettings({ 
                         confidenceThreshold: parseInt(e.target.value) / 100 
@@ -686,8 +687,8 @@ export default function WildlifePage() {
                       type="range"
                       id="wildlife-movement"
                       aria-describedby="wildlife-movement-help"
-                      min={5}
-                      max={50}
+                      min={WILDLIFE_MOVEMENT_LINE.min}
+                      max={WILDLIFE_MOVEMENT_LINE.max}
                       value={settings.motionThreshold}
                       onChange={(e) => updateSettings({ 
                         motionThreshold: parseInt(e.target.value) 

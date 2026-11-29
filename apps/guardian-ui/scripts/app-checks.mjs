@@ -1021,7 +1021,8 @@ export async function checkApp(browser, baseUrl, outDir) {
 
   // The reading pages keep the visitor header, with no app navigation and
   // no bar at the foot of the screen, whatever it is called: their only
-  // navigations are the header's and the footer's.
+  // navigations are the header's and the footer's, and on the FAQ its trail,
+  // Home then FAQ.
   for (const route of ['/', '/about/', '/faq/', '/blog/', '/privacy/', '/terms/']) {
     for (const width of [390, 1280]) {
       for (const look of LOOKS) {
@@ -1065,7 +1066,8 @@ export async function checkApp(browser, baseUrl, outDir) {
           check(seen.start === 'Open dashboard', `on ${route} the start key reads "${seen.start}"`);
           check(seen.app === 0, `${route} has ${seen.app} navigations named "App"`);
           check(seen.bar === 0, `${route} has a phone bar`);
-          check(seen.navigations.join(', ') === 'Site, Site links', `the navigations on ${route} are ${seen.navigations.join(', ')}, not Site and Site links alone`);
+          const navigations = route === '/faq/' ? 'Breadcrumb, Site, Site links' : 'Site, Site links';
+          check(seen.navigations.join(', ') === navigations, `the navigations on ${route} are ${seen.navigations.join(', ')}, not ${navigations} alone`);
           check(!seen.foot, `a navigation is fixed at the foot of the screen on ${route}: ${seen.foot}`);
           check(!/\b(Monitor|Security)\b/.test(seen.words), `the header on ${route} names Monitor or Security`);
         });

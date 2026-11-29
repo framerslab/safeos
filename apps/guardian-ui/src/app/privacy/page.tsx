@@ -34,7 +34,7 @@ const privacyFeatures: PrivacyFeature[] = [
   {
     icon: IconDatabase,
     title: 'Local-First Storage',
-    description: 'On this device, SafeOS keeps what it saves in this browser’s own storage: your settings, and Wildlife’s sightings with their pictures, in its localStorage; alerts, alert pictures and Lost & Found’s sightings in its IndexedDB; People’s saved frames and your pets’ photos in both. Without a configured monitoring server, camera frames stay in your browser. If you connect a server you run yourself and choose a processing mode that uses it, the monitor sends camera frames to that server only. Alert pictures are not sent to that server.',
+    description: 'On this device, SafeOS keeps what it saves in this browser’s own storage: your settings, and Wildlife’s sightings with their pictures, in its localStorage; alerts, alert pictures and Lost & Found’s sightings in its IndexedDB; People’s saved frames and your pets’ photos in both. Without a configured monitoring server, camera frames stay in your browser. If you save the address of a server you run yourself, the monitor sends camera frames to that server only, while Processing Mode is Hybrid, the default, or AI queue. Alert pictures are not sent to that server.',
   },
   {
     icon: IconEye,
@@ -134,9 +134,9 @@ export default function PrivacyPage() {
                 <strong className="text-white">Camera Access:</strong> Your camera feed is processed 
                 entirely within your browser using JavaScript. Frames are analyzed locally using 
                 motion detection algorithms and, on the Security and Wildlife pages, the COCO-SSD
-                model. Without a configured server, no video leaves your device. If you connect a server you run
-                yourself and choose a processing mode that uses it, the monitor page sends camera frames
-                to that server.
+                model. Without a configured server, no video leaves your device. If you save the address of a server you
+                run yourself, the monitor page sends camera frames to that server while Processing Mode is
+                Hybrid, the default, or AI queue.
               </p>
               <p>
                 <strong className="text-white">Data Storage:</strong> Your preferences are stored in

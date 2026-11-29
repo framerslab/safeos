@@ -68,10 +68,13 @@ export const MOTION_THRESHOLDS = {
 };
 
 // Pixel difference threshold (0-255)
-const PIXEL_THRESHOLD = 30;
+export const PIXEL_THRESHOLD = 30;
 
 // Downsampling factor for performance
-const DOWNSAMPLE = 4;
+export const DOWNSAMPLE = 4;
+
+/** The grid that places a motion box: 16 columns by 12 rows. */
+export const REGION_GRID = { columns: 16, rows: 12 } as const;
 
 // =============================================================================
 // Core Detection Functions
@@ -241,8 +244,8 @@ export function detectRegionalMotion(
   const width = previousFrame.width;
   const height = previousFrame.height;
 
-  const gridX = 16;
-  const gridY = 12;
+  const gridX = REGION_GRID.columns;
+  const gridY = REGION_GRID.rows;
   const cellWidth = Math.floor(width / gridX);
   const cellHeight = Math.floor(height / gridY);
 

@@ -38,7 +38,7 @@ describe('visitor header, before script runs', () => {
     expect(nav?.getAttribute('aria-label')).toBe('Site');
     const bar = Array.from(page.querySelectorAll('.site-header__bar a, .site-header__bar button'));
     expect(bar.map((item) => `${item.getAttribute('aria-label') || words(item)} ${bare(item.getAttribute('href'))}`)).toEqual([
-      'How it works /#how-it-works',
+      'How it works /how-it-works',
       'Uses /#uses',
       'Guides /tutorials',
       'FAQ /faq',
@@ -145,7 +145,7 @@ describe('footer', () => {
       'A lost pet near home /#lost-pet',
       'Backyard wildlife /#wildlife',
     ]);
-    expect(links(groups[2])).toEqual(['How it works /#how-it-works', 'Guides /tutorials', 'FAQ /faq', 'Help /help', 'Blog /blog']);
+    expect(links(groups[2])).toEqual(['How it works /how-it-works', 'Guides /tutorials', 'FAQ /faq', 'Help /help', 'Blog /blog']);
     expect(links(groups[3])).toEqual([
       'About SafeOS /about',
       'SafeOS on GitHub https://github.com/framerslab/safeos',
