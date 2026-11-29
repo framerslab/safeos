@@ -1616,6 +1616,8 @@ input.look-tick[type='checkbox'] {
   border-radius: 4px;
   background-color: var(--ap-ground);
   cursor: pointer;
+  /* A tick shows at once, under any motion setting. */
+  transition: none;
 }
 
 input.look-tick[type='checkbox']:checked {
