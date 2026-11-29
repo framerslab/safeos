@@ -12,11 +12,9 @@ const app = fileURLToPath(new URL('..', import.meta.url));
 const repo = path.resolve(app, '../..');
 const appPath = path.relative(repo, app);
 const routes = {
-  dashboard: ['dashboard', 'monitor', 'history'],
   watching: ['monitor'],
   alert: ['monitor'],
   'lost-found': ['monitor', 'lost-found'],
-  settings: ['settings'],
 };
 const common = [
   'src/app/layout.tsx',
@@ -248,15 +246,6 @@ export function verifyBundle(directory) {
             label + ': missing the motion alert from the kitten walking past');
           assert.ok(pictureAt >= variant.eventAt && run.seconds - pictureAt >= 2.5,
             label + ': the motion picture must stay in frame for at least 2.5 seconds');
-        }
-        if (id === 'dashboard') {
-          const { eventAt, pictureAt, watchEvents } = variant;
-          const movement = watchEvents?.findLast(({ kind }) => kind === 'motion');
-          assert.ok(movement?.clipAt >= 22 && movement.clipAt <= 25.25,
-            label + ': the saved movement picture must show the kitten’s face');
-          assert.ok(run.seconds >= 6 && run.seconds <= 8 && eventAt >= 1.9 && eventAt <= 2.5
-            && pictureAt > eventAt && run.seconds - pictureAt >= 3.5,
-          label + ': the Dashboard must show the list, open its movement alert and hold its picture');
         }
         if (id === 'lost-found') {
           const { eventAt, pictureAt, watchEvents } = variant;

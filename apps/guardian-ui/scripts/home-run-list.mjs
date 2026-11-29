@@ -12,7 +12,6 @@ const SECOND = 1000;
 const WATCH = '/monitor/';
 const CAMERA = '.watch-frame__picture video';
 const MOTION_WALK = { from: 25.2, to: 26.8 };
-const KITTEN_FACES_CAMERA = { from: 22, to: 25.25 };
 const ALERT_HOLD_SECONDS = 2.5;
 const WATCH_CLIP_START = 20;
 const WATCH_POSTER_AT = 22.25;
@@ -86,10 +85,6 @@ async function markStart(page) {
   return at;
 }
 
-function watchEvent(page, kind) {
-  return page.locator(`.watch-list__body [data-alert-card][data-kind="${kind}"]`).first();
-}
-
 function trackWatchAlerts(page, offset = 0) {
   return page.evaluate(({ offset, camera }) => {
     const watch = document.querySelector('.watch-list__body');
@@ -124,51 +119,6 @@ async function readPicture(picture, timeout = 3000) {
   assert.match(await picture.getAttribute('src'), /^blob:/, 'Expected the alert’s own saved picture');
 }
 
-async function prepareDashboard({ page, baseUrl }) {
-  await openWatch(page, baseUrl);
-  await trackWatchAlerts(page);
-  await markStart(page);
-  await pose(page, 'Stop watching').waitFor({ timeout: 15 * SECOND });
-  await pose(page, 'Show settings').click();
-  const tune = page.getByRole('button', { name: /Fine-Tune Settings|Hide Fine-Tuning/ });
-  const watchSettings = page.locator('#watch-settings > div').filter({ has: tune });
-  await tune.click();
-  const sensitivity = watchSettings.getByText('Motion Sensitivity', { exact: true })
-    .locator('xpath=../..').getByRole('slider');
-  assert.equal(await sensitivity.inputValue(), '0', 'The Dashboard watch starts with Motion at its least sensitive setting');
-  await watchEvent(page, 'sound').waitFor({ timeout: 20 * SECOND });
-  await page.waitForFunction((camera) => document.querySelector(camera)?.currentTime >= 22, CAMERA, { timeout: 20 * SECOND });
-  await sensitivity.fill('97');
-  await page.waitForFunction(() => window.homeWatchEvents.some(({ kind }) => kind === 'motion'),
-    null, { timeout: 3200 }).catch(() => {});
-  const events = await page.evaluate(() => window.homeWatchEvents);
-  const latestMotion = events.findLast(({ kind }) => kind === 'motion');
-  assert.ok(latestMotion && between(latestMotion.clipAt, KITTEN_FACES_CAMERA),
-    'The kept movement picture must show the kitten’s face: ' + JSON.stringify(events));
-  assert.ok(events.some(({ kind, clipAt }) => kind === 'sound' && clipAt >= 5.5 && clipAt <= 10),
-    'No recorded sound alert during the bark');
-  console.log(`Dashboard saved the movement picture at clip ${latestMotion.clipAt.toFixed(3)} s`);
-  await pose(page, 'Stop watching').click();
-  await pose(page, 'Start watching').waitFor();
-  const openPicture = alertCard(page, latestMotion).locator('[data-open-picture]');
-  const alertId = await openPicture.getAttribute('data-open-picture', { timeout: 3000 });
-  assert.ok(alertId, 'The movement alert has no picture to open');
-  const notices = await page.evaluate(() => window.homeRunNotifications);
-  assert.ok(notices?.length, 'The watch saved alerts without a recorded notification');
-  await open(page, baseUrl, '/dashboard/');
-  await page.getByRole('heading', { name: 'Not watching', exact: true }).waitFor();
-  await page.locator('.dash-new').getByText(/new alerts? since you last looked/).waitFor();
-  await pose(page, 'Start watching').waitFor();
-  const ways = page.getByRole('region', { name: 'Ways to watch' });
-  assert.equal(await ways.getByRole('link').count(), 4, 'Expected all four ways to watch');
-  const since = page.getByRole('region', { name: 'Since you last looked' });
-  const motion = since.getByRole('link', { name: /Movement at/ }).first();
-  await motion.waitFor();
-  await readPicture(motion.locator('img'));
-  await since.getByRole('link', { name: /Sound at/ }).first().waitFor();
-  return { notices, events, alertId };
-}
-
 async function viewingTop(page, selector) {
   return page.evaluate((selector) => {
     const subject = document.querySelector(selector);
@@ -177,58 +127,15 @@ async function viewingTop(page, selector) {
   }, selector);
 }
 
-async function placeDashboard(page, top, height) {
-  await page.mouse.move(0, 0);
-  return page.evaluate(async ({ top, height }) => {
-    const box = (selector) => document.querySelector(selector).getBoundingClientRect();
-    const alerts = box('.since');
-    const ways = box('.ways');
-    const footer = box('.app-shell__footer');
-    const bar = box('.phone-bar');
-    const first = Math.ceil(Math.max(ways.bottom, alerts.bottom - height) + scrollY);
-    const last = Math.floor(Math.min(alerts.top, footer.top - height) + scrollY);
-    if (first > last || (bar.height && top + height > bar.top)) {
-      throw Error('The Dashboard alerts do not fit between the watch links and the app footer');
-    }
-    const center = Math.round((alerts.top + alerts.bottom - height) / 2 + scrollY);
-    const crop = Math.min(last, Math.max(first, center));
-    window.scrollTo({ top: crop - top, behavior: 'instant' });
-    await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
-    if (Math.abs(scrollY - (crop - top)) > 0.5) throw Error('The Dashboard crop did not reach the alert list');
-    return top;
-  }, { top, height });
-}
-
-export async function placeSubject(page, recipe, view, height) {
+export async function placeSubject(page, recipe) {
   const header = await page.locator('.app-header').first().boundingBox();
-  const headerBottom = Math.ceil(header ? header.y + header.height : 0);
-  if (recipe.id === 'dashboard') return placeDashboard(page, headerBottom + 8, height);
-  if (recipe.id === 'lost-found') {
-    // The crop starts under the fixed header, below its scroll shadow, with Watch for at its top.
-    const cropTop = headerBottom + 4;
-    const top = await viewingTop(page, recipe.anchor);
-    await page.evaluate((y) => window.scrollTo({ top: y, behavior: 'instant' }), Math.max(0, top - cropTop - 8));
-    return cropTop;
-  }
-
-  const anchor = recipe.anchor;
-  const top = await viewingTop(page, anchor);
-  if (recipe.id === 'watching' || view.size === 'wide') {
-    // Leave room below the fixed header’s scroll shadow.
-    const cropTop = recipe.id === 'watching' ? headerBottom + 4 : 0;
-    const target = Math.max(headerBottom + 4, cropTop + 3);
-    await page.evaluate((y) => window.scrollTo({ top: y, behavior: 'instant' }), Math.max(0, top - target));
-    return cropTop;
-  }
-
-  const box = await page.locator(anchor).first().boundingBox();
-  const footer = await page.locator('.phone-bar').first().boundingBox();
-  const maxTop = Math.floor(Math.min(view.height, footer?.y ?? view.height) - height);
-  const visibleTop = Math.min(maxTop, Math.max(headerBottom, Math.floor(box.y - 6)));
-  if (box.y - 6 > maxTop) {
-    await page.evaluate((y) => window.scrollTo({ top: y, behavior: 'instant' }), top - visibleTop - 6);
-  }
-  return Math.round(visibleTop);
+  // The crop starts under the fixed header, below its scroll shadow.
+  const cropTop = Math.ceil(header ? header.y + header.height : 0) + 4;
+  const top = await viewingTop(page, recipe.anchor);
+  // Lost and Found sets Watch for 8 px under the crop's top; Watching sets the camera 3 px under it.
+  const space = recipe.id === 'lost-found' ? 8 : 3;
+  await page.evaluate((y) => window.scrollTo({ top: y, behavior: 'instant' }), Math.max(0, top - cropTop - space));
+  return cropTop;
 }
 
 async function scrollSubject(page, selector, top, seconds, edge = 'start', frameHeight = 0) {
@@ -259,21 +166,15 @@ function fits(box, { x, y, width, height }) {
 
 // Move a held page by the fewest CSS pixels so that no visible line of words
 // crosses the crop's top or bottom edge, keeping the named parts inside it.
-// With shrink, a part (the opened picture) may also narrow step by step until
-// such a position exists. The search runs in one task, so no in-between
-// position or size is ever painted. With around, the search starts from that
-// scroll position in place of where the page stands, so the page jumps to
-// its settled place in one paint.
-async function settleEdges(page, crop, keep, { scroller = null, shrink = null, controls: whole = true, around = null } = {}) {
-  const settled = await page.evaluate(({ crop, keep, scroller, shrink, whole, around }) => {
-    const box = scroller ? document.querySelector(scroller) : document.scrollingElement;
-    if (!box) throw Error(`Missing scrolling part ${scroller}`);
-    const from = around ?? box.scrollTop;
+// The search runs in one task, so no in-between position is ever painted.
+async function settleEdges(page, crop, keep, { controls: whole = true } = {}) {
+  const settled = await page.evaluate(({ crop, keep, whole }) => {
+    const box = document.scrollingElement;
+    const from = box.scrollTop;
     const top = crop.y;
     const bottom = crop.y + crop.height;
     const words = [];
-    // A scrolling panel moves only its own words; the page behind it stays put.
-    const walker = document.createTreeWalker(scroller ? box : document.body, NodeFilter.SHOW_TEXT);
+    const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
     for (let node = walker.nextNode(); node; node = walker.nextNode()) {
       const parent = node.parentElement;
       if (!parent || parent.closest('script, style, [hidden], template, noscript, .sr-only')) continue;
@@ -287,7 +188,7 @@ async function settleEdges(page, crop, keep, { scroller = null, shrink = null, c
       }
     }
     // A key or a switch cut at the edge reads as broken as a cut word.
-    const controls = !whole ? [] : [...(scroller ? box : document.body).querySelectorAll(
+    const controls = !whole ? [] : [...document.body.querySelectorAll(
       'button, a[href], input, select, textarea, [role="switch"], [role="button"]',
     )].filter((control) => getComputedStyle(control).visibility === 'visible');
     const parts = keep.map((selector) => {
@@ -323,33 +224,22 @@ async function settleEdges(page, crop, keep, { scroller = null, shrink = null, c
       }
       return null;
     };
-    const narrowed = shrink && document.querySelector(shrink.selector);
-    if (shrink && !narrowed) throw Error(`Missing part to narrow ${shrink.selector}`);
-    const widths = [null];
-    if (narrowed) {
-      const full = narrowed.getBoundingClientRect().width;
-      for (let width = Math.floor(full) - 8; width >= full * shrink.least; width -= 8) widths.push(width);
-    }
-    for (const width of widths) {
-      if (width !== null) narrowed.style.maxWidth = `${width}px`;
-      const max = box.scrollHeight - box.clientHeight;
-      for (let step = 0; step <= 160; step += 1) {
-        for (const to of step ? [from - step, from + step] : [from]) {
-          if (to < 0 || to > max) continue;
-          // The page asks for smooth scrolling; a held frame must not glide.
-          box.scrollTo({ top: to, behavior: 'instant' });
-          if (Math.abs(box.scrollTop - to) > 0.5) continue;
-          if (!crossing()) return { from, to, width };
-        }
+    const max = box.scrollHeight - box.clientHeight;
+    for (let step = 0; step <= 160; step += 1) {
+      for (const to of step ? [from - step, from + step] : [from]) {
+        if (to < 0 || to > max) continue;
+        // The page asks for smooth scrolling; a held frame must not glide.
+        box.scrollTo({ top: to, behavior: 'instant' });
+        if (Math.abs(box.scrollTop - to) > 0.5) continue;
+        if (!crossing()) return { from, to };
       }
     }
-    if (narrowed) narrowed.style.maxWidth = '';
     box.scrollTo({ top: from, behavior: 'instant' });
     return { from, to: null, word: crossing() };
-  }, { crop, keep, scroller, shrink, whole, around });
+  }, { crop, keep, whole });
   assert.ok(settled.to !== null,
     `No position within 160 px keeps every word whole at the crop's edges: ${JSON.stringify({ ...settled, keep })}`);
-  if (settled.to !== settled.from || settled.width) console.log(`Held page settled: ${JSON.stringify(settled)}`);
+  if (settled.to !== settled.from) console.log(`Held page settled: ${JSON.stringify(settled)}`);
   await page.evaluate(() => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve))));
   return settled;
 }
@@ -368,54 +258,6 @@ async function holdThrough(page, end, check) {
     await sleepUntil(page, Math.min(at + 0.12, end), 0);
   }
   await check();
-}
-
-async function dashboard({ page, crop, view, prepared, sample, whole, nextFrameAfter, captureFrame }) {
-  const since = page.getByRole('region', { name: 'Since you last looked' });
-  const motion = since.getByRole('link', { name: /Movement at/ }).first();
-  const sound = since.getByRole('link', { name: /Sound at/ }).first();
-  for (const subject of [since.getByRole('heading'), motion, motion.locator('img'), sound]) {
-    assert.ok(fits(await subject.boundingBox(), crop),
-      'The Dashboard recording must hold the heading, both alerts and the movement picture: ' + subject);
-  }
-  const start = await browserTime(page);
-  const words = await sample();
-  await sleepUntil(page, start, 2);
-  const event = await browserTime(page);
-  await motion.click();
-  await page.waitForURL((url) => url.pathname === '/history/');
-  // Fit the complete saved camera frame inside the capture of History's picture viewer.
-  // The phone panel fills the screen from its top, above the recording's crop,
-  // so its title starts at the crop's top, as on a screen of that height.
-  await page.addStyleTag({ content: `
-    .alert-picture-dialog { padding-top: ${crop.y + 16}px; }
-    .alert-picture-dialog__picture .alert-picture__frame {
-      max-width: ${Math.floor((crop.y + crop.height - 108) * 4 / 3)}px;
-      margin-inline: auto;
-    }
-  ` });
-  const openPicture = `[data-open-picture=${JSON.stringify(prepared.alertId)}]`;
-  await page.locator(openPicture).waitFor();
-  await scrollSubject(page, `.alert-history-row:has(${openPicture})`, crop.y + 8, 0);
-  await page.locator(openPicture).click();
-  const picture = page.getByRole('dialog').locator('.alert-picture-dialog__picture img');
-  await readPicture(picture);
-  await settleEdges(page, crop, ['.alert-picture-dialog__picture img'], {
-    scroller: '.alert-picture-dialog',
-    shrink: { selector: '.alert-picture-dialog__picture .alert-picture__frame', least: 0.6 },
-  });
-  assert.ok(fits(await picture.boundingBox(), crop), 'The Dashboard alert picture does not fit the recording');
-  const pictureAt = await frameAfter(page, { nextFrameAfter, captureFrame }, await browserTime(page));
-  const end = start + view.seconds;
-  assert.ok(end - pictureAt >= 3.5, 'The Dashboard must hold the opened picture through the end');
-  await holdThrough(page, end, async () => {
-    assert.ok(fits(await picture.boundingBox(), crop), 'The Dashboard alert picture left the frame');
-    await whole('The opened Dashboard picture');
-  });
-  return {
-    start, end, poster: start, event, words, pictureAt,
-    notices: prepared.notices, watchEvents: prepared.events,
-  };
 }
 
 async function prepareWatching({ page, baseUrl, view }) {
@@ -566,55 +408,6 @@ async function watching({ page, crop, view, sample, whole, nextFrameAfter, captu
     event: arrival.observedAt, peaks, line, motionOverAt, pictureAt,
     notices, watchEvents: events,
   };
-}
-
-const SETTINGS_FIRST_SECONDS = 2;
-const SETTINGS_SCREEN_SECONDS = 1.2;
-
-// How the Settings list moves through its run: a screen at a time, each in
-// one jump, and each screen stands still for more than a second. A glide
-// through lines of words darkens and lightens the same places frame after
-// frame. In the light look the flash check counts that over a quarter of its
-// 10-degree field at any speed that crosses the list within the run. A jump
-// changes each place once, and changes more than a second apart are no flash.
-// Each move starts `at` seconds in, takes `seconds`, and ends with the list
-// `to` CSS px on from where the run began.
-export function settingsMoves(travel, screen) {
-  const jumps = Math.max(1, Math.ceil(travel / screen));
-  return Array.from({ length: jumps }, (_, index) => ({
-    at: SETTINGS_FIRST_SECONDS + index * SETTINGS_SCREEN_SECONDS,
-    seconds: 0,
-    to: travel * (index + 1) / jumps,
-  }));
-}
-
-async function siteSettings({ page, view, top, sample, whole, nextFrameAfter, captureFrame }) {
-  const frame = { x: 0, y: top, width: view.width, height: view.size === 'square' ? view.width : view.height };
-  // The first rows stand still for two seconds and give the poster. A list
-  // row's box may run past an edge, as any scrolled list does; its words may not.
-  await settleEdges(page, frame, [], { controls: false });
-  const start = await browserTime(page);
-  await sleepUntil(page, start, 1);
-  const words = await sample();
-  // The list's own travel: from where it stands to its foot at the frame's foot.
-  const { from, to } = await page.evaluate(({ top, height }) => {
-    const list = document.querySelector('nav[aria-label="Settings pages"]');
-    if (!list) throw Error('Missing the list of settings pages');
-    const foot = scrollY + list.getBoundingClientRect().bottom - top - height;
-    return { from: scrollY, to: Math.min(document.scrollingElement.scrollHeight - innerHeight, Math.max(0, foot)) };
-  }, { top, height: frame.height });
-  const moves = settingsMoves(to - from, frame.height);
-  assert.ok(moves.at(-1).at + SETTINGS_SCREEN_SECONDS <= view.seconds,
-    `The list of settings is ${moves.length + 1} screens long, more than a ${view.seconds} second run shows`);
-  for (const [index, move] of moves.entries()) {
-    await sleepUntil(page, start, move.at);
-    // One jump, straight to the nearest place that keeps every line of words whole.
-    await settleEdges(page, frame, [], { controls: false, around: Math.round(from + move.to) });
-    await whole(index === moves.length - 1 ? 'The foot of Settings' : `Screen ${index + 2} of Settings`, { controls: false });
-    await frameAfter(page, { nextFrameAfter, captureFrame }, await browserTime(page));
-  }
-  await sleepUntil(page, start, view.seconds);
-  return { start, words, poster: start + 1, event: start + 2 };
 }
 
 // The files the recorder gives the page come from the run's photos alone; the
