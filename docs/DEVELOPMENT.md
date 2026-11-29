@@ -318,9 +318,43 @@ internalError(res, 'Database error'); // 500
 
 - Use functional components with hooks
 - Use Zustand for state management
-- Use Tailwind CSS for styling
+- Use Tailwind CSS for styling. Type is the exception: words take their face, size, weight and line from the role classes below, never from Tailwind's type classes
 - Ensure touch targets are at least 44x44px
 - Support responsive breakpoints (mobile, tablet, desktop)
+
+#### Type
+
+Every page sets its words in the home page's type: two faces, two weights and one size for each job. Space Grotesk sets headings, the wordmark and figures read before their words; Inter sets everything else; JetBrains Mono sets code and nothing else. The weights are 400 and 700. Body text is 18 px on 28 px lines (20 on 30 from 1440 px), every other word 16 on 24, and nothing is set under 16 px but a block of code (15 px) and the watch chooser's option words under 360 px (15 px).
+
+Each role is a class in `apps/guardian-ui/src/styles/type.css` that reads the `--type-*` and `--weight-*` tokens of `src/styles/design-system.css`. A size is CSS px at 1x, written size/line, at each width step:
+
+| Role | Class | Face | Weight | Under 768 px | From 768 px | From 1024 px | From 1440 px |
+|---|---|---|---|---|---|---|---|
+| headline | `.type-headline` | Space Grotesk | 700 | 30/34 | 40/46 | 48/52 | 52/56 |
+| part | `.type-part` | Space Grotesk | 700 | 26/32 | 30/36 | 32/40 | 36/44 |
+| entry | `.type-entry` | Space Grotesk | 700 | 20/26 | 20/26 | 20/26 | 22/28 |
+| group | `.type-group` | Space Grotesk | 700 | 16/24 | 16/24 | 16/24 | 16/24 |
+| numeral | `.type-numeral` | Space Grotesk | 700 | 28/32 | 32/36 | 40/44 | 40/44 |
+| wordmark | `.type-wordmark`, `.type-wordmark-second` | Space Grotesk | 700 over 400 | 16/18 | 16/18 | 16/18 | 18/20 |
+| body | `.type-body` | Inter | 400 | 18/28 | 18/28 | 18/28 | 20/30 |
+| word | `.type-word` | Inter | 400 | 16/24 | 16/24 | 16/24 | 16/24 |
+| label | `.type-label` | Inter | 700 | 16/24 | 16/24 | 16/24 | 16/24 |
+| key | `.type-key`, `.type-key-rest` | Inter | 700, 400 at rest | 16/24 | 16/24 | 16/24 | 16/24 |
+| start key | `.type-start` | Inter | 700 | 18/24 | 18/24 | 18/24 | 18/24 |
+| readout | `.type-readout` | Inter | 400 | 16/24 | 16/24 | 16/24 | 16/24 |
+| code | `.type-code`, `pre` | JetBrains Mono | 400 | 15/24 | 15/24 | 15/24 | 15/24 |
+| link | `.type-link` | Inter | 700 | the size and line of the words around it | | | |
+
+An element takes the role of what it is for, never of its tag: a page's first heading is the headline; a part of a page (a document's section, the watch's "Watch for") a part; the title of one thing (a card, a list item, a question, a dialog) an entry; a short heading over a group of rows a group; a total read before its words a numeral. Every sentence a person reads is body, and so are the words of a field and of a checkbox's option. A caption, a hint, a meta line or a value beside a row's name is a word; an item's, a field's or a column's name and a badge's words are a label; the words of a key, a tab or an option are a key (`.type-key` on a solid key, the chosen option and the current view, `.type-key-rest` on an outlined key at rest and a waiting one); a reading, a time, a count or an id is a readout, with tabular figures. Code in a sentence (`code`, `kbd`, `samp`) keeps the size of the words around it. Words with no role of their own read as body. Headings set balanced lines and sentences pretty ones. Case is the words' own: no rule sets capitals but the wordmark's and the home page's lockup line.
+
+The home page and the pages built in the look (`visitor.css`, `app.css`, `settings.css`, `watch.css`, `watch-for.css`, `setup.css`, `alert-pictures.css`) set the same roles through their own classes, which read the same tokens. A new page or part uses the role classes, or a class of its own that reads the tokens; it adds no size, weight, face, leading, tracking or case of its own.
+
+The root's size is 100 per cent, so every role follows the browser's text size. **Larger text** (Settings, Look) adds `html.large-text`, which steps each role under 24 px one step up: body 20/30 (22/34 from 1440 px), word, label, key, readout and group 18/28, start key 20/28, entry 22/28 (24/30 from 1440 px) and code 17/26. The headline, a part, a numeral and the wordmark keep their sizes.
+
+Two tests hold it:
+
+- `tests/type-classes.test.ts` (Jest) reads every `.ts` and `.tsx` file under `src` and fails each Tailwind class that sets type (`text-xs` to `text-9xl`, `text-[…px]`, `font-medium`, `font-semibold`, `font-mono`, an arbitrary face, `leading-*`, `tracking-*`, `uppercase` and the rest), naming its file, line and class. Alignment, overflow and colour classes stay allowed.
+- `e2e/type-system.spec.ts` (Playwright, in CI's Lost & Found browser job) opens every page at 320, 390, 768 and 1280 px in both looks, on a first visit and on a device that has been set up, and at 390 px with Larger text on. It reads the computed face, weight, size and line height of every visible element with words of its own and of every text field, and fails one that matches none of the roles above at that width, naming the route, width, look, state, the element, its words and the values read. Three settings outside the table are allowed by name: the home's large lockup from 768 px (`.home-lockup`), the watch chooser's 15 px option words under 360 px (`.watch-for__option`) and the 16.25 px words of the pages built in the look at 340 px and under (`.app-shell--look`).
 
 ---
 
