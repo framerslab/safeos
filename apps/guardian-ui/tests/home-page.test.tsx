@@ -24,6 +24,7 @@ import * as detector from '@/lib/animal-detection';
 import { MODEL_BYTES, MODEL_MANIFEST_BYTES, MODEL_SIZE_MB, MODEL_URL, MODEL_WEIGHTS_BYTES } from '@/lib/detection-model-facts';
 import { STILLNESS_ALERT_MAX_MINUTES, STILLNESS_ALERT_MIN_MINUTES } from '@/lib/stillness-bounds';
 import { mediaPath, type HomeRunManifest } from '@/lib/home-runs';
+import { WAYS } from '@/lib/app-routes';
 import { HOME_LAST_CHANGED } from '@/lib/page-last-changed';
 import { homeRunPreloadScript, homeRunPreloads } from '@/lib/capture-preload';
 import { barredWording, homeWordingInputs } from '../scripts/home-wording.cjs';
@@ -466,6 +467,13 @@ describe('the calls beside the recorded runs', () => {
     const caption = region?.querySelector('[data-run-caption]');
     expect(Number(caption?.compareDocumentPosition(calls[0])) & 4).toBe(4);
     for (const link of calls) expect(link.querySelector('img, svg')).toBeNull();
+  });
+
+  it('names a way setup knows in every call', () => {
+    const named = Array.from(region?.querySelectorAll('.home-run__calls a, .home-run__people a') ?? [],
+      (link) => new URL(link.getAttribute('href') ?? '', 'https://safeos.sh').searchParams.get('next'));
+    expect(named).toEqual(['lost-found', 'monitor', 'security']);
+    for (const id of named) expect(WAYS.map((way) => String(way.id))).toContain(id);
   });
 
   it('says what People does today in one sentence, with its link into setup', () => {
