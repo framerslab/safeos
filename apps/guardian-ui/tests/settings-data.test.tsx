@@ -37,7 +37,7 @@ jest.mock('@/lib/kept-on-device', () => {
   };
 });
 
-const QUESTION = 'Clear all data on this device? Alerts, pictures, pets, sounds and settings leave this device.';
+const QUESTION = 'Clear all data on this device? Alerts, pictures, pets, sounds and settings leave this device, and setup starts again. This cannot be undone.';
 const OFFLINE = ' SafeOS will not open again until you are back online.';
 
 async function settle() {

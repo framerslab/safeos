@@ -128,6 +128,27 @@ alertRoutes.get('/:id', validate(IdParamsSchema, 'params'), async (req: Request,
 });
 
 /**
+ * DELETE /api/alerts/:id - Delete one of the caller's alerts
+ *
+ * Answers 404, and deletes nothing, for an alert on a stream the caller does
+ * not own.
+ */
+alertRoutes.delete('/:id', validate(IdParamsSchema, 'params'), async (req: Request, res: Response) => {
+  try {
+    const db = await getSafeOSDatabase();
+    const { id } = req.params;
+    const result = await db.run(`DELETE FROM alerts WHERE id = ? AND ${OWNED}`, [id, getProfileId(req)]);
+    if (!result || !result.changes) {
+      return notFound(res, 'Alert');
+    }
+    res.json({ deleted: id });
+  } catch (error) {
+    console.error('Failed to delete alert:', error);
+    internalError(res, 'Failed to delete alert');
+  }
+});
+
+/**
  * POST /api/alerts/:id/acknowledge - Acknowledge alert
  */
 alertRoutes.post('/:id/acknowledge', async (req: Request, res: Response) => {

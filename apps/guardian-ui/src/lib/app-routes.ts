@@ -64,7 +64,7 @@ const LOOK_SECTIONS = ['/dashboard', '/monitor', '/tutorial', '/analytics', '/pr
 
 // Single pages built in the readable look inside a section that is not: one
 // path each, so a page still on its old layout keeps it.
-const LOOK_PAGES = ['/settings', '/settings/data', '/settings/server'];
+const LOOK_PAGES = ['/settings', '/settings/data', '/settings/server', '/history'];
 
 /** A pathname without its query, fragment and closing slash; the root stays "/". */
 export function barePath(pathname: string | null | undefined): string {

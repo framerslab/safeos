@@ -1,0 +1,924 @@
+/* =============================================================================
+   History, in the readable look
+   =============================================================================
+   One column held to 880 px at the page's left from the tablet width. Words in
+   the ink and the quiet tone of the look; every key the alert pictures'
+   outlined key, 44 px tall, as wide as its words. Counts in tabular figures.
+   The row cards, the keys and the question take the alert pictures' tokens
+   (--ap-*), which follow the light and dark look. */
+
+.history-page {
+  --history-panel: #101a24;
+  color: var(--color-steel-50);
+  font-family: var(--font-sans);
+  font-size: var(--type-word-size);
+  line-height: 1.5;
+  font-variant-numeric: tabular-nums;
+  padding-bottom: 32px;
+}
+
+html.light .history-page {
+  --history-panel: #f1f3f4;
+}
+
+.history-column {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  max-width: 880px;
+  padding: 24px 16px 0;
+}
+
+@media (min-width: 48em) {
+  .history-column {
+    padding: 32px 32px 0;
+    margin-inline: max(0px, calc((100% - 1200px) / 2));
+  }
+}
+
+@media (min-width: 90em) {
+  .history-column {
+    margin-inline: max(0px, calc((100% - 1320px) / 2));
+    padding-inline: 64px;
+  }
+}
+
+/* What a tab shows: the column's own rhythm, 16 px between its parts. */
+.history-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  min-width: 0;
+}
+
+.history-heading {
+  margin: 0;
+  font-family: var(--font-display);
+  font-weight: 600;
+  font-size: 1.5rem;
+  line-height: 1.25;
+  color: var(--color-steel-50);
+}
+
+@media (min-width: 48em) {
+  .history-heading {
+    font-size: 1.75rem;
+  }
+}
+
+.history-quiet,
+.history-status,
+.history-kept__line,
+.history-row__state {
+  margin: 0;
+  color: var(--color-steel-200);
+  font-size: 1rem;
+  line-height: 1.5;
+}
+
+.history-status:empty {
+  display: none;
+}
+
+.history-status:focus,
+.history-kept__line:focus {
+  outline: none;
+}
+
+.history-problem {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  margin: 0;
+  color: var(--color-steel-50);
+  font-size: 1rem;
+}
+
+.history-problem svg {
+  flex: none;
+  color: var(--ap-problem);
+}
+
+.history-link {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  color: var(--color-steel-50);
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 4px;
+}
+
+.history-break {
+  overflow-wrap: anywhere;
+}
+
+.history-page :focus-visible {
+  outline: 2px solid var(--look-accent);
+  outline-offset: 2px;
+}
+
+/* A key that cannot act now (under the reload notice, or while deleting):
+   drawn at full colour with a dashed edge. */
+.history-page .alert-pictures-key[aria-disabled='true'],
+.history-bar .alert-pictures-key[aria-disabled='true'] {
+  border-style: dashed;
+  cursor: not-allowed;
+}
+
+/* The tabs, with a server of the person's own. */
+.history-tabs {
+  display: flex;
+  gap: 8px;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.history-tab {
+  flex: none;
+  min-height: 44px;
+  padding: 0 12px;
+  border: 0;
+  background: transparent;
+  color: var(--color-steel-200);
+  font: inherit;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.history-tab[aria-selected='true'] {
+  color: var(--color-steel-50);
+  text-decoration: underline;
+  text-decoration-color: var(--look-accent);
+  text-decoration-thickness: 2px;
+  text-underline-offset: 8px;
+}
+
+/* The kept line and its key: under it on a phone, beside it from 768 px. */
+.history-kept {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 12px;
+}
+
+.history-kept--wait {
+  min-height: 48px;
+}
+
+.history-kept__words {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  max-width: 640px;
+}
+
+@media (min-width: 48em) {
+  .history-kept {
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+  }
+}
+
+/* On a phone the key stands on the line's words too, its own words wrapping
+   inside it, so it never stands on a line of its own. */
+@media (max-width: 47.9375em) {
+  .history-kept {
+    flex-direction: row;
+    flex-wrap: wrap;
+    align-items: center;
+  }
+
+  .history-kept__words {
+    flex: 1 1 8rem;
+    min-width: 0;
+  }
+
+  .history-kept__key {
+    flex: 0 1 auto;
+    max-width: 9rem;
+    white-space: normal;
+    text-align: center;
+  }
+}
+
+/* Show, the search field, Select and Clear history. */
+.history-tools {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.history-tools__find {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.history-show {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.history-label {
+  color: var(--color-steel-200);
+  font-size: 1rem;
+}
+
+.history-field {
+  box-sizing: border-box;
+  width: 100%;
+  min-height: 44px;
+  padding: 8px 12px;
+  border: 1px solid var(--ap-edge);
+  border-radius: 6px;
+  background: var(--ap-ground);
+  color: var(--ap-ink);
+  font: inherit;
+  font-size: 1rem;
+}
+
+/* design-system.css sets every light select's edge (#e2e8f0) and every
+   light placeholder (#94a3b8) with !important; History's own win here. */
+html.light .history-page .history-field {
+  border-color: #495057 !important;
+}
+
+.history-field::placeholder {
+  color: var(--ap-quiet);
+  opacity: 1;
+}
+
+html.light .history-page .history-field::placeholder {
+  color: var(--ap-quiet) !important;
+}
+
+.history-search {
+  display: flex;
+  gap: 8px;
+  min-width: 0;
+}
+
+.history-search .history-field {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.history-tools__keys {
+  display: flex;
+  flex-wrap: nowrap;
+  gap: 8px;
+}
+
+@media (min-width: 48em) {
+  .history-tools__find {
+    flex-direction: row;
+    align-items: flex-end;
+  }
+
+  .history-show {
+    flex-direction: row;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .history-show .history-select {
+    width: auto;
+    min-width: 12rem;
+  }
+
+  .history-search {
+    flex: 1 1 auto;
+  }
+}
+
+@media (min-width: 64em) {
+  .history-tools {
+    flex-direction: row;
+    align-items: flex-end;
+  }
+
+  .history-tools__find {
+    flex: 1 1 auto;
+  }
+}
+
+@media (max-width: 22.4375em) {
+  .history-page .alert-pictures-key {
+    padding-inline: 8px;
+  }
+}
+
+/* The list and its rows. */
+.history-list {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.history-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-areas: 'main' 'open' 'state' 'keys' 'more';
+  gap: 8px;
+  padding: 12px 16px;
+  border: 1px solid var(--ap-divider);
+  border-radius: 8px;
+  background: var(--ap-ground);
+  color: var(--ap-ink);
+}
+
+.history-row > .history-row__main { grid-area: main; }
+.history-row > .history-row__open { grid-area: open; display: flex; justify-content: flex-end; }
+.history-row > .history-row__open:empty { display: none; }
+.history-row > .history-row__state {
+  grid-area: state;
+  padding-top: 8px;
+  border-top: 1px solid var(--ap-divider);
+  color: var(--ap-quiet);
+}
+/* The key row's 4 px inset, room for the focus ring inside a row that can
+   scroll, stands outside the row's edge: its keys line up with Open picture
+   and stand 8 px from it, at every width. */
+.history-row > .history-row__keys { grid-area: keys; margin: -4px; }
+.history-row > .history-row__details,
+.history-row > .history-problem { grid-column: 1 / -1; }
+
+/* The keys stand at the row's end by the shared first key's auto margin; keys
+   that do not fit start at the row's start and scroll to its end. */
+
+.history-row__frame {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+}
+
+.history-row__tile {
+  flex: none;
+  width: 96px;
+  aspect-ratio: 4 / 3;
+  object-fit: cover;
+  border-radius: 4px;
+}
+
+.history-row__words p {
+  margin: 0;
+}
+
+.history-row__kind {
+  font-weight: 600;
+}
+
+.history-row__time,
+.history-row__description {
+  color: var(--ap-quiet);
+}
+
+.history-row__description {
+  color: var(--ap-ink);
+  overflow-wrap: anywhere;
+}
+
+.history-row__details {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+}
+
+.history-row__details .history-quiet {
+  color: var(--ap-quiet);
+}
+
+/* The select state: a 24 px box in a 44 px target at the row's start; a press
+   anywhere on the row ticks it, so the row's own parts take no press. */
+.history-list[data-selecting] .history-row {
+  grid-template-columns: 44px minmax(0, 1fr);
+  grid-template-areas: 'tick main' 'tick state';
+  cursor: pointer;
+}
+
+.history-list[data-selecting] .history-row__main {
+  pointer-events: none;
+}
+
+.history-list[data-selecting] .history-row > .history-row__state {
+  border-top: 0;
+  padding-top: 0;
+}
+
+.history-row__tick {
+  grid-area: tick;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  align-self: center;
+  cursor: pointer;
+}
+
+
+/* On a phone every key shares its line with the words or the keys it belongs
+   to. The row wraps its parts, so where large text leaves no room a part
+   takes the next line and nothing runs past the row. The divider runs under
+   the picture and its words, and
+   - with a picture, unacknowledged: Open picture beside the state words,
+     then Acknowledge and Delete alert;
+   - with a picture, acknowledged: the state words, then Open picture beside
+     Delete alert;
+   - with one key and no picture: the state words and the key on one line;
+     a result with no state words has its key beside its words.
+   The select state keeps its grid. */
+@media (max-width: 47.9375em) {
+  .history-list:not([data-selecting]) .history-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .history-list:not([data-selecting]) .history-row > * {
+    flex: 1 1 100%;
+    min-width: 0;
+  }
+
+  .history-list:not([data-selecting]) .history-row > .history-row__main {
+    padding-bottom: 8px;
+    border-bottom: 1px solid var(--ap-divider);
+  }
+
+  .history-list:not([data-selecting]) .history-row > .history-row__state {
+    order: 1;
+    padding-top: 0;
+    border-top: 0;
+  }
+
+  .history-list:not([data-selecting]) .history-row > .history-row__open { order: 2; }
+  .history-list:not([data-selecting]) .history-row > .history-row__keys { order: 3; }
+  .history-list:not([data-selecting]) .history-row > .history-problem,
+  .history-list:not([data-selecting]) .history-row > .history-row__details { order: 4; }
+
+  .history-list:not([data-selecting]) .history-row:not([data-acknowledged]):has(> .history-row__open:not(:empty)) > .history-row__state {
+    flex: 1 1 6rem;
+  }
+
+  .history-list:not([data-selecting]) .history-row:not([data-acknowledged]):has(> .history-row__open:not(:empty)) > .history-row__open {
+    flex: 0 0 auto;
+  }
+
+  .history-list:not([data-selecting]) .history-row[data-acknowledged]:has(> .history-row__open:not(:empty)) > .history-row__open {
+    flex: 1 0 auto;
+  }
+
+  .history-list:not([data-selecting]) .history-row[data-acknowledged]:has(> .history-row__open:not(:empty)) > .history-row__keys {
+    flex: 0 1 auto;
+  }
+
+  .history-list:not([data-selecting]) .history-row[data-keys='1']:not(:has(> .history-row__open:not(:empty))) > .history-row__state {
+    flex: 1 1 6rem;
+  }
+
+  .history-list:not([data-selecting]) .history-row[data-keys='1']:not(:has(> .history-row__open:not(:empty))) > .history-row__keys {
+    flex: 0 1 auto;
+  }
+
+  .history-list:not([data-selecting]) .history-row[data-keys='1'][data-stateless] > .history-row__main {
+    flex: 1 1 8rem;
+    padding-bottom: 0;
+    border-bottom: 0;
+  }
+
+  .history-list:not([data-selecting]) .history-row[data-keys='1'][data-stateless] > .history-row__keys {
+    align-self: flex-end;
+  }
+}
+
+/* From 768 px: the picture and the words at the left, one column of keys at
+   the right, each as wide as the widest. */
+@media (min-width: 48em) {
+  .history-row {
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-rows: auto auto 1fr;
+    grid-template-areas: 'main open' 'main keys' 'state keys' 'more more';
+    column-gap: 16px;
+    row-gap: 8px;
+  }
+
+  /* One column of keys at the row's end, 8 px apart, each as wide as the widest. */
+  .history-row > .history-row__open,
+  .history-row > .history-row__keys {
+    align-self: start;
+  }
+
+  .history-row > .history-row__open {
+    width: 100%;
+  }
+
+  .history-row__keys .alert-pictures-keys__row {
+    flex: 1 1 auto;
+    gap: 8px;
+  }
+
+  .history-row > .history-row__state {
+    border-top: 0;
+    padding-top: 0;
+  }
+
+  .history-row > .history-row__open,
+  .history-row > .history-row__keys {
+    justify-content: stretch;
+  }
+
+  .history-row__keys .alert-pictures-keys__row {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .history-row .history-row__open .alert-pictures-key,
+  .history-row__keys .alert-pictures-key {
+    width: 100%;
+  }
+
+  .history-row__tile {
+    width: 144px;
+    height: 108px;
+  }
+}
+
+/* A frame's picture steps with a watch alert's (alert-pictures.css): 160 by
+   120 from 1024 px and 200 by 150 from 1440 px, so the words of every row
+   start on one line. */
+@media (min-width: 64em) {
+  .history-row__tile {
+    width: 160px;
+    height: 120px;
+  }
+}
+
+@media (min-width: 90em) {
+  .history-row__tile {
+    width: 200px;
+    height: 150px;
+  }
+}
+
+/* The select bar: fixed at the foot above the phone bar; from 768 px at the
+   window's foot, held to the list's column. */
+.history-bar {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: calc(var(--phone-bar-height) + env(safe-area-inset-bottom, 0px));
+  z-index: 60;
+  background: var(--history-panel, #101a24);
+  border-top: 1px solid var(--ap-divider);
+  animation: history-bar-in 150ms ease-out;
+  font-variant-numeric: tabular-nums;
+}
+
+html.light .history-bar {
+  background: #f1f3f4;
+}
+
+.history-bar__inner {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  max-width: 880px;
+  padding: 12px 16px;
+}
+
+.history-bar__words {
+  margin: 0;
+  color: var(--color-steel-200);
+  font-size: 1rem;
+}
+
+.history-bar__key {
+  width: 100%;
+}
+
+@media (min-width: 48em) {
+  .history-bar {
+    bottom: 0;
+    padding-bottom: env(safe-area-inset-bottom, 0px);
+  }
+
+  .history-bar__inner {
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+    padding: 16px 32px;
+    margin-inline: max(0px, calc((100% - 1200px) / 2));
+  }
+
+  .history-bar__key {
+    width: auto;
+  }
+}
+
+/* From 1440 px the bar's words keep to History's column, as the list does. */
+@media (min-width: 90em) {
+  .history-bar__inner {
+    padding-inline: 64px;
+    margin-inline: max(0px, calc((100% - 1320px) / 2));
+  }
+}
+
+/* The list's last row stays above the bar. */
+.history-page:has(.history-bar) .history-column {
+  padding-bottom: 160px;
+}
+
+@keyframes history-bar-in {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .history-bar {
+    animation: none;
+  }
+}
+
+/* Clear history: a panel in the tools row's place. */
+.history-clear {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  max-width: 640px;
+  margin: 0;
+  padding: 16px;
+  border: 1px solid #9ca3af;
+  border-radius: 8px;
+  background: var(--history-panel, #101a24);
+  min-inline-size: 0;
+}
+
+html.light .history-clear {
+  border-color: #495057;
+  background: #f1f3f4;
+}
+
+.history-clear__legend {
+  float: left;
+  width: 100%;
+  margin: 0;
+  padding: 0;
+  font-family: var(--font-display);
+  font-weight: 600;
+  font-size: 1.25rem;
+  line-height: 1.3;
+  color: var(--color-steel-50);
+}
+
+.history-clear__lead {
+  clear: both;
+  margin: 0;
+  color: var(--color-steel-50);
+  font-size: var(--type-body-size);
+  line-height: 1.55;
+}
+
+.history-clear__choices {
+  display: flex;
+  flex-direction: column;
+}
+
+.history-clear__choice {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 48px;
+  color: var(--color-steel-200);
+  cursor: pointer;
+}
+
+/* The choices drawn in the look: the edge #adb5bd on the dark panel (8.47:1)
+   and #495057 on the light one (7.35:1); the chosen one filled, with a ring
+   of the panel inside its edge. */
+.history-clear__choice input[type='radio'] {
+  appearance: none;
+  -webkit-appearance: none;
+  flex: none;
+  width: 24px;
+  height: 24px;
+  margin: 0;
+  border: 2px solid #adb5bd;
+  border-radius: 50%;
+  background-color: var(--history-panel, #101a24);
+  cursor: pointer;
+  transition: none;
+}
+
+html.light .history-clear__choice input[type='radio'] {
+  border-color: #495057;
+}
+
+.history-clear__choice input[type='radio']:checked,
+html.light .history-clear__choice input[type='radio']:checked {
+  border-color: var(--ap-solid-ground);
+  background-color: var(--ap-solid-ground);
+  box-shadow: inset 0 0 0 4px var(--history-panel, #101a24);
+}
+
+.history-clear__choice input[type='radio']:disabled {
+  border-style: dashed;
+  cursor: not-allowed;
+}
+
+.history-clear__choice[data-none] {
+  cursor: not-allowed;
+}
+
+.history-clear__keys {
+  display: flex;
+  flex-wrap: nowrap;
+  gap: 8px;
+}
+
+/* The question every delete asks. */
+.history-question__words {
+  margin: 0;
+  color: var(--ap-ink);
+  font-size: var(--type-body-size);
+  line-height: 1.55;
+  text-wrap: pretty;
+  font-variant-numeric: tabular-nums;
+}
+
+.history-question__keys {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-top: 16px;
+}
+
+.history-question__keys .alert-pictures-key {
+  width: 100%;
+  white-space: normal;
+}
+
+@media (min-width: 30em) {
+  .history-question__keys {
+    flex-direction: row;
+  }
+
+  .history-question__keys .alert-pictures-key {
+    width: auto;
+  }
+}
+
+.history-question-veil {
+  overscroll-behavior: contain;
+}
+
+/* Loading, empty and the states that say why the list is not shown. */
+.history-loading {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.history-loading__row {
+  display: flex;
+  gap: 12px;
+  padding: 12px 16px;
+  border: 1px solid var(--ap-divider);
+  border-radius: 8px;
+  background: var(--ap-ground);
+  overflow: hidden;
+}
+
+.history-loading__tile {
+  width: 96px;
+  aspect-ratio: 4 / 3;
+  border-radius: 4px;
+  background: var(--ap-track);
+}
+
+.history-loading__lines {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.history-loading__lines span {
+  height: 16px;
+  border-radius: 4px;
+  background: var(--ap-track);
+}
+
+.history-loading__lines span + span {
+  width: 60%;
+}
+
+.history-state {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 12px;
+}
+
+.history-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  padding: 32px 0;
+  text-align: center;
+}
+
+.history-empty__clock {
+  color: var(--color-steel-50);
+}
+
+.history-empty__title {
+  margin: 8px 0 0;
+  font-family: var(--font-display);
+  font-weight: 600;
+  font-size: 1.25rem;
+  color: var(--color-steel-50);
+}
+
+.history-empty__line {
+  margin: 0;
+  color: var(--color-steel-50);
+  font-size: var(--type-body-size);
+  line-height: 1.55;
+}
+
+/* Download a copy, under the list. */
+.history-download {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 12px;
+  margin-top: 16px;
+  padding-top: 24px;
+  border-top: 1px solid var(--color-steel-300, #4b5563);
+}
+
+.history-download__heading {
+  margin: 0;
+  font-family: var(--font-display);
+  font-weight: 600;
+  font-size: 1.25rem;
+  color: var(--color-steel-50);
+}
+
+.history-download__choices {
+  display: flex;
+  flex-direction: column;
+}
+
+.history-check {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 44px;
+  color: var(--color-steel-200);
+  cursor: pointer;
+}
+
+
+
+/* The words that say what the file holds, and its key, on one line; on a
+   phone the key's words wrap inside it. */
+.history-download__go {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+}
+
+.history-download__go > .history-quiet {
+  flex: 1 1 8rem;
+  min-width: 0;
+  max-width: 40rem;
+}
+
+.history-download__go > .alert-pictures-key {
+  flex: 0 1 auto;
+}
+
+@media (max-width: 47.9375em) {
+  .history-download__go > .alert-pictures-key {
+    max-width: 9rem;
+    white-space: normal;
+    text-align: center;
+  }
+}

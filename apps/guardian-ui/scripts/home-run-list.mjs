@@ -467,7 +467,7 @@ async function dashboard({ page, crop, view, prepared, sample, whole, nextFrameA
   ` });
   const openPicture = `[data-open-picture=${JSON.stringify(prepared.alertId)}]`;
   await page.locator(openPicture).waitFor();
-  await scrollSubject(page, `.alert-history-row:has(${openPicture})`, crop.y + 8, 0);
+  await scrollSubject(page, `.history-row:has(${openPicture})`, crop.y + 8, 0);
   await page.locator(openPicture).click();
   const picture = page.getByRole('dialog').locator('.alert-picture-dialog__picture img');
   await readPicture(picture);

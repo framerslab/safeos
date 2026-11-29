@@ -117,7 +117,7 @@ export const BRIGHTEN = 'Brighten the picture';
 export const BRIGHTENED_VIEW = 'Brightened view';
 export const SAVE_PICTURE = 'Save picture';
 export const DELETE_PICTURE = 'Delete picture';
-export const DELETE_PICTURE_QUESTION = 'Delete this picture? The alert’s words stay.';
+export const DELETE_PICTURE_QUESTION = 'Delete this picture? The alert’s words stay. This cannot be undone.';
 export const KEEP_IT = 'Keep it';
 export const LOADING_PICTURE = 'Loading the picture…';
 export const UNREADABLE_DELETE = 'This picture could not be read on this device. Delete it to clear it; the alert’s words stay.';
@@ -198,6 +198,22 @@ export const keptWords = (count: number): string =>
 /** "The watch keeps its newest 100 alerts. A picture is deleted with its alert." */
 export const limitLine = (limit: number): string =>
   `The watch keeps its newest ${limit} alerts. A picture is deleted with its alert.`;
+
+/** The key that deletes every alert picture, with the count: "Delete all 37 alert pictures" or "Delete 1 alert picture". */
+export const deleteAllKey = (count: number): string =>
+  count === 1 ? 'Delete 1 alert picture' : `Delete all ${count} alert pictures`;
+/** Its question, which says the alerts' words stay and that it cannot be undone. */
+export const deleteAllPicturesQuestion = (count: number): string =>
+  count === 1
+    ? 'Delete 1 alert picture from this device? The alert’s words stay. This cannot be undone.'
+    : `Delete all ${count} alert pictures from this device? The alerts’ words stay. This cannot be undone.`;
+/** The question's deleting key: "Delete 37 pictures" or "Delete 1 picture". */
+export const deletePicturesKey = (count: number): string => (count === 1 ? 'Delete 1 picture' : `Delete ${count} pictures`);
+export const deletedPictures = (count: number): string =>
+  count === 1 ? 'Deleted 1 alert picture.' : `Deleted ${count} alert pictures.`;
+export const deleteAllFailed = (count: number): string =>
+  `The pictures could not be deleted. Press ${deleteAllKey(count)} to try again.`;
+export const COUNT_FAILED = 'The alert pictures could not be counted. Reload this page to try again.';
 
 export const DELETE_ALL = 'Delete all pictures';
 export const KEEP_THEM = 'Keep them';
