@@ -3,7 +3,7 @@
  * The visitor header and footer as they are served
  *
  * Renders both to the HTML a browser gets before any script runs. The header
- * is a navigation named "Site" with the brand, five links,
+ * is a navigation named "Site" with the brand as a link home, five links,
  * the two forms of the GitHub link and the start key as working links, and Menu as a link to
  * the footer's links; the look switch has only its place held.
  * The footer is six small groups of links in a navigation named
@@ -32,12 +32,13 @@ const header = (pathname = '/') => {
 };
 
 describe('visitor header, before script runs', () => {
-  it('is a navigation named "Site" whose controls are five links, both forms of GitHub, the start key and Menu, in that order', () => {
+  it('is a navigation named "Site" whose controls are the brand, five links, both forms of GitHub, the start key and Menu, in that order', () => {
     const page = header();
     const nav = page.querySelector('nav');
     expect(nav?.getAttribute('aria-label')).toBe('Site');
     const bar = Array.from(page.querySelectorAll('.site-header__bar a, .site-header__bar button'));
     expect(bar.map((item) => `${item.getAttribute('aria-label') || words(item)} ${bare(item.getAttribute('href'))}`)).toEqual([
+      'SafeOS Guardian, home /',
       'How it works /how-it-works',
       'Uses /#uses',
       'Guides /tutorials',
@@ -48,17 +49,18 @@ describe('visitor header, before script runs', () => {
       'Start setup /setup',
       'Menu #site-links',
     ]);
-    expect(bar[5].classList.contains('site-header__github-icon')).toBe(true);
-    expect(bar[6].classList.contains('site-header__github')).toBe(true);
+    expect(bar[6].classList.contains('site-header__github-icon')).toBe(true);
+    expect(bar[7].classList.contains('site-header__github')).toBe(true);
     // Every item is a working link before script.
     expect(page.querySelectorAll('.site-header__bar button')).toHaveLength(0);
   });
 
-  it('serves the brand as a name on home and a working home link elsewhere', () => {
-    const home = header('/');
-    expect(home.querySelector('.site-header__brand[href]')).toBeNull();
-    expect(home.querySelector('span.site-header__brand')?.getAttribute('aria-label')).toBe('SafeOS Guardian');
-    expect(header('/privacy/').querySelector('.site-header__brand')?.getAttribute('href')).toBe('/');
+  it('serves the brand as a working link home on every page, the home page included', () => {
+    for (const pathname of ['/', '/privacy/', '/faq/', '/blog/']) {
+      const brand = header(pathname).querySelector('a.site-header__brand');
+      expect([pathname, brand?.getAttribute('href'), brand?.getAttribute('aria-label')]).toEqual([pathname, '/', 'SafeOS Guardian, home']);
+    }
+    expect(header('/').querySelector('span.site-header__brand')).toBeNull();
   });
 
   it('shows the wordmark as live text, "SafeOS" over "Guardian", and draws the mark inline as decoration', () => {
@@ -176,6 +178,22 @@ describe('footer', () => {
     ]);
     expect(page.querySelector('.site-footer__brand svg')?.getAttribute('aria-hidden')).toBe('true');
     expect(words(page.querySelector('.site-footer__last'))).toBe(`© ${new Date().getFullYear()} Frame. SafeOS code is MIT-licensed.`);
+  });
+
+  it("shows Frame's profiles by their marks in one list in the brand block, each named for what it opens", () => {
+    const list = page.querySelector('.site-footer__brand ul.site-footer__profiles');
+    expect(list?.getAttribute('aria-label')).toBe('Frame elsewhere');
+    expect(Array.from(list?.querySelectorAll('li > a') || []).map((link) => `${link.getAttribute('aria-label')} ${link.getAttribute('href')}`)).toEqual([
+      'Frame on LinkedIn https://www.linkedin.com/company/framerslab',
+      'Frame on X https://twitter.com/framerslab',
+      'Frame on GitHub https://github.com/framerslab',
+      'Frame on Discord https://wilds.ai/discord',
+    ]);
+    for (const mark of Array.from(list?.querySelectorAll('svg') || [])) {
+      expect([mark.getAttribute('aria-hidden'), mark.querySelectorAll('path').length]).toEqual(['true', 1]);
+    }
+    // The profiles stand outside the navigation of the site's own links.
+    expect(page.querySelector('nav .site-footer__profiles')).toBeNull();
   });
 
   it('shows no status line, no pill and no claim to all rights', () => {

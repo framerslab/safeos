@@ -1,7 +1,8 @@
 /**
  * Visitor footer
  *
- * The foot of every public page: the brand block, six small groups of links
+ * The foot of every public page: the brand block with Frame's profiles by
+ * their marks (LinkedIn, X, GitHub and Discord), six small groups of links
  * (Privacy and Terms among them) and one last line with the copyright and the
  * code's licence. The last group shows who builds SafeOS and what else they
  * make, each by its own mark and its name. When the repository's star count
@@ -21,6 +22,7 @@ import { StartLink } from './StartLink';
 import { Num } from './Num';
 import { GitHubLink, GITHUB_URL, NewTabWords } from './GitHubLink';
 import { MakerMark, type Maker } from './MakerMark';
+import { FrameProfiles } from './FrameProfiles';
 import { starCount, starsSentence } from '@/lib/github-stars';
 
 interface FooterLink {
@@ -139,6 +141,7 @@ export function VisitorFooter({ newTab = false }: { newTab?: boolean } = {}) {
             SafeOS Guardian
           </p>
           <p className="site-footer__line">Motion and sound alerts that run in your browser.</p>
+          <FrameProfiles newTab={newTab} />
         </div>
 
         <nav aria-label="Site links" id="site-links" className="site-footer__groups" tabIndex={-1}>
