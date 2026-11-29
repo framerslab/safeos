@@ -184,12 +184,12 @@ const sizes: Array<[number, number]> = [[1, 1], [2, 3], [7, 5], [16, 16], [33, 1
 const bucketCounts = [1, 8, 16, 27, 32, 64];
 const colourCounts = [1, 3, 5, 8];
 
-function expectSameReads(picture: ImageData): void {
-  for (const buckets of bucketCounts) {
-    const read: ColorBucket[] = extractColorHistogram(picture, buckets);
-    expect(read).toEqual(readHistogramByPixel(picture, buckets));
+function expectSameReads(picture: ImageData, buckets = bucketCounts, counts = colourCounts): void {
+  for (const bucketCount of buckets) {
+    const read: ColorBucket[] = extractColorHistogram(picture, bucketCount);
+    expect(read).toEqual(readHistogramByPixel(picture, bucketCount));
   }
-  for (const count of colourCounts) {
+  for (const count of counts) {
     expect(extractDominantColors(picture, count)).toEqual(readDominantColorsByPixel(picture, count));
   }
 }
@@ -217,7 +217,7 @@ describe('the colour reads give the answers of the per-pixel reads they replaced
     expectSameReads(noise(12, 12, 13, 1));
   });
 
-  it('on a camera-sized frame', () => {
-    expectSameReads(noise(640, 480, 17));
+  it('on a camera-sized frame, at the 16 buckets a region is read with and the 3 colours a frame is', () => {
+    expectSameReads(noise(640, 480, 17), [16], [3]);
   });
 });

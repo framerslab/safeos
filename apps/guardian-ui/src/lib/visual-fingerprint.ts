@@ -194,14 +194,11 @@ export function histogramLevels(buckets: number): number {
 }
 
 /**
- * Quantize color to reduce to bucket
+ * The bucket a colour falls in, numbered from 0 to levels³ - 1: its red,
+ * green and blue, each cut into `levels` levels `step` (256 / levels) wide.
  */
-function quantizeColor(r: number, g: number, b: number, levels: number): string {
-  const step = 256 / levels;
-  const qr = Math.floor(r / step);
-  const qg = Math.floor(g / step);
-  const qb = Math.floor(b / step);
-  return `${qr}-${qg}-${qb}`;
+function colourBucket(r: number, g: number, b: number, levels: number, step: number): number {
+  return (Math.floor(r / step) * levels + Math.floor(g / step)) * levels + Math.floor(b / step);
 }
 
 // =============================================================================
@@ -252,46 +249,59 @@ export function extractColorHistogram(
   imageData: ImageData,
   buckets: number = 32
 ): ColorBucket[] {
-  const colorCounts = new Map<string, { color: RGB; count: number }>();
   const levels = histogramLevels(buckets); // Levels per channel
-  
+  const step = 256 / levels;
+
   const { data, width, height } = imageData;
   const totalPixels = width * height;
-  
+
+  // Each bucket's count and representative colour, by the bucket's number, with
+  // no string or object made for a pixel: the watch reads every pixel of each
+  // region it scans. `order` holds the buckets in the order their first pixel came.
+  const cells = levels * levels * levels;
+  const counts = new Uint32Array(cells);
+  const reds = new Float64Array(cells);
+  const greens = new Float64Array(cells);
+  const blues = new Float64Array(cells);
+  const order: number[] = [];
+
   // Count colors
   for (let i = 0; i < data.length; i += 4) {
     const r = data[i];
     const g = data[i + 1];
     const b = data[i + 2];
     const a = data[i + 3];
-    
+
     // Skip transparent pixels
     if (a < 128) continue;
-    
-    const key = quantizeColor(r, g, b, levels);
-    const existing = colorCounts.get(key);
-    
-    if (existing) {
-      existing.count++;
-      // Running average for representative color
-      existing.color.r = Math.round((existing.color.r * (existing.count - 1) + r) / existing.count);
-      existing.color.g = Math.round((existing.color.g * (existing.count - 1) + g) / existing.count);
-      existing.color.b = Math.round((existing.color.b * (existing.count - 1) + b) / existing.count);
+
+    const cell = colourBucket(r, g, b, levels, step);
+    const count = counts[cell] + 1;
+    counts[cell] = count;
+
+    if (count === 1) {
+      order.push(cell);
+      reds[cell] = r;
+      greens[cell] = g;
+      blues[cell] = b;
     } else {
-      colorCounts.set(key, { color: { r, g, b }, count: 1 });
+      // Running average for representative color
+      reds[cell] = Math.round((reds[cell] * (count - 1) + r) / count);
+      greens[cell] = Math.round((greens[cell] * (count - 1) + g) / count);
+      blues[cell] = Math.round((blues[cell] * (count - 1) + b) / count);
     }
   }
-  
-  // Convert to array and sort by count
-  const histogram = Array.from(colorCounts.values())
-    .map(({ color, count }) => ({
-      color,
-      count,
-      percentage: (count / totalPixels) * 100,
+
+  // Sort by count; buckets of one count keep the order their first pixel came in
+  const histogram = order
+    .map((cell) => ({
+      color: { r: reds[cell], g: greens[cell], b: blues[cell] },
+      count: counts[cell],
+      percentage: (counts[cell] / totalPixels) * 100,
     }))
     .sort((a, b) => b.count - a.count)
     .slice(0, buckets);
-  
+
   return histogram;
 }
 
@@ -303,65 +313,87 @@ export function extractDominantColors(
   count: number = 5
 ): RGB[] {
   const { data } = imageData;
-  const pixels: RGB[] = [];
-  
-  // Sample pixels (skip every 4th for performance)
+
+  // Sample pixels (skip every 4th for performance), as red, green and blue in
+  // a row: the clustering below makes no object for a pixel, as the watch
+  // clusters each region it scans.
+  const pixels = new Uint8Array(Math.ceil(data.length / 16) * 3);
+  let sampled = 0;
   for (let i = 0; i < data.length; i += 16) {
     if (data[i + 3] >= 128) { // Skip transparent
-      pixels.push({ r: data[i], g: data[i + 1], b: data[i + 2] });
+      pixels[sampled * 3] = data[i];
+      pixels[sampled * 3 + 1] = data[i + 1];
+      pixels[sampled * 3 + 2] = data[i + 2];
+      sampled++;
     }
   }
-  
-  if (pixels.length === 0) {
+
+  if (sampled === 0) {
     return [{ r: 128, g: 128, b: 128 }];
   }
-  
+
   // Simple k-means clustering
-  let centroids: RGB[] = [];
-  
+  const centroids: RGB[] = [];
+
   // Initialize centroids with evenly spaced pixels
-  const step = Math.floor(pixels.length / count);
-  for (let i = 0; i < count && i * step < pixels.length; i++) {
-    centroids.push({ ...pixels[i * step] });
+  const step = Math.floor(sampled / count);
+  for (let i = 0; i < count && i * step < sampled; i++) {
+    const at = i * step * 3;
+    centroids.push({ r: pixels[at], g: pixels[at + 1], b: pixels[at + 2] });
   }
-  
+
+  // Each centroid's red, green and blue, and each cluster's sums and size
+  const k = centroids.length;
+  const centres = new Float64Array(k * 3);
+  const sums = new Float64Array(k * 3);
+  const sizes = new Uint32Array(k);
+
   // Run k-means iterations
   for (let iter = 0; iter < KMEANS_ROUNDS; iter++) {
-    const clusters: RGB[][] = centroids.map(() => []);
-    
-    // Assign pixels to nearest centroid
-    for (const pixel of pixels) {
+    for (let i = 0; i < k; i++) {
+      centres[i * 3] = centroids[i].r;
+      centres[i * 3 + 1] = centroids[i].g;
+      centres[i * 3 + 2] = centroids[i].b;
+    }
+    sums.fill(0);
+    sizes.fill(0);
+
+    // Assign pixels to nearest centroid, by colorDistance
+    for (let p = 0; p < sampled * 3; p += 3) {
+      const r = pixels[p];
+      const g = pixels[p + 1];
+      const b = pixels[p + 2];
       let minDist = Infinity;
       let minIdx = 0;
-      
-      for (let i = 0; i < centroids.length; i++) {
-        const dist = colorDistance(pixel, centroids[i]);
+
+      for (let i = 0; i < k; i++) {
+        const dr = r - centres[i * 3];
+        const dg = g - centres[i * 3 + 1];
+        const db = b - centres[i * 3 + 2];
+        const dist = Math.sqrt(dr * dr + dg * dg + db * db);
         if (dist < minDist) {
           minDist = dist;
           minIdx = i;
         }
       }
-      
-      clusters[minIdx].push(pixel);
+
+      sums[minIdx * 3] += r;
+      sums[minIdx * 3 + 1] += g;
+      sums[minIdx * 3 + 2] += b;
+      sizes[minIdx]++;
     }
-    
+
     // Update centroids
-    centroids = clusters.map((cluster, i) => {
-      if (cluster.length === 0) return centroids[i];
-      
-      const sum = cluster.reduce(
-        (acc, p) => ({ r: acc.r + p.r, g: acc.g + p.g, b: acc.b + p.b }),
-        { r: 0, g: 0, b: 0 }
-      );
-      
-      return {
-        r: Math.round(sum.r / cluster.length),
-        g: Math.round(sum.g / cluster.length),
-        b: Math.round(sum.b / cluster.length),
+    for (let i = 0; i < k; i++) {
+      if (sizes[i] === 0) continue;
+      centroids[i] = {
+        r: Math.round(sums[i * 3] / sizes[i]),
+        g: Math.round(sums[i * 3 + 1] / sizes[i]),
+        b: Math.round(sums[i * 3 + 2] / sizes[i]),
       };
-    });
+    }
   }
-  
+
   return centroids;
 }
 

@@ -412,7 +412,7 @@ prints an error and carries on.
 | `docker-publish.yml` | Build & push | On `master`, builds and pushes `ghcr.io/<owner>/safeos-api` and `ghcr.io/<owner>/safeos-ui` for `linux/amd64` and `linux/arm64` (a 64-bit Raspberry Pi pulls the same tags). On a pull request that changes the Dockerfile or anything copied into the images it builds both platforms without pushing. This is the only workflow that publishes images |
 | `pictures.yml` | Capture pictures | Screenshots of the web app (see below), with browser checks of the home page and the app's pages for the pull request's own build. On that build it also opens How it works, the six technical posts, the FAQ and the blog's index at 390 and 1280 px in both looks and fails when a navigation row (the header's row, the page's trail, the links under an article) takes more than one row or a link in it wraps, when the page scrolls sideways, when a heading of the page's words is drawn in the other look's ink, when the served page lacks its canonical address or (except the blog's index) its one JSON-LD graph, or when a word reads under the readability rule: body text (headings and the words of paragraphs and list items) under 18 px or 12:1 against the colour behind it, any other word (links, code, captions, tables, the meta row, the trail, the diagrams' words, the search field's placeholder) under 15 px or 7:1, a glyph such as the trail's separator under 4.5:1 (`apps/guardian-ui/scripts/article-checks.mjs`, results in `article-checks.json` in the `pictures` artifact) |
 | `pictures.yml` | Capture the home page pictures | Makes stills from the sample clip through Chromium's fake camera, the sharing card and install pictures, and captures each alert picture state |
-| `pictures.yml` | Record the home page runs | Records Lost and Found's wide dark variant with each answer from the page 0.25 s late, which must hold its possible sighting 2.5 seconds, then records the app on the branch being built and publishes the complete `home-runs` artifact |
+| `pictures.yml` | Record the home page runs | Records Lost and Found's wide dark variant with each answer from the page 0.25 s late, and again with the page's main thread twice as slow, each of which must hold its possible sighting 2.5 seconds, then records the app on the branch being built and publishes the complete `home-runs` artifact |
 | `pictures.yml` | Check the committed home runs | Checks files, recording inputs, source ancestry and available producer bytes |
 
 `measure.yml` (Measure) is apart from these: it runs on each push to
@@ -639,7 +639,18 @@ Before the
 runs, the job records the wide dark variant once with each answer the page
 gives the recorder 0.25 seconds late from the live picture on
 (`HOME_RUN_LATE_ANSWERS`, which writes no manifest), as answers come on a slow
-runner, and that run must keep the same times. The entry's pictures are two
+runner, and that run must keep the same times. It then records it once more
+with the page's main thread twice as slow from the live picture on
+(`HOME_RUN_SLOWER_PAGE=2`, through DevTools' `Emulation.setCPUThrottlingRate`;
+it writes no manifest either), and that run must keep the same times too. On a
+slow runner the comparison held the main thread for 3.7 of the 5.1 seconds from
+the press to the hold, 3.2 seconds of it in two colour reads, the colour
+histogram, which made a string key for each pixel, and the dominant colours,
+which made an object for each; the entry's pictures are saved in steps that
+each wait behind a comparison, and they were not in by 6.5 seconds. Both reads
+count into typed arrays and make no string or object for a pixel, and
+`tests/colour-reads-same.test.ts` holds their answers to those of the reads
+they replaced. The entry's pictures are two
 JPEGs the page encodes from a canvas. On the page's main thread Chromium
 encodes such a JPEG in the thread's idle time and starts it at once only when
 no idle time has come in one second; on a slow runner the comparison left so
