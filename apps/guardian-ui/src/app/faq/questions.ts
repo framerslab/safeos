@@ -76,7 +76,7 @@ export const FAQ_GROUPS: FaqGroup[] = [
       {
         question: 'How do I set up my first watch?',
         answer: [
-          'Open safeos.sh and press Start setup. Setup has two steps: turn on the camera, then say what the device is watching (a pet, a baby, an elderly relative, an empty place or a lost pet). Its last key opens the dashboard, the page of the way you came from, or Lost and Found for a lost pet, and you start the watch there: Start watching on the dashboard and on Motion and sound, Start Monitoring on Wildlife, ARM SYSTEM on People. People and Wildlife wait for the detection model, so press Download detection model on that page first, and Lost and Found waits for your pet’s photos; the ',
+          'Open safeos.sh and press Start setup. Setup has two steps: turn on the camera, then say what the device is watching (a pet, a baby, an elderly relative, an empty place or a lost pet). Its last key opens the dashboard, or the page of the way you came from, or Lost and Found for a lost pet. Start the watch there: Start watching on the dashboard and on Motion and sound, Start Monitoring on Wildlife, ARM SYSTEM on People. Wildlife and People wait for the detection model: on a device that has not saved it, press Download detection model on that page first. On Lost and Found, add your pet’s photos and press Start Monitoring, then Start watching. You can change sensitivity in Settings at any time. The ',
           { href: '/how-it-works/', text: 'overview of How it works' },
           ' shows what each page does.',
         ],
