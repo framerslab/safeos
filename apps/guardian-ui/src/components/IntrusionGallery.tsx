@@ -121,9 +121,9 @@ function FrameCard({
 
       {/* Info bar */}
       <div className="p-2 bg-slate-800">
-        <p className="text-sm font-semibold text-white">{peopleInView(frame.personCount)}</p>
-        {overLimit && <p className="text-sm text-slate-300">{moreThanWatchAllows}</p>}
-        <div className="flex items-center justify-between text-xs">
+        <p className="type-label text-white">{peopleInView(frame.personCount)}</p>
+        {overLimit && <p className="type-word text-slate-300">{moreThanWatchAllows}</p>}
+        <div className="flex items-center justify-between type-word">
           <span className="text-slate-400 flex items-center gap-1">
             <IconClock size={12} />
             {timeAgo}
@@ -187,8 +187,8 @@ function FrameViewer({
         {/* Header */}
         <div className="p-4 border-b border-slate-700 flex items-center justify-between">
           <div>
-            <h3 className="font-semibold text-white">{peopleInView(frame.personCount)}</h3>
-            <p className="text-sm text-slate-400">
+            <h3 className="type-entry text-white">{peopleInView(frame.personCount)}</h3>
+            <p className="type-word text-slate-400">
               {new Date(frame.timestamp).toLocaleString()}
             </p>
           </div>
@@ -253,29 +253,29 @@ function FrameViewer({
         {/* Details */}
         <div className="p-4 grid grid-cols-3 gap-4 border-t border-slate-700">
           <div className="text-center">
-            <div className="text-2xl font-bold text-red-400">
+            <div className="type-numeral text-red-400">
               {frame.personCount}
             </div>
-            <div className="text-xs text-slate-500">People in view</div>
+            <div className="type-word text-slate-500">People in view</div>
           </div>
           <div className="text-center">
-            <div className="text-2xl font-bold text-slate-300">
+            <div className="type-numeral text-slate-300">
               {frame.allowedCount}
             </div>
-            <div className="text-xs text-slate-500">Allowed</div>
+            <div className="type-word text-slate-500">Allowed</div>
           </div>
           <div className="text-center">
-            <div className="text-2xl font-bold text-red-400">
+            <div className="type-numeral text-red-400">
               +{Math.max(0, frame.personCount - frame.allowedCount)}
             </div>
-            <div className="text-xs text-slate-500">Excess</div>
+            <div className="type-word text-slate-500">Excess</div>
           </div>
         </div>
 
         {/* Notes */}
         {frame.notes && (
           <div className="px-4 pb-4">
-            <div className="p-3 bg-slate-800 rounded text-sm text-slate-300">
+            <div className="p-3 bg-slate-800 rounded type-word text-slate-300">
               {frame.notes}
             </div>
           </div>
@@ -293,20 +293,20 @@ function StatsBar({ stats }: StatsBarProps) {
   return (
     <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
       <div className="p-3 bg-slate-800/50 rounded-lg border border-slate-700">
-        <div className="text-lg font-bold text-red-400">{stats.totalIntrusions}</div>
-        <div className="text-xs text-slate-500">Total Events</div>
+        <div className="type-entry text-red-400">{stats.totalIntrusions}</div>
+        <div className="type-word text-slate-500">Total Events</div>
       </div>
       <div className="p-3 bg-slate-800/50 rounded-lg border border-slate-700">
-        <div className="text-lg font-bold text-yellow-400">{stats.unacknowledged}</div>
-        <div className="text-xs text-slate-500">Unreviewed</div>
+        <div className="type-entry text-yellow-400">{stats.unacknowledged}</div>
+        <div className="type-word text-slate-500">Unreviewed</div>
       </div>
       <div className="p-3 bg-slate-800/50 rounded-lg border border-slate-700">
-        <div className="text-lg font-bold text-slate-300">{stats.last24Hours}</div>
-        <div className="text-xs text-slate-500">Last 24h</div>
+        <div className="type-entry text-slate-300">{stats.last24Hours}</div>
+        <div className="type-word text-slate-500">Last 24h</div>
       </div>
       <div className="p-3 bg-slate-800/50 rounded-lg border border-slate-700">
-        <div className="text-lg font-bold text-slate-300">{stats.averagePersonCount}</div>
-        <div className="text-xs text-slate-500">Avg Persons</div>
+        <div className="type-entry text-slate-300">{stats.averagePersonCount}</div>
+        <div className="type-word text-slate-500">Avg Persons</div>
       </div>
     </div>
   );
@@ -459,10 +459,10 @@ export function IntrusionGallery({ className = '', limit }: IntrusionGalleryProp
     return (
       <div className={`bg-slate-900 border border-slate-700 rounded-xl p-8 text-center ${className}`}>
         <IconAlertTriangle size={48} className="mx-auto text-slate-600 mb-4" />
-        <h3 className="text-lg font-semibold text-slate-400 mb-2">
+        <h3 className="type-entry text-slate-400 mb-2">
           No saved pictures
         </h3>
-        <p className="text-sm text-slate-500">
+        <p className="type-body text-slate-500">
           Pictures show here when more people are in view than the watch allows.
         </p>
       </div>
@@ -474,7 +474,7 @@ export function IntrusionGallery({ className = '', limit }: IntrusionGalleryProp
       {/* Header */}
       <div className="p-4 border-b border-slate-700">
         <div className="flex items-center justify-between mb-4">
-          <h2 className="text-lg font-semibold text-white flex items-center gap-2">
+          <h2 className="type-entry text-white flex items-center gap-2">
             <IconAlertTriangle size={20} className="text-red-400" />
             People history
           </h2>
@@ -482,7 +482,7 @@ export function IntrusionGallery({ className = '', limit }: IntrusionGalleryProp
             <button
               onClick={() => handleExport('json')}
               disabled={isExporting || frames.length === 0}
-              className="px-3 py-1.5 text-sm bg-slate-700 text-slate-300 rounded hover:bg-slate-600 disabled:opacity-50 flex items-center gap-1"
+              className="px-3 py-1.5 type-key-rest bg-slate-700 text-slate-300 rounded hover:bg-slate-600 disabled:opacity-50 flex items-center gap-1"
             >
               <IconDownload size={14} />
               JSON
@@ -490,7 +490,7 @@ export function IntrusionGallery({ className = '', limit }: IntrusionGalleryProp
             <button
               onClick={() => handleExport('csv')}
               disabled={isExporting || frames.length === 0}
-              className="px-3 py-1.5 text-sm bg-slate-700 text-slate-300 rounded hover:bg-slate-600 disabled:opacity-50 flex items-center gap-1"
+              className="px-3 py-1.5 type-key-rest bg-slate-700 text-slate-300 rounded hover:bg-slate-600 disabled:opacity-50 flex items-center gap-1"
             >
               <IconDownload size={14} />
               CSV
@@ -505,25 +505,25 @@ export function IntrusionGallery({ className = '', limit }: IntrusionGalleryProp
       {/* Bulk actions */}
       {selectedIds.size > 0 && (
         <div className="px-4 py-2 bg-slate-800 border-b border-slate-700 flex items-center justify-between">
-          <span className="text-sm text-slate-400">
+          <span className="type-word text-slate-400">
             {selectedIds.size} selected
           </span>
           <div className="flex gap-2">
             <button
               onClick={clearSelection}
-              className="px-2 py-1 text-xs text-slate-400 hover:text-white"
+              className="px-2 py-1 type-key-rest text-slate-400 hover:text-white"
             >
               Clear
             </button>
             <button
               onClick={selectAll}
-              className="px-2 py-1 text-xs text-slate-400 hover:text-white"
+              className="px-2 py-1 type-key-rest text-slate-400 hover:text-white"
             >
               Select All
             </button>
             <button
               onClick={handleBulkDelete}
-              className="px-2 py-1 text-xs bg-red-600 text-white rounded hover:bg-red-700"
+              className="px-2 py-1 type-key-rest bg-red-600 text-white rounded hover:bg-red-700"
             >
               Delete Selected
             </button>

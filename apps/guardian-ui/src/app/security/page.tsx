@@ -163,17 +163,17 @@ function PersonCountDisplay({ count, allowed, isArmed }: PersonCountDisplayProps
     >
       <div className="text-center">
         <div
-          className={`text-6xl font-bold ${
+          className={`type-numeral ${
             isExcess && isArmed ? 'text-red-500' : 'text-slate-300'
           }`}
         >
           {count}{' '}
         </div>
-        <div className="text-sm text-slate-500 mt-2">
+        <div className="type-word text-slate-500 mt-2">
           {peopleWords(count)} in view
         </div>
         {isExcess && isArmed && (
-          <div className="mt-3 px-3 py-1 bg-red-700 text-white text-sm font-bold rounded-full inline-block animate-bounce">
+          <div className="mt-3 px-3 py-1 bg-red-700 text-white type-label rounded-full inline-block animate-bounce">
             {moreThanWatchAllows}
           </div>
         )}
@@ -493,14 +493,14 @@ export default function SecurityPage() {
               </Link>
               <div className="flex items-center gap-2">
                 <IconShield size={24} className="text-emerald-400" />
-                <h1 className="text-xl font-bold text-white">People</h1>
+                <h1 className="type-headline text-white">People</h1>
               </div>
             </div>
 
             <KeyRow>
               {/* Model Status */}
               <div
-                className={`px-2 py-1 rounded text-xs font-medium ${
+                className={`px-2 py-1 rounded type-label ${
                   modelStatus === 'ready'
                     ? 'bg-emerald-500/20 text-emerald-400'
                     : modelStatus === 'loading'
@@ -514,7 +514,7 @@ export default function SecurityPage() {
               {/* Gallery Toggle */}
               <button
                 onClick={() => setShowGallery(!showGallery)}
-                className={`px-3 py-1.5 rounded-lg text-sm flex items-center gap-2 ${
+                className={`px-3 py-1.5 rounded-lg type-key-rest flex items-center gap-2 ${
                   showGallery
                     ? 'bg-red-500/20 text-red-400'
                     : 'bg-slate-700 text-slate-300 hover:bg-slate-600'
@@ -527,7 +527,7 @@ export default function SecurityPage() {
               {/* Settings Toggle */}
               <button
                 onClick={() => setShowSettings(!showSettings)}
-                className={`px-3 py-1.5 rounded-lg text-sm flex items-center gap-2 ${
+                className={`px-3 py-1.5 rounded-lg type-key-rest flex items-center gap-2 ${
                   showSettings
                     ? 'bg-emerald-500/20 text-emerald-400'
                     : 'bg-slate-700 text-slate-300 hover:bg-slate-600'
@@ -554,7 +554,7 @@ export default function SecurityPage() {
             <div className="lg:col-span-2 space-y-4">
               <div className="bg-slate-900 border border-slate-700 rounded-xl overflow-hidden">
                 <div className="p-4 border-b border-slate-700 flex items-center justify-between">
-                  <h2 className="font-semibold text-white flex items-center gap-2">
+                  <h2 className="type-entry text-white flex items-center gap-2">
                     <IconCamera size={18} />
                     Live Camera
                   </h2>
@@ -584,15 +584,15 @@ export default function SecurityPage() {
                     <div className="flex items-center gap-3">
                       <IconAlertTriangle size={24} className="text-red-500" />
                       <div>
-                        <div className="font-bold text-red-400">
+                        <div className="type-label text-red-400">
                           {peopleAtTime(overLine.count, overLine.at)}
                         </div>
-                        <div className="text-sm text-red-300">{moreThanWatchAllows}</div>
+                        <div className="type-word text-red-300">{moreThanWatchAllows}</div>
                       </div>
                     </div>
                     <button
                       onClick={disarm}
-                      className="px-4 py-2 bg-red-600 text-white rounded-lg hover:bg-red-700 font-bold"
+                      className="px-4 py-2 bg-red-600 text-white rounded-lg hover:bg-red-700 type-key"
                     >
                       DISARM
                     </button>
@@ -625,7 +625,7 @@ export default function SecurityPage() {
               onClick={(e) => e.stopPropagation()}
             >
               <div className="p-4 border-b border-slate-700 flex items-center justify-between">
-                <h2 className="text-lg font-semibold text-white">Settings</h2>
+                <h2 className="type-entry text-white">Settings</h2>
                 <button
                   onClick={() => setShowSettings(false)}
                   className="p-2 text-slate-400 hover:text-white"
