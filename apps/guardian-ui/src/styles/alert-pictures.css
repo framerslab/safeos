@@ -270,6 +270,7 @@ html.light {
   background: var(--ap-ground);
   color: var(--ap-quiet);
   font-size: var(--type-word-size);
+  line-height: var(--type-word-line);
   text-align: center;
 }
 
@@ -305,6 +306,7 @@ html.light {
 
 .alert-picture__quiet {
   font-size: var(--type-word-size);
+  line-height: var(--type-word-line);
   font-weight: var(--weight-regular);
   color: var(--ap-quiet);
 }
@@ -501,6 +503,7 @@ html.light {
 .alert-pictures-link {
   color: var(--ap-ink);
   font-size: var(--type-word-size);
+  line-height: var(--type-word-line);
   text-decoration: underline;
   text-decoration-color: var(--ap-accent);
   text-decoration-thickness: 2px;
@@ -583,6 +586,7 @@ html.light {
 
 .alert-pictures-quiet {
   font-size: var(--type-word-size);
+  line-height: var(--type-word-line);
   color: var(--ap-quiet);
 }
 
@@ -616,6 +620,7 @@ html.light {
   flex: 1 1 0;
   min-width: 0;
   font-size: var(--type-body-size);
+  line-height: var(--type-body-line);
   color: var(--ap-ink);
   overflow-wrap: anywhere;
 }
@@ -675,6 +680,7 @@ html.light {
   color: var(--ap-ink);
   font: inherit;
   font-size: var(--type-word-size);
+  line-height: var(--type-word-line);
 }
 
 /* The light look gives every select a pale edge, a white fill and its own
@@ -716,6 +722,7 @@ html.light .alert-pictures-select {
   color: var(--ap-ink);
   font: inherit;
   font-size: var(--type-word-size);
+  line-height: var(--type-word-line);
   font-weight: var(--weight-bold);
   white-space: nowrap;
   cursor: pointer;
@@ -1182,6 +1189,7 @@ html.light .alert-pictures-select {
   background: var(--ap-ground);
   color: var(--ap-quiet);
   font-size: var(--type-word-size);
+  line-height: var(--type-word-line);
 }
 
 /* The close-up at its own size, up to the column's width. */
@@ -1555,6 +1563,7 @@ html.light .alert-pictures-select {
 
 .alert-picture__time {
   font-size: var(--type-word-size);
+  line-height: var(--type-word-line);
   font-weight: var(--weight-regular);
   color: var(--ap-ink);
 }
@@ -1569,6 +1578,7 @@ html.light .alert-pictures-select {
 .alert-picture-dialog__time {
   margin: 2px 0 0;
   font-size: var(--type-word-size);
+  line-height: var(--type-word-line);
   font-weight: var(--weight-regular);
   color: var(--ap-ink);
 }
