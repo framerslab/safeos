@@ -35,15 +35,15 @@ const blocks = Array.from(page.querySelectorAll('script[type="application/ld+jso
 );
 
 describe('the search result', () => {
-  it('titles the page with the H1\'s words and the suffix every public page carries', () => {
+  it('titles the page with the site\'s name first, then the H1\'s words', () => {
     expect(HOME_TITLE).toBe('Free motion and sound alerts from an old phone or laptop');
-    expect(HOME_FULL_TITLE).toBe('Free motion and sound alerts from an old phone or laptop | SafeOS Guardian');
-    expect(HOME_FULL_TITLE).toHaveLength(74);
+    expect(HOME_FULL_TITLE).toBe('SafeOS Guardian: Free motion and sound alerts from an old phone or laptop');
+    expect(HOME_FULL_TITLE).toHaveLength(73);
     // The home page sits beside the root layout, where its template does not apply.
     expect(metadata.title).toEqual({ absolute: HOME_FULL_TITLE });
     expect(words(page.querySelector('h1'))).toBe(HOME_TITLE);
-    // The words that matter come first.
-    expect(HOME_FULL_TITLE.slice(0, 40)).toBe('Free motion and sound alerts from an old');
+    // The name comes first, where a narrow tab or a cut search result still shows it.
+    expect(HOME_FULL_TITLE.slice(0, 15)).toBe('SafeOS Guardian');
     // A page below the root keeps its own title, and the layout's template adds the suffix.
     expect(faqMetadata.title).toBe('FAQ: alerts, privacy, offline and the code');
   });
@@ -152,9 +152,12 @@ describe('structured data', () => {
     expect(organization.url).toBe('https://frame.dev');
     expect(organization.sameAs).toEqual([
       'https://github.com/framerslab/safeos',
+      'https://www.linkedin.com/company/framerslab',
+      'https://twitter.com/framerslab',
+      'https://github.com/framerslab',
+      'https://wilds.ai/discord',
       'https://agentos.sh',
       'https://paracosm.agentos.sh',
-      'https://wilds.ai/discord',
     ]);
   });
 });
