@@ -11,11 +11,11 @@
  */
 
 import { socialImage } from './page-metadata';
+import { ORGANIZATION_SAME_AS } from './frame-profiles';
 
 export const SITE_URL = (process.env.NEXT_PUBLIC_SITE_URL || 'https://safeos.sh').replace(/\/+$/, '');
 export const ORGANIZATION_ID = 'https://frame.dev/#organization';
 export const APP_ID = `${SITE_URL}/#app`;
-const REPOSITORY = 'https://github.com/framerslab/safeos';
 
 export interface ArticleData {
   /** The page's address with a trailing slash, for example `/how-it-works/`. */
@@ -40,7 +40,7 @@ export const ORGANIZATION = {
   name: 'Frame',
   url: 'https://frame.dev',
   email: 'team@frame.dev',
-  sameAs: [REPOSITORY, 'https://agentos.sh', 'https://paracosm.agentos.sh', 'https://wilds.ai/discord'],
+  sameAs: [...ORGANIZATION_SAME_AS],
 };
 
 /**
