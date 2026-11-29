@@ -96,7 +96,7 @@ async function recordVariant(browser, recipe, view, avif) {
     let frames;
     try {
       cut = await recipe.record({
-        page, view, top, crop, prepared,
+        page, view, top, crop, prepared, cdp,
         // The run calls it at the live picture: in the slower page check, the main thread slows there.
         slowPage: async () => { if (slowerPage > 1) await cdp.send('Emulation.setCPUThrottlingRate', { rate: slowerPage }); },
         nextFrameAfter: recording.nextFrameAfter, captureFrame: recording.capture,
