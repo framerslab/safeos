@@ -545,6 +545,8 @@ list shows, or everything, each with its count. Every delete asks once and says 
 undone; an alert goes with its picture, and settings, pets, sounds and setup stay. On a server
 tab the same keys delete on the server (`DELETE /api/alerts/:id`, `DELETE /api/analysis/:id`,
 the signed-in owner's own rows only), and a row leaves only once the server answers.
+When the device or the server refuses a delete, the alerts stay; in the select state they stay
+ticked, and the words name the bar's **Delete {n} alerts** key to try again.
 **Download a copy**, under the list, saves a file of this device's settings, alerts and saved
 pictures.
 
