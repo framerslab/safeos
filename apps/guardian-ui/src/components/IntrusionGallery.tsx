@@ -383,7 +383,8 @@ export function IntrusionGallery({ className = '', limit }: IntrusionGalleryProp
   // Deleting: the question asked, the count being deleted, what was refused.
   const [asking, setAsking] = useState<{ kind: 'one'; id: string } | { kind: 'selected'; ids: string[] } | { kind: 'all'; count: number } | null>(null);
   const [deletingCount, setDeletingCount] = useState<number | null>(null);
-  const [viewerFailed, setViewerFailed] = useState(false);
+  // The open picture whose delete was refused: its line shows on that picture only.
+  const [refusedId, setRefusedId] = useState<string | null>(null);
   const [problem, setProblem] = useState<string | null>(null);
   const [readFailed, setReadFailed] = useState(false);
   const [said, setSaid] = useState('');
@@ -462,12 +463,12 @@ export function IntrusionGallery({ className = '', limit }: IntrusionGalleryProp
     const answer = await deleteIntrusionFrame(id);
     setDeletingCount(null);
     if (answer === 'failed') {
-      setViewerFailed(true);
+      setRefusedId(id);
       // The question's Delete picture left with it: focus goes to the picture's Close key.
       requestAnimationFrame(() => { if (focusIsLost()) closeRef.current?.focus(); });
       return;
     }
-    setViewerFailed(false);
+    setRefusedId(null);
     const rest = frames.filter((f) => f.id !== id);
     setFrames(rest);
     setSelectedIds((prev) => { const next = new Set(prev); next.delete(id); return next; });
@@ -666,7 +667,7 @@ export function IntrusionGallery({ className = '', limit }: IntrusionGalleryProp
               frame={frame}
               isSelected={selectedIds.has(frame.id)}
               onSelect={() => toggleSelection(frame.id)}
-              onView={() => { setViewerFailed(false); setViewingFrame(frame); }}
+              onView={() => { setRefusedId(null); setViewingFrame(frame); }}
             />
           ))}
         </div>
@@ -679,7 +680,7 @@ export function IntrusionGallery({ className = '', limit }: IntrusionGalleryProp
           onAcknowledge={() => void handleAcknowledge(viewingFrame.id)}
           onDelete={() => ask({ kind: 'one', id: viewingFrame.id })}
           deleting={deletingCount !== null}
-          failed={viewerFailed}
+          failed={refusedId === viewingFrame.id}
           closeRef={closeRef}
           onClose={() => setViewingFrame(null)}
           onPrevious={handlePreviousFrame}
