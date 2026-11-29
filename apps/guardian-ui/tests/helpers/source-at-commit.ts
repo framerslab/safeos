@@ -22,12 +22,30 @@ function git(args: string[]): string {
 
 const present = new Set<string>();
 
+/** Waits without a timer, since the reads around it are synchronous. */
+function pause(ms: number) {
+  Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, ms);
+}
+
 function ensureCommit(sha: string) {
   if (present.has(sha)) return;
-  try {
-    git(['cat-file', '-e', `${sha}^{commit}`]);
-  } catch {
-    git(['fetch', '--no-tags', '--depth=1', 'origin', sha]);
+  // Test files run in parallel workers, and two fetches into one shallow
+  // checkout collide on its lock: a fetch that fails looks for the commit
+  // again, since the other may have brought it, then waits and tries again.
+  for (let attempt = 1; ; attempt += 1) {
+    try {
+      git(['cat-file', '-e', `${sha}^{commit}`]);
+      break;
+    } catch {
+      // Not here yet.
+    }
+    try {
+      git(['fetch', '--no-tags', '--depth=1', 'origin', sha]);
+      break;
+    } catch (error) {
+      if (attempt >= 30) throw error;
+      pause(1000);
+    }
   }
   present.add(sha);
 }
