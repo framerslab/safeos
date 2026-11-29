@@ -306,7 +306,10 @@ html.light .history-field {
   border-top: 1px solid var(--ap-divider);
   color: var(--ap-quiet);
 }
-.history-row > .history-row__keys { grid-area: keys; }
+/* The key row's 4 px inset, room for the focus ring inside a row that can
+   scroll, stands outside the row's edge: its keys line up with Open picture
+   and stand 8 px from it, at every width. */
+.history-row > .history-row__keys { grid-area: keys; margin: -4px; }
 .history-row > .history-row__details,
 .history-row > .history-problem { grid-column: 1 / -1; }
 
@@ -408,6 +411,9 @@ html.light .history-field {
   .history-row > .history-row__open,
   .history-row > .history-row__keys {
     align-self: start;
+  }
+
+  .history-row > .history-row__open {
     width: 100%;
   }
 

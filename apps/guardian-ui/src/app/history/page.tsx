@@ -1069,6 +1069,7 @@ export default function HistoryPage() {
                         type="button"
                         className="alert-pictures-key"
                         aria-disabled={blocked || deleting !== null || count === 0 ? 'true' : undefined}
+                        aria-describedby={blocked ? 'history-reload-first' : undefined}
                         onClick={() => void runClear()}
                       >
                         {deleting ? deletingAlerts(deleting.length) : deleteAlertsKey(count, clearScope === 'all')}
@@ -1187,6 +1188,7 @@ export default function HistoryPage() {
                   type="button"
                   className="alert-pictures-key history-bar__key"
                   aria-disabled={(blocked && local) || deleting !== null ? 'true' : undefined}
+                  aria-describedby={blocked && local ? 'history-reload-first' : undefined}
                   onClick={() => { if (!(blocked && local) && deleting === null) setAsking({ kind: 'selected', keys: tickedKeys }); }}
                 >
                   {deleting !== null ? deletingAlerts(deleting.length)

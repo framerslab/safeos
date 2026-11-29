@@ -761,6 +761,17 @@ html.light .alert-pictures-select {
   margin-left: auto;
 }
 
+/* A row of keys that starts at its line's start: the People gallery's bar of
+   ticked pictures. The row's 4 px inset, room for the focus ring, stands
+   outside the line, so the first key starts where the words above it do. */
+.alert-pictures-keys--start {
+  margin-inline: -4px;
+}
+
+.alert-pictures-keys--start .alert-pictures-keys__row > :first-child {
+  margin-left: 0;
+}
+
 .alert-pictures-keys__row[data-more-after] {
   -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 32px), transparent);
   mask-image: linear-gradient(to right, #000 calc(100% - 32px), transparent);

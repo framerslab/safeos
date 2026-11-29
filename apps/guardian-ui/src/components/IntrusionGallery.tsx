@@ -20,6 +20,7 @@ import {
 } from './icons';
 import { moreThanWatchAllows, peopleInView, peopleAtTime, timeWords } from '../lib/alert-pictures/words';
 import { DeleteQuestion } from './history/DeleteQuestion';
+import { KeyRow } from './alert-pictures/KeyRow';
 import { ProblemGlyph } from './alert-pictures/Glyphs';
 import {
   DELETE_THIS_PICTURE, PICTURE_ALONE_QUESTION, PICTURE_REFUSED, allRefused, deleteAllPicturesKey, deleteSelectedPicturesQuestion,
@@ -602,7 +603,8 @@ export function IntrusionGallery({ className = '', limit }: IntrusionGalleryProp
           <span className="text-slate-200" role="status">
             {selectedIds.size} selected
           </span>
-          <div className="flex gap-2 overflow-x-auto">
+          {/* One row: where the keys do not fit it scrolls inside itself, with a previous and a next key */}
+          <KeyRow className="alert-pictures-keys--start">
             <button type="button" onClick={selectedIds.size === frames.length ? clearSelection : selectAll} className="alert-pictures-key">
               {selectedIds.size === frames.length ? 'Select none' : `Select all ${frames.length}`}
             </button>
@@ -616,7 +618,7 @@ export function IntrusionGallery({ className = '', limit }: IntrusionGalleryProp
             >
               {deleteSomePicturesKey(selectedIds.size)}
             </button>
-          </div>
+          </KeyRow>
         </div>
       )}
 

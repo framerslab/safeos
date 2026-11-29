@@ -530,8 +530,10 @@ The People picture library, Wildlife sightings and pictures kept by an
 earlier version of Lost and Found have no automatic deletion by age. The
 **Delete pictures after** choice applies to the alert pictures described above.
 
-History lists every alert this device keeps, newest first, on its first tab, **On this device**
-(the tabs show only with a server of your own: **Server alerts** and **Server analysis**). Above
+History lists the alerts this device keeps, newest first, on its first tab, **On this device**
+(the tabs show only with a server of your own: **Server alerts** and **Server analysis**). Of the
+frames an earlier version of Lost and Found kept, it shows the newest 250; **Clear history**'s
+**Everything in History** counts and deletes every kept entry, the older frames among them. Above
 the list one line counts the alerts and the alert pictures, beside **Delete all {n} alert
 pictures**. **Show** narrows the list to unacknowledged alerts or one kind (Motion, Sound,
 Picture change, Lost and Found, People, Wildlife) and keeps its choice in the address

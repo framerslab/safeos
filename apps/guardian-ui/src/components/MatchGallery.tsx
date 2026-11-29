@@ -557,14 +557,16 @@ export function MatchGallery({ subjectId, onClose }: MatchGalleryProps) {
         )
       ) : (
         <div className="p-4">
-          {/* Select all checkbox */}
-          <label className="flex items-center gap-2 mb-4 cursor-pointer text-sm text-[var(--color-steel-400)]">
-            <input
-              type="checkbox"
-              checked={selectedIds.size === filteredFrames.length && filteredFrames.length > 0}
-              onChange={selectAll}
-              className="w-6 h-6 rounded accent-emerald-500"
-            />
+          {/* Select all: a 24 px box in a 44 px target, its words at 16 px */}
+          <label className="inline-flex items-center min-h-[44px] pr-2 mb-2 cursor-pointer text-base text-[var(--color-steel-200)]">
+            <span className="w-11 h-11 flex-none flex items-center justify-center">
+              <input
+                type="checkbox"
+                checked={selectedIds.size === filteredFrames.length && filteredFrames.length > 0}
+                onChange={selectAll}
+                className="w-6 h-6 m-0 rounded accent-emerald-500"
+              />
+            </span>
             Select all ({filteredFrames.length})
           </label>
           
@@ -602,17 +604,19 @@ export function MatchGallery({ subjectId, onClose }: MatchGalleryProps) {
                       )}
                     </div>
 
-                    {/* Selection checkbox, over the keys a pointer's hover shows */}
-                    <div className="absolute top-2 left-2 z-10">
+                    {/* Selection: a 24 px box in a 44 px target, over the keys a pointer's hover shows */}
+                    <label
+                      className="absolute top-0 left-0 z-10 w-11 h-11 flex items-center justify-center cursor-pointer"
+                      onClick={(e) => e.stopPropagation()}
+                    >
                       <input
                         type="checkbox"
                         checked={selectedIds.has(frame.id)}
                         onChange={() => toggleSelect(frame.id)}
                         aria-label={`Select the picture from ${new Date(frame.timestamp).toLocaleTimeString()}`}
-                        className="w-6 h-6 rounded accent-emerald-500 cursor-pointer"
-                        onClick={(e) => e.stopPropagation()}
+                        className="w-6 h-6 m-0 rounded accent-emerald-500 cursor-pointer"
                       />
-                    </div>
+                    </label>
 
                     {/* Status badges */}
                     <div className="absolute top-2 right-2 flex items-center gap-1">
