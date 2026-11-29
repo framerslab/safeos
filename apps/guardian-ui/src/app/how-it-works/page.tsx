@@ -320,7 +320,11 @@ export default function HowItWorksPage() {
             ). So the number is the level the browser reads, and a different microphone reads the same room
             differently. The page keeps no recording of the microphone: it reads a level, and a server you connect
             receives that level as a number beside the frame (
-            <Code file="~/src/app/monitor/page.tsx" from={748} to={760} />).
+            <Code file="~/src/app/monitor/page.tsx" from={748} to={760} />). Before the first watch on a device, the
+            notice about alert pictures says: “Ask before you watch or listen to another adult or the people you live
+            with. Laws on recording sound differ by place” (
+            <Code file="~/src/components/alert-pictures/PicturesNotice.tsx" from={56} to={56} />,{' '}
+            <Code file="~/src/lib/alert-pictures/words.ts" from={211} to={211} />).
           </p>
 
           <Flow spec={D2B} />
