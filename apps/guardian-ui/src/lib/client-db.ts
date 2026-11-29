@@ -2454,13 +2454,15 @@ export async function deleteIntrusionFrame(id: string): Promise<'deleted' | 'fai
   }
 }
 
-export async function clearAllIntrusionFrames(): Promise<void> {
+export async function clearAllIntrusionFrames(): Promise<'deleted' | 'failed'> {
   try {
     const db = await getDB();
     await db.clear('intrusion_frame');
     alertsChanged();
+    return 'deleted';
   } catch (error) {
     console.warn('[ClientDB] Failed to clear intrusion frames:', error);
+    return 'failed';
   }
 }
 

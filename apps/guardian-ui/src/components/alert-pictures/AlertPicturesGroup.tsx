@@ -22,8 +22,6 @@ import {
   ASK_LINE,
   DELETE_AFTER,
   DELETE_AFTER_LINE,
-  DELETE_ALL,
-  DELETE_FAILED,
   GROUP_NAME,
   ICO_LINK,
   ICO_OFFLINE,
@@ -31,6 +29,7 @@ import {
   KEEPS_LINE,
   KEEP_OFF_LINE,
   KEEP_SWITCH,
+  KEEP_IT,
   KEEP_THEM,
   OUT_OF_ROOM_LINE,
   PRIVATE_WINDOW_LINE,
@@ -38,7 +37,10 @@ import {
   STREET_LINE,
   WINDOW_LINE,
   afterWords,
-  deleteAllQuestion,
+  deleteAllFailed,
+  deleteAllKey,
+  deleteAllPicturesQuestion,
+  deletePicturesKey,
   keptWords,
   limitLine,
 } from '../../lib/alert-pictures/words';
@@ -129,7 +131,7 @@ export function StreetLine() {
   );
 }
 
-/** The question before Delete all pictures: an alert dialog named by its question, focus on Keep them. */
+/** The question before Delete all alert pictures: an alert dialog named by its question, focus on Keep them. */
 function DeleteQuestion({ count, onDelete, onKeep }: { count: number; onDelete: () => void; onKeep: () => void }) {
   const question = useId();
   const keepRef = useRef<HTMLButtonElement>(null);
@@ -149,10 +151,10 @@ function DeleteQuestion({ count, onDelete, onKeep }: { count: number; onDelete: 
   return createPortal(
     <div className="alert-pictures-overlay">
       <div role="alertdialog" aria-modal="true" aria-labelledby={question} className="alert-pictures-question" onKeyDown={onKeyDown}>
-        <p id={question} className="alert-pictures-line" data-lead="">{deleteAllQuestion(count)}</p>
+        <p id={question} className="alert-pictures-line" data-lead="">{deleteAllPicturesQuestion(count)}</p>
         <KeyRow className="alert-pictures-question__keys">
-          <button ref={deleteRef} type="button" className="alert-pictures-key" onClick={onDelete}>{DELETE_ALL}</button>
-          <button ref={keepRef} type="button" className="alert-pictures-key" onClick={onKeep}>{KEEP_THEM}</button>
+          <button ref={deleteRef} type="button" className="alert-pictures-key" onClick={onDelete}>{deletePicturesKey(count)}</button>
+          <button ref={keepRef} type="button" className="alert-pictures-key" onClick={onKeep}>{count === 1 ? KEEP_IT : KEEP_THEM}</button>
         </KeyRow>
       </div>
     </div>,
@@ -174,7 +176,8 @@ export function AlertPicturesGroup({ place }: AlertPicturesGroupProps) {
   const count = useKeptCount();
   const line = useListLine();
   const [asking, setAsking] = useState(false);
-  const [deleteFailed, setDeleteFailed] = useState(false);
+  // The count the failed delete was asked for, or null.
+  const [deleteFailed, setDeleteFailed] = useState<number | null>(null);
   const deleteKey = useRef<HTMLButtonElement>(null);
   const root = useRef<HTMLDivElement>(null);
 
@@ -208,8 +211,9 @@ export function AlertPicturesGroup({ place }: AlertPicturesGroupProps) {
       const here = document.activeElement;
       if (!here || here === document.body) deleteKey.current?.focus();
     });
+    const asked = count ?? 0;
     const answer = await deleteAllPictures();
-    setDeleteFailed(answer === 'failed');
+    setDeleteFailed(answer === 'failed' ? asked : null);
     // The key leaves with the last picture: focus that stood on it goes to the control before it,
     // the age's select. Focus the person has moved elsewhere meanwhile stays where they put it.
     requestAnimationFrame(() => {
@@ -262,15 +266,15 @@ export function AlertPicturesGroup({ place }: AlertPicturesGroupProps) {
             )}
           </div>
           <p className="alert-pictures-quiet">{limitLine(MAX_MONITORING_ALERTS)}</p>
-          {deleteFailed && (
+          {deleteFailed !== null && (
             <p className="alert-pictures-quiet alert-pictures-problem" role="alert">
               <ProblemGlyph />
-              <span>{DELETE_FAILED}</span>
+              <span>{deleteAllFailed(deleteFailed)}</span>
             </p>
           )}
           {count !== null && count > 0 && (
             <button ref={deleteKey} type="button" className="alert-pictures-key alert-pictures-key--wide" onClick={() => setAsking(true)}>
-              {DELETE_ALL}
+              {deleteAllKey(count)}
             </button>
           )}
         </div>

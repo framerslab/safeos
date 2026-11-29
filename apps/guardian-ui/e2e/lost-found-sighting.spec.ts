@@ -446,8 +446,8 @@ for (const look of ['light', 'dark'] as const) {
       const head = page.getByRole('button', { name: /^Alert pictures/ });
       if ((await head.getAttribute('aria-expanded')) !== 'true') await head.click();
       const group = page.getByRole('group', { name: 'Alert pictures', exact: true });
-      await group.getByRole('button', { name: 'Delete all pictures', exact: true }).click();
-      await page.getByRole('alertdialog').getByRole('button', { name: 'Delete all pictures', exact: true }).click();
+      await group.getByRole('button', { name: /^Delete (all \d+ alert pictures|1 alert picture)$/ }).click();
+      await page.getByRole('alertdialog').getByRole('button', { name: /^Delete \d+ pictures?$/ }).click();
       await expect(group.getByText('No pictures kept on this device', { exact: true })).toBeVisible();
       await expect(card.getByText('You deleted its picture.', { exact: true })).toBeVisible();
       await expect(card.getByText(QUESTION, { exact: true })).toBeVisible();

@@ -12,9 +12,7 @@
 import { useState, useEffect, useCallback, useMemo, useRef, type KeyboardEvent } from 'react';
 import {
   IconX,
-  IconCheck,
   IconDownload,
-  IconTrash,
   IconFilter,
   IconChevronLeft,
   IconChevronRight,
@@ -36,6 +34,11 @@ import {
 import { UNREADABLE, closeUpName } from '../lib/alert-pictures/words';
 import { onKeptPicturesChanged } from '../lib/alert-pictures/channel';
 import { deletePicture, usePicture } from '../lib/alert-pictures/keeper';
+import { DeleteQuestion } from './history/DeleteQuestion';
+import {
+  DELETE_THIS_PICTURE, PICTURE_ALONE_QUESTION, PICTURE_WITH_WORDS_QUESTION, deleteAllPicturesKey, deleteSelectedPicturesQuestion,
+  deleteSomePicturesKey, savedDeleteAllQuestion,
+} from '../lib/gallery-delete-words';
 import { onTabMessage } from '../lib/tab-channel';
 import { Moment } from './alert-pictures/PictureBlock';
 import { useLostFoundStore } from '../stores/lost-found-store';
@@ -60,9 +63,11 @@ function isSighting(frame: SavedPicture): frame is KeptSightingPicture {
 
 const READ_FAILED = 'The saved pictures could not be read on this device.';
 
-/** What a delete the device refused says; the pictures it kept stay. */
+/** What a delete the device refused says; the pictures it kept stay, and in a selection stay ticked. */
 const deleteFailed = (count: number): string =>
-  `${count === 1 ? 'The picture' : `${count} pictures`} could not be deleted. Press Delete to try again.`;
+  count === 1
+    ? 'The picture could not be deleted. Press Delete picture to try again.'
+    : `${count} pictures could not be deleted. Press ${deleteSomePicturesKey(count)} to try again.`;
 
 /** What an export says when its marks were refused; the pictures it could not mark stay chosen. */
 const marksFailed = (count: number): string =>
@@ -295,9 +300,20 @@ export function MatchGallery({ subjectId, onClose }: MatchGalleryProps) {
     return kept;
   };
 
-  const handleDelete = async (frame: SavedPicture) => {
-    await removeAll([frame]);
+  // Every delete asks first: one picture, the ticked ones, or every picture the gallery holds.
+  const [asking, setAsking] = useState<{ kind: 'one'; frame: SavedPicture } | { kind: 'selected' } | { kind: 'all' } | null>(null);
+  const askedFrom = useRef<HTMLElement | null>(null);
+  const ask = (question: NonNullable<typeof asking>) => {
+    askedFrom.current = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+    setAsking(question);
   };
+  const keep = () => {
+    setAsking(null);
+    const from = askedFrom.current;
+    requestAnimationFrame(() => from?.focus());
+  };
+
+  const handleDelete = (frame: SavedPicture) => ask({ kind: 'one', frame });
 
   const selection = () => frames.filter((frame) => selectedIds.has(frame.id));
 
@@ -307,9 +323,16 @@ export function MatchGallery({ subjectId, onClose }: MatchGalleryProps) {
     await loadFrames();
   };
 
-  const handleBulkDelete = async () => {
+  const handleBulkDelete = () => ask({ kind: 'selected' });
+  const deleteSelected = async () => {
+    setAsking(null);
     const kept = await removeAll(selection());
-    // Those that stay are still chosen, for another press of Delete.
+    // Those that stay are still ticked, for another press of Delete.
+    setSelectedIds(new Set(kept));
+  };
+  const deleteEvery = async () => {
+    setAsking(null);
+    const kept = await removeAll(frames);
     setSelectedIds(new Set(kept));
   };
 
@@ -392,6 +415,11 @@ export function MatchGallery({ subjectId, onClose }: MatchGalleryProps) {
           <h2 ref={heading} tabIndex={-1} className="text-lg font-semibold text-white">
             Saved pictures
           </h2>
+          {frames.length > 0 && (
+            <button type="button" className="alert-pictures-key" onClick={() => ask({ kind: 'all' })}>
+              {deleteAllPicturesKey(frames.length)}
+            </button>
+          )}
           {onClose && (
             <button
               onClick={onClose}
@@ -434,20 +462,14 @@ export function MatchGallery({ subjectId, onClose }: MatchGalleryProps) {
           {/* Selection actions */}
           {selectedIds.size > 0 && (
             <div className="flex items-center gap-2">
-              <span className="text-xs text-[var(--color-steel-400)]">
+              <span className="text-base text-[var(--color-steel-200)]" role="status">
                 {selectedIds.size} selected
               </span>
-              <button
-                onClick={handleBulkAcknowledge}
-                className="px-3 py-1.5 bg-emerald-600 hover:bg-emerald-500 text-white rounded-lg text-sm"
-              >
+              <button type="button" onClick={handleBulkAcknowledge} className="alert-pictures-key">
                 Acknowledge
               </button>
-              <button
-                onClick={handleBulkDelete}
-                className="px-3 py-1.5 bg-red-600 hover:bg-red-500 text-white rounded-lg text-sm"
-              >
-                Delete
+              <button type="button" onClick={handleBulkDelete} className="alert-pictures-key">
+                {deleteSomePicturesKey(selectedIds.size)}
               </button>
             </div>
           )}
@@ -618,26 +640,6 @@ export function MatchGallery({ subjectId, onClose }: MatchGalleryProps) {
                       >
                         <IconExpand size={16} className="text-white" aria-hidden="true" />
                       </button>
-                      <button
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          handleAcknowledge(frame);
-                        }}
-                        className="p-2 bg-emerald-500/50 rounded-full hover:bg-emerald-500/70 transition-colors"
-                        aria-label="Acknowledge this picture"
-                      >
-                        <IconCheck size={16} className="text-white" aria-hidden="true" />
-                      </button>
-                      <button
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          handleDelete(frame);
-                        }}
-                        className="p-2 bg-red-500/50 rounded-full hover:bg-red-500/70 transition-colors"
-                        aria-label="Delete this picture"
-                      >
-                        <IconTrash size={16} className="text-white" aria-hidden="true" />
-                      </button>
                     </div>
                   </div>
 
@@ -769,17 +771,42 @@ export function MatchGallery({ subjectId, onClose }: MatchGalleryProps) {
                       Acknowledge
                     </button>
                   )}
-                  <button
-                    onClick={() => handleDelete(selectedFrame)}
-                    className="px-4 py-2 bg-red-600 hover:bg-red-500 text-white rounded-lg transition-colors"
-                  >
-                    Delete
+                  <button type="button" onClick={() => handleDelete(selectedFrame)} className="alert-pictures-key">
+                    {DELETE_THIS_PICTURE}
                   </button>
                 </div>
               </div>
             </div>
           </div>
         </div>
+      )}
+
+      {asking?.kind === 'one' && (
+        <DeleteQuestion
+          question={isSighting(asking.frame) ? PICTURE_WITH_WORDS_QUESTION : PICTURE_ALONE_QUESTION}
+          deleteWords={DELETE_THIS_PICTURE}
+          keepWords="Keep it"
+          onDelete={() => { const { frame } = asking; setAsking(null); void removeAll([frame]); }}
+          onKeep={keep}
+        />
+      )}
+      {asking?.kind === 'selected' && (
+        <DeleteQuestion
+          question={deleteSelectedPicturesQuestion(selectedIds.size)}
+          deleteWords={deleteSomePicturesKey(selectedIds.size)}
+          keepWords={selectedIds.size === 1 ? 'Keep it' : 'Keep them'}
+          onDelete={() => void deleteSelected()}
+          onKeep={keep}
+        />
+      )}
+      {asking?.kind === 'all' && (
+        <DeleteQuestion
+          question={savedDeleteAllQuestion(frames.length, filter !== 'all')}
+          deleteWords={deleteSomePicturesKey(frames.length)}
+          keepWords={frames.length === 1 ? 'Keep it' : 'Keep them'}
+          onDelete={() => void deleteEvery()}
+          onKeep={keep}
+        />
       )}
     </div>
   );

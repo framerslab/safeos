@@ -2163,7 +2163,7 @@ export async function checkApp(browser, baseUrl, outDir) {
   // open again until the device is back online, since the installed copy goes
   // with the rest and only a load with a connection stores it again.
   // Cancelled, it clears nothing.
-  const ASK_ONLINE = 'Clear all data on this device? Alerts, pictures, pets, sounds and settings leave this device.';
+  const ASK_ONLINE = 'Clear all data on this device? Alerts, pictures, pets, sounds and settings leave this device, and setup starts again. This cannot be undone.';
   const ASK_OFFLINE = `${ASK_ONLINE} SafeOS will not open again until you are back online.`;
   // What a clear would change: the setup record's finished setup and use.
   const setupRecord = (page) => page.evaluate(() => {

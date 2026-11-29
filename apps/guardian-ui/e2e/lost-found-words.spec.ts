@@ -391,9 +391,10 @@ test.describe('The gallery on a touch screen', () => {
     await expect(page.getByRole('button', { name: 'Start Monitoring' })).toBeVisible({ timeout: 30_000 });
     await savePicture(page);
 
-    // A finger shows no hover, so the tile's keys are out of sight: the tap lands where Delete stands.
+    // A finger shows no hover, so the tile's key is out of sight: the tap lands on the picture and opens it.
     await page.goto('/lost-found/gallery/', { waitUntil: 'networkidle', timeout: 60_000 });
-    const key = (await page.getByRole('button', { name: 'Delete this picture', exact: true }).boundingBox())!;
+    await expect(page.getByRole('button', { name: 'Delete this picture', exact: true })).toHaveCount(0);
+    const key = (await page.getByRole('button', { name: 'Open this picture', exact: true }).first().boundingBox())!;
     await page.touchscreen.tap(key.x + key.width / 2, key.y + key.height / 2);
     const opened = page.getByRole('dialog', { name: QUESTION, exact: true });
     await expect(opened.getByText(QUESTION, { exact: true })).toBeVisible();
