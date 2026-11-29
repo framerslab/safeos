@@ -8,17 +8,17 @@
  * sightings to the Wildlife store, and answers which went.
  */
 
-const deleteSaved = jest.fn();
-const deleteDetections = jest.fn();
-const forgetDeletedPictures = jest.fn(async () => undefined);
+const mockDeleteSaved = jest.fn();
+const mockDeleteDetections = jest.fn();
+const mockForgetDeletedPictures = jest.fn(async () => undefined);
 
 jest.mock('@/stores/monitoring-store', () => ({
-  useMonitoringStore: { getState: () => ({ deleteSaved }) },
+  useMonitoringStore: { getState: () => ({ deleteSaved: mockDeleteSaved }) },
 }));
 jest.mock('@/stores/animal-alert-store', () => ({
-  useAnimalAlertStore: { getState: () => ({ deleteDetections }) },
+  useAnimalAlertStore: { getState: () => ({ deleteDetections: mockDeleteDetections }) },
 }));
-jest.mock('@/lib/alert-pictures/keeper', () => ({ forgetDeletedPictures }));
+jest.mock('@/lib/alert-pictures/keeper', () => ({ forgetDeletedPictures: mockForgetDeletedPictures }));
 
 import {
   allChoice, bySource, dayChoice, deleteAlertsKey, deleteEntries, deleteSelectedQuestion, deletedAlerts, entriesFor,
@@ -40,9 +40,9 @@ const entries: HistoryEntryRef[] = [
 const ids = (list: HistoryEntryRef[]) => list.map((entry) => entry.id);
 
 beforeEach(() => {
-  deleteSaved.mockReset();
-  deleteDetections.mockReset();
-  forgetDeletedPictures.mockClear();
+  mockDeleteSaved.mockReset();
+  mockDeleteDetections.mockReset();
+  mockForgetDeletedPictures.mockClear();
 });
 
 it('takes the entries older than a day or a week by their time, and counts an entry with no time as older', () => {
@@ -69,25 +69,25 @@ it('sorts the entries by the store each is kept in', () => {
 });
 
 it('deletes the alerts and frames in one call, then the sightings, and drops the deleted pictures from every tab', async () => {
-  deleteSaved.mockResolvedValue({ result: 'deleted', pictureIds: ['picture-1'] });
+  mockDeleteSaved.mockResolvedValue({ result: 'deleted', pictureIds: ['picture-1'] });
   const answer = await deleteEntries(entries);
-  expect(deleteSaved).toHaveBeenCalledTimes(1);
-  expect(deleteSaved).toHaveBeenCalledWith({
+  expect(mockDeleteSaved).toHaveBeenCalledTimes(1);
+  expect(mockDeleteSaved).toHaveBeenCalledWith({
     alertIds: ['motion-now', 'sound-2-days', 'no-time'], matchFrameIds: ['frame-8-days'], intrusionFrameIds: ['people-3-hours'],
   });
-  expect(deleteDetections).toHaveBeenCalledWith(['deer-10-days']);
-  expect(forgetDeletedPictures).toHaveBeenCalledWith(['picture-1']);
+  expect(mockDeleteDetections).toHaveBeenCalledWith(['deer-10-days']);
+  expect(mockForgetDeletedPictures).toHaveBeenCalledWith(['picture-1']);
   expect(answer.failed).toEqual([]);
   expect(answer.deleted).toHaveLength(entries.length);
 });
 
 it('keeps every stored entry when the client store refuses, and answers them as not deleted', async () => {
-  deleteSaved.mockResolvedValue({ result: 'failed' });
+  mockDeleteSaved.mockResolvedValue({ result: 'failed' });
   const answer = await deleteEntries(entries.slice(0, 4));
   expect(ids(answer.failed)).toEqual(['motion-now', 'sound-2-days', 'frame-8-days', 'people-3-hours']);
   expect(answer.deleted).toEqual([]);
-  expect(forgetDeletedPictures).not.toHaveBeenCalled();
-  expect(deleteDetections).not.toHaveBeenCalled();
+  expect(mockForgetDeletedPictures).not.toHaveBeenCalled();
+  expect(mockDeleteDetections).not.toHaveBeenCalled();
 });
 
 it('says what goes and how many, in the singular for one', () => {
