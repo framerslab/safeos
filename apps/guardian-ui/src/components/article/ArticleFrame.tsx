@@ -133,7 +133,7 @@ export function ArticleFrame({ trail, title, dateLine, dateTime, readTime, tags,
           <div className="flex items-center gap-4">
             <MakerMark maker="frame" size={40} />
             <div>
-              <p className="type-label text-white">Frame.dev Team</p>
+              <p className="type-body text-white"><strong>Frame.dev Team</strong></p>
               <p className="text-slate-200">
                 Frame makes SafeOS and AgentOS.{' '}
                 <a href="https://frame.dev" target="_blank" rel="noopener noreferrer" className={LINK_CLASSES}>
