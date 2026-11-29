@@ -365,8 +365,8 @@ test('a kept sighting fills the pet count and the gallery, and deleting its pict
   await expect(opened.getByRole('img', { name: closeUpName(time), exact: true })).toBeVisible();
   await page.screenshot({ path: testInfo.outputPath('lost-found-kept-opened-1280.png') });
   await opened.getByRole('button', { name: 'Delete picture', exact: true }).click();
-  const question = page.getByRole('alertdialog', { name: 'Delete this picture? The alert’s words stay. This cannot be undone.' });
-  await question.getByRole('button', { name: 'Delete picture', exact: true }).click();
+  const asked = page.getByRole('alertdialog', { name: 'Delete this picture? The alert’s words stay. This cannot be undone.' });
+  await asked.getByRole('button', { name: 'Delete picture', exact: true }).click();
   await expect(page.getByText('No pictures saved', { exact: true })).toBeVisible();
   await expect(page.getByRole('heading', { name: 'Saved pictures', exact: true })).toBeFocused();
   expect(keptRows(await readDatabase(page))).toEqual([]);
