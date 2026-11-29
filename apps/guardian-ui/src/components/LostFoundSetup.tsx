@@ -247,7 +247,7 @@ export function LostFoundSetup({ onComplete, onCancel }: LostFoundSetupProps) {
               </button>
               <button
                 onClick={() => setStep('upload')}
-                className="px-6 py-2 bg-emerald-600 hover:bg-emerald-500 text-white rounded-lg transition-colors"
+                className="type-key px-6 py-2 bg-emerald-600 hover:bg-emerald-500 text-white rounded-lg transition-colors"
               >
                 Continue
               </button>
@@ -355,7 +355,7 @@ export function LostFoundSetup({ onComplete, onCancel }: LostFoundSetupProps) {
               <button
                 onClick={() => setStep('configure')}
                 disabled={images.length < MIN_PET_PHOTOS || !name.trim()}
-                className="px-6 py-2 bg-emerald-600 hover:bg-emerald-500 disabled:bg-[var(--color-steel-700)] disabled:text-[var(--color-steel-500)] text-white rounded-lg transition-colors"
+                className="type-key px-6 py-2 bg-emerald-600 hover:bg-emerald-500 disabled:bg-[var(--color-steel-700)] disabled:text-[var(--color-steel-500)] text-white rounded-lg transition-colors"
               >
                 Continue
               </button>
@@ -607,7 +607,7 @@ export function LostFoundSetup({ onComplete, onCancel }: LostFoundSetupProps) {
               </button>
               <button
                 onClick={processAndCreate}
-                className="px-6 py-2 bg-emerald-600 hover:bg-emerald-500 text-white rounded-lg transition-colors"
+                className="type-key px-6 py-2 bg-emerald-600 hover:bg-emerald-500 text-white rounded-lg transition-colors"
               >
                 Start Watching
               </button>

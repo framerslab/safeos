@@ -528,7 +528,7 @@ export function MatchGallery({ subjectId, onClose }: MatchGalleryProps) {
       {filteredFrames.length === 0 ? (
         !readFailed && (
           <div className="text-center py-12">
-            <p className="text-[var(--color-steel-400)]">
+            <p className={`${frames.length === 0 ? 'type-entry' : 'type-body'} text-[var(--color-steel-400)]`}>
               {frames.length === 0 ? 'No pictures saved' : 'None of the saved pictures fit this filter'}
             </p>
           </div>
@@ -764,14 +764,14 @@ export function MatchGallery({ subjectId, onClose }: MatchGalleryProps) {
                   {!selectedFrame.acknowledged && (
                     <button
                       onClick={() => handleAcknowledge(selectedFrame)}
-                      className="px-4 py-2 bg-emerald-600 hover:bg-emerald-500 text-white rounded-lg transition-colors"
+                      className="type-key px-4 py-2 bg-emerald-600 hover:bg-emerald-500 text-white rounded-lg transition-colors"
                     >
                       Acknowledge
                     </button>
                   )}
                   <button
                     onClick={() => handleDelete(selectedFrame)}
-                    className="px-4 py-2 bg-red-600 hover:bg-red-500 text-white rounded-lg transition-colors"
+                    className="type-key px-4 py-2 bg-red-600 hover:bg-red-500 text-white rounded-lg transition-colors"
                   >
                     Delete
                   </button>

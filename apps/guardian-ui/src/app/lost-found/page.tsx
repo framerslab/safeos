@@ -177,7 +177,7 @@ export default function LostFoundPage() {
           <h1 className="type-headline text-white mb-2">
             Lost and Found
           </h1>
-          <p className="text-[var(--color-steel-400)]">
+          <p className="type-body text-[var(--color-steel-400)]">
             Watch your camera for anything with your lost pet&apos;s colouring
           </p>
         </div>
@@ -200,7 +200,7 @@ export default function LostFoundPage() {
                   {!isWatching && activeSubject.type !== 'person' && (
                     <button
                       onClick={(event) => void guard(handleStartMonitoring(activeSubject.id), event.currentTarget)}
-                      className="px-4 py-2 bg-emerald-600 hover:bg-emerald-500 text-white rounded-lg flex items-center gap-2 transition-colors"
+                      className="type-key px-4 py-2 bg-emerald-600 hover:bg-emerald-500 text-white rounded-lg flex items-center gap-2 transition-colors"
                     >
                       Start Monitoring
                       <IconArrowRight size={16} />
@@ -219,7 +219,7 @@ export default function LostFoundPage() {
                   <div className="flex items-center gap-3">
                     <Link
                       href="/monitor"
-                      className="px-4 py-2 bg-emerald-600 hover:bg-emerald-500 text-white rounded-lg transition-colors"
+                      className="type-key px-4 py-2 bg-emerald-600 hover:bg-emerald-500 text-white rounded-lg transition-colors"
                     >
                       Go to Monitor
                     </Link>
@@ -358,7 +358,7 @@ export default function LostFoundPage() {
                 <h3 className="type-entry text-white mb-2">
                   No Subjects Yet
                 </h3>
-                <p className="text-[var(--color-steel-400)] max-w-md mx-auto">
+                <p className="type-body text-[var(--color-steel-400)] max-w-md mx-auto">
                   Add a subject to start watching. Upload photos of your lost pet, and the monitor
                   checks your camera for anything with the same colouring while it stays open.
                 </p>
