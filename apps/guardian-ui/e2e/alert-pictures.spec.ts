@@ -38,6 +38,7 @@ import {
   naturalSize,
   near,
   notesOf,
+  pageAtRest,
   partsPastEdge,
   pixelsAt,
   pngUrl,
@@ -847,6 +848,19 @@ const keptRows = (reading: DatabaseReading | null) => (reading?.pictures ?? []).
 const keptCount = async (page: Page) => {
   const reading = await databaseNow(page);
   return reading ? keptRows(reading).length : -1;
+};
+
+/**
+ * True when the two parts stand on one row: their boxes share some height. Both boxes are read
+ * in one call, so they are of one page. Read in two calls, a page that moves between them puts
+ * the two parts rows apart.
+ */
+const onOneRow = async (a: Locator, b: Locator) => {
+  const other = await b.elementHandle();
+  return a.evaluate((first, second) => {
+    const [one, two] = [first.getBoundingClientRect(), second!.getBoundingClientRect()];
+    return one.height > 0 && two.height > 0 && one.top < two.bottom && two.top < one.bottom;
+  }, other);
 };
 
 /** Opens the watch's settings group "Alert pictures" and answers it. */
@@ -1713,6 +1727,132 @@ test.describe('The group and the notice: order, sizes and faults', () => {
     });
   });
 
+  // The walks below double the text and then read one box after another, each in its own call.
+  // Those boxes are of one page only when the page has stopped changing by the time the text
+  // step returns. This reads the switch's row frame by frame from that moment, and keeps a
+  // picture of the row at rest.
+  test('the 200 per cent text step returns with the page at rest, 320 px', async ({ page, context }) => {
+    await page.setViewportSize({ width: 320, height: 700 });
+    await seedDevice(context, { settings: MOTION_ONLY });
+    await seedKept(page, 2);
+    await page.goto('/monitor/', { waitUntil: 'networkidle' });
+    const found = await openWatchGroup(page);
+    await doubleText(page);
+    const read = await keepSwitch(found).evaluate(async (key) => {
+      const label = key.closest('.alert-pictures-row')!.querySelector('.alert-pictures-row__label')!;
+      const fold = key.closest('[id$="-content"]') as HTMLElement;
+      const running = () => document.getAnimations()
+        .filter((animation): animation is CSSTransition => animation instanceof CSSTransition && animation.playState === 'running');
+      const reading = () => {
+        const counts: Record<string, number> = {};
+        for (const { transitionProperty } of running()) counts[transitionProperty] = (counts[transitionProperty] ?? 0) + 1;
+        const [labelBox, keyBox] = [label.getBoundingClientRect(), key.getBoundingClientRect()];
+        return {
+          labelTop: Math.round(labelBox.top),
+          switchTop: Math.round(keyBox.top),
+          rowHeight: Math.round(Math.max(labelBox.height, keyBox.height)),
+          scrollY: Math.round(scrollY),
+          pageHeight: document.documentElement.scrollHeight,
+          labelSize: getComputedStyle(label).fontSize,
+          transitions: Object.entries(counts).map(([property, count]) => `${property} x${count}`).sort().join(', '),
+        };
+      };
+      const began = performance.now();
+      const first = reading();
+      const frames = [{ ms: 0, ...first }];
+      let last = JSON.stringify(first);
+      // Every frame that differs from the one before it, until twelve frames in a row are the same.
+      for (let same = 0; same < 12 && frames.length < 240;) {
+        await new Promise((resolve) => requestAnimationFrame(resolve));
+        const now = reading();
+        if (JSON.stringify(now) === last) same += 1;
+        else {
+          same = 0;
+          last = JSON.stringify(now);
+          frames.push({ ms: Math.round(performance.now() - began), ...now });
+        }
+      }
+      return {
+        frames,
+        // The fold round the group: the height it allows, and the height its content takes.
+        fold: { maxHeight: fold.style.maxHeight, shown: fold.clientHeight, content: fold.scrollHeight },
+      };
+    });
+    await test.info().attach('text-step-frames.json', { body: JSON.stringify(read, null, 2), contentType: 'application/json' });
+    expect.soft(read.frames[0].transitions, 'transitions still running when the text step returned').toBe('');
+    expect(read.frames.slice(1), 'what the page changed after the text step returned').toEqual([]);
+    // The page scrolls smoothly: the row comes into view in one step, and the picture waits for rest.
+    await keepSwitch(found).evaluate((key) => key.closest('.alert-pictures-row')!.scrollIntoView({ block: 'center', behavior: 'instant' }));
+    await pageAtRest(page);
+    await page.screenshot({ path: test.info().outputPath('switch-row-320-px-200-per-cent.png') });
+  });
+
+  // An open fold shows the whole of what it holds. Its words grow when the text doubles, and the
+  // fold grows with them, so nothing under its last line is hidden at 200 per cent. A fold's
+  // heights are whole pixels and its content's are not, so they may differ by one pixel.
+  test('an open fold shows the whole of its content after the text doubles, 320 px', async ({ page, context }) => {
+    await page.setViewportSize({ width: 320, height: 700 });
+    await seedDevice(context, { settings: MOTION_ONLY });
+    await seedKept(page, 2);
+    await page.goto('/monitor/', { waitUntil: 'networkidle' });
+    await openWatchGroup(page);
+    const folds = () => page.evaluate(() => Array.from(
+      document.querySelectorAll<HTMLElement>('button[aria-expanded="true"][aria-controls$="-content"]'),
+      (head) => {
+        const fold = document.getElementById(head.getAttribute('aria-controls')!)!;
+        return { fold: fold.id, shown: fold.clientHeight, content: fold.scrollHeight };
+      },
+    ));
+    const hidden = (readings: Awaited<ReturnType<typeof folds>>) =>
+      readings.filter(({ shown, content }) => content > shown + 1);
+    await pageAtRest(page);
+    const opened = await folds();
+    expect(opened.map(({ fold }) => fold), 'the Alert pictures fold is open').toContain('alert-pictures-content');
+    expect(hidden(opened), 'each open fold shows its whole content at 100 per cent').toEqual([]);
+    await doubleText(page);
+    const doubled = await folds();
+    // The foot of the Alert pictures fold, where hidden content would end it early.
+    await page.locator('#alert-pictures-content').evaluate((fold) => {
+      window.scrollTo({ top: scrollY + fold.getBoundingClientRect().bottom - innerHeight / 2, behavior: 'instant' });
+    });
+    await pageAtRest(page);
+    await page.screenshot({ path: test.info().outputPath('alert-pictures-fold-foot-320-px-200-per-cent.png') });
+    expect(hidden(doubled), 'each open fold shows its whole content at 200 per cent').toEqual([]);
+  });
+
+  // The measure of one row reads two boxes, and they are of one page only when nothing moves
+  // between the two reads. Here the page moves on every task: the row steps down by more than
+  // its own height each time, as a page does while the sizes above the row are changing.
+  test('the measure of one row holds while the page moves under it, 320 px', async ({ page, context }) => {
+    await page.setViewportSize({ width: 320, height: 700 });
+    await seedDevice(context, { settings: MOTION_ONLY });
+    await seedKept(page, 2);
+    await page.goto('/monitor/', { waitUntil: 'networkidle' });
+    const found = await openWatchGroup(page);
+    const label = found.getByText('Keep alert pictures', { exact: true }).first();
+    expect(await onOneRow(label, keepSwitch(found)), 'at rest the switch stands beside its label').toBe(true);
+    await keepSwitch(found).evaluate((key) => {
+      const row = key.closest<HTMLElement>('.alert-pictures-row')!;
+      const channel = new MessageChannel();
+      let step = 0;
+      channel.port1.onmessage = () => {
+        if (row.dataset.moving === 'over') {
+          row.style.marginTop = '';
+          return;
+        }
+        step = (step + 1) % 2000;
+        row.style.marginTop = `${step * 400}px`;
+        channel.port2.postMessage(null);
+      };
+      row.dataset.moving = 'yes';
+      channel.port2.postMessage(null);
+    });
+    const reads: boolean[] = [];
+    for (let read = 0; read < 5; read++) reads.push(await onOneRow(label, keepSwitch(found)));
+    await keepSwitch(found).evaluate((key) => { key.closest<HTMLElement>('.alert-pictures-row')!.dataset.moving = 'over'; });
+    expect(reads, 'the switch stands beside its label in every read of the moving page').toEqual([true, true, true, true, true]);
+  });
+
   for (const look of ['dark', 'light'] as const) {
     test.describe(`in the ${look} look`, () => {
       test.use({ colorScheme: look });
@@ -1727,10 +1867,6 @@ test.describe('The group and the notice: order, sizes and faults', () => {
         await startKey(page).click();
         const dialog = notice(page);
         await expect(dialog).toBeVisible();
-        const sameRow = async (a: Locator, b: Locator) => {
-          const [first, second] = [(await a.boundingBox())!, (await b.boundingBox())!];
-          return first.y < second.y + second.height && second.y < first.y + first.height;
-        };
         // Nothing reaches past the root's edges and no line is cut. Keys in a row that scrolls
         // inside itself are reached by scrolling the row, and a select shows its chosen words.
         const fits = async (root: Locator) => root.evaluate((el) => {
@@ -1747,7 +1883,7 @@ test.describe('The group and the notice: order, sizes and faults', () => {
         const start = dialog.getByRole('button', { name: 'Start watching', exact: true });
         for (const text of [100, 200]) {
           if (text === 200) await doubleText(page);
-          expect(await sameRow(goBack, start), `the notice's two keys keep one row at ${text} per cent`).toBe(true);
+          expect(await onOneRow(goBack, start), `the notice's two keys keep one row at ${text} per cent`).toBe(true);
           // Where the keys do not fit, the row scrolls inside itself between its two arrow keys.
           const keys = dialog.locator('.alert-pictures-keys');
           if (await keys.locator('.alert-pictures-keys__row').evaluate((row) => row.scrollWidth > row.clientWidth + 1)) {
@@ -1777,7 +1913,7 @@ test.describe('The group and the notice: order, sizes and faults', () => {
         const found = await openWatchGroup(page);
         for (const text of [100, 200]) {
           if (text === 200) await doubleText(page);
-          expect(await sameRow(found.getByText('Keep alert pictures', { exact: true }).first(), keepSwitch(found)), `the switch's row keeps one row at ${text} per cent`).toBe(true);
+          expect(await onOneRow(found.getByText('Keep alert pictures', { exact: true }).first(), keepSwitch(found)), `the switch's row keeps one row at ${text} per cent`).toBe(true);
           expect(await fits(found), `nothing in the group is cut at ${text} per cent`).toEqual([]);
         }
         for (const control of [keepSwitch(found), afterSelect(found), deleteAll(found)]) {
@@ -2376,11 +2512,6 @@ async function openSaved(page: Page): Promise<{ card: Locator; dialog: Locator; 
   await expect(dialog).toBeVisible();
   return { card, dialog, time };
 }
-
-const onOneRow = async (a: Locator, b: Locator) => {
-  const [first, second] = [(await a.boundingBox())!, (await b.boundingBox())!];
-  return first.y < second.y + second.height && second.y < first.y + first.height;
-};
 
 /** The words under `root` that reach past its edges or are cut. */
 const cutWords = (root: Locator) => root.evaluate((el) => {

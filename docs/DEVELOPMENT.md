@@ -179,7 +179,12 @@ alert's picture, box and close-up on the card, the live box, the opened
 picture, History, Keep alert pictures and its notice, the room rule, other
 tabs and profiles, the notification's picture, the privacy page and the
 third-party notices, from the sample clip on Chromium's fake camera and from
-canvas cameras. With `PLAYWRIGHT_BASE_URL` set, Playwright
+canvas cameras. Where it doubles the text it reads a page at rest: the text
+step answers when the transitions the new size starts have ended and the
+page's size holds through three frames, and a row is measured from one
+reading of the page, both boxes in one call. At 320 px it opens the watch's
+Alert pictures fold, doubles the text and checks that each open fold shows
+the whole of its content. With `PLAYWRIGHT_BASE_URL` set, Playwright
 tests the site at that address and starts no development server. CI runs this
 spec, the sighting walk, the alert walk (`apps/guardian-ui/e2e/alerts-repeat.spec.ts`),
 which hands the monitor a canvas camera whose picture keeps changing and checks
@@ -610,7 +615,8 @@ microphone once and closes them, so the browser's capture service runs when
 Start watching is pressed. The page notes the press and the moment the frame
 shows the live picture, which must come by 3.5 seconds into the run; a
 variant whose camera starts later is recorded again, at
-most twice. It
+most twice. Its failure gives the camera's time from the press and the
+press's time in the run. It
 holds Watch for with Toffee's one saved photo for
 two seconds, then presses Start watching, and the watch compares the sample
 clip at the app's default Lost and Found settings. The possible sighting must
@@ -620,8 +626,13 @@ starts at its least sensitive setting and its microphone hears silence, so no
 other alert joins the entry; a run with any other alert fails. The recorder hands the page
 the files the run's `photos` name and nothing else, reads each file once and gives the file
 input those bytes; the run's entry in `runs.json` lists them as `enrolled`, each with the
-SHA-256 of the bytes handed over. Settings records a scroll of
-the actual settings list. The producer captures native frames and encodes silent MP4s and WebP posters, with AVIF
+SHA-256 of the bytes handed over. Settings shows the actual
+settings list a screen at a time: each screen arrives in one jump and stands
+still for more than a second. A glide through lines of words darkens and
+lightens the same places frame after frame, and in the light look the flash
+check counts that over a quarter of its 10-degree field at any speed that
+crosses the list within the run; a jump changes each place once.
+The producer captures native frames and encodes silent MP4s and WebP posters, with AVIF
 alternatives when available. It records the source commit, run URL, clip
 credits, visible words, recording positions and file hashes in `runs.json`.
 
@@ -727,8 +738,8 @@ It then reads the encoded frames of each committed Watching recording with
 `scripts/home-run-held.mjs`: the last 2.5 seconds must show the alert the
 watch scrolled to, not the camera from the moment Motion crossed its line,
 and every frame of them must hold still. While recording, the producer moves each held page (the
-opened Dashboard picture, the Watching alert, the first rows and the foot of
-Settings) by the fewest pixels that keep every line of words whole at the
+opened Dashboard picture, the Watching alert and each screen of Settings)
+by the fewest pixels that keep every line of words whole at the
 crop's edges, and fails a held frame that still cuts a word. The Watching
 alert and the Dashboard picture also keep every key, link and switch whole;
 the opened picture narrows in 8 px steps when no scroll position does. It also waits for a recorded
@@ -736,8 +747,11 @@ frame of each held page; when the screencast sends none, because the page
 stopped changing, a DevTools screenshot of the same size is kept as that
 frame.
 The same job runs `scripts/home-run-scripts.test.mjs` with `node --test`:
-tests of the screencast timing, the flash check, the held-alert check and
-the stylesheet inputs, on generated frames and clips; a test that every script
+tests of the screencast timing, the flash check, the held-alert check,
+the stylesheet inputs and the Settings list's moves, on generated frames and
+clips; the Settings test draws a list of words moved as the recipe says and
+gives the frames to the flash check, with each kept frame made up to three
+paints before its moment; a test that every script
 `home-runs.mjs` loads, directly or through the run list and the Lost and Found
 helpers, is a recording input; and a test that the committed runs fail when the
 Lost and Found entry's `enrolled` files differ from the run's `photos` or from

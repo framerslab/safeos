@@ -1,8 +1,8 @@
 {
   "schemaVersion": 1,
-  "commit": "52343024f34ac336748377adb76b1abe1d01cfbf",
-  "run": "https://github.com/framerslab/safeos/actions/runs/46225014622",
-  "inputDigest": "0285cdbdf3152aa2d668b02346f7600b7cb3f3bf6ef3e349e4f4194de192270d",
+  "commit": "a9f535ab5a6db040f6bec053d58b7b4e52a5b705",
+  "run": "https://github.com/framerslab/safeos/actions/runs/46215695345",
+  "inputDigest": "6c0e27f71ac87557a4b720be388c6551bf46053c725088f2b204c26f3ef18120",
   "inputs": {
     ".github/workflows/pictures.yml#record-home-runs": "b4303e7e03543060e716f86842f3ec6c5545a3ad",
     "apps/guardian-ui/next.config.js": "99fd32331c349da96aea4e32dfb61f4a5c1f8fc5",
@@ -28,7 +28,7 @@
     "apps/guardian-ui/scripts/home-capture-settings.json": "a8eb81bac091e53b173a4c1d729cd138b06fabe8",
     "apps/guardian-ui/scripts/home-run-frames.mjs": "247fd15b734126e6a3683a43d9add9844a5024a8",
     "apps/guardian-ui/scripts/home-run-inputs.mjs": "8dd8cdc22d8148351dce9199079e53bd859280c5",
-    "apps/guardian-ui/scripts/home-run-list.mjs": "f1f3135a338ea39f9f1a71486cc9df01c52b55f4",
+    "apps/guardian-ui/scripts/home-run-list.mjs": "1c43b9cb29abed3384565c62602ccc7ce981ab32",
     "apps/guardian-ui/scripts/home-run-seed.mjs": "5238552335fb64610e0add934bc12e0eff324018",
     "apps/guardian-ui/scripts/home-runs.mjs": "eec465dc31a11ba439e75efa001cb9ef0e673318",
     "apps/guardian-ui/scripts/home-wording.cjs": "cfa8293ad63b8ed13ff9fbcd8d1fb4aa5c70f764",
@@ -37,9 +37,9 @@
     "apps/guardian-ui/scripts/read-github-stars.mjs": "945b75c9628de295ca4d15c3b545c5900eff9127",
     "apps/guardian-ui/src/app/dashboard/layout.tsx": "38fc66c8f9c4706135abf72af9e1aca162564567",
     "apps/guardian-ui/src/app/dashboard/page.tsx": "acaf7048cba8c2bab8a3a676c7cf64dc732f0053",
-    "apps/guardian-ui/src/app/globals.css": "e9c6bab29aa91377d0c511b4641b303f8f8534e1",
+    "apps/guardian-ui/src/app/globals.css": "66e3bcae28dd614b55c4061c893117c5c5774b33",
     "apps/guardian-ui/src/app/history/layout.tsx": "87a0553b3d75d2f1efb02967863c62042e7f331a",
-    "apps/guardian-ui/src/app/history/page.tsx": "696aa3825849abe4357f3cf483608280687be643",
+    "apps/guardian-ui/src/app/history/page.tsx": "4fe4d41ba1a28efcda86ae9ab62c242c0bdc1830",
     "apps/guardian-ui/src/app/layout.tsx": "501d62f880a95479d9ce21b37354b8688b370737",
     "apps/guardian-ui/src/app/lost-found/layout.tsx": "6f7684bf9ce77d630571e7d50e256a00feddadf0",
     "apps/guardian-ui/src/app/lost-found/page.tsx": "02ef9783d8dbf9f58957a876372637bcc8462bc0",
@@ -62,7 +62,7 @@
     "apps/guardian-ui/src/components/SubjectPreview.tsx": "98863fbaf1223fd06a82ee5ed08853c7b39a4c43",
     "apps/guardian-ui/src/components/ThemeProvider.tsx": "93895feb1b8dceae5e9caa76415522d250b953c3",
     "apps/guardian-ui/src/components/Toast.tsx": "1834250e36fe40962d8b1e481eb7c0c1c9a82aab",
-    "apps/guardian-ui/src/components/alert-pictures/AlertPicturesGroup.tsx": "b2396cbf521e79902855682f1a6af27e81dea6dc",
+    "apps/guardian-ui/src/components/alert-pictures/AlertPicturesGroup.tsx": "780ff6b336ba2aea4516e5c230ad4b0e6af38222",
     "apps/guardian-ui/src/components/alert-pictures/Glyphs.tsx": "cf6398fe64c63ab9032933befa465d3282a4f5e3",
     "apps/guardian-ui/src/components/alert-pictures/KeyRow.tsx": "0778453792a2555084d9bbe99d4d04ec4170a421",
     "apps/guardian-ui/src/components/alert-pictures/ListLine.tsx": "c959137ddb293ca8816c9a9f58b8ec6058f34c60",
@@ -70,7 +70,7 @@
     "apps/guardian-ui/src/components/alert-pictures/PictureBlock.tsx": "d5d40282034301dae2f0ea065b7a1361eb15a9ff",
     "apps/guardian-ui/src/components/alert-pictures/PictureDialog.tsx": "fde627c04a5319ff7d49e0b43c919b1c4a04823e",
     "apps/guardian-ui/src/components/alert-pictures/PicturesNotice.tsx": "16aee0ecc639925e9d764eac1f256d1f05babafe",
-    "apps/guardian-ui/src/components/app/AppHeader.tsx": "b0b0ef993aa56eb176e242cea1924a40f8f544eb",
+    "apps/guardian-ui/src/components/app/AppHeader.tsx": "97d7f36a57e4b491729b06f6423ef19da8cdfbd9",
     "apps/guardian-ui/src/components/app/LookRow.tsx": "698d281455a9cf85184532eec54aed92a9ea92b5",
     "apps/guardian-ui/src/components/app/NewAlertsCount.tsx": "e01033d8747cad00b0227de4f3eab0240723189b",
     "apps/guardian-ui/src/components/app/PhoneBar.tsx": "228391a7ff342e78bf9ba3bc897c1609c54c507d",
@@ -80,14 +80,12 @@
     "apps/guardian-ui/src/components/dashboard/SinceYouLastLooked.tsx": "25cf44f4faf094fd263aafbb53f8dae11db1deeb",
     "apps/guardian-ui/src/components/dashboard/WatchState.tsx": "085f21bd5bb80f385e7004abb0b886d59ec5531c",
     "apps/guardian-ui/src/components/dashboard/WaysToWatch.tsx": "9dcb6727c58ff206f2415f49269ce8d72544cc69",
-    "apps/guardian-ui/src/components/history/DeleteQuestion.tsx": "1f9724ea2dae3f4530038506dd60b5ef88bad0ce",
-    "apps/guardian-ui/src/components/history/KeptLine.tsx": "85500a2db7b51b3fac72cdc4b5d047f52dafa0e2",
     "apps/guardian-ui/src/components/home/Brand.tsx": "a3b0831ca6fa5dde5c14bda7b9f2af78137650dc",
     "apps/guardian-ui/src/components/icons/WayGlyph.tsx": "4b703be6b273887c813285a37a3a27b6c9c7b4de",
     "apps/guardian-ui/src/components/icons/index.tsx": "99b6cba5c9746f6439496c6eca12c89efd72ab7c",
     "apps/guardian-ui/src/components/layout/SiteShell.tsx": "d18492e0bb993e3f9e438d94e361bacbfab831bb",
     "apps/guardian-ui/src/components/layout/index.tsx": "c276b18e5c62fcd10d2ae546f1d853986909c0e7",
-    "apps/guardian-ui/src/components/monitor/ExpandableSection.tsx": "a126f05007492c0f652114ef0dbc834f122dbebc",
+    "apps/guardian-ui/src/components/monitor/ExpandableSection.tsx": "0dcac2646e98ca3e52d299207d5ff7963defc204",
     "apps/guardian-ui/src/components/monitor/InlineSettingsPanel.tsx": "ea1a87d4f838271b28f855b70a696d4bb70e5275",
     "apps/guardian-ui/src/components/monitor/Tooltip.tsx": "419d61b2e06d51857de7656b0f11f813f20f6f02",
     "apps/guardian-ui/src/components/monitor/WatchFor.tsx": "dd0817603e9c5370d6abe183029cebc14b67fa9c",
@@ -120,21 +118,21 @@
     "apps/guardian-ui/src/lib/alert-id.ts": "19b03187fc21009b69427d560feb919ff70f8984",
     "apps/guardian-ui/src/lib/alert-pictures/capture.ts": "08bf8f9224fe86ffc8a9bb908e69dacb96e13d18",
     "apps/guardian-ui/src/lib/alert-pictures/channel.ts": "cbd97a1252e22d73ff8ce8518700946f3ceb791f",
-    "apps/guardian-ui/src/lib/alert-pictures/keeper.ts": "d96b70c7e422b45e91751f1fd8be64075356b1f1",
+    "apps/guardian-ui/src/lib/alert-pictures/keeper.ts": "95fd278dfd1074fd201cb10dc6dc26cb1c877037",
     "apps/guardian-ui/src/lib/alert-pictures/opened.ts": "317e33431cdf0394ce25d7892a1d0e524bce6a4b",
     "apps/guardian-ui/src/lib/alert-pictures/pet-photo.ts": "ec5c01de973823a07820ca317e2a6f33ace2e9bf",
     "apps/guardian-ui/src/lib/alert-pictures/rules.ts": "cf73451c838df2cff405b09b129ebfe7fad1c1ac",
-    "apps/guardian-ui/src/lib/alert-pictures/words.ts": "407eaf35db0e76e69245a7cfb9092ee01887f3e1",
+    "apps/guardian-ui/src/lib/alert-pictures/words.ts": "08747096638ffc1ddbb0d5ca376e03c5c8b232dc",
     "apps/guardian-ui/src/lib/animal-detection.ts": "a3f5eadf5dd3536d6bdedfbf4c30d137ef07d31d",
     "apps/guardian-ui/src/lib/animal-kinds.ts": "7b77673ce6a058038dc08b12d5a9528a339610b2",
-    "apps/guardian-ui/src/lib/app-routes.ts": "fad8ddff821416547aebb36ab0cfb2c6e3d13fa8",
+    "apps/guardian-ui/src/lib/app-routes.ts": "f3b893fe7bb51aba3e836d304c02e0cf4d2bd820",
     "apps/guardian-ui/src/lib/audio-levels.ts": "28654201437f50e81cd5d89a7607b33c3e712f17",
     "apps/guardian-ui/src/lib/browser-asks.ts": "85c39af607923ca0931477466839b88adc40c765",
     "apps/guardian-ui/src/lib/browser-notification.ts": "d7e30ccd49656488d7308f1a961156137e3ad57a",
     "apps/guardian-ui/src/lib/camera-constraints.ts": "cc73d282a0f0d9833bc5497b1fb63da1ae17b93c",
     "apps/guardian-ui/src/lib/camera-failure.ts": "4175a5a71a017740e7c3ff27b1f53b72f9e8301f",
     "apps/guardian-ui/src/lib/camera-handoff.ts": "a15da41ed3928f1f308fdc4335e8ae532adf33d4",
-    "apps/guardian-ui/src/lib/client-db.ts": "c2f5e514bfa388fa6ac00265d7fe625b5a9fbd22",
+    "apps/guardian-ui/src/lib/client-db.ts": "477492f6f22557662bd8f01f12c217e3960e30f3",
     "apps/guardian-ui/src/lib/clock-time.ts": "ac288bb0ddde4af21ad6727649f4080b1270be3a",
     "apps/guardian-ui/src/lib/custom-media-player.ts": "a01988e0070496dbb262b112a424412fc8a56d7a",
     "apps/guardian-ui/src/lib/custom-sounds-db.ts": "84ae6fabf0fb056cd36a59fb850a12c6f2b2b490",
@@ -143,7 +141,6 @@
     "apps/guardian-ui/src/lib/device-alerts.tsx": "9e4d3306a44bafc7cfc6a3ae572fd2e66db54b7f",
     "apps/guardian-ui/src/lib/env.ts": "111cd82851756fde76fe1df959fc8234f56eda6d",
     "apps/guardian-ui/src/lib/github-stars.ts": "364da6d9a0f23bccc0d2f5461b5e8a1a0324916e",
-    "apps/guardian-ui/src/lib/history-delete.ts": "ac721ddb4084b145323b0b66f3ec441d5c4b22a9",
     "apps/guardian-ui/src/lib/history-seen.ts": "ba6d273081a45d4873a1f897fe894cfd2e7cc566",
     "apps/guardian-ui/src/lib/image-utils.ts": "4a4d073f386809e4a7e7ca29fa44755537d64eda",
     "apps/guardian-ui/src/lib/keyboard-shortcuts.ts": "d8a64e03e198da341eb1c46128dddb8238b00b1c",
@@ -193,20 +190,19 @@
     "apps/guardian-ui/src/lib/watch-view.ts": "faac6edbc89381ad961349e8c313e87c0911df38",
     "apps/guardian-ui/src/lib/websocket.ts": "2b64830c6b16cd104a69e2ffb88a7608fa8bf4b7",
     "apps/guardian-ui/src/stores/alert-pictures-store.ts": "1ede5a07e16edcf631ca511be1d408c358afb87c",
-    "apps/guardian-ui/src/stores/animal-alert-store.ts": "deb84c8b5cb49293eaae32643591aba2756fa819",
+    "apps/guardian-ui/src/stores/animal-alert-store.ts": "74f83f116f52b3ee40d4defbf74ec9aef0c14baf",
     "apps/guardian-ui/src/stores/auth-store.ts": "95e1d92f69f398a8adde508fc4342f9605c83ef0",
     "apps/guardian-ui/src/stores/camera-store.ts": "104bd39a62355ab33a3ad70b646c9f8d7faa30b4",
     "apps/guardian-ui/src/stores/lost-found-store.ts": "4006f4f6e32f72650c9454088f3efc35eec9ac81",
     "apps/guardian-ui/src/stores/merge-frame-settings.ts": "7d3a32e5282f1ce729b04a46300ac2be58724e19",
-    "apps/guardian-ui/src/stores/monitoring-store.ts": "b4dce36a61223d58a6621eeeff6710cf40167ede",
+    "apps/guardian-ui/src/stores/monitoring-store.ts": "09a6b7aee69325142b5dd2a5fe00bb797eda6ff8",
     "apps/guardian-ui/src/stores/onboarding-store.ts": "e24fb515e0441e7d652195cf23ce500dca24f689",
     "apps/guardian-ui/src/stores/security-store.ts": "acd03a77ce3385dc497dbbe49009b65d557cc3b8",
     "apps/guardian-ui/src/stores/settings-store.ts": "63e9ab1601a46dbcb69abaffe932529b8141872e",
     "apps/guardian-ui/src/stores/watch-settings.ts": "7580ad7794d48260f87fe6c1fdd19a182c1ccba5",
-    "apps/guardian-ui/src/styles/alert-pictures.css": "e50b02b661dc44ee6c4b2129891c6446e176f9b3",
-    "apps/guardian-ui/src/styles/app.css": "df6478ad7e820baa0fc0f301040fe37ed1787f51",
+    "apps/guardian-ui/src/styles/alert-pictures.css": "2f6535620490f6ebdac969136cd2912a58570620",
+    "apps/guardian-ui/src/styles/app.css": "949373d810b7999b9368823c051023ea3062e07b",
     "apps/guardian-ui/src/styles/design-system.css": "77935dde98649c0d82b2f28fdcdf7bfcdcdae42f",
-    "apps/guardian-ui/src/styles/history.css": "832027d61d3746a15722211320e97f02aa3875fa",
     "apps/guardian-ui/src/styles/keys.css": "cd800f4f881efdc24de1725c03100eec3894d755",
     "apps/guardian-ui/src/styles/settings.css": "faf3537000841a03968865bf9f07ac796e347ccf",
     "apps/guardian-ui/src/styles/setup.css": "3818a161f551d06b469af0dc92b16c350ec14e08",
@@ -311,8 +307,8 @@
         "Motion crosses its line and a movement alert arrives.",
         "The watch scrolls to Alerts and holds the movement alert and its picture in view."
       ],
-      "eventAt": 3.8675999641418457,
-      "posterAt": 0.26062703132629395,
+      "eventAt": 3.8638999462127686,
+      "posterAt": 0.259249210357666,
       "visibleWords": [
         "Motion",
         "Quiet",
@@ -334,8 +330,8 @@
               "width": 984,
               "height": 984,
               "seconds": 9,
-              "bytes": 273871,
-              "sha256": "f1287a0a520116e89b862e95c5da7fb54e726d31ba65d5e5213003873d84cced"
+              "bytes": 274208,
+              "sha256": "b409892d76fe0080326edf7eca8d720bdaa7817ce946ca54233484e14704351b"
             },
             "poster": {
               "webp": {
@@ -344,8 +340,8 @@
                 "format": "webp",
                 "width": 984,
                 "height": 984,
-                "bytes": 50446,
-                "sha256": "58b60b18ec87cf411422c7e8ddad3dbe1876044e40cc039a7676911745e767ca"
+                "bytes": 50560,
+                "sha256": "7f29a4fb76d293c1fa0a3fa54427f85d634373c1fa4bf8b051a7aed94497c43c"
               },
               "avif": {
                 "path": "home/runs/watching-square-dark.avif",
@@ -353,8 +349,8 @@
                 "format": "avif",
                 "width": 984,
                 "height": 984,
-                "bytes": 34364,
-                "sha256": "b492919655a6774cf2e003ef9c8e207b02e41972d7c74c32d34d0c12822d61ce"
+                "bytes": 34347,
+                "sha256": "7f1b94da054c38afb25e5a804c6b701a87285ec834c1e7e6ecb4642c509ce34b"
               }
             },
             "viewport": {
@@ -368,8 +364,8 @@
               "height": 328
             },
             "scale": 3,
-            "eventAt": 3.8675999641418457,
-            "posterAt": 0.26062703132629395,
+            "eventAt": 3.8638999462127686,
+            "posterAt": 0.259249210357666,
             "words": [
               {
                 "word": "Motion",
@@ -413,23 +409,23 @@
               "sound": 8
             },
             "posterReading": {
-              "clipAt": 22.28532910346985
+              "clipAt": 22.27802038192749
             },
             "motionLine": 13,
-            "motionOverAt": 3.326846122741699,
-            "pictureAt": 4.05289101600647,
+            "motionOverAt": 3.322141170501709,
+            "pictureAt": 4.01953911781311,
             "watchEvents": [
               {
                 "kind": "motion",
-                "at": "1795929542851",
-                "clipAt": 25.86693
+                "at": "1795921687381",
+                "clipAt": 25.866855
               }
             ],
             "notifications": [
               {
                 "path": "service-worker",
                 "title": "Motion alert",
-                "body": "Medium, 5:19:02 AM."
+                "body": "Medium, 3:08:07 AM."
               }
             ]
           },
@@ -442,8 +438,8 @@
               "width": 984,
               "height": 984,
               "seconds": 9,
-              "bytes": 292812,
-              "sha256": "340db8ac46571343145e53a8cb08ad7bcb91d5637825c49722263510c5e8dde9"
+              "bytes": 275710,
+              "sha256": "d396921f88c4676c35b19c3ef2ecd9f54e0ddaceb0f74ae69f3cead4d1fd55e8"
             },
             "poster": {
               "webp": {
@@ -452,8 +448,8 @@
                 "format": "webp",
                 "width": 984,
                 "height": 984,
-                "bytes": 49238,
-                "sha256": "dd7e020613d23437766ec3d7d1f354a5eefdd88c092aa00b85a8ce09544c739b"
+                "bytes": 49816,
+                "sha256": "eeda40befffcffc521200e787ca5ae49ba61959b9ad62801fa8902ee9bcf6d1a"
               },
               "avif": {
                 "path": "home/runs/watching-square-light.avif",
@@ -461,8 +457,8 @@
                 "format": "avif",
                 "width": 984,
                 "height": 984,
-                "bytes": 33540,
-                "sha256": "61435ca6bafe05451f71af536e63b443190612267bbc41872a1a424d86b195d0"
+                "bytes": 34130,
+                "sha256": "53f9fd8a3300371ce4c510cdab679c6108d1ab2ab6c1fa411182188f0338d81c"
               }
             },
             "viewport": {
@@ -476,8 +472,8 @@
               "height": 328
             },
             "scale": 3,
-            "eventAt": 3.8844001293182373,
-            "posterAt": 0.3334479331970215,
+            "eventAt": 3.868800163269043,
+            "posterAt": 0.28165721893310547,
             "words": [
               {
                 "word": "Motion",
@@ -518,26 +514,26 @@
             ],
             "meterPeaks": {
               "motion": 35,
-              "sound": 7
+              "sound": 8
             },
             "posterReading": {
-              "clipAt": 22.31790590286255
+              "clipAt": 22.281753063201904
             },
             "motionLine": 13,
-            "motionOverAt": 3.260977029800415,
-            "pictureAt": 4.06951904296875,
+            "motionOverAt": 3.259467124938965,
+            "pictureAt": 4.016927242279053,
             "watchEvents": [
               {
                 "kind": "motion",
-                "at": "1795929560268",
-                "clipAt": 25.866920999999998
+                "at": "1795921703802",
+                "clipAt": 25.866852
               }
             ],
             "notifications": [
               {
                 "path": "service-worker",
                 "title": "Motion alert",
-                "body": "Medium, 5:19:20 AM."
+                "body": "Medium, 3:08:23 AM."
               }
             ]
           }
@@ -552,8 +548,8 @@
               "width": 1920,
               "height": 1200,
               "seconds": 9,
-              "bytes": 772207,
-              "sha256": "4f98e859648e8059948ef16f0b98538dcff6bc280c0d1eab03e0386bd8b52a44"
+              "bytes": 775019,
+              "sha256": "b9cadaa32e16e4b2cc008e8bdbd953af18253020b8b5ea1a0a856fe72e31e0e5"
             },
             "poster": {
               "webp": {
@@ -562,8 +558,8 @@
                 "format": "webp",
                 "width": 1920,
                 "height": 1200,
-                "bytes": 105860,
-                "sha256": "fd1c631a5a41f57d59d7d9cc84b1f64e9b4e4e63432aad99b8e63461844da028"
+                "bytes": 103478,
+                "sha256": "8683aed27458abd51c0c171ced8f166a5450fa6528f23391b6e98b3b07662f42"
               },
               "avif": {
                 "path": "home/runs/watching-wide-dark.avif",
@@ -571,8 +567,8 @@
                 "format": "avif",
                 "width": 1920,
                 "height": 1200,
-                "bytes": 68378,
-                "sha256": "5653df63e6121c28870ac1bf2430255134a97d49a1faa12faa7b673e13a97b5d"
+                "bytes": 67278,
+                "sha256": "5557c628a78fdf229cf8a69583e536892bb89a44531a03850bdf69956d07713c"
               }
             },
             "viewport": {
@@ -586,8 +582,8 @@
               "height": 480
             },
             "scale": 2.5,
-            "eventAt": 3.837899923324585,
-            "posterAt": 0.7757110595703125,
+            "eventAt": 3.8529999256134033,
+            "posterAt": 0.7238109111785889,
             "words": [
               {
                 "word": "Motion",
@@ -628,26 +624,26 @@
             ],
             "meterPeaks": {
               "motion": 35,
-              "sound": 7
+              "sound": 8
             },
             "posterReading": {
-              "clipAt": 22.8149631023407
+              "clipAt": 22.74665093421936
             },
             "motionLine": 13,
-            "motionOverAt": 3.2765822410583496,
-            "pictureAt": 4.213363170623779,
+            "motionOverAt": 3.304487943649292,
+            "pictureAt": 4.142351865768433,
             "watchEvents": [
               {
                 "kind": "motion",
-                "at": "1795929577718",
-                "clipAt": 25.86696
+                "at": "1795921720140",
+                "clipAt": 25.866901
               }
             ],
             "notifications": [
               {
                 "path": "service-worker",
                 "title": "Motion alert",
-                "body": "Medium, 5:19:37 AM."
+                "body": "Medium, 3:08:40 AM."
               }
             ]
           },
@@ -660,8 +656,8 @@
               "width": 1920,
               "height": 1200,
               "seconds": 9,
-              "bytes": 756507,
-              "sha256": "de1f48806714336f8b477ad9b4493e578a0377afca639db8365d257f158ad664"
+              "bytes": 780254,
+              "sha256": "41aac12aa68727cdda9b6834d5f3e755c9a887a02163acb7930558d7aecc829b"
             },
             "poster": {
               "webp": {
@@ -670,8 +666,8 @@
                 "format": "webp",
                 "width": 1920,
                 "height": 1200,
-                "bytes": 101778,
-                "sha256": "ae3a2d6d4f06e8b127bc77d35404213ce52af4e0b215d3066badd6991905bea1"
+                "bytes": 105220,
+                "sha256": "aa6688594bc0f424d40e6bbe9b94844176e618cdc0700e4ff9821a77a56b785b"
               },
               "avif": {
                 "path": "home/runs/watching-wide-light.avif",
@@ -679,8 +675,8 @@
                 "format": "avif",
                 "width": 1920,
                 "height": 1200,
-                "bytes": 66062,
-                "sha256": "e422aa3cc20134342377697ca9148aac9add5f28b82cf370539f73bf45a39dd8"
+                "bytes": 68445,
+                "sha256": "feefeec606ab4d688fccb2bd6a965c5397fa389e9a971a0c60464e67d4902590"
               }
             },
             "viewport": {
@@ -694,8 +690,8 @@
               "height": 480
             },
             "scale": 2.5,
-            "eventAt": 3.872199773788452,
-            "posterAt": 0.29544591903686523,
+            "eventAt": 3.8651998043060303,
+            "posterAt": 0.8147199153900146,
             "words": [
               {
                 "word": "Motion",
@@ -736,26 +732,26 @@
             ],
             "meterPeaks": {
               "motion": 35,
-              "sound": 7
+              "sound": 8
             },
             "posterReading": {
-              "clipAt": 22.306123971939087
+              "clipAt": 22.810932159423828
             },
             "motionLine": 13,
-            "motionOverAt": 3.4983620643615723,
-            "pictureAt": 4.2390289306640625,
+            "motionOverAt": 3.312865972518921,
+            "pictureAt": 4.1534528732299805,
             "watchEvents": [
               {
                 "kind": "motion",
-                "at": "1795929602332",
-                "clipAt": 25.866988
+                "at": "1795921742643",
+                "clipAt": 25.866869
               }
             ],
             "notifications": [
               {
                 "path": "service-worker",
                 "title": "Motion alert",
-                "body": "Medium, 5:20:02 AM."
+                "body": "Medium, 3:09:02 AM."
               }
             ]
           }
@@ -774,7 +770,7 @@
         "0–2 seconds. Since you last looked shows movement and sound alerts from the kitten clip.",
         "2–7 seconds. The movement alert opens its kept picture of the kitten with its face in view."
       ],
-      "eventAt": 2.0011000633239746,
+      "eventAt": 2.001199960708618,
       "posterAt": 0,
       "visibleWords": [
         "Since",
@@ -783,14 +779,14 @@
         "looked",
         "Movement",
         "at",
-        "5:21",
+        "3:10",
         "AM",
         "Motion",
         "and",
         "sound",
         "Sound",
         "at",
-        "5:21",
+        "3:10",
         "AM",
         "Motion",
         "and",
@@ -813,8 +809,8 @@
               "width": 984,
               "height": 984,
               "seconds": 7,
-              "bytes": 304895,
-              "sha256": "08a11e8c2c1807c5fea8a205f3bdf0b4135447fffeab38a950ed45f216089332"
+              "bytes": 332519,
+              "sha256": "f39eb8b7263091f66868532e07d0b3264ea6c36cc3129c6bcc4fce410f2bf0bb"
             },
             "poster": {
               "webp": {
@@ -823,8 +819,8 @@
                 "format": "webp",
                 "width": 984,
                 "height": 984,
-                "bytes": 38166,
-                "sha256": "4e48ef74bd9a810b36aa05c4942042a6c5fdb214ec47c33da016fc1bd3eef896"
+                "bytes": 38338,
+                "sha256": "3bf550a4f43adfa25c1b206c93160fe925b623fe6a7d36f7baa6962ad69a0477"
               },
               "avif": {
                 "path": "home/runs/dashboard-square-dark.avif",
@@ -832,8 +828,8 @@
                 "format": "avif",
                 "width": 984,
                 "height": 984,
-                "bytes": 28612,
-                "sha256": "f39aef2d4d233234e3a44492a16063ecf7dffff651b9d0f6417730b57c1fd108"
+                "bytes": 28599,
+                "sha256": "f9cca5b4eaae993c1eeee689e31cc4f6b4cf54e190108b7fc8df2cfc3604fd6e"
               }
             },
             "viewport": {
@@ -847,7 +843,7 @@
               "height": 328
             },
             "scale": 3,
-            "eventAt": 2.0011000633239746,
+            "eventAt": 2.001199960708618,
             "posterAt": 0,
             "words": [
               {
@@ -905,7 +901,7 @@
                 "inkHeight": 13
               },
               {
-                "word": "5:21",
+                "word": "3:10",
                 "size": 18,
                 "x": 207.875,
                 "y": 81,
@@ -968,7 +964,7 @@
                 "inkHeight": 13
               },
               {
-                "word": "5:21",
+                "word": "3:10",
                 "size": 18,
                 "x": 172.77084350585938,
                 "y": 150,
@@ -1067,29 +1063,29 @@
                 "inkHeight": 18
               }
             ],
-            "pictureAt": 2.453399896621704,
+            "pictureAt": 2.6057000160217285,
             "watchEvents": [
               {
                 "kind": "sound",
-                "at": "1795929688402",
-                "clipAt": 6.267016
+                "at": "1795921826469",
+                "clipAt": 6.266928
               },
               {
                 "kind": "motion",
-                "at": "1795929704399",
-                "clipAt": 22.266826
+                "at": "1795921842466",
+                "clipAt": 22.266791
               }
             ],
             "notifications": [
               {
                 "path": "service-worker",
                 "title": "Sound alert",
-                "body": "Medium, 5:21:28 AM."
+                "body": "Medium, 3:10:26 AM."
               },
               {
                 "path": "service-worker",
                 "title": "Motion alert",
-                "body": "Low, 5:21:44 AM."
+                "body": "Low, 3:10:42 AM."
               }
             ]
           },
@@ -1102,8 +1098,8 @@
               "width": 984,
               "height": 984,
               "seconds": 7,
-              "bytes": 281048,
-              "sha256": "6deed0b0f593436b33e94189d3268d1892dffa09f4d11522d8d6bc80adf6ec5a"
+              "bytes": 282318,
+              "sha256": "480be046a19b15065a334667f9b59d4327befe6fb265b82f0d608338b3788add"
             },
             "poster": {
               "webp": {
@@ -1112,8 +1108,8 @@
                 "format": "webp",
                 "width": 984,
                 "height": 984,
-                "bytes": 38248,
-                "sha256": "4da89d1431ae9698ebfd1ea120156d95ce138ed758fbdacac4ae4493a434dd4c"
+                "bytes": 38256,
+                "sha256": "cbef0bec9c91f87adc91fa3edeb3374badd1009baab819f7a2ccf0e63fcbfca8"
               },
               "avif": {
                 "path": "home/runs/dashboard-square-light.avif",
@@ -1121,8 +1117,8 @@
                 "format": "avif",
                 "width": 984,
                 "height": 984,
-                "bytes": 29453,
-                "sha256": "d4987b0f6e5966c8e239ac7e845c94c4178992335d31bb5e17d141cfae1f4a00"
+                "bytes": 29311,
+                "sha256": "a4616d41e7a73d8d8e1ce5c7e36d670c7caad7e5532bcd568733f3f97d5e2b9e"
               }
             },
             "viewport": {
@@ -1136,7 +1132,7 @@
               "height": 328
             },
             "scale": 3,
-            "eventAt": 2.001800060272217,
+            "eventAt": 2.001199960708618,
             "posterAt": 0,
             "words": [
               {
@@ -1194,7 +1190,7 @@
                 "inkHeight": 13
               },
               {
-                "word": "5:22",
+                "word": "3:11",
                 "size": 18,
                 "x": 207.875,
                 "y": 81,
@@ -1257,7 +1253,7 @@
                 "inkHeight": 13
               },
               {
-                "word": "5:22",
+                "word": "3:10",
                 "size": 18,
                 "x": 172.77084350585938,
                 "y": 150,
@@ -1356,29 +1352,29 @@
                 "inkHeight": 18
               }
             ],
-            "pictureAt": 2.222865104675293,
+            "pictureAt": 2.494999885559082,
             "watchEvents": [
               {
                 "kind": "sound",
-                "at": "1795929721561",
-                "clipAt": 6.267007
+                "at": "1795921859677",
+                "clipAt": 6.266937
               },
               {
                 "kind": "motion",
-                "at": "1795929737557",
-                "clipAt": 22.266955
+                "at": "1795921875675",
+                "clipAt": 22.266768
               }
             ],
             "notifications": [
               {
                 "path": "service-worker",
                 "title": "Sound alert",
-                "body": "Medium, 5:22:01 AM."
+                "body": "Medium, 3:10:59 AM."
               },
               {
                 "path": "service-worker",
                 "title": "Motion alert",
-                "body": "Low, 5:22:17 AM."
+                "body": "Low, 3:11:15 AM."
               }
             ]
           }
@@ -1393,8 +1389,8 @@
               "width": 1920,
               "height": 1200,
               "seconds": 7,
-              "bytes": 425226,
-              "sha256": "bae1be2ef093c435c92c3bf5af59fc9b3c5f1481a4a78688471616df3afaa965"
+              "bytes": 453555,
+              "sha256": "8b56f5cd56486f75fe282a76d78a6a2f304e83a750c9ddd62819ad0988565333"
             },
             "poster": {
               "webp": {
@@ -1403,8 +1399,8 @@
                 "format": "webp",
                 "width": 1920,
                 "height": 1200,
-                "bytes": 44570,
-                "sha256": "1919cdb1ca919626ccb2190d0648491c07da70e7bd7d647f3aef21a998fc7fdf"
+                "bytes": 43926,
+                "sha256": "d67a9472c06c2e4dea69a37874a4eebafb6cce65897eccf3e02df369f56aa10e"
               },
               "avif": {
                 "path": "home/runs/dashboard-wide-dark.avif",
@@ -1412,8 +1408,8 @@
                 "format": "avif",
                 "width": 1920,
                 "height": 1200,
-                "bytes": 50393,
-                "sha256": "8e7a41971d7646ab9f077b820f17abe74d0c84ae8b84bd90bf359771ca99bb50"
+                "bytes": 49694,
+                "sha256": "ac9128ea24f7603946173cc27f7e9f0eb564b8ec4995d1314a7735488fd4ca3e"
               }
             },
             "viewport": {
@@ -1427,7 +1423,7 @@
               "height": 400
             },
             "scale": 3,
-            "eventAt": 2.0005998611450195,
+            "eventAt": 2.0007998943328857,
             "posterAt": 0,
             "words": [
               {
@@ -1485,7 +1481,7 @@
                 "inkHeight": 13
               },
               {
-                "word": "5:22",
+                "word": "3:11",
                 "size": 18,
                 "x": 207.875,
                 "y": 130,
@@ -1548,7 +1544,7 @@
                 "inkHeight": 13
               },
               {
-                "word": "5:22",
+                "word": "3:11",
                 "size": 18,
                 "x": 172.77084350585938,
                 "y": 199,
@@ -1647,29 +1643,29 @@
                 "inkHeight": 18
               }
             ],
-            "pictureAt": 2.4885997772216797,
+            "pictureAt": 2.549799919128418,
             "watchEvents": [
               {
                 "kind": "sound",
-                "at": "1795929754614",
-                "clipAt": 6.267013
+                "at": "1795921892640",
+                "clipAt": 6.266922
               },
               {
                 "kind": "motion",
-                "at": "1795929770612",
-                "clipAt": 22.266886
+                "at": "1795921908638",
+                "clipAt": 22.26678
               }
             ],
             "notifications": [
               {
                 "path": "service-worker",
                 "title": "Sound alert",
-                "body": "Medium, 5:22:34 AM."
+                "body": "Medium, 3:11:32 AM."
               },
               {
                 "path": "service-worker",
                 "title": "Motion alert",
-                "body": "Low, 5:22:50 AM."
+                "body": "Low, 3:11:48 AM."
               }
             ]
           },
@@ -1682,8 +1678,8 @@
               "width": 1920,
               "height": 1200,
               "seconds": 7,
-              "bytes": 427558,
-              "sha256": "fe8e17d45e6a3f7622cc2513e0fde287eb6377d26733e01285ba70271079c8dc"
+              "bytes": 426811,
+              "sha256": "7e9ee7377ff600e5c573eafca40a9bb3add44b41fc28d37dbe4a85dd62fcbb86"
             },
             "poster": {
               "webp": {
@@ -1692,8 +1688,8 @@
                 "format": "webp",
                 "width": 1920,
                 "height": 1200,
-                "bytes": 45126,
-                "sha256": "e1da4adf151d097b95ed7c30ef2096a0c640d1cee10c3dadd982a2f2f919b6d6"
+                "bytes": 44834,
+                "sha256": "a8486c3e2930a537fc2fb3034ed780bd05350b3f33c07f70086d35447e7dfbdd"
               },
               "avif": {
                 "path": "home/runs/dashboard-wide-light.avif",
@@ -1701,8 +1697,8 @@
                 "format": "avif",
                 "width": 1920,
                 "height": 1200,
-                "bytes": 53283,
-                "sha256": "af07e8979d6eee7d26b121919c3b8ff313462e96892c936f5114ebfb3f7838f3"
+                "bytes": 52715,
+                "sha256": "67bbc731d3d2be89d27af6cb208d6c6ec01dd3c321b3321691e16a36eb73901a"
               }
             },
             "viewport": {
@@ -1716,7 +1712,7 @@
               "height": 400
             },
             "scale": 3,
-            "eventAt": 2.0012998580932617,
+            "eventAt": 2.0007002353668213,
             "posterAt": 0,
             "words": [
               {
@@ -1774,7 +1770,7 @@
                 "inkHeight": 13
               },
               {
-                "word": "5:23",
+                "word": "3:12",
                 "size": 18,
                 "x": 207.875,
                 "y": 130,
@@ -1837,7 +1833,7 @@
                 "inkHeight": 13
               },
               {
-                "word": "5:23",
+                "word": "3:12",
                 "size": 18,
                 "x": 172.77084350585938,
                 "y": 199,
@@ -1936,29 +1932,29 @@
                 "inkHeight": 18
               }
             ],
-            "pictureAt": 2.462599754333496,
+            "pictureAt": 2.4700000286102295,
             "watchEvents": [
               {
                 "kind": "sound",
-                "at": "1795929787891",
-                "clipAt": 6.266972
+                "at": "1795921925759",
+                "clipAt": 6.266939
               },
               {
                 "kind": "motion",
-                "at": "1795929803888",
-                "clipAt": 22.266852
+                "at": "1795921941756",
+                "clipAt": 22.266734
               }
             ],
             "notifications": [
               {
                 "path": "service-worker",
                 "title": "Sound alert",
-                "body": "Medium, 5:23:07 AM."
+                "body": "Medium, 3:12:05 AM."
               },
               {
                 "path": "service-worker",
                 "title": "Motion alert",
-                "body": "Low, 5:23:23 AM."
+                "body": "Low, 3:12:21 AM."
               }
             ]
           }
@@ -1987,8 +1983,8 @@
         "2–5 seconds. The watch compares the kitten clip, on a grey carpet, with that photo twice a second.",
         "5–9 seconds. A possible sighting asks \"Could this be Toffee?\" with the camera’s picture beside the saved photo, to check by eye."
       ],
-      "eventAt": 3.2763001918792725,
-      "posterAt": 5.2894370555877686,
+      "eventAt": 3.22979998588562,
+      "posterAt": 5.279922008514404,
       "visibleWords": [
         "Close-up",
         "Toffee’s",
@@ -1998,7 +1994,7 @@
         "this",
         "be",
         "Toffee?",
-        "5:24:03",
+        "3:13:00",
         "AM",
         "Colours",
         "and",
@@ -2030,8 +2026,8 @@
               "width": 984,
               "height": 984,
               "seconds": 9,
-              "bytes": 363576,
-              "sha256": "82da0ac2418a28a69f1956c91a3af34eea6456747d921f38d96ee918cf79ecd6"
+              "bytes": 361391,
+              "sha256": "6c5aa20156f786bff7d580b92079063fea17403538580b34eded11b3b46de75d"
             },
             "poster": {
               "webp": {
@@ -2040,8 +2036,8 @@
                 "format": "webp",
                 "width": 984,
                 "height": 984,
-                "bytes": 55526,
-                "sha256": "e9cb3bb98b63eed28889d34973ed76e408731f2f6e7dba1c8b0075dd01553503"
+                "bytes": 55528,
+                "sha256": "e1667acac39fa89914ab7591137ca9c5fc94e9a8c3238eefd9947f19e5415340"
               },
               "avif": {
                 "path": "home/runs/lost-found-square-dark.avif",
@@ -2049,8 +2045,8 @@
                 "format": "avif",
                 "width": 984,
                 "height": 984,
-                "bytes": 45560,
-                "sha256": "4594be77d1c38d6278b718f3539c310bdb4b0a05ecf0e9e80c71e8e6c6d3f59b"
+                "bytes": 45590,
+                "sha256": "9ccd6c256863f1515cdef6c4ca9ddf50c9d78bede9d52c2312ced8a0e43bcf3e"
               }
             },
             "viewport": {
@@ -2064,8 +2060,8 @@
               "height": 328
             },
             "scale": 3,
-            "eventAt": 3.2763001918792725,
-            "posterAt": 5.2894370555877686,
+            "eventAt": 3.22979998588562,
+            "posterAt": 5.279922008514404,
             "words": [
               {
                 "word": "Close-up",
@@ -2140,333 +2136,18 @@
                 "inkHeight": 14
               },
               {
-                "word": "5:24:03",
+                "word": "3:13:00",
                 "size": 16,
                 "x": 41,
                 "y": 175.98959350585938,
-                "width": 58.53125,
+                "width": 55.68229675292969,
                 "height": 19.666656494140625,
                 "inkHeight": 12
               },
               {
                 "word": "AM",
                 "size": 16,
-                "x": 104.03125,
-                "y": 175.98959350585938,
-                "width": 25.494796752929688,
-                "height": 19.666656494140625,
-                "inkHeight": 12
-              },
-              {
-                "word": "Colours",
-                "size": 16,
-                "x": 41,
-                "y": 201.98959350585938,
-                "width": 58.68229675292969,
-                "height": 19.666656494140625,
-                "inkHeight": 12
-              },
-              {
-                "word": "and",
-                "size": 16,
-                "x": 104.17708587646484,
-                "y": 201.98959350585938,
-                "width": 28.239585876464844,
-                "height": 19.666656494140625,
-                "inkHeight": 12
-              },
-              {
-                "word": "shape",
-                "size": 16,
-                "x": 136.91146850585938,
-                "y": 201.98959350585938,
-                "width": 46.02082824707031,
-                "height": 19.666656494140625,
-                "inkHeight": 15
-              },
-              {
-                "word": "like",
-                "size": 16,
-                "x": 187.42709350585938,
-                "y": 201.98959350585938,
-                "width": 25.505203247070312,
-                "height": 19.666656494140625,
-                "inkHeight": 12
-              },
-              {
-                "word": "Toffee’s",
-                "size": 16,
-                "x": 217.42709350585938,
-                "y": 201.98959350585938,
-                "width": 59.083343505859375,
-                "height": 19.666656494140625,
-                "inkHeight": 12
-              },
-              {
-                "word": "photos.",
-                "size": 16,
-                "x": 41,
-                "y": 225.98959350585938,
-                "width": 56.578125,
-                "height": 19.666656494140625,
-                "inkHeight": 15
-              },
-              {
-                "word": "Compare",
-                "size": 16,
-                "x": 41,
-                "y": 251.98959350585938,
-                "width": 69.32292175292969,
-                "height": 19.666656494140625,
-                "inkHeight": 15
-              },
-              {
-                "word": "the",
-                "size": 16,
-                "x": 114.81771087646484,
-                "y": 251.98959350585938,
-                "width": 24.026039123535156,
-                "height": 19.666656494140625,
-                "inkHeight": 12
-              },
-              {
-                "word": "two",
-                "size": 16,
-                "x": 143.34375,
-                "y": 251.98959350585938,
-                "width": 27.869796752929688,
-                "height": 19.666656494140625,
-                "inkHeight": 11
-              },
-              {
-                "word": "pictures.",
-                "size": 16,
-                "x": 175.70834350585938,
-                "y": 251.98959350585938,
-                "width": 65.65103149414062,
-                "height": 19.666656494140625,
-                "inkHeight": 15
-              },
-              {
-                "word": "It",
-                "size": 16,
-                "x": 245.859375,
-                "y": 251.98959350585938,
-                "width": 9.765625,
-                "height": 19.666656494140625,
-                "inkHeight": 12
-              },
-              {
-                "word": "can",
-                "size": 16,
-                "x": 41,
-                "y": 275.9895935058594,
-                "width": 27.734375,
-                "height": 19.666656494140625,
-                "inkHeight": 9
-              },
-              {
-                "word": "be",
-                "size": 16,
-                "x": 73.234375,
-                "y": 275.9895935058594,
-                "width": 19.125,
-                "height": 19.666656494140625,
-                "inkHeight": 12
-              },
-              {
-                "word": "another",
-                "size": 16,
-                "x": 96.859375,
-                "y": 275.9895935058594,
-                "width": 58.078125,
-                "height": 19.666656494140625,
-                "inkHeight": 12
-              },
-              {
-                "word": "animal",
-                "size": 16,
-                "x": 159.4375,
-                "y": 275.9895935058594,
-                "width": 49.1875,
-                "height": 19.666656494140625,
-                "inkHeight": 12
-              },
-              {
-                "word": "that",
-                "size": 16,
-                "x": 213.125,
-                "y": 275.9895935058594,
-                "width": 28.916671752929688,
-                "height": 19.666656494140625,
-                "inkHeight": 12
-              },
-              {
-                "word": "looks",
-                "size": 16,
-                "x": 246.53646850585938,
-                "y": 275.9895935058594,
-                "width": 40.291656494140625,
-                "height": 19.666656494140625,
-                "inkHeight": 12
-              },
-              {
-                "word": "alike.",
-                "size": 16,
-                "x": 41,
-                "y": 299.9895935058594,
-                "width": 39.09375,
-                "height": 19.666656494140625,
-                "inkHeight": 12
-              }
-            ],
-            "pictureAt": 5.2894370555877686,
-            "watchEvents": [
-              {
-                "kind": "sighting",
-                "at": "1795929843220",
-                "clipAt": 0.867027
-              }
-            ],
-            "notifications": [
-              {
-                "path": "service-worker",
-                "title": "Could this be Toffee?",
-                "body": "Colours and shape like Toffee’s photos, 5:24:03 AM."
-              }
-            ]
-          },
-          "light": {
-            "video": {
-              "path": "home/runs/lost-found-square-light.mp4",
-              "kind": "video",
-              "format": "mp4",
-              "codec": "h264",
-              "width": 984,
-              "height": 984,
-              "seconds": 9,
-              "bytes": 363081,
-              "sha256": "36be3cbf443d0f8349fc77ffb927983800f8249b4736b42ef2fd3fe9bb2ad4b0"
-            },
-            "poster": {
-              "webp": {
-                "path": "home/runs/lost-found-square-light.webp",
-                "kind": "poster",
-                "format": "webp",
-                "width": 984,
-                "height": 984,
-                "bytes": 57626,
-                "sha256": "ff9e3cede99f9ec4a755db3ed631908bd815b78aaa5db5bc28f7deab928a1659"
-              },
-              "avif": {
-                "path": "home/runs/lost-found-square-light.avif",
-                "kind": "poster",
-                "format": "avif",
-                "width": 984,
-                "height": 984,
-                "bytes": 49873,
-                "sha256": "dcaa1f5833d399d9d07e52c441582ccf8555ca73e7e7712898af8841ef9b1867"
-              }
-            },
-            "viewport": {
-              "width": 328,
-              "height": 844
-            },
-            "crop": {
-              "x": 0,
-              "y": 60,
-              "width": 328,
-              "height": 328
-            },
-            "scale": 3,
-            "eventAt": 3.285100221633911,
-            "posterAt": 5.283538103103638,
-            "words": [
-              {
-                "word": "Close-up",
-                "size": 16,
-                "x": 41,
-                "y": 95.33334350585938,
-                "width": 69.546875,
-                "height": 19.666656494140625,
-                "inkHeight": 15
-              },
-              {
-                "word": "Toffee’s",
-                "size": 16,
-                "x": 161,
-                "y": 95.33334350585938,
-                "width": 59.078125,
-                "height": 19.666656494140625,
-                "inkHeight": 12
-              },
-              {
-                "word": "saved",
-                "size": 16,
-                "x": 224.578125,
-                "y": 95.33334350585938,
-                "width": 45,
-                "height": 19.666656494140625,
-                "inkHeight": 12
-              },
-              {
-                "word": "photo",
-                "size": 16,
-                "x": 161,
-                "y": 117.72917175292969,
-                "width": 43.52604675292969,
-                "height": 19.666671752929688,
-                "inkHeight": 15
-              },
-              {
-                "word": "Could",
-                "size": 18,
-                "x": 41,
-                "y": 148.45834350585938,
-                "width": 51.1875,
-                "height": 21.666656494140625,
-                "inkHeight": 13
-              },
-              {
-                "word": "this",
-                "size": 18,
-                "x": 96.71875,
-                "y": 148.45834350585938,
-                "width": 32.01042175292969,
-                "height": 21.666656494140625,
-                "inkHeight": 14
-              },
-              {
-                "word": "be",
-                "size": 18,
-                "x": 133.2604217529297,
-                "y": 148.45834350585938,
-                "width": 21.880203247070312,
-                "height": 21.666656494140625,
-                "inkHeight": 13
-              },
-              {
-                "word": "Toffee?",
-                "size": 18,
-                "x": 159.671875,
-                "y": 148.45834350585938,
-                "width": 65.33854675292969,
-                "height": 21.666656494140625,
-                "inkHeight": 14
-              },
-              {
-                "word": "5:24:18",
-                "size": 16,
-                "x": 41,
-                "y": 175.98959350585938,
-                "width": 54.96354675292969,
-                "height": 19.666656494140625,
-                "inkHeight": 12
-              },
-              {
-                "word": "AM",
-                "size": 16,
-                "x": 100.45833587646484,
+                "x": 101.17708587646484,
                 "y": 175.98959350585938,
                 "width": 25.494789123535156,
                 "height": 19.666656494140625,
@@ -2635,19 +2316,334 @@
                 "inkHeight": 12
               }
             ],
-            "pictureAt": 5.283538103103638,
+            "pictureAt": 5.279922008514404,
             "watchEvents": [
               {
                 "kind": "sighting",
-                "at": "1795929858298",
-                "clipAt": 0.867018
+                "at": "1795921980648",
+                "clipAt": 0.800296
               }
             ],
             "notifications": [
               {
                 "path": "service-worker",
                 "title": "Could this be Toffee?",
-                "body": "Colours and shape like Toffee’s photos, 5:24:18 AM."
+                "body": "Colours and shape like Toffee’s photos, 3:13:00 AM."
+              }
+            ]
+          },
+          "light": {
+            "video": {
+              "path": "home/runs/lost-found-square-light.mp4",
+              "kind": "video",
+              "format": "mp4",
+              "codec": "h264",
+              "width": 984,
+              "height": 984,
+              "seconds": 9,
+              "bytes": 361685,
+              "sha256": "4d2e647c0ff857d0e75654ca773722d03bdf96919e77a157bf0e44e99d273715"
+            },
+            "poster": {
+              "webp": {
+                "path": "home/runs/lost-found-square-light.webp",
+                "kind": "poster",
+                "format": "webp",
+                "width": 984,
+                "height": 984,
+                "bytes": 57528,
+                "sha256": "d12cdc31d733b81a733d21f86a17d134a141e7eba3d680bb50f450035dca937f"
+              },
+              "avif": {
+                "path": "home/runs/lost-found-square-light.avif",
+                "kind": "poster",
+                "format": "avif",
+                "width": 984,
+                "height": 984,
+                "bytes": 49727,
+                "sha256": "52a026df5b960897c969dd84aed8e3338a97d34988ab0997470a9ef3a8c379bb"
+              }
+            },
+            "viewport": {
+              "width": 328,
+              "height": 844
+            },
+            "crop": {
+              "x": 0,
+              "y": 60,
+              "width": 328,
+              "height": 328
+            },
+            "scale": 3,
+            "eventAt": 3.255699872970581,
+            "posterAt": 5.285352945327759,
+            "words": [
+              {
+                "word": "Close-up",
+                "size": 16,
+                "x": 41,
+                "y": 95.33334350585938,
+                "width": 69.546875,
+                "height": 19.666656494140625,
+                "inkHeight": 15
+              },
+              {
+                "word": "Toffee’s",
+                "size": 16,
+                "x": 161,
+                "y": 95.33334350585938,
+                "width": 59.078125,
+                "height": 19.666656494140625,
+                "inkHeight": 12
+              },
+              {
+                "word": "saved",
+                "size": 16,
+                "x": 224.578125,
+                "y": 95.33334350585938,
+                "width": 45,
+                "height": 19.666656494140625,
+                "inkHeight": 12
+              },
+              {
+                "word": "photo",
+                "size": 16,
+                "x": 161,
+                "y": 117.72917175292969,
+                "width": 43.52604675292969,
+                "height": 19.666671752929688,
+                "inkHeight": 15
+              },
+              {
+                "word": "Could",
+                "size": 18,
+                "x": 41,
+                "y": 148.45834350585938,
+                "width": 51.1875,
+                "height": 21.666656494140625,
+                "inkHeight": 13
+              },
+              {
+                "word": "this",
+                "size": 18,
+                "x": 96.71875,
+                "y": 148.45834350585938,
+                "width": 32.01042175292969,
+                "height": 21.666656494140625,
+                "inkHeight": 14
+              },
+              {
+                "word": "be",
+                "size": 18,
+                "x": 133.2604217529297,
+                "y": 148.45834350585938,
+                "width": 21.880203247070312,
+                "height": 21.666656494140625,
+                "inkHeight": 13
+              },
+              {
+                "word": "Toffee?",
+                "size": 18,
+                "x": 159.671875,
+                "y": 148.45834350585938,
+                "width": 65.33854675292969,
+                "height": 21.666656494140625,
+                "inkHeight": 14
+              },
+              {
+                "word": "3:13:15",
+                "size": 16,
+                "x": 41,
+                "y": 175.98959350585938,
+                "width": 51.49479675292969,
+                "height": 19.666656494140625,
+                "inkHeight": 12
+              },
+              {
+                "word": "AM",
+                "size": 16,
+                "x": 96.98958587646484,
+                "y": 175.98959350585938,
+                "width": 25.494789123535156,
+                "height": 19.666656494140625,
+                "inkHeight": 12
+              },
+              {
+                "word": "Colours",
+                "size": 16,
+                "x": 41,
+                "y": 201.98959350585938,
+                "width": 58.68229675292969,
+                "height": 19.666656494140625,
+                "inkHeight": 12
+              },
+              {
+                "word": "and",
+                "size": 16,
+                "x": 104.17708587646484,
+                "y": 201.98959350585938,
+                "width": 28.239585876464844,
+                "height": 19.666656494140625,
+                "inkHeight": 12
+              },
+              {
+                "word": "shape",
+                "size": 16,
+                "x": 136.91146850585938,
+                "y": 201.98959350585938,
+                "width": 46.02082824707031,
+                "height": 19.666656494140625,
+                "inkHeight": 15
+              },
+              {
+                "word": "like",
+                "size": 16,
+                "x": 187.42709350585938,
+                "y": 201.98959350585938,
+                "width": 25.505203247070312,
+                "height": 19.666656494140625,
+                "inkHeight": 12
+              },
+              {
+                "word": "Toffee’s",
+                "size": 16,
+                "x": 217.42709350585938,
+                "y": 201.98959350585938,
+                "width": 59.083343505859375,
+                "height": 19.666656494140625,
+                "inkHeight": 12
+              },
+              {
+                "word": "photos.",
+                "size": 16,
+                "x": 41,
+                "y": 225.98959350585938,
+                "width": 56.578125,
+                "height": 19.666656494140625,
+                "inkHeight": 15
+              },
+              {
+                "word": "Compare",
+                "size": 16,
+                "x": 41,
+                "y": 251.98959350585938,
+                "width": 69.32292175292969,
+                "height": 19.666656494140625,
+                "inkHeight": 15
+              },
+              {
+                "word": "the",
+                "size": 16,
+                "x": 114.81771087646484,
+                "y": 251.98959350585938,
+                "width": 24.026039123535156,
+                "height": 19.666656494140625,
+                "inkHeight": 12
+              },
+              {
+                "word": "two",
+                "size": 16,
+                "x": 143.34375,
+                "y": 251.98959350585938,
+                "width": 27.869796752929688,
+                "height": 19.666656494140625,
+                "inkHeight": 11
+              },
+              {
+                "word": "pictures.",
+                "size": 16,
+                "x": 175.70834350585938,
+                "y": 251.98959350585938,
+                "width": 65.65103149414062,
+                "height": 19.666656494140625,
+                "inkHeight": 15
+              },
+              {
+                "word": "It",
+                "size": 16,
+                "x": 245.859375,
+                "y": 251.98959350585938,
+                "width": 9.765625,
+                "height": 19.666656494140625,
+                "inkHeight": 12
+              },
+              {
+                "word": "can",
+                "size": 16,
+                "x": 41,
+                "y": 275.9895935058594,
+                "width": 27.734375,
+                "height": 19.666656494140625,
+                "inkHeight": 9
+              },
+              {
+                "word": "be",
+                "size": 16,
+                "x": 73.234375,
+                "y": 275.9895935058594,
+                "width": 19.125,
+                "height": 19.666656494140625,
+                "inkHeight": 12
+              },
+              {
+                "word": "another",
+                "size": 16,
+                "x": 96.859375,
+                "y": 275.9895935058594,
+                "width": 58.078125,
+                "height": 19.666656494140625,
+                "inkHeight": 12
+              },
+              {
+                "word": "animal",
+                "size": 16,
+                "x": 159.4375,
+                "y": 275.9895935058594,
+                "width": 49.1875,
+                "height": 19.666656494140625,
+                "inkHeight": 12
+              },
+              {
+                "word": "that",
+                "size": 16,
+                "x": 213.125,
+                "y": 275.9895935058594,
+                "width": 28.916671752929688,
+                "height": 19.666656494140625,
+                "inkHeight": 12
+              },
+              {
+                "word": "looks",
+                "size": 16,
+                "x": 246.53646850585938,
+                "y": 275.9895935058594,
+                "width": 40.291656494140625,
+                "height": 19.666656494140625,
+                "inkHeight": 12
+              },
+              {
+                "word": "alike.",
+                "size": 16,
+                "x": 41,
+                "y": 299.9895935058594,
+                "width": 39.09375,
+                "height": 19.666656494140625,
+                "inkHeight": 12
+              }
+            ],
+            "pictureAt": 5.285352945327759,
+            "watchEvents": [
+              {
+                "kind": "sighting",
+                "at": "1795921995167",
+                "clipAt": 0.800315
+              }
+            ],
+            "notifications": [
+              {
+                "path": "service-worker",
+                "title": "Could this be Toffee?",
+                "body": "Colours and shape like Toffee’s photos, 3:13:15 AM."
               }
             ]
           }
@@ -2662,8 +2658,8 @@
               "width": 1920,
               "height": 1200,
               "seconds": 9,
-              "bytes": 794762,
-              "sha256": "a3a3003a655415df3e482aa6b02fefa3c3234a3d6c2154dbee4e57fece63454b"
+              "bytes": 819579,
+              "sha256": "d7071115901e1135e6a72503187331db04d985b48cc7b6280820eeb5579e7548"
             },
             "poster": {
               "webp": {
@@ -2672,8 +2668,8 @@
                 "format": "webp",
                 "width": 1920,
                 "height": 1200,
-                "bytes": 111282,
-                "sha256": "dfd997c0aca1a36ef8f08bfb818782b40ca7d29a64db044cd6457cb50fa3a912"
+                "bytes": 111186,
+                "sha256": "2986624a02e204759546ef72eb9c5eb68f2f45230de4f28ed7117e0cedf0e5a6"
               },
               "avif": {
                 "path": "home/runs/lost-found-wide-dark.avif",
@@ -2681,8 +2677,8 @@
                 "format": "avif",
                 "width": 1920,
                 "height": 1200,
-                "bytes": 108986,
-                "sha256": "1f9cc17a41bc71fabe0432c7f901338ccf52fb79c2f59c33c07b946f45aaa2c3"
+                "bytes": 108966,
+                "sha256": "569dd5115e54baa64f935752847c83a5a8de3ae624182055345b2a5c8e11f08e"
               }
             },
             "viewport": {
@@ -2696,8 +2692,8 @@
               "height": 400
             },
             "scale": 3,
-            "eventAt": 3.4230000972747803,
-            "posterAt": 5.806100130081177,
+            "eventAt": 3.319499969482422,
+            "posterAt": 5.2739949226379395,
             "words": [
               {
                 "word": "just",
@@ -2790,20 +2786,20 @@
                 "inkHeight": 14
               },
               {
-                "word": "5:24:33",
+                "word": "3:13:29",
                 "size": 16,
                 "x": 328,
                 "y": 208.98959350585938,
-                "width": 58.32293701171875,
+                "width": 55.171875,
                 "height": 19.666656494140625,
                 "inkHeight": 12
               },
               {
                 "word": "AM",
                 "size": 16,
-                "x": 390.8177185058594,
+                "x": 387.671875,
                 "y": 208.98959350585938,
-                "width": 25.494781494140625,
+                "width": 25.49481201171875,
                 "height": 19.666656494140625,
                 "inkHeight": 12
               },
@@ -2997,19 +2993,19 @@
                 "inkHeight": 15
               }
             ],
-            "pictureAt": 5.806100130081177,
+            "pictureAt": 5.2739949226379395,
             "watchEvents": [
               {
                 "kind": "sighting",
-                "at": "1795929873386",
-                "clipAt": 1.000352
+                "at": "1795922009792",
+                "clipAt": 0.933676
               }
             ],
             "notifications": [
               {
                 "path": "service-worker",
                 "title": "Could this be Toffee?",
-                "body": "Colours and shape like Toffee’s photos, 5:24:33 AM."
+                "body": "Colours and shape like Toffee’s photos, 3:13:29 AM."
               }
             ]
           },
@@ -3022,8 +3018,8 @@
               "width": 1920,
               "height": 1200,
               "seconds": 9,
-              "bytes": 780550,
-              "sha256": "31e25b29d826a1c460b68cf123dab6c2c37488c79655ad3333b61d4d5c897733"
+              "bytes": 793213,
+              "sha256": "31c8df8b413935c8b3bcf9cd076c6382b6eae4102899600498321333cfcc56ea"
             },
             "poster": {
               "webp": {
@@ -3032,8 +3028,8 @@
                 "format": "webp",
                 "width": 1920,
                 "height": 1200,
-                "bytes": 111920,
-                "sha256": "530bf6df3e1f0d2ac076c25b3fc3b02588cb70795d1a2799aa6986dfd9fa24f8"
+                "bytes": 113816,
+                "sha256": "e7e9d810401fb4128ded695f733c1114eb1db2b9f2b14892fb1bea5fd11ec5f4"
               },
               "avif": {
                 "path": "home/runs/lost-found-wide-light.avif",
@@ -3041,8 +3037,8 @@
                 "format": "avif",
                 "width": 1920,
                 "height": 1200,
-                "bytes": 114448,
-                "sha256": "ca96ad26809c316bd528691566e4ec38cfc5df9acece10597df70522d7bcb129"
+                "bytes": 115008,
+                "sha256": "9a979d57c0954181d12c52cfd32b5d83ac6ea343e8a61fc3e2a7d823c656f967"
               }
             },
             "viewport": {
@@ -3056,8 +3052,8 @@
               "height": 400
             },
             "scale": 3,
-            "eventAt": 3.4673001766204834,
-            "posterAt": 5.300274133682251,
+            "eventAt": 3.4084999561309814,
+            "posterAt": 5.527299880981445,
             "words": [
               {
                 "word": "just",
@@ -3150,20 +3146,20 @@
                 "inkHeight": 14
               },
               {
-                "word": "5:24:51",
+                "word": "3:13:46",
                 "size": 16,
                 "x": 328,
                 "y": 208.98959350585938,
-                "width": 54.55731201171875,
+                "width": 55.75,
                 "height": 19.666656494140625,
                 "inkHeight": 12
               },
               {
                 "word": "AM",
                 "size": 16,
-                "x": 387.0520935058594,
+                "x": 388.25,
                 "y": 208.98959350585938,
-                "width": 25.494781494140625,
+                "width": 25.49481201171875,
                 "height": 19.666656494140625,
                 "inkHeight": 12
               },
@@ -3357,19 +3353,19 @@
                 "inkHeight": 15
               }
             ],
-            "pictureAt": 5.300274133682251,
+            "pictureAt": 5.527299880981445,
             "watchEvents": [
               {
                 "kind": "sighting",
-                "at": "1795929891104",
-                "clipAt": 1.067526
+                "at": "1795922026607",
+                "clipAt": 1.00091
               }
             ],
             "notifications": [
               {
                 "path": "service-worker",
                 "title": "Could this be Toffee?",
-                "body": "Colours and shape like Toffee’s photos, 5:24:51 AM."
+                "body": "Colours and shape like Toffee’s photos, 3:13:46 AM."
               }
             ]
           }
@@ -3386,7 +3382,7 @@
       "description": "Settings say what the device watches for and what raises an alert.",
       "longDescription": [
         "0–2 seconds. Settings shows Detection first, then the settings that follow it.",
-        "2–5 seconds. The page scrolls through the list of settings.",
+        "2–5 seconds. The list moves on a screen at a time.",
         "5–6 seconds. The final settings remain on screen."
       ],
       "eventAt": 2,
@@ -3418,8 +3414,8 @@
               "width": 984,
               "height": 984,
               "seconds": 6,
-              "bytes": 311559,
-              "sha256": "ce2a2f789201339ec805d3c53d203f2f19295c1a8c005ed347dffdca78860a5c"
+              "bytes": 109605,
+              "sha256": "927401081a643336691de36b2b793306d1697e97ad317ead1620f12202e74b80"
             },
             "poster": {
               "webp": {
@@ -3592,8 +3588,8 @@
               "width": 984,
               "height": 984,
               "seconds": 6,
-              "bytes": 300334,
-              "sha256": "30d34bd8f4daacf87079a47f67698b9cc36210af4ad9e2e2171bd308beb00837"
+              "bytes": 103558,
+              "sha256": "1c64787518dd7b7fc40b03773f699b2e852e2ac85f617882e390e685791476c0"
             },
             "poster": {
               "webp": {
@@ -3768,8 +3764,8 @@
               "width": 1920,
               "height": 1200,
               "seconds": 6,
-              "bytes": 193131,
-              "sha256": "cafbd4a9bbe321561e4656246096c9a74729487fd790f37f41076d880c8b76c1"
+              "bytes": 181226,
+              "sha256": "103cf81d72393f083cb373263f33047e9bef5075ba9bda6557cbc69dd671f3ec"
             },
             "poster": {
               "webp": {
@@ -3778,8 +3774,8 @@
                 "format": "webp",
                 "width": 1920,
                 "height": 1200,
-                "bytes": 44638,
-                "sha256": "ba77c4ebb4fcb2d54383c7edb75440b8f3ab74f1f26b5cb1a7cdd1972be5bc45"
+                "bytes": 43260,
+                "sha256": "7b9bf8fb11de94e2fbe99ee7ed556d765a4dccfdc0650cd5c88f4c53b1535eb5"
               },
               "avif": {
                 "path": "home/runs/settings-wide-dark.avif",
@@ -3787,8 +3783,8 @@
                 "format": "avif",
                 "width": 1920,
                 "height": 1200,
-                "bytes": 57143,
-                "sha256": "e7271ab9e388977b76699fb2ea48ab09a913accac2d0a47751ad931d35c5089e"
+                "bytes": 55730,
+                "sha256": "ceb27d4d9b2ccc736459ca018ed3e81b552f9d8ce47329fcbff4aa9d5bf299b2"
               }
             },
             "viewport": {
@@ -3858,15 +3854,6 @@
                 "width": 34.89373779296875,
                 "height": 19.60000228881836,
                 "inkHeight": 15
-              },
-              {
-                "word": "Website",
-                "size": 16,
-                "x": 569.59375,
-                "y": 22,
-                "width": 60.8062744140625,
-                "height": 19.60000228881836,
-                "inkHeight": 12
               },
               {
                 "word": "Detection",
@@ -4095,8 +4082,8 @@
               "width": 1920,
               "height": 1200,
               "seconds": 6,
-              "bytes": 250014,
-              "sha256": "31191ade9ad050f9927e263e6e0a5681985a542f7a98a8ba74865e2deea4612e"
+              "bytes": 182828,
+              "sha256": "950702bde74e012da6d663cd70d4e90519425c5bb07ec48143250876bc518cd6"
             },
             "poster": {
               "webp": {
@@ -4105,8 +4092,8 @@
                 "format": "webp",
                 "width": 1920,
                 "height": 1200,
-                "bytes": 45758,
-                "sha256": "c24b95aa7c67516f5d97aacf4e22e3da6d7dae44293ad884f31415e9e2a44be4"
+                "bytes": 44320,
+                "sha256": "db86e389264240f6b54f606fd34f2a5ca38f616be1c85702e7445ac0cfce4a18"
               },
               "avif": {
                 "path": "home/runs/settings-wide-light.avif",
@@ -4114,8 +4101,8 @@
                 "format": "avif",
                 "width": 1920,
                 "height": 1200,
-                "bytes": 61650,
-                "sha256": "bf47de9acedf23751fa42c5c1422686a7cd3e892af75898e854df42ec8755b05"
+                "bytes": 59785,
+                "sha256": "c17ed373877ae3a9e60e44b1f01280c3dc3840c8d91a84bf6a7858427f8753c8"
               }
             },
             "viewport": {
@@ -4185,15 +4172,6 @@
                 "width": 34.89373779296875,
                 "height": 19.60000228881836,
                 "inkHeight": 15
-              },
-              {
-                "word": "Website",
-                "size": 16,
-                "x": 569.59375,
-                "y": 22,
-                "width": 60.8062744140625,
-                "height": 19.60000228881836,
-                "inkHeight": 12
               },
               {
                 "word": "Detection",
