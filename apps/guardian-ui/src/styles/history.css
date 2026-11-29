@@ -454,7 +454,8 @@ html.light .history-page .history-field::placeholder {
     grid-template-areas: 'main main' 'state keys' 'more more';
   }
 
-  .history-row[data-keys='1'][data-stateless] {
+  /* Outranks the rule above, which a result's row matches too. */
+  .history-row[data-keys='1'][data-stateless]:not(:has(> .history-row__open:not(:empty))) {
     grid-template-areas: 'main keys' 'more more';
   }
 
