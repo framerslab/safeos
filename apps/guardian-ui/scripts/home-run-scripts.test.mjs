@@ -291,9 +291,13 @@ test('the held entry shows from the first frame of the last unbroken run of fram
 
 test('a late-answer delay is a number of seconds a timer can wait', () => {
   assert.equal(lateAnswerSeconds(undefined), 0);
+  assert.equal(lateAnswerSeconds('0'), 0);
   assert.equal(lateAnswerSeconds('0.25'), 0.25);
-  // Node runs a timer of more than 2147483647 ms after 1 ms, so the run would not wait as it says.
-  for (const text of ['1e309', '2147484', '-1', 'soon']) {
+  assert.equal(lateAnswerSeconds('0.001'), 0.001);
+  assert.equal(lateAnswerSeconds('2147483.647'), 2147483.647);
+  // Node runs a timer of less than 1 ms or more than 2147483647 ms after 1 ms, and cuts a fraction
+  // of a millisecond off, so the run would not wait as it says.
+  for (const text of ['0.0001', '0.0015', '2147483.648', '1e309', '2147484', '-1', 'soon']) {
     assert.throws(() => lateAnswerSeconds(text), /HOME_RUN_LATE_ANSWERS must be/, `${text} is taken`);
   }
 });
