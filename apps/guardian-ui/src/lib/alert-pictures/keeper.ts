@@ -372,6 +372,17 @@ export async function deletePet(subjectId: string): Promise<'deleted' | 'failed'
   return 'deleted';
 }
 
+/**
+ * Picture sets that left the store with their alerts (History's deletes): they leave this tab's
+ * views and every other tab's, and the count is read again.
+ */
+export async function forgetDeletedPictures(ids: string[]): Promise<void> {
+  gone(ids, 'person');
+  postPictureNews({ type: 'gone', ids, reason: 'person' });
+  tell();
+  await readCount();
+}
+
 /** Delete all pictures: every kept set leaves, in every tab; the alerts' words stay. */
 export async function deleteAllPictures(): Promise<'deleted' | 'failed'> {
   const answer = await goneAllAlertPictures();

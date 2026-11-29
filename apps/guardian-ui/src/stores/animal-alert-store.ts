@@ -105,6 +105,8 @@ export interface AnimalAlertState {
   /** Marks sightings as put in a downloaded bundle, so an incremental bundle leaves them out. */
   markDetectionsExported: (ids: string[]) => void;
   deleteDetection: (id: string) => void;
+  /** Deletes the named sightings, in every tab. */
+  deleteDetections: (ids: string[]) => void;
   clearHistory: () => void;
   
   setSizeFilter: (sizes: SizeCategory[]) => void;
@@ -322,6 +324,14 @@ export const useAnimalAlertStore = create<AnimalAlertState>()(
       deleteDetection: (id) => {
         set((state) => ({
           detectionHistory: withStored(state.detectionHistory).filter((d) => d.id !== id),
+        }));
+        alertsChanged();
+      },
+
+      deleteDetections: (ids) => {
+        const gone = new Set(ids);
+        set((state) => ({
+          detectionHistory: withStored(state.detectionHistory).filter((d) => !gone.has(d.id)),
         }));
         alertsChanged();
       },

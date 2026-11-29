@@ -85,7 +85,7 @@ async function app() {
     },
   };
 
-  /** History as the app mounts it, with a probe of the same alerts beside it; Local Timeline pressed unless `press` is false. */
+  /** History as the app mounts it, with a probe of the same alerts beside it; "On this device" pressed unless `press` is false. */
   const openHistory = ({ press = true }: { press?: boolean } = {}) => {
     render(
       <Providers>
@@ -95,7 +95,7 @@ async function app() {
         </alerts.DeviceAlertsProvider>
       </Providers>,
     );
-    if (press) fireEvent.click(screen.getByRole('button', { name: /Local Timeline/i }));
+    if (press) fireEvent.click(screen.getByRole('tab', { name: 'On this device' }));
   };
 
   /**
@@ -152,9 +152,9 @@ async function putOwn(store: string, rows: object[]) {
 
 const probeLines = () => within(screen.getByRole('list', { name: 'new alerts' })).queryAllByRole('listitem').map((item) => item.textContent);
 /** The entry in History's list that holds these words. */
-const entryOf = (words: string) => screen.getByText(words).closest('div.rounded-xl') as HTMLElement;
-/** The time an entry shows, at its top right. */
-const timeOf = (entry: HTMLElement) => entry.querySelector('.whitespace-nowrap')?.textContent ?? '';
+const entryOf = (words: string) => screen.getByText(words).closest('li') as HTMLElement;
+/** The time an entry shows, under its kind. */
+const timeOf = (entry: HTMLElement) => entry.querySelector('.history-row__time')?.textContent ?? '';
 
 /** History opened on a device that holds one new alert of each way; it marks them. */
 async function openedOnFourNew(m: Awaited<ReturnType<typeof app>>) {
@@ -175,8 +175,8 @@ async function openedOnFourNew(m: Awaited<ReturnType<typeof app>>) {
     expect((await stored('intrusion_frame')).map((record) => record.acknowledged)).toEqual([true]);
     expect(m.animals.getState().detectionHistory.map((entry) => entry.acknowledged)).toEqual([true]);
   }, SLOW);
-  fireEvent.click(screen.getByRole('checkbox', { name: 'Unacknowledged only' }));
-  await waitFor(() => expect(screen.getByText('No local events yet')).toBeTruthy(), SLOW);
+  fireEvent.change(screen.getByLabelText('Show'), { target: { value: 'unacknowledged' } });
+  await waitFor(() => expect(screen.getByText('No unacknowledged alerts in History.')).toBeTruthy(), SLOW);
 }
 
 beforeEach(() => {
@@ -212,32 +212,32 @@ it('lists a Wildlife sighting with its picture and its time', async () => {
   expect(timeOf(entry)).not.toBe('');
 });
 
-it('opens on Local Timeline when the device holds new alerts, and marks them seen there', async () => {
+it('opens on "On this device" when the device holds new alerts, and marks them seen there', async () => {
   const m = await app();
   await m.firstRun();
   await act(() => m.save.sighting('animal-1'));
 
-  // A host with its own server opens History on the server's Alerts.
+  // A host with its own server opens History on this device's alerts too.
   m.openHistory({ press: false });
 
   const entry = await waitFor(() => entryOf('Looks like a bird'), SLOW);
   expect(within(entry).getByText('Wildlife')).toBeTruthy();
   await waitFor(() => expect(m.animals.getState().detectionHistory.map((e) => e.acknowledged)).toEqual([true]), SLOW);
-  // The server's Alerts stays one press away.
-  expect(screen.getAllByRole('button').some((key) => key.textContent?.trim() === 'Alerts')).toBe(true);
+  // The server's alerts stay one press away.
+  expect(screen.getByRole('tab', { name: 'Server alerts' })).toBeTruthy();
 });
 
 it('says how many people were in view and that the watch allows fewer, in plain words', async () => {
   const m = await app();
   await act(() => m.save.person('intrusion-1'));
   m.openHistory();
-  const entry = await waitFor(() => entryOf('Security Intrusion'), SLOW);
-  expect(entry.textContent).toContain('1 person in view. More than this watch allows.');
+  const entry = await waitFor(() => entryOf('1 person in view. More than this watch allows.'), SLOW);
+  expect(within(entry).getByText('People')).toBeTruthy();
   expect(entry.textContent).not.toMatch(/unauthorized/i);
   for (const text of homeWordingInputs(entry)) expect(text).not.toMatch(barredWording);
 });
 
-it("lists only Wildlife's sightings under the Type filter's Wildlife", async () => {
+it("lists only Wildlife's sightings under Show's Wildlife", async () => {
   const m = await app();
   await act(async () => {
     await m.save.sighting('animal-1');
@@ -251,12 +251,12 @@ it("lists only Wildlife's sightings under the Type filter's Wildlife", async () 
   fireEvent.change(type, { target: { value: 'wildlife' } });
 
   expect(entryOf('Looks like a bird')).toBeTruthy();
-  expect(screen.queryByText('Security Intrusion')).toBeNull();
+  expect(screen.queryByText('1 person in view. More than this watch allows.')).toBeNull();
 });
 
-/** Presses Download Bundle and reads the file it hands the browser. */
+/** Presses Download the file and reads the file it hands the browser. */
 async function downloaded(): Promise<any> {
-  const button = await screen.findByRole('button', { name: 'Download Bundle (.json)' }, SLOW);
+  const button = await screen.findByRole('button', { name: 'Download the file' }, SLOW);
   let bundle: Blob | undefined;
   Object.defineProperty(URL, 'createObjectURL', { configurable: true, value: jest.fn((blob: Blob) => { bundle = blob; return 'blob:bundle'; }) });
   Object.defineProperty(URL, 'revokeObjectURL', { configurable: true, value: jest.fn() });
@@ -269,7 +269,7 @@ async function downloaded(): Promise<any> {
     reader.readAsText(bundle!);
   });
   // The button returns when the bundle's export marks have been saved.
-  await screen.findByRole('button', { name: 'Download Bundle (.json)' }, SLOW);
+  await screen.findByRole('button', { name: 'Download the file' }, SLOW);
   return JSON.parse(text);
 }
 
@@ -287,8 +287,8 @@ it("puts Wildlife's sightings in the downloaded bundle, with the bundle's pictur
   const second = await downloaded();
   expect(second.wildlife.sightings).toEqual([]);
 
-  fireEvent.click(screen.getByRole('checkbox', { name: /Only unexported frames/ }));
-  fireEvent.click(screen.getByRole('checkbox', { name: /Include full frames/ }));
+  fireEvent.click(screen.getByRole('checkbox', { name: /Only what was not downloaded before/ }));
+  fireEvent.click(screen.getByRole('checkbox', { name: /Include full-size pictures/ }));
   const third = await downloaded();
   expect(third.wildlife.sightings.map((s: { id: string; frameData?: string }) => [s.id, s.frameData])).toEqual([['animal-1', PICTURE]]);
 });
@@ -314,14 +314,14 @@ it('waits for the previous bundle’s export marks before downloading again', as
     const m = await app();
     await act(() => m.save.person('intrusion-1'));
     m.openHistory();
-    await waitFor(() => entryOf('Security Intrusion'), SLOW);
+    await waitFor(() => entryOf('1 person in view. More than this watch allows.'), SLOW);
 
     Object.defineProperty(URL, 'createObjectURL', { configurable: true, value: jest.fn(() => 'blob:bundle') });
     Object.defineProperty(URL, 'revokeObjectURL', { configurable: true, value: jest.fn() });
     jest.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => {});
-    fireEvent.click(screen.getByRole('button', { name: 'Download Bundle (.json)' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Download the file' }));
     await marking;
-    expect(screen.getByRole('button', { name: 'Exporting…' })).toHaveProperty('disabled', true);
+    expect(screen.getByRole('button', { name: 'Making the file…' })).toHaveProperty('disabled', true);
 
     const second = expect(downloaded()).resolves.toMatchObject({ security: { intrusionFrames: [] } });
     releaseMarks();
@@ -345,7 +345,7 @@ it('does not mark an alert that arrives while it is open', async () => {
   clock += 60_000;
   await act(() => m.save.person('intrusion-late'));
 
-  const entry = await waitFor(() => entryOf('Security Intrusion'), SLOW);
+  const entry = await waitFor(() => entryOf('1 person in view. More than this watch allows.'), SLOW);
   expect(within(entry).getByText('Unacknowledged')).toBeTruthy();
   await waitFor(() => expect(probeLines()).toEqual(['1 person in view at T']), SLOW);
   const late = (await stored('intrusion_frame')).find((record) => record.id === 'intrusion-late');
@@ -356,7 +356,7 @@ it('takes an alert another tab saved without its loading wheel', async () => {
   const m = await app();
   await m.firstRun();
   m.openHistory();
-  await waitFor(() => expect(screen.getByText('No local events yet')).toBeTruthy(), SLOW);
+  await waitFor(() => expect(screen.getByText('History is empty')).toBeTruthy(), SLOW);
 
   // Whether the loading wheel shows at any moment between the word and the entry.
   let wheel = false;
@@ -367,7 +367,7 @@ it('takes an alert another tab saved without its loading wheel', async () => {
   await act(() => putOwn('intrusion_frame', [peopleFrame('intrusion-other')]));
   act(() => other.say({ type: 'alerts-changed' }));
 
-  await waitFor(() => expect(entryOf('Security Intrusion')).toBeTruthy(), SLOW);
+  await waitFor(() => expect(entryOf('1 person in view. More than this watch allows.')).toBeTruthy(), SLOW);
   watch.disconnect();
   expect(wheel).toBe(false);
   expect(document.querySelector('.animate-spin')).toBeNull();
@@ -448,7 +448,7 @@ describe('when its list is read late, or cannot be read', () => {
     await waitFor(() => expect(screen.getByTestId('status').textContent).toBe('ready'), SLOW);
     await waitFor(() => expect(probeLines()).toHaveLength(1), SLOW);
     show();
-    fireEvent.click(await screen.findByRole('button', { name: /Local Timeline/i }));
+    fireEvent.click(await screen.findByRole('tab', { name: 'On this device' }));
 
     // Another tab saves an alert while History still reads its list.
     await act(() => putOwn('intrusion_frame', [peopleFrame('intrusion-late')]));
@@ -492,7 +492,7 @@ describe('when its list is read late, or cannot be read', () => {
     await act(() => putOwn('intrusion_frame', [peopleFrame('intrusion-late')]));
     act(() => other.say({ type: 'alerts-changed' }));
     await waitFor(() => expect(probeLines()).toHaveLength(2), SLOW);
-    await waitFor(() => expect(entryOf('Security Intrusion')).toBeTruthy(), SLOW);
+    await waitFor(() => expect(entryOf('1 person in view. More than this watch allows.')).toBeTruthy(), SLOW);
     await act(async () => { await new Promise((resolve) => setTimeout(resolve, 300)); });
 
     const late = (await stored('intrusion_frame')).find((record) => record.id === 'intrusion-late');
@@ -513,7 +513,7 @@ describe('when its list is read late, or cannot be read', () => {
 
     m.openHistory();
 
-    await waitFor(() => expect(screen.getByText('Failed to load local timeline data')).toBeTruthy(), SLOW);
+    await waitFor(() => expect(screen.getByText('History could not be read on this device.')).toBeTruthy(), SLOW);
     await waitFor(() => expect(probeLines()).toHaveLength(1), SLOW);
     expect(m.animals.getState().detectionHistory.map((e) => e.acknowledged)).toEqual([false]);
   });

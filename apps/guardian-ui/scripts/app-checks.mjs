@@ -2571,9 +2571,10 @@ export async function checkApp(browser, baseUrl, outDir) {
     check(row.items.length > 0 && Math.max(...row.items.map((item) => item.top)) < Math.min(...row.items.map((item) => item.bottom)), 'the header is more than one row');
     for (const item of row.items.filter((one) => one.lines > 1)) check(false, `${item.name}'s words break over ${item.lines} lines`);
   };
-  // Opens History's own list of what this device saved.
+  // History opens on its own list of what this device saved, "On this device";
+  // a static build shows no server tabs.
   const localTimeline = async (page) => {
-    await page.getByRole('button', { name: 'Local Timeline' }).click();
+    await page.getByRole('heading', { name: 'History', level: 1 }).waitFor({ timeout: 15_000 });
     await page.waitForTimeout(1_000);
   };
   const timelineHolds = async (page, words) => {
@@ -5075,8 +5076,8 @@ export async function checkApp(browser, baseUrl, outDir) {
     check(focused, 'after Mark all as seen focus did not reach the Since you last looked heading');
     await visit(page, '/history/');
     await localTimeline(page);
-    await page.getByRole('checkbox', { name: 'Unacknowledged only' }).check();
-    const none = await page.getByText('No local events yet', { exact: true }).waitFor({ timeout: 10_000 }).then(() => true, () => false);
+    await page.getByLabel('Show', { exact: true }).selectOption('unacknowledged');
+    const none = await page.getByText('No unacknowledged alerts in History.', { exact: true }).waitFor({ timeout: 10_000 }).then(() => true, () => false);
     check(none, 'History lists alerts not acknowledged after Mark all as seen');
   });
 

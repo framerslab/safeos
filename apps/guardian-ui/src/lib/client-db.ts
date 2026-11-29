@@ -1004,6 +1004,45 @@ export async function deleteCachedMonitoringAlert(id: string): Promise<void> {
   alertsChanged();
 }
 
+/** What History deletes from the client store in one transaction. */
+export interface HistoryRecords {
+  alertIds: string[];
+  matchFrameIds?: string[];
+  intrusionFrameIds?: string[];
+}
+
+/**
+ * Deletes History's entries in one transaction: each watch alert with its picture set, and the
+ * Lost and Found and People frames named. Either all leave or none does; every tab is told.
+ * Answers the ids of the picture sets that left with their alerts.
+ */
+export async function deleteHistoryRecords(records: HistoryRecords): Promise<string[]> {
+  const db = await getDB();
+  const tx = db.transaction(['alert_cache', 'alert_picture', 'match_frame', 'intrusion_frame'], 'readwrite');
+  const pictureIds: string[] = [];
+  try {
+    const alerts = tx.objectStore('alert_cache');
+    for (const id of records.alertIds) {
+      const alert = await alerts.get(id);
+      if (!alert?.monitoring) continue;
+      await alerts.delete(id);
+      if (alert.pictureId) {
+        await tx.objectStore('alert_picture').delete(alert.pictureId);
+        pictureIds.push(alert.pictureId);
+      }
+    }
+    for (const id of records.matchFrameIds ?? []) await tx.objectStore('match_frame').delete(id);
+    for (const id of records.intrusionFrameIds ?? []) await tx.objectStore('intrusion_frame').delete(id);
+  } catch (error) {
+    try { tx.abort(); } catch { /* A failed request has already aborted it. */ }
+    await tx.done.catch(() => {});
+    throw error;
+  }
+  await tx.done;
+  alertsChanged();
+  return pictureIds;
+}
+
 /**
  * Clear all: deletes every monitoring alert and names the clear, in the database and in local
  * storage, so a failed save that waits in any tab is not written afterwards.
@@ -2403,13 +2442,15 @@ export async function acknowledgeIntrusionFrames(ids: string[]): Promise<void> {
   }
 }
 
-export async function deleteIntrusionFrame(id: string): Promise<void> {
+export async function deleteIntrusionFrame(id: string): Promise<'deleted' | 'failed'> {
   try {
     const db = await getDB();
     await db.delete('intrusion_frame', id);
     alertsChanged();
+    return 'deleted';
   } catch (error) {
     console.warn('[ClientDB] Failed to delete intrusion frame:', error);
+    return 'failed';
   }
 }
 

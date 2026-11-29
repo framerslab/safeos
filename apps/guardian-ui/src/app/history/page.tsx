@@ -1,7 +1,16 @@
 /**
- * Alert History Page
+ * History
  *
- * View past alerts and analysis results.
+ * Every alert this device keeps, newest first, in the readable look: the
+ * watch's alerts with their pictures, Lost and Found's sightings and the
+ * frames an earlier version saved, People's frames and Wildlife's sightings.
+ * The page reads top to bottom: the heading; the tabs, only while a server of
+ * the person's own is connected; the kept line with Delete all alert
+ * pictures; Show and the search field; Select and Clear history; the list;
+ * then Download a copy.
+ *
+ * Every delete asks once, says what goes and how many, and says it cannot be
+ * undone. A row leaves only once its store (or the server) has answered.
  *
  * @module app/history/page
  */
@@ -15,12 +24,13 @@ import { useMonitoringStore } from '@/stores/monitoring-store';
 import { useAnimalAlertStore } from '@/stores/animal-alert-store';
 import { cardTime } from '@/lib/alert-event';
 import { kindOfAlert } from '@/lib/alert-pictures/rules';
-import { kindWords, levelWords, moreThanWatchAllows, peopleInView, pictureName, sightingQuestion } from '@/lib/alert-pictures/words';
+import { dateAtTime, kindWords, levelWords, moreThanWatchAllows, peopleInView, pictureName, sightingQuestion } from '@/lib/alert-pictures/words';
 import { petNameOf } from '@/lib/alert-pictures/pet-photo';
 import { sweepPicturesByAge } from '@/lib/alert-pictures/keeper';
 import { OpenPictureKey, PictureBlock } from '@/components/alert-pictures/PictureBlock';
 import { PictureDialogHost } from '@/components/alert-pictures/PictureDialog';
 import { KeyRow } from '@/components/alert-pictures/KeyRow';
+import { ProblemGlyph } from '@/components/alert-pictures/Glyphs';
 import { recordTime } from '@/lib/alert-groups';
 import { markSeen, onAlertsChanged, useDeviceAlerts } from '@/lib/device-alerts';
 import type { DeviceAlert } from '@/lib/alert-groups';
@@ -30,8 +40,11 @@ import {
   acknowledgeIntrusionFrame,
   acknowledgeMatchFrame,
   getAllSubjectProfiles,
+  getDatabaseNotice,
   markIntrusionFramesExported,
   markMatchFramesExported,
+  readAllIntrusionFrames,
+  readAllMatchFrames,
   readNewestIntrusionFrames,
   readNewestMatchFrames,
   updateIntrusionFrameNotes,
@@ -40,12 +53,22 @@ import {
   type MatchFrameDB,
   type SubjectProfileDB,
 } from '@/lib/client-db';
+import {
+  CANCEL, CLEAR_FAILED, CLEAR_HISTORY, CLEAR_LEAD, CLEAR_STAYS, DATA_ON_THIS_DEVICE, DELETE_ALERT, DELETE_RESULT, DELETING,
+  ONE_ALONE, ONE_FAILED, ONE_FAILED_SERVER, ONE_OFFLINE, ONE_ON_SERVER, ONE_WITH_PICTURE, RELOAD_FIRST, RESULT_ON_SERVER,
+  SELECT, SELECT_NONE, SERVER_OFFLINE, SIGN_IN_TO_DELETE, TICK_TO_DELETE, allChoice, clearRefused, dayChoice,
+  deleteAlertsKey, deleteEntries, deleteResultsKey, deleteSelectedOnServer, deleteSelectedQuestion, deletedAlerts, deletingAlerts,
+  entriesFor, keepWords, keyOf, listChoice, olderThan, selectAll, selectedWords, someRefused, someRefusedOnServer, tickName,
+  weekChoice, type ClearScope, type HistoryEntryRef, type HistorySource,
+} from '@/lib/history-delete';
+import { DeleteQuestion } from '@/components/history/DeleteQuestion';
+import { KeptLine } from '@/components/history/KeptLine';
 
 // =============================================================================
 // Types
 // =============================================================================
 
-interface Alert {
+interface ServerAlert {
   id: string;
   stream_id: string;
   alert_type: string;
@@ -61,70 +84,76 @@ interface AnalysisResult {
   stream_id: string;
   concern_level: 'none' | 'low' | 'medium' | 'high' | 'critical';
   description: string;
-  model_used: string;
-  processing_time_ms: number;
   created_at: string;
 }
 
 type ViewMode = 'local' | 'alerts' | 'analysis';
-type FilterSeverity = 'all' | 'info' | 'low' | 'medium' | 'high' | 'critical';
+type Severity = 'info' | 'low' | 'medium' | 'high' | 'critical';
 
-type LocalFilterType = 'all' | 'alerts' | 'lost_found' | 'intrusions' | 'wildlife';
-type LocalTimelineSeverity = FilterSeverity;
+/** What Show lists on "On this device"; kept in the address as ?show=. */
+const SHOW_CHOICES = [
+  ['all', 'All alerts'],
+  ['unacknowledged', 'Unacknowledged'],
+  ['motion', 'Motion'],
+  ['sound', 'Sound'],
+  ['picture-change', 'Picture change'],
+  ['lost-found', 'Lost and Found'],
+  ['people', 'People'],
+  ['wildlife', 'Wildlife'],
+] as const;
+type Show = (typeof SHOW_CHOICES)[number][0];
+const SHOW_NONE: Record<Show, string> = {
+  all: '', unacknowledged: 'unacknowledged', motion: 'Motion', sound: 'Sound', 'picture-change': 'Picture change',
+  'lost-found': 'Lost and Found', people: 'People', wildlife: 'Wildlife',
+};
+const SERVER_SHOW = [
+  ['all', 'All alerts'], ['unacknowledged', 'Unacknowledged'], ['critical', 'Critical'], ['high', 'High'],
+  ['medium', 'Medium'], ['low', 'Low'], ['info', 'Info'],
+] as const;
+type ServerShow = (typeof SERVER_SHOW)[number][0];
 
-interface LocalTimelineEvent {
-  id: string;
-  type: 'alert' | 'lost_found' | 'intrusion' | 'wildlife';
-  timestamp: number;
+interface LocalEvent extends HistoryEntryRef {
+  key: string;
   acknowledged: boolean;
-  severity: LocalTimelineSeverity;
-  title: string;
+  severity: Severity;
+  /** The row's kind in words: "Motion", "People", "Wildlife", or a sighting's question. */
+  kind: string;
+  /** Lost and Found rows carry no level. */
+  level: string;
   description: string;
+  show: Exclude<Show, 'all' | 'unacknowledged'> | null;
+  hasPicture: boolean;
   thumbnailData?: string;
-  meta?: Record<string, any>;
+  notes?: string;
+  exported?: boolean;
 }
 
-// =============================================================================
-// Helpers
-// =============================================================================
+/** A server tab's row. */
+interface ServerRow {
+  key: string;
+  id: string;
+  acknowledged: boolean;
+  severity: Severity;
+  kind: string;
+  description: string;
+  timestamp: number;
+}
 
-const severityColors: Record<string, { bg: string; text: string; border: string }> = {
-  info: { bg: 'bg-blue-500/20', text: 'text-blue-400', border: 'border-blue-500/30' },
-  low: { bg: 'bg-green-500/20', text: 'text-green-400', border: 'border-green-500/30' },
-  medium: { bg: 'bg-yellow-500/20', text: 'text-yellow-400', border: 'border-yellow-500/30' },
-  high: { bg: 'bg-orange-500/20', text: 'text-orange-400', border: 'border-orange-500/30' },
-  critical: { bg: 'bg-red-500/20', text: 'text-red-400', border: 'border-red-500/30' },
-  none: { bg: 'bg-slate-500/20', text: 'text-slate-400', border: 'border-slate-500/30' },
+const isStaticHost = () => {
+  const hostname = typeof window !== 'undefined' ? window.location.hostname : '';
+  return isStaticMode() || hostname === 'safeos.sh' || hostname.endsWith('.github.io') || hostname.endsWith('.pages.dev');
 };
 
-function formatDate(dateString: string): string {
-  const date = new Date(dateString);
-  const now = new Date();
-  const diff = now.getTime() - date.getTime();
+const timeWords = (at: number) => (Number.isFinite(at) ? dateAtTime(at) : '');
+/** "Motion, Low, Nov 28, 2026 at 4:38:42 AM": what a row's keys and tick box are named for. */
+const describe = (row: { kind: string; level: string; timestamp: number }) =>
+  [row.kind, row.level, timeWords(row.timestamp)].filter(Boolean).join(', ');
 
-  // Less than 1 minute
-  if (diff < 60 * 1000) return 'Just now';
-
-  // Less than 1 hour
-  if (diff < 60 * 60 * 1000) {
-    const mins = Math.floor(diff / (60 * 1000));
-    return `${mins} min${mins > 1 ? 's' : ''} ago`;
-  }
-
-  // Less than 24 hours
-  if (diff < 24 * 60 * 60 * 1000) {
-    const hours = Math.floor(diff / (60 * 60 * 1000));
-    return `${hours} hour${hours > 1 ? 's' : ''} ago`;
-  }
-
-  // Otherwise show full date
-  return date.toLocaleDateString('en-US', {
-    month: 'short',
-    day: 'numeric',
-    hour: '2-digit',
-    minute: '2-digit',
-  });
-}
+const readShow = (): Show => {
+  if (typeof window === 'undefined') return 'all';
+  const value = new URLSearchParams(window.location.search).get('show');
+  return (SHOW_CHOICES.find(([choice]) => choice === value)?.[0] ?? 'all') as Show;
+};
 
 // =============================================================================
 // Component
@@ -144,12 +173,13 @@ export default function HistoryPage() {
     };
   }, []);
 
-  const [viewMode, setViewMode] = useState<ViewMode>('alerts');
-  const [filter, setFilter] = useState<FilterSeverity>('all');
-  const [alerts, setAlerts] = useState<Alert[]>([]);
+  const [viewMode, setViewMode] = useState<ViewMode>('local');
+  const [hasServer, setHasServer] = useState(false);
+  const [serverShow, setServerShow] = useState<ServerShow>('all');
+  const [serverAlerts, setServerAlerts] = useState<ServerAlert[]>([]);
   const [analysisResults, setAnalysisResults] = useState<AnalysisResult[]>([]);
-  const [isLoading, setIsLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
+  const [serverLoading, setServerLoading] = useState(false);
+  const [serverError, setServerError] = useState<string | null>(null);
 
   const savedAlerts = useMonitoringStore((s) => s.alerts);
   const localAlerts = useMemo(() => (picturesSwept ? savedAlerts : []), [picturesSwept, savedAlerts]);
@@ -158,35 +188,73 @@ export default function HistoryPage() {
   const sightings = useAnimalAlertStore((s) => s.detectionHistory);
   const exportSettingsJson = useSettingsStore((s) => s.exportSettings);
 
-  const [isStaticDeployment, setIsStaticDeployment] = useState(false);
-  const [localLoading, setLocalLoading] = useState(false);
-  const [localError, setLocalError] = useState<string | null>(null);
-  const [localFilter, setLocalFilter] = useState<LocalFilterType>('all');
-  const [localUnackOnly, setLocalUnackOnly] = useState(false);
-  const [localQuery, setLocalQuery] = useState('');
-  const [expandedEventKey, setExpandedEventKey] = useState<string | null>(null);
+  const [localLoading, setLocalLoading] = useState(true);
+  const [localError, setLocalError] = useState(false);
+  const [show, setShowState] = useState<Show>('all');
+  const [query, setQuery] = useState('');
+  const [expandedKey, setExpandedKey] = useState<string | null>(null);
   const [notesDraft, setNotesDraft] = useState('');
   const [isSavingNotes, setIsSavingNotes] = useState(false);
   const [matchFrames, setMatchFrames] = useState<MatchFrameDB[]>([]);
   const [intrusionFrames, setIntrusionFrames] = useState<IntrusionFrameDB[]>([]);
   const [subjects, setSubjects] = useState<SubjectProfileDB[]>([]);
 
+  // Deleting
+  const [notice, setNotice] = useState<string | null>(null);
+  const blocked = notice !== null;
+  const [status, setStatus] = useState('');
+  const [problem, setProblem] = useState<{ key?: string; words: string } | null>(null);
+  const [selecting, setSelecting] = useState(false);
+  const [ticked, setTicked] = useState<Set<string>>(() => new Set());
+  const [asking, setAsking] = useState<
+    | { kind: 'one'; key: string }
+    | { kind: 'selected'; keys: string[] }
+    | null
+  >(null);
+  const [deleting, setDeleting] = useState<string[] | null>(null);
+  const [clearing, setClearing] = useState(false);
+  const [clearScope, setClearScope] = useState<ClearScope>('all');
+  const [kept, setKept] = useState<LocalEvent[] | null>(null);
+  const statusRef = useRef<HTMLParagraphElement>(null);
+  const selectKey = useRef<HTMLButtonElement>(null);
+  const clearKey = useRef<HTMLButtonElement>(null);
+  const legendRef = useRef<HTMLLegendElement>(null);
+  const askedFrom = useRef<HTMLElement | null>(null);
+
   const [exportIncludeFullFrames, setExportIncludeFullFrames] = useState(false);
   const [exportOnlyUnexportedFrames, setExportOnlyUnexportedFrames] = useState(true);
   const [exportCompressGzip, setExportCompressGzip] = useState(false);
   const [exportMarkExported, setExportMarkExported] = useState(true);
   const [isExportingLocal, setIsExportingLocal] = useState(false);
+  const [exportFailed, setExportFailed] = useState(false);
+  const [canCompress, setCanCompress] = useState(false);
+
+  useEffect(() => {
+    setShowState(readShow());
+    setCanCompress(typeof window !== 'undefined' && 'CompressionStream' in window);
+    setNotice(getDatabaseNotice());
+    const onNotice = (event: Event) => setNotice(String((event as CustomEvent).detail ?? '') || getDatabaseNotice());
+    window.addEventListener('safeos:database-status', onNotice);
+    return () => window.removeEventListener('safeos:database-status', onNotice);
+  }, []);
+
+  const setShow = (next: Show) => {
+    setShowState(next);
+    const url = new URL(window.location.href);
+    if (next === 'all') url.searchParams.delete('show');
+    else url.searchParams.set('show', next);
+    window.history.replaceState(window.history.state, '', url.toString());
+  };
 
   // Quiet: another tab saved or marked an alert, and the list takes it in
-  // place, with no loading wheel over it. A read that began before an edit
-  // this page saved (Mark Exported, a note) could hold the frames as they were
+  // place, with no loading shapes over it. A read that began before an edit
+  // this page saved (a mark, a note) could hold the frames as they were
   // before it, so its answer is set aside and the frames are read again.
   const localEdits = useRef(0);
   const [localReady, setLocalReady] = useState(false);
   const loadLocalData = useCallback(async (quiet = false) => {
     if (!quiet) setLocalLoading(true);
-    setLocalError(null);
-
+    setLocalError(false);
     try {
       for (;;) {
         const edits = localEdits.current;
@@ -204,8 +272,8 @@ export default function HistoryPage() {
         setLocalReady(true);
         break;
       }
-    } catch (err) {
-      setLocalError('Failed to load local timeline data');
+    } catch {
+      setLocalError(true);
     } finally {
       if (!quiet) setLocalLoading(false);
     }
@@ -216,16 +284,11 @@ export default function HistoryPage() {
   // Opening History marks the alerts that were new when it opened as seen,
   // once for each opening: an alert that arrives while it is open stays new,
   // even while its list is still being read, so a tab left on History never
-  // silences a running watch. The device's alerts are on Local Timeline, so
+  // silences a running watch. The device's alerts are "On this device", so
   // History opens there when the device holds new alerts, and marks them once
-  // that list has been read; a list that could not be read marks nothing. The
-  // server's Alerts stays one press away.
+  // that list has been read; a list that could not be read marks nothing.
   const { status: alertsStatus, newAlerts, readAgain } = useDeviceAlerts();
-  // null until the alerts are first read; then the alerts this opening marks, none once marked.
   const toMark = useRef<DeviceAlert[] | null>(null);
-  // Alerts read before History opened are the opening's. Alerts first read
-  // after it, once another tab has changed them, may hold one that came
-  // later, and no clock tells which: that opening marks nothing.
   const readyAtOpening = useRef(alertsStatus === 'ready');
   const changedSinceOpening = useRef(false);
   useEffect(() => onTabMessage((message) => {
@@ -244,206 +307,321 @@ export default function HistoryPage() {
     void markSeen(opening).then(() => readAgain());
   }, [alertsStatus, newAlerts, readAgain, viewMode, localReady]);
 
+  // A server of the person's own: its tabs show; a static site has none.
   useEffect(() => {
-    // Detect static deployments (GitHub Pages, Pages.dev, etc) and default to local timeline.
-    const hostname = typeof window !== 'undefined' ? window.location.hostname : '';
-    const isStatic = isStaticMode() ||
-      hostname === 'safeos.sh' ||
-      hostname.endsWith('.github.io') ||
-      hostname.endsWith('.pages.dev');
+    const server = !isStaticHost();
+    setHasServer(server);
+    const view = new URLSearchParams(window.location.search).get('view');
+    if (server && (view === 'alerts' || view === 'analysis')) setViewMode(view);
+  }, []);
 
-    setIsStaticDeployment(isStatic);
-    // A link to the Local Timeline (LOCAL_TIMELINE_HREF) opens History there.
-    const linkedLocal = new URLSearchParams(window.location.search).get('view') === 'local';
-    if (isStatic || linkedLocal) {
-      setViewMode('local');
+  const fetchServer = useCallback(async (mode: ViewMode) => {
+    if (mode === 'local' || isStaticHost()) return;
+    setServerLoading(true);
+    setServerError(null);
+    try {
+      const response = await fetch(mode === 'alerts' ? '/api/alerts?limit=100' : '/api/analysis?limit=100');
+      if (response.status === 401) {
+        setServerError('Sign in to the server to see its alerts.');
+        return;
+      }
+      if (!response.ok) throw new Error(String(response.status));
+      const data = await response.json();
+      if (mode === 'alerts') setServerAlerts(data.alerts ?? data.data ?? []);
+      else setAnalysisResults(data.results ?? data.data ?? []);
+    } catch {
+      setServerError(typeof navigator !== 'undefined' && !navigator.onLine
+        ? 'No connection to the server. Its alerts show again once you are online.'
+        : 'The server’s alerts could not be read.');
+    } finally {
+      setServerLoading(false);
     }
   }, []);
 
   useEffect(() => {
-    if (viewMode === 'local') {
-      loadLocalData();
-      return;
-    }
-
-    fetchData();
-  }, [viewMode, loadLocalData]);
-
-  const fetchData = async () => {
-    setIsLoading(true);
-    setError(null);
-
-    // Skip API calls in static mode (GitHub Pages deployment)
-    // Check both the utility function and directly check hostname
-    const hostname = typeof window !== 'undefined' ? window.location.hostname : '';
-    const isStatic = isStaticMode() ||
-      hostname === 'safeos.sh' ||
-      hostname.endsWith('.github.io') ||
-      hostname.endsWith('.pages.dev');
-
-    if (isStatic) {
-      console.log('[History] Static mode detected, skipping API calls');
-      setAlerts([]);
-      setAnalysisResults([]);
-      setIsLoading(false);
-      return;
-    }
-
-    try {
-      if (viewMode === 'alerts') {
-        const response = await fetch('/api/alerts?limit=100');
-        const data = await response.json();
-        if (data.success) {
-          setAlerts(data.data);
-        }
-      } else {
-        const response = await fetch('/api/analysis?limit=100');
-        const data = await response.json();
-        if (data.success) {
-          setAnalysisResults(data.data);
-        }
-      }
-    } catch (err) {
-      setError('Failed to fetch data');
-    } finally {
-      setIsLoading(false);
-    }
-  };
-
-  const filteredAlerts = filter === 'all'
-    ? alerts
-    : alerts.filter((a) => a.severity === filter);
-
-  const filteredAnalysis = filter === 'all'
-    ? analysisResults
-    : analysisResults.filter((a) => a.concern_level === filter);
+    if (viewMode === 'local') void loadLocalData();
+    else void fetchServer(viewMode);
+  }, [viewMode, loadLocalData, fetchServer]);
 
   const subjectNameById = useMemo(() => new Map(subjects.map((s) => [s.id, s.name])), [subjects]);
 
-  const localTimelineEvents = useMemo<LocalTimelineEvent[]>(() => {
-    const events: LocalTimelineEvent[] = [];
-
+  // Every entry kept on this device that the list reads, newest first.
+  const allLocal = useMemo<LocalEvent[]>(() => {
+    const events: LocalEvent[] = [];
     for (const alert of localAlerts) {
       // A card whose event repeated is listed at its newest alert. A time
       // that does not parse is read by the alerts' own rule, and a card with
       // none is listed after every dated one.
       const shown = Date.parse(cardTime(alert) ?? '');
-      const ts = Number.isFinite(shown) ? shown : recordTime(alert) ?? Number.NEGATIVE_INFINITY;
-
-      // A Motion, Sound or Picture change alert is listed by its kind and level, with its picture;
-      // a Lost and Found sighting by its question, with no level.
+      const timestamp = Number.isFinite(shown) ? shown : recordTime(alert) ?? Number.NEGATIVE_INFINITY;
       const kind = kindOfAlert(alert);
       const sighting = kind === 'sighting';
-
       events.push({
-        id: alert.id,
-        type: 'alert',
-        timestamp: ts,
+        source: 'alert', id: alert.id, key: keyOf({ source: 'alert', id: alert.id }), timestamp,
         acknowledged: alert.acknowledged,
-        severity: (alert.severity as LocalTimelineSeverity) || 'info',
-        title: sighting ? sightingQuestion(petNameOf(alert)) : kind ? kindWords(kind) : 'Monitoring Alert',
-        description: sighting ? '' : kind ? [levelWords(alert.severity), alert.zone].filter(Boolean).join(' ') : alert.message,
-        thumbnailData: alert.thumbnailUrl?.startsWith('data:') ? alert.thumbnailUrl : undefined,
-        meta: {
-          streamId: alert.streamId,
-          alertType: alert.alertType,
-          ...(sighting ? { sighting: true, subjectId: alert.subjectId } : {}),
-        },
+        severity: (alert.severity as Severity) || 'info',
+        kind: sighting ? sightingQuestion(petNameOf(alert)) : kind ? kindWords(kind) : alert.message,
+        level: sighting ? '' : levelWords(alert.severity),
+        description: '',
+        show: sighting ? 'lost-found' : kind === 'motion' ? 'motion' : kind === 'sound' ? 'sound' : kind === 'picture-change' ? 'picture-change' : null,
+        hasPicture: Boolean(alert.pictureId),
       });
     }
-
-    // Frames an earlier version saved for each check: their own thumbnail beside the sighting's
+    // Frames an earlier version saved for each check: their own picture beside the sighting's
     // question. The score each was saved with stays as data and is not shown.
     for (const frame of matchFrames) {
-      const subjectName = subjectNameById.get(frame.subjectId);
-
       events.push({
-        id: frame.id,
-        type: 'lost_found',
-        timestamp: frame.timestamp,
-        acknowledged: frame.acknowledged,
-        severity: 'info',
-        title: sightingQuestion(petNameOf({ subjectName })),
-        description: '',
-        thumbnailData: frame.thumbnailData,
-        meta: {
-          subjectId: frame.subjectId,
-          exported: frame.exported,
-          notes: frame.notes,
-        },
+        source: 'lost_found', id: frame.id, key: keyOf({ source: 'lost_found', id: frame.id }), timestamp: frame.timestamp,
+        acknowledged: frame.acknowledged, severity: 'info',
+        kind: sightingQuestion(petNameOf({ subjectName: subjectNameById.get(frame.subjectId) })), level: '', description: '',
+        show: 'lost-found', hasPicture: Boolean(frame.thumbnailData), thumbnailData: frame.thumbnailData,
+        notes: frame.notes, exported: frame.exported,
       });
     }
-
     for (const frame of intrusionFrames) {
       const excess = Math.max(0, (frame.personCount ?? 0) - (frame.allowedCount ?? 0));
-      const severity: LocalTimelineSeverity = excess >= 2 ? 'critical' : excess >= 1 ? 'high' : 'medium';
-
+      const severity: Severity = excess >= 2 ? 'critical' : excess >= 1 ? 'high' : 'medium';
       events.push({
-        id: frame.id,
-        type: 'intrusion',
-        timestamp: frame.timestamp,
-        acknowledged: frame.acknowledged,
-        severity,
-        title: 'Security Intrusion',
+        source: 'intrusion', id: frame.id, key: keyOf({ source: 'intrusion', id: frame.id }), timestamp: frame.timestamp,
+        acknowledged: frame.acknowledged, severity, kind: 'People', level: levelWords(severity),
         description: `${peopleInView(frame.personCount ?? 0)}.${excess > 0 ? ` ${moreThanWatchAllows}` : ''}`,
-        thumbnailData: frame.thumbnailData,
-        meta: {
-          personCount: frame.personCount,
-          allowedCount: frame.allowedCount,
-          exported: frame.exported,
-          notes: frame.notes,
-        },
+        show: 'people', hasPicture: Boolean(frame.thumbnailData), thumbnailData: frame.thumbnailData || undefined,
+        notes: frame.notes, exported: frame.exported,
       });
     }
-
     for (const sighting of sightings) {
       const animal = sighting.type === 'unknown_animal' ? 'animal' : sighting.type;
+      const severity: Severity = sighting.dangerLevel === 'extreme' ? 'critical'
+        : sighting.dangerLevel === 'high' ? 'high' : sighting.dangerLevel === 'medium' ? 'medium' : 'low';
       events.push({
-        id: sighting.id,
-        type: 'wildlife',
-        timestamp: sighting.timestamp,
-        acknowledged: sighting.acknowledged,
-        severity: sighting.dangerLevel === 'extreme' ? 'critical'
-          : sighting.dangerLevel === 'high' ? 'high'
-            : sighting.dangerLevel === 'medium' ? 'medium' : 'low',
-        title: `Looks like ${/^[aeiou]/.test(animal) ? 'an' : 'a'} ${animal}`,
-        description: 'Wildlife',
-        thumbnailData: sighting.frameData,
+        source: 'wildlife', id: sighting.id, key: keyOf({ source: 'wildlife', id: sighting.id }), timestamp: sighting.timestamp,
+        acknowledged: sighting.acknowledged, severity, kind: 'Wildlife', level: levelWords(severity),
+        description: `Looks like ${/^[aeiou]/.test(animal) ? 'an' : 'a'} ${animal}`,
+        show: 'wildlife', hasPicture: Boolean(sighting.frameData), thumbnailData: sighting.frameData,
       });
     }
-
     events.sort((a, b) => b.timestamp - a.timestamp);
+    return events;
+  }, [intrusionFrames, localAlerts, matchFrames, sightings, subjectNameById]);
 
-    const filteredByType = localFilter === 'all'
-      ? events
-      : events.filter((e) => (localFilter === 'alerts'
-        ? e.type === 'alert' && !e.meta?.sighting
-        : localFilter === 'lost_found'
-          ? e.type === 'lost_found' || Boolean(e.meta?.sighting)
-          : localFilter === 'wildlife'
-            ? e.type === 'wildlife'
-            : e.type === 'intrusion'));
+  const shownLocal = useMemo(() => {
+    const byShow = show === 'all' ? allLocal
+      : show === 'unacknowledged' ? allLocal.filter((e) => !e.acknowledged)
+        : allLocal.filter((e) => e.show === show);
+    const words = query.trim().toLowerCase();
+    if (!words) return byShow;
+    return byShow.filter((e) => [e.kind, e.level, e.description, e.notes ?? ''].join(' ').toLowerCase().includes(words));
+  }, [allLocal, query, show]);
 
-    const filteredByAck = localUnackOnly
-      ? filteredByType.filter((e) => !e.acknowledged)
-      : filteredByType;
+  const serverRows = useMemo<ServerRow[]>(() => {
+    const rows: ServerRow[] = viewMode === 'alerts'
+      ? serverAlerts.map((a) => ({
+        key: `server:${a.id}`, id: a.id, acknowledged: a.acknowledged, severity: a.severity,
+        kind: a.alert_type ? a.alert_type.charAt(0).toUpperCase() + a.alert_type.slice(1) : 'Alert',
+        description: a.message, timestamp: Date.parse(a.created_at),
+      }))
+      : analysisResults.map((r) => ({
+        key: `analysis:${r.id}`, id: r.id, acknowledged: true,
+        severity: (r.concern_level === 'none' ? 'info' : r.concern_level) as Severity,
+        kind: 'Analysis', description: r.description, timestamp: Date.parse(r.created_at),
+      }));
+    return rows.filter((row) => serverShow === 'all' ? true
+      : serverShow === 'unacknowledged' ? !row.acknowledged : row.severity === serverShow);
+  }, [analysisResults, serverAlerts, serverShow, viewMode]);
 
-    const query = localQuery.trim().toLowerCase();
-    if (!query) return filteredByAck;
+  // The rows the tab shows, by key: what Select all ticks and the bar deletes.
+  const shownKeys = useMemo(
+    () => (viewMode === 'local' ? shownLocal.map((e) => e.key) : serverRows.map((r) => r.key)),
+    [serverRows, shownLocal, viewMode],
+  );
 
-    return filteredByAck.filter((e) => {
-      const haystack = [
-        e.title,
-        e.description,
-        e.type,
-        String(e.meta?.notes ?? ''),
-        String(e.meta?.subjectId ?? ''),
-      ]
-        .join(' ')
-        .toLowerCase();
-      return haystack.includes(query);
+  // A Show choice or a search that empties the list ends the select state; a
+  // row that left stops being ticked.
+  useEffect(() => {
+    if (!selecting) return;
+    if (shownKeys.length === 0) {
+      setSelecting(false);
+      setTicked(new Set());
+      return;
+    }
+    setTicked((before) => {
+      const still = new Set([...before].filter((key) => shownKeys.includes(key)));
+      return still.size === before.size ? before : still;
     });
-  }, [intrusionFrames, localAlerts, localFilter, localQuery, localUnackOnly, matchFrames, sightings, subjectNameById]);
+  }, [selecting, shownKeys]);
+
+  // ---------------------------------------------------------------------------
+  // Deleting
+  // ---------------------------------------------------------------------------
+
+  const say = (words: string) => {
+    setStatus(words);
+    setProblem(null);
+  };
+
+  /** Focus after a row left: the first control of the row that took its place, or the status line. */
+  const focusAfter = (index: number) => {
+    requestAnimationFrame(() => {
+      const rows = document.querySelectorAll<HTMLElement>('[data-history-list] > [role="listitem"]');
+      const row = rows[Math.min(index, rows.length - 1)];
+      const control = row?.querySelector<HTMLElement>('button:not([aria-disabled="true"]), a[href]');
+      (control ?? statusRef.current)?.focus();
+    });
+  };
+
+  const deleteLocal = async (entries: LocalEvent[]) => {
+    const answer = await deleteEntries(entries);
+    const gone = new Set(answer.deleted.map((e) => e.key));
+    // The list follows at once; the quiet read that the stores' news starts confirms it.
+    localEdits.current += 1;
+    setMatchFrames((prev) => prev.filter((f) => !gone.has(keyOf({ source: 'lost_found', id: f.id }))));
+    setIntrusionFrames((prev) => prev.filter((f) => !gone.has(keyOf({ source: 'intrusion', id: f.id }))));
+    return answer;
+  };
+
+  /** One server row, deleted on the server: answers deleted, refused, sign-in or offline. */
+  const deleteOnServer = async (row: ServerRow): Promise<'deleted' | 'failed' | 'sign-in' | 'offline'> => {
+    try {
+      const response = await fetch(`/api/${viewMode === 'alerts' ? 'alerts' : 'analysis'}/${encodeURIComponent(row.id)}`, { method: 'DELETE' });
+      if (response.status === 401) return 'sign-in';
+      return response.ok ? 'deleted' : 'failed';
+    } catch {
+      return 'offline';
+    }
+  };
+
+  const dropServerRows = (keys: Set<string>) => {
+    if (viewMode === 'alerts') setServerAlerts((prev) => prev.filter((a) => !keys.has(`server:${a.id}`)));
+    else setAnalysisResults((prev) => prev.filter((r) => !keys.has(`analysis:${r.id}`)));
+  };
+
+  const deleteOne = async (key: string) => {
+    setAsking(null);
+    const index = shownKeys.indexOf(key);
+    setDeleting([key]);
+    try {
+      if (viewMode === 'local') {
+        const entry = allLocal.find((e) => e.key === key);
+        if (!entry) return;
+        const answer = await deleteLocal([entry]);
+        if (answer.failed.length > 0) {
+          setProblem({ key, words: ONE_FAILED });
+          return;
+        }
+      } else {
+        const row = serverRows.find((r) => r.key === key);
+        if (!row) return;
+        const answer = await deleteOnServer(row);
+        if (answer !== 'deleted') {
+          setProblem({ key, words: answer === 'sign-in' ? SIGN_IN_TO_DELETE : answer === 'offline' ? ONE_OFFLINE : ONE_FAILED_SERVER });
+          return;
+        }
+        dropServerRows(new Set([key]));
+      }
+      say(deletedAlerts(1));
+      focusAfter(index);
+    } finally {
+      setDeleting(null);
+    }
+  };
+
+  const deleteTicked = async (keys: string[]) => {
+    setAsking(null);
+    setDeleting(keys);
+    try {
+      if (viewMode === 'local') {
+        const entries = allLocal.filter((e) => keys.includes(e.key));
+        const answer = await deleteLocal(entries);
+        if (answer.failed.length > 0) {
+          setTicked(new Set(answer.failed.map((e) => e.key)));
+          setProblem({ words: answer.deleted.length === 0 ? CLEAR_FAILED : someRefused(answer.deleted.length, answer.failed.length) });
+          return;
+        }
+        say(deletedAlerts(answer.deleted.length));
+      } else {
+        const rows = serverRows.filter((r) => keys.includes(r.key));
+        const gone = new Set<string>();
+        const refused: string[] = [];
+        let reason: 'failed' | 'sign-in' | 'offline' = 'failed';
+        for (const row of rows) {
+          const answer = await deleteOnServer(row);
+          if (answer === 'deleted') gone.add(row.key);
+          else { refused.push(row.key); reason = answer; }
+        }
+        dropServerRows(gone);
+        if (refused.length > 0) {
+          setTicked(new Set(refused));
+          setStatus(gone.size > 0 ? deletedAlerts(gone.size) : '');
+          setProblem({ words: reason === 'sign-in' ? SIGN_IN_TO_DELETE : reason === 'offline' && gone.size === 0 ? SERVER_OFFLINE : someRefusedOnServer(refused.length) });
+          return;
+        }
+        say(deletedAlerts(gone.size));
+      }
+      setSelecting(false);
+      setTicked(new Set());
+      requestAnimationFrame(() => statusRef.current?.focus());
+    } finally {
+      setDeleting(null);
+    }
+  };
+
+  // Clear history: the entries kept on this device, every one, read when the panel opens.
+  const openClear = async () => {
+    if (blocked) return;
+    setClearing(true);
+    setKept(null);
+    setClearScope(show !== 'all' || query.trim() ? 'list' : 'all');
+    requestAnimationFrame(() => legendRef.current?.focus());
+    try {
+      const [matches, intrusions] = await Promise.all([readAllMatchFrames(), readAllIntrusionFrames()]);
+      const extra: LocalEvent[] = [
+        ...matches.filter((f) => !matchFrames.some((m) => m.id === f.id)).map((f) => ({
+          source: 'lost_found' as HistorySource, id: f.id, key: keyOf({ source: 'lost_found', id: f.id }), timestamp: f.timestamp,
+          acknowledged: f.acknowledged, severity: 'info' as Severity, kind: '', level: '', description: '', show: 'lost-found' as const, hasPicture: true,
+        })),
+        ...intrusions.filter((f) => !intrusionFrames.some((m) => m.id === f.id)).map((f) => ({
+          source: 'intrusion' as HistorySource, id: f.id, key: keyOf({ source: 'intrusion', id: f.id }), timestamp: f.timestamp,
+          acknowledged: f.acknowledged, severity: 'info' as Severity, kind: '', level: '', description: '', show: 'people' as const, hasPicture: true,
+        })),
+      ];
+      setKept([...allLocal, ...extra]);
+    } catch {
+      setKept(allLocal);
+    }
+  };
+  const closeClear = () => {
+    setClearing(false);
+    requestAnimationFrame(() => clearKey.current?.focus());
+  };
+  const now = Date.now();
+  const clearCounts = kept ? {
+    list: shownLocal.length,
+    day: olderThan(kept, 1, now).length,
+    week: olderThan(kept, 7, now).length,
+    all: kept.length,
+  } : null;
+  const runClear = async () => {
+    if (!kept || blocked || deleting) return;
+    const entries = entriesFor(clearScope, kept, shownLocal, Date.now());
+    if (entries.length === 0) return;
+    setDeleting(entries.map((e) => e.key));
+    try {
+      const answer = await deleteLocal(entries);
+      setClearing(false);
+      if (answer.failed.length > 0) {
+        setProblem({ words: answer.deleted.length === 0 ? CLEAR_FAILED : clearRefused(answer.deleted.length, answer.failed.length) });
+      } else {
+        say(deletedAlerts(answer.deleted.length));
+      }
+      requestAnimationFrame(() => statusRef.current?.focus());
+    } finally {
+      setDeleting(null);
+    }
+  };
+
+  // ---------------------------------------------------------------------------
+  // The download
+  // ---------------------------------------------------------------------------
 
   const downloadBlob = (blob: Blob, filename: string) => {
     const url = window.URL.createObjectURL(blob);
@@ -458,57 +636,28 @@ export default function HistoryPage() {
 
   const exportLocalBundle = async () => {
     setIsExportingLocal(true);
-    setLocalError(null);
-
+    setExportFailed(false);
     try {
       const settings = JSON.parse(exportSettingsJson());
       const date = new Date().toISOString().slice(0, 10);
-
-      const selectedMatchFrames = exportOnlyUnexportedFrames
-        ? matchFrames.filter((f) => !f.exported)
-        : matchFrames;
-
-      const selectedIntrusionFrames = exportOnlyUnexportedFrames
-        ? intrusionFrames.filter((f) => !f.exported)
-        : intrusionFrames;
-
-      const matchExport = exportIncludeFullFrames
-        ? selectedMatchFrames
-        : selectedMatchFrames.map(({ frameData, ...rest }) => rest);
-
-      const intrusionExport = exportIncludeFullFrames
-        ? selectedIntrusionFrames
-        : selectedIntrusionFrames.map(({ frameData, ...rest }) => rest);
-
+      const selectedMatchFrames = exportOnlyUnexportedFrames ? matchFrames.filter((f) => !f.exported) : matchFrames;
+      const selectedIntrusionFrames = exportOnlyUnexportedFrames ? intrusionFrames.filter((f) => !f.exported) : intrusionFrames;
+      const matchExport = exportIncludeFullFrames ? selectedMatchFrames : selectedMatchFrames.map(({ frameData, ...rest }) => rest);
+      const intrusionExport = exportIncludeFullFrames ? selectedIntrusionFrames : selectedIntrusionFrames.map(({ frameData, ...rest }) => rest);
       // Wildlife's sightings, under the same picture and incremental choices.
-      const selectedSightings = exportOnlyUnexportedFrames
-        ? sightings.filter((s) => !s.exported)
-        : sightings;
-      const sightingExport = exportIncludeFullFrames
-        ? selectedSightings
-        : selectedSightings.map(({ frameData, ...rest }) => rest);
-
+      const selectedSightings = exportOnlyUnexportedFrames ? sightings.filter((s) => !s.exported) : sightings;
+      const sightingExport = exportIncludeFullFrames ? selectedSightings : selectedSightings.map(({ frameData, ...rest }) => rest);
       const payload = {
         version: 1,
         generatedAt: new Date().toISOString(),
         settings,
         alerts: savedAlerts,
-        lostFound: {
-          subjects,
-          matchFrames: matchExport,
-        },
-        security: {
-          intrusionFrames: intrusionExport,
-        },
-        wildlife: {
-          sightings: sightingExport,
-        },
+        lostFound: { subjects, matchFrames: matchExport },
+        security: { intrusionFrames: intrusionExport },
+        wildlife: { sightings: sightingExport },
       };
-
       const json = JSON.stringify(payload, null, 2);
-
-      const gzipSupported = typeof window !== 'undefined' && 'CompressionStream' in window;
-      if (exportCompressGzip && gzipSupported) {
+      if (exportCompressGzip && canCompress) {
         const stream = new (window as any).CompressionStream('gzip');
         const writer = stream.writable.getWriter();
         writer.write(new TextEncoder().encode(json));
@@ -518,736 +667,544 @@ export default function HistoryPage() {
       } else {
         downloadBlob(new Blob([json], { type: 'application/json' }), `safeos-local-bundle-${date}.json`);
       }
-
       if (exportMarkExported) {
         const matchIds = selectedMatchFrames.map((f) => f.id);
         const intrusionIds = selectedIntrusionFrames.map((f) => f.id);
         const sightingIds = selectedSightings.map((s) => s.id);
         if (sightingIds.length > 0) useAnimalAlertStore.getState().markDetectionsExported(sightingIds);
-
         await Promise.all([
           matchIds.length > 0 ? markMatchFramesExported(matchIds) : Promise.resolve(),
           intrusionIds.length > 0 ? markIntrusionFramesExported(intrusionIds) : Promise.resolve(),
         ]);
         // A quiet read that began before these marks were saved holds the frames as they were.
         localEdits.current += 1;
-
-        if (matchIds.length > 0) {
-          const matchIdSet = new Set(matchIds);
-          setMatchFrames((prev) => prev.map((f) => (matchIdSet.has(f.id) ? { ...f, exported: true } : f)));
-        }
-
-        if (intrusionIds.length > 0) {
-          const intrusionIdSet = new Set(intrusionIds);
-          setIntrusionFrames((prev) => prev.map((f) => (intrusionIdSet.has(f.id) ? { ...f, exported: true } : f)));
-        }
+        const matchIdSet = new Set(matchIds);
+        const intrusionIdSet = new Set(intrusionIds);
+        if (matchIds.length > 0) setMatchFrames((prev) => prev.map((f) => (matchIdSet.has(f.id) ? { ...f, exported: true } : f)));
+        if (intrusionIds.length > 0) setIntrusionFrames((prev) => prev.map((f) => (intrusionIdSet.has(f.id) ? { ...f, exported: true } : f)));
       }
-    } catch (err) {
-      setLocalError('Export failed. Please try again.');
+    } catch {
+      setExportFailed(true);
     } finally {
       setIsExportingLocal(false);
     }
   };
 
-  const loading = viewMode === 'local' ? localLoading : isLoading;
-  const activeError = viewMode === 'local' ? localError : error;
+  // ---------------------------------------------------------------------------
+  // Rows
+  // ---------------------------------------------------------------------------
 
-  return (
-    <div className="min-h-screen bg-gradient-to-br from-slate-900 via-slate-800 to-slate-900">
-      {/* An alert's picture, opened large over History */}
-      <PictureDialogHost />
-      {/* Header */}
-      <header className="p-4 sm:p-6 border-b border-slate-700/50">
-        <div className="max-w-6xl mx-auto flex items-center justify-between">
-          <div className="flex items-center gap-4">
-            <Link href="/" className="flex items-center gap-2 text-slate-400 hover:text-white transition-colors" aria-label="Go back to dashboard">
-              <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 19l-7-7 7-7" />
-              </svg>
-            </Link>
-            <h1 className="text-xl font-bold text-white">History</h1>
-          </div>
+  const toggle = (key: string) => setTicked((before) => {
+    const next = new Set(before);
+    if (next.has(key)) next.delete(key);
+    else next.add(key);
+    return next;
+  });
 
-          <button
-            onClick={() => (viewMode === 'local' ? loadLocalData() : fetchData())}
-            className="flex items-center gap-2 px-4 py-2 text-slate-400 hover:text-white transition-colors"
-          >
-            <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
-            </svg>
-            Refresh
-          </button>
-        </div>
-      </header>
+  const askOne = (key: string, from: HTMLElement) => {
+    if (blocked && viewMode === 'local') return;
+    askedFrom.current = from;
+    setAsking({ kind: 'one', key });
+  };
 
-      {/* Main Content */}
-      <div className="max-w-6xl mx-auto p-4 sm:p-6">
-        {/* Tabs & Filters */}
-        <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 mb-6">
-          {/* View Mode Tabs */}
-          <div className="flex bg-slate-800 rounded-lg p-1">
-            <button
-              onClick={() => setViewMode('local')}
-              className={`px-4 py-2 rounded-md transition-colors ${viewMode === 'local'
-                  ? 'bg-slate-700 text-white'
-                  : 'text-slate-400 hover:text-white'
-                }`}
-            >
-              Local Timeline
-            </button>
-            <button
-              onClick={() => setViewMode('alerts')}
-              className={`px-4 py-2 rounded-md transition-colors ${viewMode === 'alerts'
-                  ? 'bg-slate-700 text-white'
-                  : 'text-slate-400 hover:text-white'
-                }`}
-              disabled={isStaticDeployment}
-            >
-              Alerts
-            </button>
-            <button
-              onClick={() => setViewMode('analysis')}
-              className={`px-4 py-2 rounded-md transition-colors ${viewMode === 'analysis'
-                  ? 'bg-slate-700 text-white'
-                  : 'text-slate-400 hover:text-white'
-                }`}
-              disabled={isStaticDeployment}
-            >
-              Analysis Results
-            </button>
-          </div>
+  const deleteKey = (key: string, described: string) => {
+    const busy = deleting?.includes(key) ?? false;
+    const inactive = (blocked && viewMode === 'local') || busy;
+    return (
+      <button
+        type="button"
+        className="alert-pictures-key"
+        aria-label={busy ? undefined : `${viewMode === 'analysis' ? DELETE_RESULT : DELETE_ALERT}: ${described}`}
+        aria-disabled={inactive ? 'true' : undefined}
+        aria-describedby={blocked && viewMode === 'local' ? 'history-reload-first' : undefined}
+        onClick={(event) => { if (!inactive) askOne(key, event.currentTarget); }}
+      >
+        {busy ? DELETING : viewMode === 'analysis' ? DELETE_RESULT : DELETE_ALERT}
+      </button>
+    );
+  };
 
-          {/* Filters */}
-          {viewMode === 'local' ? (
-            <div className="flex flex-col sm:flex-row items-start sm:items-center gap-3">
-              <div className="flex items-center gap-2">
-                <span className="text-sm text-slate-400">Type:</span>
-                <select
-                  value={localFilter}
-                  onChange={(e) => setLocalFilter(e.target.value as LocalFilterType)}
-                  className="px-3 py-2 bg-slate-800 border border-slate-700 rounded-lg text-white text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500"
-                >
-                  <option value="all">All</option>
-                  <option value="alerts">Alerts</option>
-                  <option value="lost_found">Lost &amp; Found</option>
-                  <option value="intrusions">Intrusions</option>
-                  <option value="wildlife">Wildlife</option>
-                </select>
-              </div>
-              <label className="flex items-center gap-2 text-sm text-slate-300 select-none">
-                <input
-                  type="checkbox"
-                  checked={localUnackOnly}
-                  onChange={(e) => setLocalUnackOnly(e.target.checked)}
-                  className="w-4 h-4 accent-emerald-500"
-                />
-                Unacknowledged only
-              </label>
-            </div>
+  const tickBox = (key: string, described: string) => (
+    <label className="history-row__tick" onClick={(event) => event.stopPropagation()}>
+      <input type="checkbox" checked={ticked.has(key)} onChange={() => toggle(key)} aria-label={tickName(described)} />
+    </label>
+  );
+
+  const rowProblem = (key: string) => (problem?.key === key ? (
+    <p className="history-problem" role="alert"><ProblemGlyph /><span>{problem.words}</span></p>
+  ) : null);
+
+  const acknowledgeEvent = async (event: LocalEvent) => {
+    try {
+      if (event.source === 'alert') { acknowledgeLocalAlert(event.id); return; }
+      if (event.source === 'wildlife') { useAnimalAlertStore.getState().acknowledgeDetection(event.id); return; }
+      if (event.source === 'lost_found') {
+        await acknowledgeMatchFrame(event.id);
+        localEdits.current += 1;
+        setMatchFrames((prev) => prev.map((f) => (f.id === event.id ? { ...f, acknowledged: true } : f)));
+        return;
+      }
+      await acknowledgeIntrusionFrame(event.id);
+      localEdits.current += 1;
+      setIntrusionFrames((prev) => prev.map((f) => (f.id === event.id ? { ...f, acknowledged: true } : f)));
+    } catch {
+      setProblem({ key: event.key, words: 'This alert could not be marked as acknowledged. Press Acknowledge to try again.' });
+    }
+  };
+
+  const saveNotes = async (event: LocalEvent) => {
+    setIsSavingNotes(true);
+    try {
+      if (event.source === 'lost_found') {
+        await updateMatchFrameNotes(event.id, notesDraft);
+        localEdits.current += 1;
+        setMatchFrames((prev) => prev.map((f) => (f.id === event.id ? { ...f, notes: notesDraft } : f)));
+      } else {
+        await updateIntrusionFrameNotes(event.id, notesDraft);
+        localEdits.current += 1;
+        setIntrusionFrames((prev) => prev.map((f) => (f.id === event.id ? { ...f, notes: notesDraft } : f)));
+      }
+    } catch {
+      setProblem({ key: event.key, words: 'The note could not be saved. Press Save the note to try again.' });
+    } finally {
+      setIsSavingNotes(false);
+    }
+  };
+
+  const localRow = (event: LocalEvent) => {
+    const described = describe(event);
+    const watchAlert = event.source === 'alert' ? localAlertById.get(event.id) : undefined;
+    const pictured = Boolean(watchAlert && kindOfAlert(watchAlert));
+    const withNotes = event.source === 'lost_found' || event.source === 'intrusion';
+    const expanded = expandedKey === event.key;
+    const pressRow = selecting ? () => toggle(event.key) : undefined;
+    return (
+      <li
+        key={event.key}
+        role="listitem"
+        className="history-row"
+        data-history-row=""
+        data-ticked={selecting && ticked.has(event.key) ? '' : undefined}
+        {...(event.source === 'lost_found' ? { 'data-earlier-frame': '' } : {})}
+        onClick={pressRow}
+      >
+        {selecting && tickBox(event.key, described)}
+        <div className="history-row__main">
+          {pictured && watchAlert ? (
+            <PictureBlock alert={watchAlert} form="row" />
           ) : (
-            <div className="flex items-center gap-2">
-              <span className="text-sm text-slate-400">Filter:</span>
-              <select
-                value={filter}
-                onChange={(e) => setFilter(e.target.value as FilterSeverity)}
-                className="px-3 py-2 bg-slate-800 border border-slate-700 rounded-lg text-white text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500"
-              >
-                <option value="all">All</option>
-                <option value="critical">Critical</option>
-                <option value="high">High</option>
-                <option value="medium">Medium</option>
-                <option value="low">Low</option>
-                <option value="info">Info</option>
-              </select>
+            <div className="history-row__frame">
+              {event.thumbnailData ? (
+                <img
+                  className="history-row__tile"
+                  src={event.thumbnailData}
+                  alt={event.source === 'lost_found' ? pictureName(false, event.timestamp) : `What the camera saw at ${timeWords(event.timestamp)}.`}
+                  loading="lazy"
+                />
+              ) : null}
+              <div className="history-row__words">
+                <p><span className="history-row__kind">{event.kind}</span>{event.level && <span className="history-row__level"> {event.level}</span>}</p>
+                {Number.isFinite(event.timestamp) && <p className="history-row__time">{timeWords(event.timestamp)}</p>}
+                {event.description && <p className="history-row__description">{event.description}</p>}
+              </div>
             </div>
           )}
         </div>
-
-        {/* Content */}
-        {loading ? (
-          <div className="flex items-center justify-center py-20">
-            <div className="w-8 h-8 border-4 border-slate-600 border-t-emerald-500 rounded-full animate-spin" />
-          </div>
-        ) : activeError ? (
-          <div className="text-center py-20">
-            <p className="text-red-400">{activeError}</p>
-            <button
-              onClick={() => (viewMode === 'local' ? loadLocalData() : fetchData())}
-              className="mt-4 px-4 py-2 bg-slate-700 hover:bg-slate-600 text-white rounded-lg transition-colors"
-            >
-              Try Again
+        {!selecting && pictured && watchAlert && (
+          <div className="history-row__open"><OpenPictureKey alert={watchAlert} withDate /></div>
+        )}
+        <p className="history-row__state">{event.acknowledged ? 'Acknowledged' : 'Unacknowledged'}</p>
+        {!selecting && (
+          <KeyRow className="history-row__keys">
+            {!event.acknowledged && (
+              <button type="button" className="alert-pictures-key" onClick={() => void acknowledgeEvent(event)}>Acknowledge</button>
+            )}
+            {deleteKey(event.key, described)}
+            {withNotes && (
+              <button
+                type="button"
+                className="alert-pictures-key"
+                aria-expanded={expanded}
+                onClick={() => {
+                  setExpandedKey(expanded ? null : event.key);
+                  setNotesDraft(event.notes ?? '');
+                }}
+              >
+                {expanded ? 'Hide details' : 'Details'}
+              </button>
+            )}
+          </KeyRow>
+        )}
+        {rowProblem(event.key)}
+        {expanded && withNotes && !selecting && (
+          <div className="history-row__details">
+            <label className="history-label" htmlFor={`notes-${event.key}`}>Notes</label>
+            <textarea id={`notes-${event.key}`} className="history-field" rows={3} value={notesDraft} onChange={(e) => setNotesDraft(e.target.value)} />
+            <p className="history-quiet">{event.exported ? 'In a downloaded file.' : 'Not in a downloaded file yet.'}</p>
+            <button type="button" className="alert-pictures-key" disabled={isSavingNotes} onClick={() => void saveNotes(event)}>
+              {isSavingNotes ? 'Saving…' : 'Save the note'}
             </button>
           </div>
-        ) : viewMode === 'local' ? (
-          <div className="space-y-6">
-            {/* Export */}
-            <section className="bg-slate-800/50 rounded-xl border border-slate-700/50 p-4 sm:p-6">
-              <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
-                <div>
-                  <h2 className="text-lg font-semibold text-white">Offline Export</h2>
-                  <p className="text-sm text-slate-400">
-                    Download a local-first bundle (settings + alerts + saved frames) for backups or sharing.
-                  </p>
-                </div>
-                <button
-                  onClick={exportLocalBundle}
-                  disabled={isExportingLocal}
-                  className="px-4 py-2 bg-emerald-500 hover:bg-emerald-600 text-white rounded-lg transition-colors disabled:opacity-50"
-                >
-                  {isExportingLocal
-                    ? 'Exporting…'
-                    : exportCompressGzip
-                      ? 'Download Bundle (.json.gz)'
-                      : 'Download Bundle (.json)'}
-                </button>
-              </div>
+        )}
+      </li>
+    );
+  };
 
-              <div className="mt-4 flex flex-col sm:flex-row gap-4">
-                <label
-                  className="flex items-center gap-2 text-sm text-slate-300 select-none"
-                  title="Only include frames that are not yet marked as exported (useful for incremental backups)."
-                >
-                  <input
-                    type="checkbox"
-                    checked={exportOnlyUnexportedFrames}
-                    onChange={(e) => setExportOnlyUnexportedFrames(e.target.checked)}
-                    className="w-4 h-4 accent-emerald-500"
-                  />
-                  Only unexported frames (incremental)
-                </label>
-                <label
-                  className="flex items-center gap-2 text-sm text-slate-300 select-none"
-                  title="Include full stored images (larger download). Disable for lightweight metadata-only exports."
-                >
-                  <input
-                    type="checkbox"
-                    checked={exportIncludeFullFrames}
-                    onChange={(e) => setExportIncludeFullFrames(e.target.checked)}
-                    className="w-4 h-4 accent-emerald-500"
-                  />
-                  Include full frames (larger file)
-                </label>
-                <label
-                  className="flex items-center gap-2 text-sm text-slate-300 select-none"
-                  title="Compress the export using gzip for smaller downloads (requires a modern browser)."
-                >
-                  <input
-                    type="checkbox"
-                    checked={exportCompressGzip}
-                    onChange={(e) => setExportCompressGzip(e.target.checked)}
-                    className="w-4 h-4 accent-emerald-500"
-                    disabled={typeof window !== 'undefined' && !('CompressionStream' in window)}
-                  />
-                  Compress (gzip)
-                </label>
-                <label
-                  className="flex items-center gap-2 text-sm text-slate-300 select-none"
-                  title="After a successful download, mark included frames as exported so future incremental exports don’t repeat them."
-                >
-                  <input
-                    type="checkbox"
-                    checked={exportMarkExported}
-                    onChange={(e) => setExportMarkExported(e.target.checked)}
-                    className="w-4 h-4 accent-emerald-500"
-                  />
-                  Mark frames as exported
-                </label>
-              </div>
+  const serverRow = (row: ServerRow) => {
+    const level = levelWords(row.severity);
+    const described = [row.kind, level, timeWords(row.timestamp)].filter(Boolean).join(', ');
+    const acknowledge = async () => {
+      try {
+        const response = await fetch(`/api/alerts/${encodeURIComponent(row.id)}/acknowledge`, { method: 'POST' });
+        if (!response.ok) throw new Error(String(response.status));
+        setServerAlerts((prev) => prev.map((a) => (a.id === row.id ? { ...a, acknowledged: true, acknowledged_at: new Date().toISOString() } : a)));
+      } catch {
+        setProblem({ key: row.key, words: 'This alert could not be marked as acknowledged on the server. Press Acknowledge to try again.' });
+      }
+    };
+    return (
+      <li key={row.key} role="listitem" className="history-row" data-history-row="" onClick={selecting ? () => toggle(row.key) : undefined}>
+        {selecting && tickBox(row.key, described)}
+        <div className="history-row__main">
+          <div className="history-row__words">
+            <p><span className="history-row__kind">{row.kind}</span><span className="history-row__level"> {level}</span></p>
+            {Number.isFinite(row.timestamp) && <p className="history-row__time">{timeWords(row.timestamp)}</p>}
+            {row.description && <p className="history-row__description">{row.description}</p>}
+          </div>
+        </div>
+        {viewMode === 'alerts' && <p className="history-row__state">{row.acknowledged ? 'Acknowledged' : 'Unacknowledged'}</p>}
+        {!selecting && (
+          <KeyRow className="history-row__keys">
+            {viewMode === 'alerts' && !row.acknowledged && (
+              <button type="button" className="alert-pictures-key" onClick={() => void acknowledge()}>Acknowledge</button>
+            )}
+            {deleteKey(row.key, described)}
+          </KeyRow>
+        )}
+        {rowProblem(row.key)}
+      </li>
+    );
+  };
 
-              {typeof window !== 'undefined' && !('CompressionStream' in window) && (
-                <div className="mt-2 text-xs text-slate-500">
-                  Tip: gzip export requires a modern browser (CompressionStream API).
-                </div>
-              )}
+  // ---------------------------------------------------------------------------
+  // The page
+  // ---------------------------------------------------------------------------
 
-              <div className="mt-3 text-xs text-slate-500">
-                {isStaticDeployment
-                  ? 'This build keeps history on this device. The local timeline works offline.'
-                  : 'Local timeline works offline; remote history requires the API.'}
-              </div>
-            </section>
+  const local = viewMode === 'local';
+  const loading = local ? localLoading || !picturesSwept : serverLoading;
+  const empty = local && !loading && !localError && allLocal.length === 0;
+  const rowsShown = local ? shownLocal.length : serverRows.length;
+  const allTicked = selecting && rowsShown > 0 && shownKeys.every((key) => ticked.has(key));
+  const tickedKeys = shownKeys.filter((key) => ticked.has(key));
+  const searching = query.trim().length > 0;
 
-            {/* Timeline */}
-            <section className="space-y-3">
-              <div className="flex flex-col sm:flex-row gap-3">
-                <input
-                  value={localQuery}
-                  onChange={(e) => setLocalQuery(e.target.value)}
-                  placeholder="Search events, notes, subjects…"
-                  className="flex-1 px-3 py-2 bg-slate-800 border border-slate-700 rounded-lg text-white text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500"
-                  aria-label="Search local timeline"
-                />
-                {localQuery.trim().length > 0 && (
-                  <button
-                    onClick={() => setLocalQuery('')}
-                    className="px-4 py-2 bg-slate-700/50 text-slate-200 rounded-lg hover:bg-slate-700 transition-colors"
-                  >
-                    Clear
-                  </button>
+  const askedEntry = asking?.kind === 'one' ? allLocal.find((e) => e.key === asking.key) : undefined;
+  const oneQuestion = !local ? (viewMode === 'analysis' ? RESULT_ON_SERVER : ONE_ON_SERVER)
+    : askedEntry && (askedEntry.source !== 'alert' || askedEntry.hasPicture) ? ONE_WITH_PICTURE : ONE_ALONE;
+
+  const keep = () => {
+    setAsking(null);
+    const from = askedFrom.current;
+    requestAnimationFrame(() => from?.focus());
+  };
+
+  return (
+    <div className="history-page">
+      {/* An alert's picture, opened large over History */}
+      <PictureDialogHost />
+      <div className="history-column">
+        <h1 className="history-heading">History</h1>
+
+        {hasServer && (
+          <div role="tablist" aria-label="History" className="history-tabs">
+            {([['local', 'On this device'], ['alerts', 'Server alerts'], ['analysis', 'Server analysis']] as const).map(([mode, words]) => (
+              <button
+                key={mode}
+                type="button"
+                role="tab"
+                aria-selected={viewMode === mode}
+                className="history-tab"
+                onClick={() => { setViewMode(mode); setSelecting(false); setTicked(new Set()); setClearing(false); setProblem(null); }}
+              >
+                {words}
+              </button>
+            ))}
+          </div>
+        )}
+
+        {notice && <p id="history-reload-first" className="history-problem"><ProblemGlyph /><span>{RELOAD_FIRST}</span></p>}
+
+        {local && !loading && !localError && allLocal.length > 0 && <KeptLine alerts={allLocal.length} blocked={blocked} />}
+
+        <p ref={statusRef} tabIndex={-1} className="history-status" role="status" aria-live="polite" data-history-status="">{status}</p>
+        {problem && !problem.key && (
+          <p className="history-problem" role="alert"><ProblemGlyph /><span>{problem.words}</span></p>
+        )}
+
+        {!empty && !loading && !(local && localError) && (
+          <div className="history-tools">
+            <div className="history-tools__find">
+              <div className="history-show">
+                <label htmlFor="history-show" className="history-label">Show</label>
+                {local ? (
+                  <select id="history-show" className="history-field history-select" value={show} onChange={(e) => setShow(e.target.value as Show)}>
+                    {SHOW_CHOICES.map(([value, words]) => <option key={value} value={value}>{words}</option>)}
+                  </select>
+                ) : (
+                  <select id="history-show" className="history-field history-select" value={serverShow} onChange={(e) => setServerShow(e.target.value as ServerShow)}>
+                    {SERVER_SHOW.map(([value, words]) => <option key={value} value={value}>{words}</option>)}
+                  </select>
                 )}
               </div>
-
-              {localTimelineEvents.length === 0 ? (
-                <div className="text-center py-20">
-                  <div className="w-16 h-16 mx-auto mb-4 rounded-full bg-slate-800 flex items-center justify-center">
-                    <svg className="w-8 h-8 text-slate-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
-                    </svg>
-                  </div>
-                  <p className="text-slate-400">No local events yet</p>
-                  <p className="text-sm text-slate-500 mt-1">Start monitoring or enable Lost &amp; Found/Security to record events offline</p>
-                </div>
-              ) : (
-                <div role="list" className="space-y-3">
-                {localTimelineEvents.map((event) => {
-                  const colors = severityColors[event.severity];
-                  const eventKey = `${event.type}:${event.id}`;
-                  const isExpanded = expandedEventKey === eventKey;
-                  const exported = Boolean(event.meta?.exported);
-
-                  const acknowledgeEvent = async () => {
-                    try {
-                      if (event.type === 'alert') {
-                        acknowledgeLocalAlert(event.id);
-                        return;
-                      }
-
-                      if (event.type === 'wildlife') {
-                        useAnimalAlertStore.getState().acknowledgeDetection(event.id);
-                        return;
-                      }
-
-                      if (event.type === 'lost_found') {
-                        await acknowledgeMatchFrame(event.id);
-                        localEdits.current += 1;
-                        setMatchFrames((prev) => prev.map((f) => f.id === event.id ? { ...f, acknowledged: true } : f));
-                        return;
-                      }
-
-                      await acknowledgeIntrusionFrame(event.id);
-                      localEdits.current += 1;
-                      setIntrusionFrames((prev) => prev.map((f) => f.id === event.id ? { ...f, acknowledged: true } : f));
-                    } catch {
-                      setLocalError('Failed to acknowledge item');
-                    }
-                  };
-
-                  const toggleDetails = () => {
-                    if (isExpanded) {
-                      setExpandedEventKey(null);
-                      return;
-                    }
-                    setExpandedEventKey(eventKey);
-                    setNotesDraft(String(event.meta?.notes ?? ''));
-                  };
-
-                  const saveNotes = async () => {
-                    if (!(event.type === 'lost_found' || event.type === 'intrusion')) return;
-                    setIsSavingNotes(true);
-                    setLocalError(null);
-
-                    try {
-                      if (event.type === 'lost_found') {
-                        await updateMatchFrameNotes(event.id, notesDraft);
-                        localEdits.current += 1;
-                        setMatchFrames((prev) => prev.map((f) => f.id === event.id ? { ...f, notes: notesDraft } : f));
-                      } else {
-                        await updateIntrusionFrameNotes(event.id, notesDraft);
-                        localEdits.current += 1;
-                        setIntrusionFrames((prev) => prev.map((f) => f.id === event.id ? { ...f, notes: notesDraft } : f));
-                      }
-                    } catch {
-                      setLocalError('Failed to save notes');
-                    } finally {
-                      setIsSavingNotes(false);
-                    }
-                  };
-
-                  const markThisExported = async () => {
-                    if (!(event.type === 'lost_found' || event.type === 'intrusion')) return;
-                    setLocalError(null);
-
-                    try {
-                      if (event.type === 'lost_found') {
-                        await markMatchFramesExported([event.id]);
-                        setMatchFrames((prev) => prev.map((f) => f.id === event.id ? { ...f, exported: true } : f));
-                      } else {
-                        await markIntrusionFramesExported([event.id]);
-                        setIntrusionFrames((prev) => prev.map((f) => f.id === event.id ? { ...f, exported: true } : f));
-                      }
-                    } catch {
-                      setLocalError('Failed to mark exported');
-                    }
-                  };
-
-                  // A watch alert that keeps a picture: its thumbnail, its kind and level, the date
-                  // and the time, and Open picture; the row's own keys stay.
-                  const watchAlert = event.type === 'alert' ? localAlertById.get(event.id) : undefined;
-                  if (watchAlert && kindOfAlert(watchAlert)) {
-                    return (
-                      <div key={`${event.type}-${event.id}`} role="listitem" className="alert-history-row" data-history-row="">
-                        <PictureBlock alert={watchAlert} form="row" />
-                        <div className="alert-history-row__open">
-                          <OpenPictureKey alert={watchAlert} withDate />
-                        </div>
-                        <div className="alert-history-row__foot">
-                          <span className="alert-history-row__state">
-                            {event.acknowledged ? 'Acknowledged' : 'Unacknowledged'}
-                          </span>
-                          <KeyRow className="alert-history-row__keys">
-                            <button type="button" className="alert-pictures-key" onClick={toggleDetails} aria-expanded={isExpanded}>
-                              {isExpanded ? 'Hide' : 'Details'}
-                            </button>
-                            {!event.acknowledged && (
-                              <button type="button" className="alert-pictures-key" onClick={acknowledgeEvent}>
-                                Acknowledge
-                              </button>
-                            )}
-                          </KeyRow>
-                        </div>
-                        {isExpanded && (
-                          <div className="alert-history-row__details">
-                            <p>Type: {event.type}</p>
-                            <p>ID: {event.id}</p>
-                            <p>Stream: {String(event.meta?.streamId ?? 'local')}</p>
-                          </div>
-                        )}
-                      </div>
-                    );
-                  }
-
-                  // A frame an earlier version saved for a Lost & Found check: its thumbnail and the
-                  // sighting's question, with no level and no score.
-                  const earlierFrame = event.type === 'lost_found';
-
-                  return (
-                    <div
-                      key={`${event.type}-${event.id}`}
-                      role="listitem"
-                      className={`p-4 rounded-xl border ${colors.border} ${colors.bg}`}
-                      {...(earlierFrame ? { 'data-history-row': '', 'data-earlier-frame': '' } : {})}
-                    >
-                      <div className="flex items-start gap-4">
-                        {event.thumbnailData && (
-                          <div className="w-20 h-20 rounded-lg bg-slate-900/50 border border-slate-700 overflow-hidden flex-shrink-0">
-                            <img
-                              src={event.thumbnailData}
-                              alt={earlierFrame ? pictureName(false, event.timestamp) : `${event.title} thumbnail`}
-                              className="w-full h-full object-cover"
-                              loading="lazy"
-                            />
-                          </div>
-                        )}
-
-                        <div className="flex-1 min-w-0">
-                          <div className="flex items-center justify-between gap-3">
-                            <div className="flex items-center gap-2 min-w-0">
-                              {!earlierFrame && (
-                                <span className={`px-2 py-0.5 text-xs font-medium rounded ${colors.text} ${colors.bg}`}>
-                                  {event.severity.toUpperCase()}
-                                </span>
-                              )}
-                              <span className="text-sm font-medium text-white truncate">
-                                {event.title}
-                              </span>
-                            </div>
-                            <span className="text-xs text-slate-500 whitespace-nowrap">
-                              {Number.isFinite(event.timestamp) ? formatDate(new Date(event.timestamp).toISOString()) : null}
-                            </span>
-                          </div>
-
-                          {event.description && (
-                            <p className="text-sm text-slate-200 mt-1">
-                              {event.description}
-                            </p>
-                          )}
-
-                          <div className="mt-2 flex items-center justify-between gap-3">
-                            <div className="flex items-center gap-2 text-xs text-slate-500 truncate">
-                              {event.acknowledged ? (
-                                <span className="text-emerald-400">✓ Acknowledged</span>
-                              ) : (
-                                <span>Unacknowledged</span>
-                              )}
-                              {(event.type === 'lost_found' || event.type === 'intrusion') && (
-                                <span className={`px-2 py-0.5 rounded ${exported ? 'bg-emerald-500/10 text-emerald-300' : 'bg-slate-700/30 text-slate-300'}`}>
-                                  {exported ? 'Exported' : 'Not exported'}
-                                </span>
-                              )}
-                            </div>
-                            <div className="flex items-center gap-2">
-                              <button
-                                onClick={toggleDetails}
-                                className="px-3 py-1.5 text-xs font-medium bg-slate-700/40 text-slate-200 rounded hover:bg-slate-700 transition-colors"
-                              >
-                                {isExpanded ? 'Hide' : 'Details'}
-                              </button>
-                              {!event.acknowledged && (
-                                <button
-                                  onClick={acknowledgeEvent}
-                                  className="px-3 py-1.5 text-xs font-medium bg-emerald-500/20 text-emerald-400 rounded hover:bg-emerald-500/30 transition-colors"
-                                >
-                                  Acknowledge
-                                </button>
-                              )}
-                            </div>
-                          </div>
-
-                          {isExpanded && (
-                            <div className="mt-3 pt-3 border-t border-slate-700/40 space-y-3">
-                              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs text-slate-400">
-                                <div>
-                                  <span className="text-slate-500">Type:</span> {event.type}
-                                </div>
-                                <div>
-                                  <span className="text-slate-500">ID:</span> {event.id}
-                                </div>
-                                {event.type === 'alert' && (
-                                  <>
-                                    <div>
-                                      <span className="text-slate-500">Stream:</span> {String(event.meta?.streamId ?? 'local')}
-                                    </div>
-                                    <div>
-                                      <span className="text-slate-500">Alert Type:</span> {String(event.meta?.alertType ?? 'n/a')}
-                                    </div>
-                                  </>
-                                )}
-                                {event.type === 'lost_found' && (
-                                  <div>
-                                    <span className="text-slate-500">Subject:</span> {String(event.meta?.subjectId ?? 'n/a')}
-                                  </div>
-                                )}
-                                {event.type === 'intrusion' && (
-                                  <>
-                                    <div>
-                                      <span className="text-slate-500">In view:</span> {String(event.meta?.personCount ?? 'n/a')}
-                                    </div>
-                                    <div>
-                                      <span className="text-slate-500">Allowed:</span> {String(event.meta?.allowedCount ?? 'n/a')}
-                                    </div>
-                                  </>
-                                )}
-                              </div>
-
-                              {(event.type === 'lost_found' || event.type === 'intrusion') && (
-                                <div className="space-y-2">
-                                  <label className="block text-xs text-slate-400">Notes</label>
-                                  <textarea
-                                    value={notesDraft}
-                                    onChange={(e) => setNotesDraft(e.target.value)}
-                                    rows={3}
-                                    className="w-full px-3 py-2 bg-slate-900/50 border border-slate-700 rounded-lg text-white text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500"
-                                    placeholder="Add context, what you did, outcomes…"
-                                  />
-                                  <div className="flex flex-wrap items-center gap-2">
-                                    <button
-                                      onClick={saveNotes}
-                                      disabled={isSavingNotes}
-                                      className="px-3 py-1.5 text-xs font-medium bg-emerald-500/20 text-emerald-300 rounded hover:bg-emerald-500/30 transition-colors disabled:opacity-60"
-                                    >
-                                      {isSavingNotes ? 'Saving…' : 'Save Notes'}
-                                    </button>
-                                    {!exported && (
-                                      <button
-                                        onClick={markThisExported}
-                                        className="px-3 py-1.5 text-xs font-medium bg-slate-700/40 text-slate-200 rounded hover:bg-slate-700 transition-colors"
-                                      >
-                                        Mark Exported
-                                      </button>
-                                    )}
-                                  </div>
-                                </div>
-                              )}
-                            </div>
-                          )}
-                        </div>
-                      </div>
-                    </div>
-                  );
-                })}
+              {local && (
+                <div className="history-search">
+                  <input
+                    type="search"
+                    name="q"
+                    className="history-field"
+                    value={query}
+                    onChange={(e) => setQuery(e.target.value)}
+                    placeholder="Search alerts and notes…"
+                    aria-label="Search alerts and notes"
+                    autoComplete="off"
+                  />
+                  {searching && (
+                    <button type="button" className="alert-pictures-key" onClick={() => setQuery('')}>Clear search</button>
+                  )}
                 </div>
               )}
-            </section>
-          </div>
-        ) : viewMode === 'alerts' ? (
-          <div className="space-y-3">
-            {filteredAlerts.length === 0 ? (
-              <div className="text-center py-20">
-                <div className="w-16 h-16 mx-auto mb-4 rounded-full bg-slate-800 flex items-center justify-center">
-                  <svg className="w-8 h-8 text-slate-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11a6.002 6.002 0 00-4-5.659V5a2 2 0 10-4 0v.341C7.67 6.165 6 8.388 6 11v3.159c0 .538-.214 1.055-.595 1.436L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9" />
-                  </svg>
-                </div>
-                <p className="text-slate-400">No alerts yet</p>
-                <p className="text-sm text-slate-500 mt-1">Alerts will appear here when detected</p>
+            </div>
+            {!clearing && rowsShown > 0 && (
+              <div className="history-tools__keys" data-tools-row="">
+                {selecting ? (
+                  <>
+                    <button
+                      type="button"
+                      className="alert-pictures-key"
+                      autoFocus
+                      onClick={() => setTicked(allTicked ? new Set() : new Set(shownKeys))}
+                    >
+                      {allTicked ? SELECT_NONE : selectAll(rowsShown)}
+                    </button>
+                    <button
+                      type="button"
+                      className="alert-pictures-key"
+                      onClick={() => {
+                        setSelecting(false);
+                        setTicked(new Set());
+                        requestAnimationFrame(() => selectKey.current?.focus());
+                      }}
+                    >
+                      {CANCEL}
+                    </button>
+                  </>
+                ) : (
+                  <>
+                    <button ref={selectKey} type="button" className="alert-pictures-key" onClick={() => { setSelecting(true); setProblem(null); }}>
+                      {SELECT}
+                    </button>
+                    {local && (
+                      <button
+                        ref={clearKey}
+                        type="button"
+                        className="alert-pictures-key"
+                        aria-disabled={blocked ? 'true' : undefined}
+                        aria-describedby={blocked ? 'history-reload-first' : undefined}
+                        onClick={() => void openClear()}
+                      >
+                        {CLEAR_HISTORY}
+                      </button>
+                    )}
+                  </>
+                )}
               </div>
+            )}
+          </div>
+        )}
+
+        {clearing && local && (
+          <fieldset className="history-clear" onKeyDown={(e) => { if (e.key === 'Escape') { e.preventDefault(); closeClear(); } }}>
+            <legend ref={legendRef} tabIndex={-1} className="history-clear__legend">{CLEAR_HISTORY}</legend>
+            <p className="history-clear__lead">{CLEAR_LEAD}</p>
+            {clearCounts === null ? (
+              <p className="history-quiet" role="status">Counting the alerts…</p>
             ) : (
-              filteredAlerts.map((alert) => {
-                const colors = severityColors[alert.severity];
+              <>
+                <div className="history-clear__choices">
+                  {([
+                    ...(show !== 'all' || searching ? [['list', listChoice(clearCounts.list), clearCounts.list]] : []),
+                    ['day', dayChoice(clearCounts.day), clearCounts.day],
+                    ['week', weekChoice(clearCounts.week), clearCounts.week],
+                    ['all', allChoice(clearCounts.all), clearCounts.all],
+                  ] as Array<[ClearScope, string, number]>).map(([scope, words, count]) => (
+                    <label key={scope} className="history-clear__choice" data-none={count === 0 ? '' : undefined}>
+                      <input
+                        type="radio"
+                        name="history-clear"
+                        value={scope}
+                        checked={clearScope === scope}
+                        disabled={count === 0}
+                        onChange={() => setClearScope(scope)}
+                      />
+                      <span>{words}</span>
+                    </label>
+                  ))}
+                </div>
+                <div className="history-clear__keys">
+                  {(() => {
+                    const count = clearCounts[clearScope];
+                    return (
+                      <button
+                        type="button"
+                        className="alert-pictures-key"
+                        aria-disabled={blocked || deleting !== null || count === 0 ? 'true' : undefined}
+                        onClick={() => void runClear()}
+                      >
+                        {deleting ? deletingAlerts(deleting.length) : deleteAlertsKey(count, clearScope === 'all')}
+                      </button>
+                    );
+                  })()}
+                  <button type="button" className="alert-pictures-key" onClick={closeClear}>{CANCEL}</button>
+                </div>
+              </>
+            )}
+            <p className="history-quiet">
+              {CLEAR_STAYS} <Link href="/settings/data/" className="history-link">{DATA_ON_THIS_DEVICE}</Link>.
+            </p>
+          </fieldset>
+        )}
 
-                const handleAcknowledge = async () => {
-                  try {
-                    await fetch(`/api/alerts/${alert.id}/acknowledge`, { method: 'POST' });
-                    setAlerts(prev => prev.map(a =>
-                      a.id === alert.id ? { ...a, acknowledged: true, acknowledged_at: new Date().toISOString() } : a
-                    ));
-                  } catch (err) {
-                    console.error('Failed to acknowledge:', err);
-                  }
-                };
-
-                const handleDelete = async () => {
-                  try {
-                    await fetch(`/api/alerts/${alert.id}`, { method: 'DELETE' });
-                    setAlerts(prev => prev.filter(a => a.id !== alert.id));
-                  } catch (err) {
-                    console.error('Failed to delete:', err);
-                  }
-                };
-
-                return (
-                  <div
-                    key={alert.id}
-                    className={`p-4 rounded-xl border ${colors.border} ${colors.bg} group`}
-                  >
-                    <div className="flex items-start justify-between gap-4">
-                      <div className="flex-1">
-                        <div className="flex items-center gap-2 mb-1">
-                          <span className={`px-2 py-0.5 text-xs font-medium rounded ${colors.text} ${colors.bg}`}>
-                            {alert.severity.toUpperCase()}
-                          </span>
-                          <span className="text-xs text-slate-500">{alert.alert_type}</span>
-                        </div>
-                        <p className="text-white">{alert.message}</p>
-                        <p className="text-xs text-slate-500 mt-1">
-                          {formatDate(alert.created_at)}
-                          {alert.acknowledged && (
-                            <span className="ml-2 text-emerald-400">
-                              ✓ Acknowledged
-                            </span>
-                          )}
-                        </p>
-                      </div>
-                      <div className="flex items-center gap-2 opacity-0 group-hover:opacity-100 transition-opacity">
-                        {!alert.acknowledged && (
-                          <button
-                            onClick={handleAcknowledge}
-                            className="px-3 py-1.5 text-xs font-medium bg-emerald-500/20 text-emerald-400 rounded hover:bg-emerald-500/30 transition-colors"
-                          >
-                            Acknowledge
-                          </button>
-                        )}
-                        <button
-                          onClick={handleDelete}
-                          className="p-1.5 rounded hover:bg-slate-700 text-slate-500 hover:text-red-400 transition-colors"
-                          aria-label="Delete alert"
-                        >
-                          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
-                            <path d="M18 6L6 18M6 6l12 12" />
-                          </svg>
-                        </button>
-                      </div>
-                    </div>
-                  </div>
-                );
-              })
+        {loading ? (
+          <div className="history-loading" aria-busy="true">
+            <p className="history-quiet" role="status">Reading History…</p>
+            {[0, 1, 2].map((n) => (
+              <div key={n} className="history-loading__row" aria-hidden="true">
+                <span className="history-loading__tile" />
+                <span className="history-loading__lines"><span /><span /></span>
+              </div>
+            ))}
+          </div>
+        ) : local && localError ? (
+          <div className="history-state">
+            <p className="history-problem" role="status"><ProblemGlyph /><span>History could not be read on this device.</span></p>
+            <button type="button" className="alert-pictures-key" onClick={() => void loadLocalData()}>Try again</button>
+          </div>
+        ) : !local && serverError ? (
+          <div className="history-state">
+            <p className="history-problem" role="status"><ProblemGlyph /><span>{serverError}</span></p>
+            {serverError.startsWith('Sign in') ? (
+              <Link href="/settings/server/" className="history-link">Server settings</Link>
+            ) : (
+              <button type="button" className="alert-pictures-key" onClick={() => void fetchServer(viewMode)}>Try again</button>
+            )}
+          </div>
+        ) : empty ? (
+          <div className="history-empty">
+            <svg className="history-empty__clock" viewBox="0 0 48 48" width="64" height="64" fill="none" stroke="currentColor" strokeWidth="1.5" aria-hidden="true" focusable="false">
+              <circle cx="24" cy="24" r="20" />
+              <path d="M24 12v12l8 6" strokeLinecap="round" strokeLinejoin="round" />
+            </svg>
+            <h2 className="history-empty__title">History is empty</h2>
+            <p className="history-empty__line">Alerts show here when a watch on this device raises one.</p>
+            <Link href="/dashboard/" className="history-link">Ways to watch</Link>
+          </div>
+        ) : rowsShown === 0 ? (
+          <div className="history-state">
+            {local && searching ? (
+              <>
+                <p className="history-empty__line history-break">No alert or note contains “{query.trim()}”.</p>
+                <button type="button" className="alert-pictures-key" onClick={() => setQuery('')}>Clear search</button>
+              </>
+            ) : local ? (
+              <>
+                <p className="history-empty__line">No {SHOW_NONE[show]} alerts in History.</p>
+                <button type="button" className="alert-pictures-key" onClick={() => setShow('all')}>Show all alerts</button>
+              </>
+            ) : (
+              <p className="history-empty__line">The server holds no alerts here.</p>
             )}
           </div>
         ) : (
-          <div className="space-y-3">
-            {filteredAnalysis.length === 0 ? (
-              <div className="text-center py-20">
-                <div className="w-16 h-16 mx-auto mb-4 rounded-full bg-slate-800 flex items-center justify-center">
-                  <svg className="w-8 h-8 text-slate-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2" />
-                  </svg>
-                </div>
-                <p className="text-slate-400">No analysis results yet</p>
-                <p className="text-sm text-slate-500 mt-1">Start monitoring to see AI analysis</p>
-              </div>
-            ) : (
-              filteredAnalysis.map((result) => {
-                const colors = severityColors[result.concern_level];
-                return (
-                  <div
-                    key={result.id}
-                    className="p-4 rounded-xl border border-slate-700 bg-slate-800/50"
-                  >
-                    <div className="flex items-start justify-between gap-4">
-                      <div className="flex-1">
-                        <div className="flex items-center gap-2 mb-1">
-                          <span className={`px-2 py-0.5 text-xs font-medium rounded ${colors.text} ${colors.bg}`}>
-                            {result.concern_level.toUpperCase()}
-                          </span>
-                          <span className="text-xs text-slate-500">
-                            {result.model_used} • {result.processing_time_ms}ms
-                          </span>
-                        </div>
-                        <p className="text-white">{result.description}</p>
-                        <p className="text-xs text-slate-500 mt-1">
-                          {formatDate(result.created_at)}
-                        </p>
-                      </div>
-                    </div>
-                  </div>
-                );
-              })
-            )}
-          </div>
+          <ul role="list" className="history-list" data-history-list="" data-selecting={selecting ? '' : undefined}>
+            {local ? shownLocal.map(localRow) : serverRows.map(serverRow)}
+          </ul>
         )}
 
-        {/* Stats */}
-        {!loading && !activeError && (
-          <div className="mt-8 grid grid-cols-2 sm:grid-cols-4 gap-4">
-            <div className="p-4 bg-slate-800/50 rounded-xl border border-slate-700/50 text-center">
-              <p className="text-2xl font-bold text-white">
-                {viewMode === 'local'
-                  ? localTimelineEvents.length
-                  : viewMode === 'alerts'
-                    ? alerts.length
-                    : analysisResults.length}
-              </p>
-              <p className="text-sm text-slate-400">Total</p>
+        {local && !loading && !localError && (
+          <section className="history-download" aria-labelledby="history-download">
+            <h2 id="history-download" className="history-download__heading">Download a copy</h2>
+            <p className="history-quiet">A file of this device’s settings, alerts and saved pictures, to keep as a backup.</p>
+            <div className="history-download__choices">
+              <label className="history-check">
+                <input type="checkbox" checked={exportOnlyUnexportedFrames} onChange={(e) => setExportOnlyUnexportedFrames(e.target.checked)} />
+                <span>Only what was not downloaded before</span>
+              </label>
+              <label className="history-check">
+                <input type="checkbox" checked={exportIncludeFullFrames} onChange={(e) => setExportIncludeFullFrames(e.target.checked)} />
+                <span>Include full-size pictures (a larger file)</span>
+              </label>
+              {canCompress && (
+                <label className="history-check">
+                  <input type="checkbox" checked={exportCompressGzip} onChange={(e) => setExportCompressGzip(e.target.checked)} />
+                  <span>Compress the file (gzip)</span>
+                </label>
+              )}
+              <label className="history-check">
+                <input type="checkbox" checked={exportMarkExported} onChange={(e) => setExportMarkExported(e.target.checked)} />
+                <span>Mark what the file holds as downloaded</span>
+              </label>
             </div>
-            <div className="p-4 bg-red-500/10 rounded-xl border border-red-500/30 text-center">
-              <p className="text-2xl font-bold text-red-400">
-                {viewMode === 'local'
-                  ? localTimelineEvents.filter((e) => e.severity === 'critical' || e.severity === 'high').length
-                  : viewMode === 'alerts'
-                    ? alerts.filter((a) => a.severity === 'critical' || a.severity === 'high').length
-                    : analysisResults.filter((a) => a.concern_level === 'critical' || a.concern_level === 'high').length}
-              </p>
-              <p className="text-sm text-red-400/70">Critical/High</p>
-            </div>
-            <div className="p-4 bg-yellow-500/10 rounded-xl border border-yellow-500/30 text-center">
-              <p className="text-2xl font-bold text-yellow-400">
-                {viewMode === 'local'
-                  ? localTimelineEvents.filter((e) => e.severity === 'medium').length
-                  : viewMode === 'alerts'
-                    ? alerts.filter((a) => a.severity === 'medium').length
-                    : analysisResults.filter((a) => a.concern_level === 'medium').length}
-              </p>
-              <p className="text-sm text-yellow-400/70">Medium</p>
-            </div>
-            <div className="p-4 bg-green-500/10 rounded-xl border border-green-500/30 text-center">
-              <p className="text-2xl font-bold text-green-400">
-                {viewMode === 'local'
-                  ? localTimelineEvents.filter((e) => !e.acknowledged).length
-                  : viewMode === 'alerts'
-                    ? alerts.filter((a) => !a.acknowledged).length
-                    : analysisResults.filter((a) => a.concern_level === 'none' || a.concern_level === 'low').length}
-              </p>
-              <p className="text-sm text-green-400/70">
-                {viewMode === 'local'
-                  ? 'Unacknowledged'
-                  : viewMode === 'alerts'
-                    ? 'Pending'
-                    : 'Low/None'}
-              </p>
-            </div>
-          </div>
+            {exportFailed && (
+              <p className="history-problem" role="alert"><ProblemGlyph /><span>The file could not be made. Press Download the file to try again.</span></p>
+            )}
+            <button type="button" className="alert-pictures-key" disabled={isExportingLocal} onClick={() => void exportLocalBundle()}>
+              {isExportingLocal ? 'Making the file…' : 'Download the file'}
+            </button>
+          </section>
         )}
       </div>
+
+      {selecting && (
+        <div className="history-bar" data-select-bar="">
+          <div className="history-bar__inner">
+            {tickedKeys.length === 0 ? (
+              <p className="history-bar__words" role="status">{TICK_TO_DELETE}</p>
+            ) : (
+              <>
+                <p className="history-bar__words" role="status">{selectedWords(tickedKeys.length)}</p>
+                <button
+                  type="button"
+                  className="alert-pictures-key history-bar__key"
+                  aria-disabled={(blocked && local) || deleting !== null ? 'true' : undefined}
+                  onClick={() => { if (!(blocked && local) && deleting === null) setAsking({ kind: 'selected', keys: tickedKeys }); }}
+                >
+                  {deleting !== null ? deletingAlerts(deleting.length)
+                    : viewMode === 'analysis' ? deleteResultsKey(tickedKeys.length) : deleteAlertsKey(tickedKeys.length)}
+                </button>
+              </>
+            )}
+          </div>
+        </div>
+      )}
+
+      {asking?.kind === 'one' && (
+        <DeleteQuestion
+          question={oneQuestion}
+          deleteWords={viewMode === 'analysis' ? DELETE_RESULT : DELETE_ALERT}
+          keepWords={keepWords(1)}
+          onDelete={() => void deleteOne(asking.key)}
+          onKeep={keep}
+        />
+      )}
+      {asking?.kind === 'selected' && (
+        <DeleteQuestion
+          question={local ? deleteSelectedQuestion(asking.keys.length) : deleteSelectedOnServer(asking.keys.length, viewMode === 'analysis')}
+          deleteWords={viewMode === 'analysis' ? deleteResultsKey(asking.keys.length) : deleteAlertsKey(asking.keys.length)}
+          keepWords={keepWords(asking.keys.length)}
+          onDelete={() => void deleteTicked(asking.keys)}
+          onKeep={() => setAsking(null)}
+        />
+      )}
     </div>
   );
 }

@@ -53,7 +53,7 @@ it('writes a received monitor alert to IndexedDB and restores it in History afte
   useMonitoringStore.setState({ alerts: [] });
   render(<HistoryPage />);
   const { fireEvent } = await import('@testing-library/react');
-  fireEvent.click(screen.getByRole('button', { name: /Local Timeline/i }));
+  fireEvent.click(screen.getByRole('tab', { name: 'On this device' }));
   expect(await screen.findByText('Camera motion recorded')).toBeTruthy();
 });
 
@@ -65,7 +65,7 @@ it('does not import other alert producers into the monitoring timeline', async (
   }
   render(<HistoryPage />);
   await act(async () => {});
-  fireEvent.click(screen.getByRole('button', { name: /Local Timeline/i }));
+  fireEvent.click(screen.getByRole('tab', { name: 'On this device' }));
   await waitFor(() => expect(screen.getByRole('heading', { name: 'History' })).toBeTruthy());
   expect(useMonitoringStore.getState().alerts).toEqual([]);
 });
@@ -86,7 +86,7 @@ it('clearing the monitor\'s alerts leaves another producer\'s cached alerts', as
   expect((await getCachedAlerts()).some(alert => alert.id === 'monitor-owned')).toBe(false);
 });
 
-it('restores alert type in the rendered History details', async () => {
+it('restores alert type when History reads the alert again', async () => {
   const view = render(<MonitorPage />);
   await act(async () => {});
   act(() => BrowserSocket.instances.at(-1)!.receive({ type: 'alert', payload: {
@@ -96,10 +96,10 @@ it('restores alert type in the rendered History details', async () => {
   view.unmount();
   useMonitoringStore.setState({ alerts: [] });
   render(<HistoryPage />);
-  fireEvent.click(screen.getByRole('button', { name: /Local Timeline/i }));
+  fireEvent.click(screen.getByRole('tab', { name: 'On this device' }));
   await screen.findByText('Typed motion alert');
-  fireEvent.click(screen.getByRole('button', { name: 'Details' }));
-  expect(screen.getByText('Alert Type:').parentElement?.textContent).toContain('motion');
+  // History lists it by its words; the type it was saved with is read back with it.
+  expect(useMonitoringStore.getState().alerts.find((alert) => alert.id === 'typed-alert')?.alertType).toBe('motion');
 });
 
 it('keeps an alert acknowledged on Monitor in History after reload', async () => {
@@ -113,7 +113,7 @@ it('keeps an alert acknowledged on Monitor in History after reload', async () =>
   view.unmount();
   useMonitoringStore.setState({ alerts: [] });
   render(<HistoryPage />);
-  fireEvent.click(screen.getByRole('button', { name: /Local Timeline/i }));
+  fireEvent.click(screen.getByRole('tab', { name: 'On this device' }));
   expect(await screen.findByText('Acknowledged motion alert')).toBeTruthy();
   expect(useMonitoringStore.getState().alerts.find(a => a.id === 'acknowledged-alert')?.acknowledged).toBe(true);
 });
