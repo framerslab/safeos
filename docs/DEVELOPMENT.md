@@ -626,15 +626,18 @@ runner a call from the recorder waits there behind a comparison, so one call,
 made before the possible sighting, leaves the steps from the sighting to the
 held entry to the page: it waits for the entry's pictures, decodes them and
 waits for five seconds itself, then in one task brings the entry into view in
-one jump, settles it and reads its parts and words. Three frames later, when
-no frame can show the page before the jump, the first frame recorded counts as
-the hold's first, and it must come by 6.5 seconds; a run whose frame comes later fails with the time of each
-step, from the press of Start watching to that frame, and each run writes the
-same times to the job's log. Before the runs,
-the job records the wide dark variant once with each answer the page gives the
-recorder 0.25 seconds late from the live picture on (`HOME_RUN_LATE_ANSWERS`,
-which writes no manifest), as answers come on a slow runner, and that run must
-keep the same times. Its Motion
+one jump, settles it and reads its parts and words. The hold counts from the
+first frame recorded after that task that shows what the run's last frame
+shows, cut to the crop, within 12 grey levels on average at 160 by 100 pixels:
+the camera's own frames are drawn apart from the page's, so a frame recorded
+just after the task can still show the camera where the entry comes, and it
+does not count. That frame must come by 6.5 seconds; a run whose frame comes
+later fails with the time of each step, from the press of Start watching to
+that frame, and each run writes the same times to the job's log. Before the
+runs, the job records the wide dark variant once with each answer the page
+gives the recorder 0.25 seconds late from the live picture on
+(`HOME_RUN_LATE_ANSWERS`, which writes no manifest), as answers come on a slow
+runner, and that run must keep the same times. Its Motion
 starts at its least sensitive setting and its microphone hears silence, so no
 other alert joins the entry; a run with any other alert fails. The recorder hands the page
 the files the run's `photos` name and nothing else, reads each file once and gives the file
@@ -750,7 +753,11 @@ record. It compares the available artifact with every committed byte.
 It then reads the encoded frames of each committed Watching recording with
 `scripts/home-run-held.mjs`: the last 2.5 seconds must show the alert the
 watch scrolled to, not the camera from the moment Motion crossed its line,
-and every frame of them must hold still. While recording, the producer moves each held page (the
+and every frame of them must hold still. It reads each Lost and Found
+recording too: its poster, the run's first held frame, must show the entry the
+last 2.5 seconds hold, with a mean difference of at most 12 grey levels at
+160 by 100 pixels, the bound the Watching check holds its frames to, and not
+the camera from before the entry came into view. While recording, the producer moves each held page (the
 opened Dashboard picture, the Watching alert and each screen of Settings)
 by the fewest pixels that keep every line of words whole at the
 crop's edges, and fails a held frame that still cuts a word. The Watching
@@ -760,8 +767,8 @@ frame of each held page; when the screencast sends none, because the page
 stopped changing, a DevTools screenshot of the same size is kept as that
 frame.
 The same job runs `scripts/home-run-scripts.test.mjs` with `node --test`:
-tests of the screencast timing, the flash check, the held-alert check,
-the stylesheet inputs and the Settings list's moves, on generated frames and
+tests of the screencast timing, the flash check, the held-alert check, the
+Lost and Found poster check, the stylesheet inputs and the Settings list's moves, on generated frames and
 clips; the Settings test draws a list of words moved as the recipe says and
 gives the frames to the flash check, with each kept frame made up to three
 paints before its moment; a test that every script

@@ -18,6 +18,29 @@ export function ffmpeg(args, options) {
   return execFileSync('ffmpeg', ['-nostdin', '-v', 'error', '-y', ...args], options);
 }
 
+// Two recorded frames show the same page when their pictures, in grey at 160 by 100, differ by
+// at most this many of 256 grey levels on average: the bound scripts/home-run-held.mjs holds the
+// frames of a held alert to.
+export const SAME_PICTURE = 12;
+
+// A picture, or a video's first frame, in grey at 160 by 100: with a crop and its scale, the
+// recorded part of a frame, as the encoder cuts it.
+export function greyPicture(file, { crop = null, scale = 1 } = {}) {
+  const cut = crop
+    ? [`crop=${Math.round(crop.width * scale)}:${Math.round(crop.height * scale)}:0:${Math.round(crop.y * scale)}`] : [];
+  const bytes = ffmpeg(['-i', file, '-frames:v', '1', '-vf', [...cut, 'scale=160:100', 'format=gray'].join(','),
+    '-f', 'rawvideo', 'pipe:1'], { maxBuffer: 160 * 100 * 4 });
+  assert.equal(bytes.length, 160 * 100, `${file} has no picture`);
+  return bytes;
+}
+
+// The mean difference of two grey pictures, in grey levels.
+export function pictureDifference(a, b) {
+  let sum = 0;
+  for (let i = 0; i < a.length; i += 1) sum += Math.abs(a[i] - b[i]);
+  return sum / a.length;
+}
+
 export async function testPosterEncoders(directory) {
   for (const [encoder, extra] of [
     ['libaom-av1', ['-still-picture', '1', '-crf', '28', '-cpu-used', '5']],
@@ -151,6 +174,12 @@ export async function spool(cdp, directory, view) {
       void write.catch((error) => { failure ??= error; }).finally(() => pending.delete(write));
       console.log(`Held page read by screenshot at ${stamp.toFixed(3)}`);
       return stamp;
+    },
+    // The frames recorded from `after` to `until`, in their order, once their files are written.
+    async framesBetween(after, until) {
+      await Promise.allSettled([...pending]);
+      return frames.filter(({ at }) => at >= after && at <= until).sort((a, b) => a.at - b.at)
+        .map(({ filename, at }) => ({ file: path.join(directory, filename), at }));
     },
     async stop() {
       accepting = false;

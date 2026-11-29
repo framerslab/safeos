@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { checkCropWords, cropWords } from './home-run-frames.mjs';
+import { checkCropWords, cropWords, greyPicture, pictureDifference, SAME_PICTURE } from './home-run-frames.mjs';
 import { recordingSettings as settings } from './home-run-seed.mjs';
 import { enrol } from './lost-found-walk.mjs';
 
@@ -796,14 +796,14 @@ async function holdSighting({ crop, sightingBy, holdAt, latest, savedName, wide,
   const read = window.homeRunPage.words(crop);
   times.held = now();
   // The next frame commits the jump. The frame after it may run before that commit's tree is
-  // drawn, but the third cannot: its commit waits for that tree. From the third, no frame the
-  // page draws shows the page before the jump.
+  // drawn, but the third cannot: its commit waits for that tree. By the third, the page has drawn
+  // the jump.
   await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(() => requestAnimationFrame(resolve))));
   times.drawn = now();
   return { events: events(), times, card, settled, boxes, read };
 }
 
-async function lostFound({ page, crop, view, whole, nextFrameAfter, captureFrame }) {
+async function lostFound({ page, crop, view, whole, nextFrameAfter, captureFrame, framesBetween }) {
   // The page's own copies of the settling search and the word read, for its longer tasks.
   await page.evaluate(`void (window.homeRunPage = { settle: ${settlePage}, words: ${cropWords} })`);
   // 0–2 seconds: Watch for, Lost and Found chosen, with Toffee's one saved photo.
@@ -888,21 +888,29 @@ async function lostFound({ page, crop, view, whole, nextFrameAfter, captureFrame
   checkSettled(held.settled, keep);
   assert.ok(held.boxes.every((box) => fits(box, crop)), 'The possible sighting left the frame: ' + JSON.stringify({ boxes: held.boxes, crop }));
   const words = checkCropWords(held.read, { poster: true, controls: true, moment: 'The held possible sighting' });
-  // The entry counts as shown from the first recorded frame drawn after the task that read it. A
-  // page that stops changing sends none; its held state is then read by a screenshot, kept as the
-  // frame at that moment.
-  const pictureAt = await nextFrameAfter(held.times.drawn) ?? await captureFrame(held.times.drawn);
-  const timeline = `Start watching pressed at ${at(pressAt)}, camera live at ${at(liveAt)}, possible sighting at ${at(arrival.observedAt)}`
-    + ` (clip ${arrival.clipAt.toFixed(3)} s), its pictures in at ${at(held.times.pictures)}, held from ${at(held.times.hold)},`
-    + ` read by ${at(held.times.held)}, drawn by ${at(held.times.drawn)}, first held frame at ${at(pictureAt)}`;
-  console.log(`Lost and Found ${view.size}-${view.look}: ${timeline}`);
-  assert.ok(end - pictureAt >= ALERT_HOLD_SECONDS, `The possible sighting did not stay in frame for 2.5 seconds: ${timeline}`);
+  // A page that stops changing sends no frame; its held state is then read by a screenshot, kept as
+  // the frame at that moment, so the hold has a frame from its start.
+  await nextFrameAfter(held.times.drawn) ?? await captureFrame(held.times.drawn);
   const checkEntry = async () => {
     const boxes = await Promise.all(keep.map((selector) => page.locator(selector).first().boundingBox()));
     assert.ok(boxes.every((box) => fits(box, crop)), 'The possible sighting left the frame: ' + JSON.stringify({ boxes, crop }));
     await whole('The held possible sighting');
   };
   await holdThrough(page, end, checkEntry);
+  // The entry counts as shown from the first frame recorded after the task that brought it in that
+  // shows what the run's last frame shows. The camera's own frames are drawn apart from the page's,
+  // so a frame recorded after that task can still show the page from before it, with the camera
+  // where the entry comes; such a frame does not count.
+  const recorded = await framesBetween(held.times.held, end);
+  assert.ok(recorded.length, 'No frame was recorded after the possible sighting came into view');
+  const picture = (file) => greyPicture(file, { crop, scale: view.scale });
+  const last = picture(recorded.at(-1).file);
+  const pictureAt = recorded.find(({ file }) => pictureDifference(picture(file), last) <= SAME_PICTURE).at;
+  const timeline = `Start watching pressed at ${at(pressAt)}, camera live at ${at(liveAt)}, possible sighting at ${at(arrival.observedAt)}`
+    + ` (clip ${arrival.clipAt.toFixed(3)} s), its pictures in at ${at(held.times.pictures)}, held from ${at(held.times.hold)},`
+    + ` read by ${at(held.times.held)}, drawn by ${at(held.times.drawn)}, first held frame at ${at(pictureAt)}`;
+  console.log(`Lost and Found ${view.size}-${view.look}: ${timeline}`);
+  assert.ok(end - pictureAt >= ALERT_HOLD_SECONDS, `The possible sighting did not stay in frame for 2.5 seconds: ${timeline}`);
   const seen = await page.evaluate(() => window.homeWatchEvents);
   assert.deepEqual(seen.map(({ kind }) => kind), ['sighting'], 'The Lost and Found recording must show one possible sighting and no other alert: ' + JSON.stringify(seen));
   const notices = await page.evaluate(() => window.homeRunNotifications);

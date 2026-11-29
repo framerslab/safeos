@@ -91,6 +91,7 @@ async function recordVariant(browser, recipe, view, avif) {
     try {
       cut = await recipe.record({
         page, view, top, crop, prepared, nextFrameAfter: recording.nextFrameAfter, captureFrame: recording.capture,
+        framesBetween: recording.framesBetween,
         sample: () => readRecordingWords(page, crop, { poster: true }),
         whole: (moment, { controls = true } = {}) => readRecordingWords(page, crop, { whole: true, controls, moment }),
       });
