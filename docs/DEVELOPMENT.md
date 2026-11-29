@@ -642,7 +642,9 @@ Before the
 runs, the job records the wide dark variant once with each answer the page
 gives the recorder 0.25 seconds late from the live picture on
 (`HOME_RUN_LATE_ANSWERS`, which writes no manifest), as answers come on a slow
-runner, and that run must keep the same times. On a slow runner the
+runner, and that run must keep the same times. The delay is 0 or whole
+milliseconds from 0.001 to 2147483.647 seconds, the delays a Node timer waits
+as it is given. On a slow runner the
 comparison itself held the main thread for 3.7 of the 5.1 seconds from the
 press to the hold, 3.2 seconds of it in two colour reads, the colour histogram,
 which made a string key for each pixel, and the dominant colours, which made an

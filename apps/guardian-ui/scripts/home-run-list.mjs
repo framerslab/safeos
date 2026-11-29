@@ -67,11 +67,16 @@ export function slowStartError({ start, press, live }) {
 // The longest a Node timer waits, in milliseconds; Node runs a longer one after 1 ms.
 const LONGEST_TIMER_MS = 2 ** 31 - 1;
 
-// The seconds HOME_RUN_LATE_ANSWERS names, 0 when it is not set: a delay a timer can wait.
+// The seconds HOME_RUN_LATE_ANSWERS names, 0 when it is not set: a delay a timer waits as it is
+// given, whole milliseconds from 1 to 2147483647. Node runs a timer of less than 1 ms after 1 ms and
+// cuts a fraction of a millisecond off.
 export function lateAnswerSeconds(text) {
   const seconds = Number(text ?? 0);
-  assert.ok(Number.isFinite(seconds) && seconds >= 0 && seconds * 1000 <= LONGEST_TIMER_MS,
-    `HOME_RUN_LATE_ANSWERS must be a number of seconds from 0 to ${LONGEST_TIMER_MS / 1000}: ${text}`);
+  const milliseconds = seconds * 1000;
+  const waits = seconds === 0
+    || (Number.isInteger(milliseconds) && milliseconds >= 1 && milliseconds <= LONGEST_TIMER_MS);
+  assert.ok(waits, 'HOME_RUN_LATE_ANSWERS must be 0 or whole milliseconds from 0.001 to'
+    + ` ${LONGEST_TIMER_MS / 1000} seconds: ${text}`);
   return seconds;
 }
 
