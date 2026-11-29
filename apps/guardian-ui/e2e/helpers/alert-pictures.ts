@@ -762,9 +762,47 @@ export function controlEdges(root: Locator, edge: string): Promise<EdgeFault[]> 
   }, edge);
 }
 
-/** Text at 200 per cent: every size in rem doubles. */
+/**
+ * Text at 200 per cent: every size in rem doubles. A control that animates its sizes, as the
+ * watch's mode keys do for 150 ms, reaches the new ones over that time, and everything below
+ * it moves meanwhile, so this answers when the page has come to rest at the new size.
+ */
 export async function doubleText(page: Page): Promise<void> {
   await page.addStyleTag({ content: 'html { font-size: 200% !important; }' });
+  await pageAtRest(page);
+}
+
+/**
+ * Answers when the page has stopped moving: its fonts are in, every part that was changing by a
+ * transition has ended it, and the page's size is the same through three frames in a row. A part
+ * that never stops, as a level meter on a live watch, is waited for once.
+ */
+export async function pageAtRest(page: Page): Promise<void> {
+  await page.evaluate(async () => {
+    await document.fonts.ready;
+    const part = (transition: CSSTransition) => (transition.effect as KeyframeEffect | null)?.target ?? null;
+    const size = () => `${document.documentElement.scrollWidth} by ${document.documentElement.scrollHeight}`;
+    const waited = new Set<Element>();
+    for (let last = '', same = 0; same < 3;) {
+      // Listing the animations applies a waiting style change first, so the transitions it starts are listed.
+      const fresh = document.getAnimations()
+        .filter((animation): animation is CSSTransition => animation instanceof CSSTransition)
+        .filter((transition) => {
+          const target = part(transition);
+          return target !== null && !waited.has(target);
+        });
+      if (fresh.length) {
+        for (const transition of fresh) waited.add(part(transition)!);
+        await Promise.allSettled(fresh.map((transition) => transition.finished));
+        same = 0;
+        continue;
+      }
+      await new Promise((resolve) => requestAnimationFrame(resolve));
+      const now = size();
+      same = now === last ? same + 1 : 0;
+      last = now;
+    }
+  });
 }
 
 /** How many of the test camera's streams still hold a live picture: cameras the page left on. */

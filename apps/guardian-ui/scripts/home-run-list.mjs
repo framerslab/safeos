@@ -55,6 +55,14 @@ export async function recordAgainOnSlowStart(record, log = console.log) {
   }
 }
 
+// The failure of a camera slow to start, marked slowStart. Times are seconds on the page's clock:
+// the run's start, the press of Start watching and the frame's first live picture. The camera's
+// time counts from the press, and the press's time counts from the run's start.
+export function slowStartError({ start, press, live }) {
+  return Object.assign(new Error(`The camera took ${((live ?? Infinity) - press).toFixed(2)} s to start`
+    + ` (Start watching pressed at ${(press - start).toFixed(2)} s)`), { slowStart: true });
+}
+
 export const browserTime = (page) => page.evaluate(() => (performance.timeOrigin + performance.now()) / 1000);
 
 function sleepUntil(page, start, offset) {
@@ -253,12 +261,14 @@ function fits(box, { x, y, width, height }) {
 // crosses the crop's top or bottom edge, keeping the named parts inside it.
 // With shrink, a part (the opened picture) may also narrow step by step until
 // such a position exists. The search runs in one task, so no in-between
-// position or size is ever painted.
-async function settleEdges(page, crop, keep, { scroller = null, shrink = null, controls: whole = true } = {}) {
-  const settled = await page.evaluate(({ crop, keep, scroller, shrink, whole }) => {
+// position or size is ever painted. With around, the search starts from that
+// scroll position in place of where the page stands, so the page jumps to
+// its settled place in one paint.
+async function settleEdges(page, crop, keep, { scroller = null, shrink = null, controls: whole = true, around = null } = {}) {
+  const settled = await page.evaluate(({ crop, keep, scroller, shrink, whole, around }) => {
     const box = scroller ? document.querySelector(scroller) : document.scrollingElement;
     if (!box) throw Error(`Missing scrolling part ${scroller}`);
-    const from = box.scrollTop;
+    const from = around ?? box.scrollTop;
     const top = crop.y;
     const bottom = crop.y + crop.height;
     const words = [];
@@ -336,7 +346,7 @@ async function settleEdges(page, crop, keep, { scroller = null, shrink = null, c
     if (narrowed) narrowed.style.maxWidth = '';
     box.scrollTo({ top: from, behavior: 'instant' });
     return { from, to: null, word: crossing() };
-  }, { crop, keep, scroller, shrink, whole });
+  }, { crop, keep, scroller, shrink, whole, around });
   assert.ok(settled.to !== null,
     `No position within 160 px keeps every word whole at the crop's edges: ${JSON.stringify({ ...settled, keep })}`);
   if (settled.to !== settled.from || settled.width) console.log(`Held page settled: ${JSON.stringify(settled)}`);
@@ -558,6 +568,26 @@ async function watching({ page, crop, view, sample, whole, nextFrameAfter, captu
   };
 }
 
+const SETTINGS_FIRST_SECONDS = 2;
+const SETTINGS_SCREEN_SECONDS = 1.2;
+
+// How the Settings list moves through its run: a screen at a time, each in
+// one jump, and each screen stands still for more than a second. A glide
+// through lines of words darkens and lightens the same places frame after
+// frame. In the light look the flash check counts that over a quarter of its
+// 10-degree field at any speed that crosses the list within the run. A jump
+// changes each place once, and changes more than a second apart are no flash.
+// Each move starts `at` seconds in, takes `seconds`, and ends with the list
+// `to` CSS px on from where the run began.
+export function settingsMoves(travel, screen) {
+  const jumps = Math.max(1, Math.ceil(travel / screen));
+  return Array.from({ length: jumps }, (_, index) => ({
+    at: SETTINGS_FIRST_SECONDS + index * SETTINGS_SCREEN_SECONDS,
+    seconds: 0,
+    to: travel * (index + 1) / jumps,
+  }));
+}
+
 async function siteSettings({ page, view, top, sample, whole, nextFrameAfter, captureFrame }) {
   const frame = { x: 0, y: top, width: view.width, height: view.size === 'square' ? view.width : view.height };
   // The first rows stand still for two seconds and give the poster. A list
@@ -566,13 +596,24 @@ async function siteSettings({ page, view, top, sample, whole, nextFrameAfter, ca
   const start = await browserTime(page);
   await sleepUntil(page, start, 1);
   const words = await sample();
-  await sleepUntil(page, start, 2);
-  const selector = 'nav[aria-label="Settings pages"]';
-  await scrollSubject(page, selector, top, 3, 'end', view.size === 'square' ? view.width : view.height);
-  await settleEdges(page, frame, [], { controls: false });
-  await whole('The foot of Settings', { controls: false });
-  await frameAfter(page, { nextFrameAfter, captureFrame }, await browserTime(page));
-  await sleepUntil(page, start, 6);
+  // The list's own travel: from where it stands to its foot at the frame's foot.
+  const { from, to } = await page.evaluate(({ top, height }) => {
+    const list = document.querySelector('nav[aria-label="Settings pages"]');
+    if (!list) throw Error('Missing the list of settings pages');
+    const foot = scrollY + list.getBoundingClientRect().bottom - top - height;
+    return { from: scrollY, to: Math.min(document.scrollingElement.scrollHeight - innerHeight, Math.max(0, foot)) };
+  }, { top, height: frame.height });
+  const moves = settingsMoves(to - from, frame.height);
+  assert.ok(moves.at(-1).at + SETTINGS_SCREEN_SECONDS <= view.seconds,
+    `The list of settings is ${moves.length + 1} screens long, more than a ${view.seconds} second run shows`);
+  for (const [index, move] of moves.entries()) {
+    await sleepUntil(page, start, move.at);
+    // One jump, straight to the nearest place that keeps every line of words whole.
+    await settleEdges(page, frame, [], { controls: false, around: Math.round(from + move.to) });
+    await whole(index === moves.length - 1 ? 'The foot of Settings' : `Screen ${index + 2} of Settings`, { controls: false });
+    await frameAfter(page, { nextFrameAfter, captureFrame }, await browserTime(page));
+  }
+  await sleepUntil(page, start, view.seconds);
   return { start, words, poster: start + 1, event: start + 2 };
 }
 
@@ -682,12 +723,10 @@ async function lostFound({ page, crop, view, sample, whole, nextFrameAfter, capt
     observer.observe(document.body, { subtree: true, childList: true, attributes: true, attributeFilter: ['data-phase'] });
   });
   await pose(page, 'Start watching').click({ force: true });
-  const slowStart = ({ press, live }) => Object.assign(new Error(`The camera took ${((live ?? Infinity) - start).toFixed(2)} s to start`
-    + ` (Start watching pressed at ${((press ?? Infinity) - start).toFixed(2)} s)`), { slowStart: true });
   const live = await page.locator('.watch-frame[data-phase="live"]').waitFor({ timeout: 3 * SECOND }).then(() => true, () => false);
   const { press: pressAt, live: liveAt } = await page.evaluate(() => window.homeStartTimes);
   assert.ok(pressAt, 'Start watching did not receive a click');
-  if (!live || !liveAt || liveAt - start > LOST_FOUND_START_AT + 1.5) throw slowStart({ press: pressAt, live: liveAt });
+  if (!live || !liveAt || liveAt - start > LOST_FOUND_START_AT + 1.5) throw slowStartError({ start, press: pressAt, live: liveAt });
   await whole('The watch’s live picture with the meters', { controls: false });
 
   // 2–5 seconds: the watch compares the clip with Toffee's photo; the possible sighting arrives.
@@ -820,7 +859,7 @@ export const recipes = [
     description: 'Settings say what the device watches for and what raises an alert.',
     longDescription: [
       '0–2 seconds. Settings shows Detection first, then the settings that follow it.',
-      '2–5 seconds. The page scrolls through the list of settings.',
+      '2–5 seconds. The list moves on a screen at a time.',
       '5–6 seconds. The final settings remain on screen.',
     ],
     async prepare({ page, baseUrl }) {
