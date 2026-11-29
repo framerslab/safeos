@@ -67,11 +67,22 @@ export interface PixelDetectionOptions {
 /** The share of the picture, in per cent, that changes before the check says yes in its share mode. */
 export const DEFAULT_MIN_CHANGE_PERCENT = 1;
 
+/** Luminance weights of red, green and blue. */
+export const LUMINANCE_WEIGHTS = { r: 0.299, g: 0.587, b: 0.114 } as const;
+
+/** The grid that marks where the picture changed, a side. */
+export const PICTURE_GRID_SIZE = 8;
+
+/** The change in levels of 0 to 255 at which a pixel counts, for a threshold of 0 to 100. */
+export function pixelLevelForThreshold(threshold: number): number {
+  return Math.round((100 - threshold) * 2.55);
+}
+
 const DEFAULT_OPTIONS: PixelDetectionOptions = {
   threshold: 30,
-  gridSize: 8,
+  gridSize: PICTURE_GRID_SIZE,
   minChangePercent: DEFAULT_MIN_CHANGE_PERCENT,
-  colorWeight: { r: 0.299, g: 0.587, b: 0.114 }, // Luminance weights
+  colorWeight: { ...LUMINANCE_WEIGHTS },
   absolutePixelThreshold: 100,  // Default: 100 pixels must change
   useAbsoluteThreshold: false,  // Default: use percentage
   instantLocalMode: false,      // Default: normal processing
@@ -316,7 +327,7 @@ export class PixelDetectionEngine {
     } = this.options;
     
     // Convert threshold from 0-100 to pixel difference value (0-255)
-    const pixelThreshold = Math.round((100 - threshold) * 2.55);
+    const pixelThreshold = pixelLevelForThreshold(threshold);
     
     let changedPixels = 0;
     let totalAnalyzedPixels = 0;

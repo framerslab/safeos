@@ -13,6 +13,7 @@ import { mergeFrameSettings } from './merge-frame-settings';
 import type { AnimalDetection, SizeCategory, DangerLevel } from '../lib/animal-detection';
 import { guardedStorage } from '../lib/storage-full';
 import { alertsChanged } from '../lib/tab-channel';
+import { MAX_WILDLIFE_SIGHTINGS } from '../lib/storage-limits';
 
 // =============================================================================
 // Types
@@ -62,7 +63,7 @@ export const DEFAULT_ANIMAL_SETTINGS: AnimalAlertSettings = {
   browserNotifications: true,
   flashScreen: true,
   captureFrames: true,
-  maxStoredFrames: 100,
+  maxStoredFrames: MAX_WILDLIFE_SIGHTINGS,
 };
 
 export interface DetectionHistoryEntry extends AnimalDetection {

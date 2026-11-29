@@ -63,7 +63,7 @@ describe('the Menu', () => {
     expect(key.querySelectorAll('.menu-key__words span')).toHaveLength(2);
     expect(within(menu).getAllByRole('link').map((row) => `${row.textContent} ${path(row)}`)).toEqual([
       'Start setup /setup',
-      'How it works /#how-it-works',
+      'How it works /how-it-works',
       'Uses /#uses',
       'Guides /tutorials',
       'FAQ /faq',

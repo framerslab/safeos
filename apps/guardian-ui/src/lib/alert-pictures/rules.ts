@@ -97,6 +97,8 @@ export const NOTIFICATION_LONG_EDGE = 640;
 export const NOTIFICATION_QUALITY = 0.8;
 /** The choices of "Delete pictures after", in days; null keeps them until the person deletes them. */
 export const DELETE_AFTER_CHOICES = [1, 3, 7, 30, null] as const;
+/** The choice a device starts with. */
+export const DEFAULT_DELETE_AFTER_DAYS = 3;
 
 const DAY_MS = 86_400_000;
 
