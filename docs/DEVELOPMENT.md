@@ -631,9 +631,11 @@ first frame recorded after that task that shows what the run's last frame
 shows, cut to the crop, within 12 grey levels on average at 160 by 100 pixels:
 the camera's own frames are drawn apart from the page's, so a frame recorded
 just after the task can still show the camera where the entry comes, and it
-does not count. That frame must come by 6.5 seconds; a run whose frame comes
-later fails with the time of each step, from the press of Start watching to
-that frame, and each run writes the same times to the job's log. Before the
+does not count. That frame must come by 6.5 seconds, and the entry's close-up
+and camera's picture must be in by then; a run that misses either fails with
+the time of each step, from the press of Start watching to that frame or to
+each picture that came, and each run writes the same times to the job's log.
+Before the
 runs, the job records the wide dark variant once with each answer the page
 gives the recorder 0.25 seconds late from the live picture on
 (`HOME_RUN_LATE_ANSWERS`, which writes no manifest), as answers come on a slow

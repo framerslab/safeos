@@ -811,10 +811,15 @@ async function holdSighting({ crop, sightingBy, holdAt, latest, savedName, wide,
     const own = [entry?.querySelector('.alert-picture__pair img'), ...(wide ? [entry?.querySelector('.alert-picture__frame img')] : [])];
     return { entry, saved, own };
   };
+  // The first moment each of the entry's own pictures is in, for the run's times.
+  times.own = [];
   const pictures = await when(() => {
     const { saved, own } = entryPictures();
-    return [saved, ...own].every(shown) && own.every((image) => image.getAttribute('src')?.startsWith('blob:'))
-      ? [saved, ...own] : null;
+    const ready = own.map((image) => shown(image) && Boolean(image.getAttribute('src')?.startsWith('blob:')));
+    ready.forEach((isIn, index) => {
+      if (isIn) times.own[index] ??= now();
+    });
+    return shown(saved) && ready.every(Boolean) ? [saved, ...own] : null;
   }, latest);
   if (!pictures) {
     const { entry, saved, own } = entryPictures();
@@ -928,8 +933,12 @@ async function lostFound({ page, crop, view, whole, nextFrameAfter, captureFrame
   assert.ok(arrival && arrival.observedAt <= sightingBy,
     `No possible sighting ${LOST_FOUND_HOLD_AT - LOST_FOUND_START_AT} s after Start watching: ` + JSON.stringify({ liveAt: liveAt - start, events: held.events }));
   const at = (time) => `${(time - start).toFixed(2)} s`;
+  const sighted = `Start watching pressed at ${at(pressAt)}, camera live at ${at(liveAt)}, possible sighting at ${at(arrival.observedAt)}`
+    + ` (clip ${arrival.clipAt.toFixed(3)} s)`;
+  const own = (view.size === 'wide' ? ['close-up', 'camera’s picture'] : ['close-up'])
+    .map((name, index) => `its ${name} ${held.times.own?.[index] ? `in at ${at(held.times.own[index])}` : 'not in'}`).join(', ');
   assert.ok(held.times.pictures,
-    `The possible sighting's pictures were not all in by ${at(latest)}: ${JSON.stringify(held.missing)}`);
+    `The possible sighting's pictures were not all in by ${at(latest)}: ${sighted}, ${own}; ${JSON.stringify(held.missing)}`);
   const keep = LOST_FOUND_KEEP[view.size].map((selector) => held.card + selector);
   checkSettled(held.settled, keep);
   assert.ok(held.boxes.every((box) => fits(box, crop)), 'The possible sighting left the frame: ' + JSON.stringify({ boxes: held.boxes, crop }));
@@ -952,8 +961,7 @@ async function lostFound({ page, crop, view, whole, nextFrameAfter, captureFrame
   const picture = (file) => greyPicture(file, { crop, scale: view.scale });
   const last = picture(recorded.at(-1).file);
   const pictureAt = recorded.find(({ file }) => pictureDifference(picture(file), last) <= SAME_PICTURE).at;
-  const timeline = `Start watching pressed at ${at(pressAt)}, camera live at ${at(liveAt)}, possible sighting at ${at(arrival.observedAt)}`
-    + ` (clip ${arrival.clipAt.toFixed(3)} s), its pictures in at ${at(held.times.pictures)}, held from ${at(held.times.hold)},`
+  const timeline = `${sighted}, ${own}, its pictures decoded at ${at(held.times.pictures)}, held from ${at(held.times.hold)},`
     + ` read by ${at(held.times.held)}, drawn by ${at(held.times.drawn)}, first held frame at ${at(pictureAt)}`;
   console.log(`Lost and Found ${view.size}-${view.look}: ${timeline}`);
   assert.ok(end - pictureAt >= ALERT_HOLD_SECONDS, `The possible sighting did not stay in frame for 2.5 seconds: ${timeline}`);
