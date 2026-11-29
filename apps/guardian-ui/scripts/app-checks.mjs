@@ -812,9 +812,12 @@ export async function checkApp(browser, baseUrl, outDir) {
       order.push(item);
     }
     check(order[0]?.name === 'Skip to content', `the first stop is ${order[0]?.name ?? 'nothing'}`);
-    check(order[1]?.name === githubName && order[1]?.ring === `solid 2px ${ACCENT.dark}`,
-      `the second stop is ${order[1]?.name ?? 'nothing'} with ring ${order[1]?.ring ?? 'none'}`);
-    check(!!order[2]?.inMain, `the third stop, ${order[2]?.name ?? 'nothing'}, is outside the main content`);
+    // The top bar: the brand, "Website", then GitHub, each ringed; then the page.
+    ['SafeOS Guardian, home', 'Website', githubName].forEach((name, k) => {
+      check(order[k + 1]?.name === name && order[k + 1]?.ring === `solid 2px ${ACCENT.dark}`,
+        `stop ${k + 2} is ${order[k + 1]?.name ?? 'nothing'} with ring ${order[k + 1]?.ring ?? 'none'}, not ${name}`);
+    });
+    check(!!order[4]?.inMain, `the fifth stop, ${order[4]?.name ?? 'nothing'}, is outside the main content`);
     const last = order.slice(-3);
     check(last.length === 3 && last.every((item) => item.inBar) && last.map((item) => item.name).join(', ') === 'Dashboard, History, Settings',
       `the last three stops are ${last.map((item) => `${item.name}${item.inBar ? ' (bar)' : ''}`).join(', ')}`);
@@ -2719,7 +2722,7 @@ export async function checkApp(browser, baseUrl, outDir) {
       await page.locator(historyLink(390)).click();
       await page.waitForURL((url) => url.pathname === '/history/', { timeout: 15_000 });
       await localTimeline(page);
-      const entry = page.locator('div.rounded-xl').filter({ has: page.getByText('Looks like a bird', { exact: true }) });
+      const entry = page.locator('[data-history-row]').filter({ has: page.getByText('Looks like a bird', { exact: true }) });
       await entry.first().waitFor({ timeout: 15_000 }).catch(() => {});
       check((await entry.count()) === 1, `History lists ${await entry.count()} entries reading "Looks like a bird"`);
       if ((await entry.count()) === 1) {
@@ -3938,7 +3941,9 @@ export async function checkApp(browser, baseUrl, outDir) {
     /^span\.drawn-frame$/, /^button\.key\..*key--solid/, /^span\.way__square$/, /^li\.way$/, /^li\.way$/, /^li\.way$/,
     /^nav\.phone-bar\..*look-part/, /^a\.phone-bar__place.*::before$/,
   ];
+  // The phone's top bar: the brand and "Website", links to the home page, then GitHub.
   const FIRST_CONTROLS = [
+    (name) => name === 'SafeOS Guardian, home', (name) => name === 'Website',
     (name) => name === githubName, (name) => name === 'Start watching', ...WAY_ROWS.map((way) => (name) => name.startsWith(`${way}:`)),
     (name) => name === 'Dashboard', (name) => name === 'History', (name) => name === 'Settings',
   ];
@@ -8631,7 +8636,7 @@ export async function checkApp(browser, baseUrl, outDir) {
   // their own Inter 700 at 16 px; the two frame rows' edges, the one rule
   // above a group, the phone bar and its place mark, the rows' small pictures
   // counted as pictures; and five colours.
-  const LIST_FIRST_CONTROLS = [(name) => name === githubName, /^Switch to the light look$/, /^Help$/, /^Detection/, /^Alert sounds/, /^Quiet hours/, /^Unanswered alerts/, /^Notifications/,
+  const LIST_FIRST_CONTROLS = [(name) => name === 'SafeOS Guardian, home', (name) => name === 'Website', (name) => name === githubName, /^Switch to the light look$/, /^Help$/, /^Detection/, /^Alert sounds/, /^Quiet hours/, /^Unanswered alerts/, /^Notifications/,
     (name) => name === 'Dashboard', (name) => name === 'History', (name) => name === 'Settings'];
   const styleOf = (face, weight, size, colour) => (style) => {
     const [family, ...rest] = style.split(' ');

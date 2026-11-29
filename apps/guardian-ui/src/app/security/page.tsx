@@ -481,7 +481,7 @@ export default function SecurityPage() {
       <header className="border-b border-slate-800 bg-slate-900/80 backdrop-blur-sm relative z-30">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="way-head">
-            <div className="flex items-center gap-4">
+            <div className="flex flex-wrap items-center gap-x-4 gap-y-1 min-w-0">
               <DashboardBackLink />
               <div className="flex items-center gap-2">
                 <IconShield size={24} className="text-emerald-400" />
