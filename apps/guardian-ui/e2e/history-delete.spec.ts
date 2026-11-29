@@ -574,14 +574,15 @@ test('At 320 px under 200% text a row\'s keys that do not fit start at the row\'
   await openHistory(page);
   await expect(rows(page)).toHaveCount(3);
   await page.addStyleTag({ content: 'html { font-size: 200% !important; }' });
-  // A People row's keys, Acknowledge, Delete alert and Details, do not fit on one line. The last
-  // row is read and scrolled here; the middle one stays at its start, its Previous keys inactive.
+  // Opening History marks its rows as seen. A People row's keys, Delete alert and Details, do not
+  // fit on one line. The last row is read and scrolled here; the middle one stays at its start, its
+  // Previous keys inactive.
   const people = rows(page).nth(2);
   const keys = people.locator('.history-row__keys');
   await expect(keys).toHaveAttribute('data-overflows', '');
-  const first = await people.getByRole('button', { name: 'Acknowledge' }).boundingBox();
+  const first = await people.getByRole('button', { name: /^Delete alert: People, / }).boundingBox();
   const line = await keys.locator('.alert-pictures-keys__row').boundingBox();
-  expect(first && line && Math.round(first.x - line.x), 'Acknowledge starts this far into its row').toBeGreaterThanOrEqual(-1);
+  expect(first && line && Math.round(first.x - line.x), 'Delete alert starts this far into its row').toBeGreaterThanOrEqual(-1);
   await expect(keys.getByRole('button', { name: 'Previous keys' })).toBeDisabled();
   await keys.getByRole('button', { name: 'Next keys' }).click();
   await expect(keys.getByRole('button', { name: 'Previous keys' })).toBeEnabled();

@@ -23,10 +23,11 @@ it('answers failed for a sighting whose delete was refused, and keeps it in the 
   } as any);
   expect(JSON.parse(localStorage.getItem(STORE) ?? '{}').state.detectionHistory.map((d: { id: string }) => d.id)).toContain('deer-refused');
 
-  const write = Storage.prototype.setItem;
-  jest.spyOn(Storage.prototype, 'setItem').mockImplementation(function (this: Storage, key: string, value: string) {
-    if (key === STORE) throw Object.assign(new Error('The quota has been exceeded.'), { name: 'QuotaExceededError' });
-    return write.call(this, key, value);
+  // The browser refuses the Wildlife list's next write, as a full device does.
+  const write = localStorage.setItem.bind(localStorage);
+  jest.spyOn(localStorage, 'setItem').mockImplementation((key: string, value: string) => {
+    if (key === STORE) throw new DOMException('The quota has been exceeded.', 'QuotaExceededError');
+    return write(key, value);
   });
 
   const answer = await deleteEntries([{ source: 'wildlife', id: 'deer-refused', timestamp: at }]);
