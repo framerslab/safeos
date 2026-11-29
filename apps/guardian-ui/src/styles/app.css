@@ -620,6 +620,17 @@ html:has(.app-shell) {
   white-space: nowrap;
 }
 
+/* The way's name is the headline; at much larger text on a phone it breaks
+   inside its line rather than push the page sideways. */
+.way-head > :first-child,
+.way-head > :first-child > * {
+  min-width: 0;
+}
+
+.way-head h1 {
+  overflow-wrap: anywhere;
+}
+
 /* On a phone and a tablet the name has its line and the keys have theirs. */
 @media not all and (min-width: 64em) {
   .way-head {
