@@ -67,12 +67,14 @@ const MODEL_STATED_BYTES = statedBytes('MODEL_MANIFEST_BYTES') + statedBytes('MO
 if (!MODEL_URL) throw new Error('src/lib/detection-model-facts.ts names no MODEL_URL');
 const MODEL_HOST = new URL(MODEL_URL).host;
 
-// The load route and the Cache Storage name the app's loader uses, read from
-// the loader, so the measured load takes the same path.
+// The load route the app's loader uses, read from the loader, and the Cache
+// Storage name it opens, read from the facts file that defines it, so the
+// measured load takes the same path.
 const LOADER = await readFile(path.join(APP_ROOT, 'src', 'lib', 'detection-model.ts'), 'utf8');
 const MODEL_ROUTE = /MODEL_ROUTE = '([^']+)'/.exec(LOADER)?.[1];
-const MODEL_CACHE = /MODEL_CACHE = '([^']+)'/.exec(LOADER)?.[1];
-if (!MODEL_ROUTE || !MODEL_CACHE) throw new Error('src/lib/detection-model.ts names no MODEL_ROUTE or MODEL_CACHE');
+if (!MODEL_ROUTE) throw new Error('src/lib/detection-model.ts names no MODEL_ROUTE');
+const MODEL_CACHE = /MODEL_CACHE = '([^']+)'/.exec(FACTS)?.[1];
+if (!MODEL_CACHE) throw new Error('src/lib/detection-model-facts.ts names no MODEL_CACHE');
 
 // The library builds the app installs (package-lock.json pins their versions).
 const TFJS = require.resolve('@tensorflow/tfjs/dist/tf.min.js');
