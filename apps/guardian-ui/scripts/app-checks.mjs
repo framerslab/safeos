@@ -7088,7 +7088,10 @@ export async function checkApp(browser, baseUrl, outDir) {
       });
       check(seen.across === 1, `${seen.across} options stand across the bar's top line, not 1`);
       check(seen.before.content !== 'none' && seen.before.height === '24px', `the fade over the bar is ${JSON.stringify(seen.before)}`);
-      check(seen.lastWhole !== null && seen.top - seen.lastWhole <= 32, `the last whole option ends ${seen.lastWhole === null ? 'nowhere' : seen.top - seen.lastWhole} px above the bar`);
+      // The heading's two lines sit on the headline's 34 px lines, so the
+      // options stand 24 px higher than on 46 px lines and the cut option
+      // shows that much more above the bar.
+      check(seen.lastWhole !== null && seen.top - seen.lastWhole <= 48, `the last whole option ends ${seen.lastWhole === null ? 'nowhere' : seen.top - seen.lastWhole} px above the bar`);
       await choose(page, 'A baby');
       await toTheEnd(page);
       const end = await page.evaluate(() => {

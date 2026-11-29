@@ -278,11 +278,13 @@
   width: 100%;
 }
 
-/* A waiting key keeps a solid edge in the line colour, so the quiet tone
-   reads at 7:1 on the strokes themselves; its words are at rest, 400. */
+/* A waiting key keeps a solid edge in the line colour, and its words their
+   weight, 700, so the quiet tone reads at 7:1 on the strokes themselves (at
+   400 the thinner strokes read 6.92:1 in the dark look). */
 .setup .key[aria-disabled='true'],
 .setup .key.setup-key--waiting {
   border: 2px solid var(--color-steel-300);
+  font-weight: var(--weight-bold);
 }
 
 /* A key grows taller with its words wrapped inside at large text. */
