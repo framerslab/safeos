@@ -80,9 +80,14 @@ test('People\'s bar of ticked pictures stays one row at 320 px, with arrow keys 
   await page.getByRole('checkbox', { name: /^Select the picture from / }).first().check();
   await expect(page.getByText('1 selected', { exact: true })).toBeVisible();
 
-  // The gallery's head keeps Delete all and the downloads whole at 320 px.
+  // The gallery's head keeps Delete all and the downloads whole at 320 px. Ticking a picture
+  // scrolls the page to it, so each key is brought back into view before it is read.
   for (const name of ['Delete all 3 pictures', 'JSON', 'CSV']) {
-    await expect(page.locator('[data-people-head]').getByRole('button', { name, exact: true })).toBeInViewport({ ratio: 1 });
+    const key = page.locator('[data-people-head]').getByRole('button', { name, exact: true });
+    await key.scrollIntoViewIfNeeded();
+    await expect(key).toBeInViewport({ ratio: 1 });
+    // Brought into view up or down only: the page never scrolls sideways to show it.
+    expect(await page.evaluate(() => window.scrollX)).toBe(0);
   }
   const bar = page.locator('[data-people-select-bar]');
   const keys = ['Select all 3', 'Cancel', 'Delete 1 picture'].map((name) => bar.getByRole('button', { name, exact: true }));

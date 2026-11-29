@@ -349,7 +349,9 @@ function keyAsSentence(read: Read, width: number, larger: boolean): boolean {
 /**
  * Runs in the page: how much wider than its viewport the page is, and the
  * innermost elements that run past its right edge outside a row that
- * scrolls inside itself (at most three, with their right edges).
+ * scrolls inside itself (at most four, with their right edges). A bar that
+ * spans the whole page from its left edge is stretched by the page's width,
+ * not its cause, and is not named.
  */
 function wider(): { by: number; past: string[] } {
   const root = document.documentElement;
@@ -377,12 +379,13 @@ function wider(): { by: number; past: string[] } {
   for (const el of Array.from(document.body.querySelectorAll('*'))) {
     if (el.closest('svg')) continue;
     const box = el.getBoundingClientRect();
-    if (box.width > 0 && box.right > edge + 1 && !clipped(el)) over.add(el);
+    const spans = box.left <= 1 && box.right >= root.scrollWidth - 1;
+    if (box.width > 0 && box.right > edge + 1 && !spans && !clipped(el)) over.add(el);
   }
   const innermost = Array.from(over).filter((el) => !Array.from(el.children).some((c) => over.has(c)));
   const past = innermost
     .sort((a, b) => b.getBoundingClientRect().right - a.getBoundingClientRect().right)
-    .slice(0, 3)
+    .slice(0, 4)
     .map((el) => {
       const words = (el.textContent ?? '').replace(/\s+/g, ' ').trim().slice(0, 40);
       return `${name(el)}${words ? ` "${words}"` : ''} ends at ${Math.round(el.getBoundingClientRect().right)} px`;
