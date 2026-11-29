@@ -38,6 +38,7 @@ import {
   naturalSize,
   near,
   notesOf,
+  pageAtRest,
   partsPastEdge,
   pixelsAt,
   pngUrl,
@@ -1782,6 +1783,39 @@ test.describe('The group and the notice: order, sizes and faults', () => {
     expect(read.frames.slice(1), 'what the page changed after the text step returned').toEqual([]);
     await keepSwitch(found).evaluate((key) => key.closest('.alert-pictures-row')!.scrollIntoView({ block: 'center' }));
     await page.screenshot({ path: test.info().outputPath('switch-row-320-px-200-per-cent.png') });
+  });
+
+  // An open fold shows the whole of what it holds. Its words grow when the text doubles, and the
+  // fold grows with them, so nothing under its last line is hidden at 200 per cent. A fold's
+  // heights are whole pixels and its content's are not, so they may differ by one pixel.
+  test('an open fold shows the whole of its content after the text doubles, 320 px', async ({ page, context }) => {
+    await page.setViewportSize({ width: 320, height: 700 });
+    await seedDevice(context, { settings: MOTION_ONLY });
+    await seedKept(page, 2);
+    await page.goto('/monitor/', { waitUntil: 'networkidle' });
+    await openWatchGroup(page);
+    const folds = () => page.evaluate(() => Array.from(
+      document.querySelectorAll<HTMLElement>('button[aria-expanded="true"][aria-controls$="-content"]'),
+      (head) => {
+        const fold = document.getElementById(head.getAttribute('aria-controls')!)!;
+        return { fold: fold.id, shown: fold.clientHeight, content: fold.scrollHeight };
+      },
+    ));
+    const hidden = (readings: Awaited<ReturnType<typeof folds>>) =>
+      readings.filter(({ shown, content }) => content > shown + 1);
+    await pageAtRest(page);
+    const opened = await folds();
+    expect(opened.map(({ fold }) => fold), 'the Alert pictures fold is open').toContain('alert-pictures-content');
+    expect(hidden(opened), 'each open fold shows its whole content at 100 per cent').toEqual([]);
+    await doubleText(page);
+    const doubled = await folds();
+    // The foot of the Alert pictures fold, where hidden content would end it early.
+    await page.locator('#alert-pictures-content').evaluate((fold) => {
+      window.scrollTo({ top: scrollY + fold.getBoundingClientRect().bottom - innerHeight / 2, behavior: 'instant' });
+    });
+    await pageAtRest(page);
+    await page.screenshot({ path: test.info().outputPath('alert-pictures-fold-foot-320-px-200-per-cent.png') });
+    expect(hidden(doubled), 'each open fold shows its whole content at 200 per cent').toEqual([]);
   });
 
   // The measure of one row reads two boxes, and they are of one page only when nothing moves
