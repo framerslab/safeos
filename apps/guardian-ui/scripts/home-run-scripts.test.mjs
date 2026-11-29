@@ -2,7 +2,7 @@
 // Run with: node --test scripts/home-run-scripts.test.mjs (needs ffmpeg).
 import assert from 'node:assert/strict';
 import { execFileSync, spawnSync } from 'node:child_process';
-import { copyFileSync, cpSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { copyFileSync, cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { after, test } from 'node:test';
@@ -62,6 +62,22 @@ test('a DevTools frame sampled before a held-page screenshot keeps its place', a
 
 test('a DevTools frame more than 150 ms older than the last DevTools frame fails', async () => {
   await assert.rejects(record([100, 100.3, 100.1]), /Out-of-order DevTools timestamp/);
+});
+
+test('the frames between two moments come with their files written, when a frame arrives while they are read', async () => {
+  const view = { width: 8, height: 5, scale: 1, seconds: 7 };
+  const directory = mkdtempSync(path.join(scratch, 'spool-'));
+  const cdp = devTools(view.width, view.height);
+  const started = spool(cdp, directory, view);
+  cdp.frame(100);
+  const recording = await started;
+  cdp.frame(100.1);
+  await recording.framesBetween(100, 101);
+  // A frame sampled in the window comes in after the frames are asked for, before they are given.
+  const between = recording.framesBetween(100, 101);
+  cdp.frame(100.2);
+  for (const { file } of await between) assert.ok(existsSync(file) && readFileSync(file).length === 24, `${file} is not written`);
+  await recording.stop();
 });
 
 // Grey levels whose linear luminance is 0, 0.07 and 0.158.
