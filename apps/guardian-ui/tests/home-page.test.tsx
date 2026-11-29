@@ -610,7 +610,7 @@ describe('the browser checks and what stays on this device', () => {
     expect(words(tags)).toBe(`COCO-SSD on TensorFlow.js · ${MODEL_SIZE_MB} MB, after you agree`);
     expect(tags?.textContent).toContain(`${MODEL_SIZE_MB} MB`);
     expect(words(one('[data-node="people-wildlife"]'))).toContain(`${MODEL_SIZE_MB} MB, saved after you agree`);
-    expect(source('src', 'lib', 'detection-model.ts')).toContain("import { MODEL_URL } from './detection-model-facts';");
+    expect(source('src', 'lib', 'detection-model.ts')).toMatch(/import \{[^}]*\bMODEL_URL\b[^}]*\} from '\.\/detection-model-facts';/);
   });
 
   it('prints the number of pet photos the uploader accepts', () => {

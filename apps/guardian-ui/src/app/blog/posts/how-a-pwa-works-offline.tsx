@@ -151,8 +151,8 @@ await writeFile(path.join(root, 'sw.js'), \`self.__SAFEOS_PRECACHE = \${JSON.str
 });`}</Excerpt>
 
       <p>
-        <code>cache.addAll</code> fetches every address on the list and rejects if any answer falls outside the 200
-        range (<Out href={MDN_ADD_ALL}>MDN on Cache.addAll</Out>). It writes to the cache only once every response has
+        <code>cache.addAll</code> fetches every address on the list and rejects if any answer’s status is not in the
+        200 range (<Out href={MDN_ADD_ALL}>MDN on Cache.addAll</Out>). It writes to the cache only once every response has
         arrived, as one batch that is undone if any part of it fails (
         <Out href={SW_SPEC_ADD_ALL}>the Service Workers specification</Out>). Its promise goes to{' '}
         <code>event.waitUntil</code>, and MDN states the consequence: “If the promise passed to{' '}

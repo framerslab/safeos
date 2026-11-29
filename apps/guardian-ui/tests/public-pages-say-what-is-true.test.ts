@@ -378,6 +378,12 @@ const UNBACKED_CLAIMS: Phrase[] = [
     why: 'Lost and Found checks every 500 ms only while the device keeps up (monitor/page.tsx setInterval)',
   },
   { pattern: /low-power state/i, why: 'nothing reads or sets the graphics chip\'s power state' },
+  // Offline: the app opens with no connection once a visit has stored its files, and a browser may
+  // delete them, so a heading never says it works offline by itself (public/sw.js, the offline list).
+  {
+    pattern: /<h[1-6][^>]*>\s*(?:SafeOS(?: Guardian)?|It|The app|Everything)? ?works offline\s*<\/h[1-6]>|<h[1-6][^>]*>\s*(?:SafeOS(?: Guardian)?|It|The app|Everything) works offline\b/i,
+    why: 'the app runs offline after a visit has stored its files, and a browser may delete them: the words beside it say so, a heading alone does not',
+  },
   // Spoken alerts: People, Wildlife and Lost & Found speak with a voice on this device, and
   // with an online voice once the person chooses one under Spoken alert voice
   // (tts-alerts.ts findSpokenAlertVoice); that voice's maker receives the words.

@@ -12,6 +12,9 @@
 // - the page does not scroll sideways: nothing reaches past the screen's
 //   right edge except inside an element that scrolls on its own, such as a
 //   code block;
+// - every heading of the page's own words (H1 to H3) is drawn in the look's
+//   own ink: dark on the light look, light on the dark look, so no heading
+//   is left in the other look's colour;
 // - the served page prints its canonical address and one JSON-LD graph with
 //   the page's type in it.
 // It writes what it found to <out-dir>/article-checks.json and exits 1 when
@@ -46,7 +49,7 @@ const LOOKS = ['light', 'dark'];
 const ROWS = ['nav[aria-label="Site"] > :first-child', 'nav[aria-label="Breadcrumb"]', 'nav[aria-label="More from SafeOS"]'];
 
 // Runs in the page: the problems of one look at one width.
-function readPage({ rows, type }) {
+function readPage({ rows, type, look }) {
   const out = [];
   const screen = document.documentElement.clientWidth;
   const visible = (el) => {
@@ -98,6 +101,31 @@ function readPage({ rows, type }) {
     out.push(`the page scrolls sideways: ${page.scrollWidth} px wide on a ${page.clientWidth} px screen (${wide.join('; ')})`);
   }
 
+  // The headings of the page's own words, read in the colour their words are drawn in.
+  const luminance = (colour) => {
+    const [r, g, b] = (colour.match(/[\d.]+/g) ?? ['0', '0', '0']).slice(0, 3).map((part) => {
+      const value = Number(part) / 255;
+      return value <= 0.03928 ? value / 12.92 : ((value + 0.055) / 1.055) ** 2.4;
+    });
+    return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+  };
+  for (const heading of document.querySelectorAll('main h1, main h2, main h3, article h1, article h2, article h3, header h1')) {
+    if (!visible(heading) || heading.closest('nav[aria-label="Site"], footer')) continue;
+    const walker = document.createTreeWalker(heading, NodeFilter.SHOW_TEXT);
+    let inked = null;
+    while (walker.nextNode()) {
+      if (walker.currentNode.textContent.trim()) {
+        inked = walker.currentNode.parentElement;
+        break;
+      }
+    }
+    if (!inked) continue;
+    const light = luminance(getComputedStyle(inked).color);
+    if (look === 'light' ? light > 0.3 : light < 0.3) {
+      out.push(`the heading "${named(heading)}" is drawn in ${getComputedStyle(inked).color} on the ${look} look`);
+    }
+  }
+
   const canonical = document.querySelector('link[rel="canonical"]')?.getAttribute('href');
   if (!canonical) out.push('no canonical address');
   else if (new URL(canonical, location.href).pathname !== location.pathname) out.push(`canonical ${canonical} is not this page`);
@@ -136,7 +164,7 @@ try {
         let problems;
         try {
           const response = await page.goto(new URL(pagePath, baseUrl).toString(), { waitUntil: 'networkidle', timeout: 60_000 });
-          problems = response && response.ok() ? await page.evaluate(readPage, { rows: ROWS, type }) : [`answered ${response?.status()}`];
+          problems = response && response.ok() ? await page.evaluate(readPage, { rows: ROWS, type, look }) : [`answered ${response?.status()}`];
         } catch (error) {
           problems = [error.message];
         } finally {

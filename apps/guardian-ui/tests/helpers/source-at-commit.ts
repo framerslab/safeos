@@ -74,14 +74,15 @@ export interface SourceLink {
 
 /** A link into this repository, `.../blob/<commit>/<path>#L<from>-L<to>`, read into its parts. */
 export function parseSourceLink(href: string): SourceLink | null {
-  const found = /^https:\/\/github\.com\/framerslab\/safeos\/(blob|tree)\/([^/]+)\/([^#?]+)(?:#L(\d+)(?:-L(\d+))?)?$/.exec(href);
+  // The repository's root at a commit, `.../tree/<commit>`, has an empty path.
+  const found = /^https:\/\/github\.com\/framerslab\/safeos\/(blob|tree)\/([^/#?]+)(?:\/([^#?]*))?(?:#L(\d+)(?:-L(\d+))?)?$/.exec(href);
   if (!found) return null;
   const from = found[4] ? Number(found[4]) : undefined;
   return {
     href,
     mode: found[1] as 'blob' | 'tree',
     sha: found[2],
-    file: decodeURIComponent(found[3]),
+    file: decodeURIComponent(found[3] ?? '').replace(/\/$/, ''),
     from,
     to: found[5] ? Number(found[5]) : from,
   };
