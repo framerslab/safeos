@@ -174,7 +174,8 @@ jobs:
 
       # How it works, the six posts and the FAQ at 390 and 1280 px in both
       # looks: one row for every navigation row, no sideways scroll, the
-      # canonical address and one JSON-LD graph (scripts/article-checks.mjs).
+      # canonical address, one JSON-LD graph, and words at their readable
+      # size and contrast (scripts/article-checks.mjs).
       - name: Walk How it works, the posts and the FAQ
         if: ${{ !cancelled() && matrix.version == 'after' && steps.pictures-chromium.outcome == 'success' }}
         run: |
