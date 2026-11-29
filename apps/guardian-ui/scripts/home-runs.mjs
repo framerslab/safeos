@@ -25,6 +25,12 @@ assert.match(run ?? '', /^https:\/\/github\.com\/framerslab\/safeos\/actions\/ru
 // picture on that many seconds late (answerLate), and writes no manifest.
 const lateAnswers = Number(process.env.HOME_RUN_LATE_ANSWERS ?? 0);
 assert.ok(lateAnswers >= 0, 'HOME_RUN_LATE_ANSWERS must be a number of seconds');
+// With HOME_RUN_SLOWER_PAGE set to a factor, the producer records that variant alone, with the
+// page's main thread that many times slower from the live picture on (DevTools'
+// Emulation.setCPUThrottlingRate), and writes no manifest.
+const slowerPage = Number(process.env.HOME_RUN_SLOWER_PAGE ?? 1);
+assert.ok(slowerPage >= 1, 'HOME_RUN_SLOWER_PAGE must be a factor of 1 or more');
+assert.ok(!(lateAnswers && slowerPage > 1), 'Set HOME_RUN_LATE_ANSWERS or HOME_RUN_SLOWER_PAGE, not both');
 
 const looks = ['dark', 'light'];
 const scratch = process.env.RUNNER_TEMP ?? os.tmpdir();
@@ -90,7 +96,10 @@ async function recordVariant(browser, recipe, view, avif) {
     let frames;
     try {
       cut = await recipe.record({
-        page, view, top, crop, prepared, cdp, nextFrameAfter: recording.nextFrameAfter, captureFrame: recording.capture,
+        page, view, top, crop, prepared,
+        // The run calls it at the live picture: in the slower page check, the main thread slows there.
+        slowPage: async () => { if (slowerPage > 1) await cdp.send('Emulation.setCPUThrottlingRate', { rate: slowerPage }); },
+        nextFrameAfter: recording.nextFrameAfter, captureFrame: recording.capture,
         framesBetween: recording.framesBetween,
         sample: () => readRecordingWords(page, crop, { poster: true }),
         whole: (moment, { controls = true } = {}) => readRecordingWords(page, crop, { whole: true, controls, moment }),
@@ -216,7 +225,8 @@ async function recordLate(avif) {
   } finally {
     await browser.close();
   }
-  console.log(`Lost and Found ${view.size}-${view.look} kept its times with each answer ${lateAnswers} s late from the live picture on`);
+  console.log(`Lost and Found ${view.size}-${view.look} kept its times with ${lateAnswers
+    ? `each answer ${lateAnswers} s late` : `the page's main thread ${slowerPage} times slower`} from the live picture on`);
 }
 
 async function recordAll(avif) {
@@ -262,7 +272,7 @@ try {
   await mkdir(outDir, { recursive: true });
   const avif = await testPosterEncoders(workspace);
   console.log(`Poster formats: WebP${avif ? ' and AVIF' : ''}`);
-  await (lateAnswers ? recordLate(avif) : recordAll(avif));
+  await (lateAnswers || slowerPage > 1 ? recordLate(avif) : recordAll(avif));
 } finally {
   await rm(workspace, { recursive: true, force: true });
 }

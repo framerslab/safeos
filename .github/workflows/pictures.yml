@@ -519,10 +519,12 @@ jobs:
           ffmpeg -nostdin -v error -y -i public/home/sample-clip.mp4 -vn -ac 1 -ar 48000 -c:a pcm_s16le "$RUNNER_TEMP/sample.wav"
 
       # The watch compares the camera's frames on the page's main thread, and on a slow runner
-      # each answer the page gives the recorder waits behind a comparison. Before the runs are
-      # recorded, Lost and Found's wide dark variant is recorded once with each answer 0.25 s late
-      # from the live picture on, and must keep its times; it writes no manifest.
-      - name: Serve the static site, record Lost and Found with late answers, and record
+      # each answer the page gives the recorder waits behind a comparison, and so does each step
+      # of the page's own work. Before the runs are recorded, Lost and Found's wide dark variant
+      # is recorded once with each answer 0.25 s late from the live picture on, and once with the
+      # page's main thread twice as slow from the live picture on; each must keep its times, and
+      # neither writes a manifest.
+      - name: Serve the static site, record Lost and Found with late answers and on a slower page, and record
         env:
           CAPTURE_RUN: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
         run: |
@@ -534,6 +536,7 @@ jobs:
           done
           curl -fsS http://127.0.0.1:4173/ >/dev/null || exit 1
           HOME_RUN_LATE_ANSWERS=0.25 node scripts/home-runs.mjs http://127.0.0.1:4173 "$RUNNER_TEMP/home-runs-late" "$RUNNER_TEMP/sample.y4m" "$RUNNER_TEMP/sample.wav"
+          HOME_RUN_SLOWER_PAGE=2 node scripts/home-runs.mjs http://127.0.0.1:4173 "$RUNNER_TEMP/home-runs-slower" "$RUNNER_TEMP/sample.y4m" "$RUNNER_TEMP/sample.wav"
           node scripts/home-runs.mjs http://127.0.0.1:4173 "$RUNNER_TEMP/home-runs" "$RUNNER_TEMP/sample.y4m" "$RUNNER_TEMP/sample.wav"
 
       - name: Upload the recorded runs
