@@ -622,14 +622,15 @@ clip at the app's default Lost and Found settings. The possible sighting must
 arrive before five seconds; from five seconds the run holds its entry, the
 camera's picture beside the saved photo, through the end of the nine-second run.
 The watch compares the camera's frames on the page's main thread, and on a slow
-runner a call from the recorder waits there behind a comparison, so from the
-possible sighting to the first held frame the recorder makes no call: the page
-waits for the entry's pictures, decodes them and waits for five seconds itself,
-then in one task brings the entry into view in one jump, settles it and reads
-its parts and words; the first frame recorded after the frame that draws that
-task counts as the hold's first. That frame must come by 6.5 seconds; a run whose frame comes later
-fails with the time of each step, from the press of Start watching to that
-frame, and each run writes the same times to the job's log. Before the runs,
+runner a call from the recorder waits there behind a comparison, so one call,
+made before the possible sighting, leaves the steps from the sighting to the
+held entry to the page: it waits for the entry's pictures, decodes them and
+waits for five seconds itself, then in one task brings the entry into view in
+one jump, settles it and reads its parts and words. Three frames later, when
+no frame can show the page before the jump, the first frame recorded counts as
+the hold's first, and it must come by 6.5 seconds; a run whose frame comes later fails with the time of each
+step, from the press of Start watching to that frame, and each run writes the
+same times to the job's log. Before the runs,
 the job records the wide dark variant once with each answer the page gives the
 recorder 0.25 seconds late from the live picture on (`HOME_RUN_LATE_ANSWERS`,
 which writes no manifest), as answers come on a slow runner, and that run must

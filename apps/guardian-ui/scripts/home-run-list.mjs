@@ -724,7 +724,7 @@ const LOST_FOUND_KEEP = {
 // waits there behind a comparison, so these steps make none: the page notes the sighting, waits
 // for its entry's pictures and decodes them, then waits for five seconds. From then, in one
 // task, it stops keeping the pet's row, brings the entry into view in one jump, settles it and
-// reads its parts and its words, so the first frame painted after that task shows what was read.
+// reads its parts and its words, so the first frame drawn after that task shows what was read.
 // Times are seconds on the page's clock.
 async function holdSighting({ crop, sightingBy, holdAt, latest, savedName, wide, keep }) {
   const now = () => (performance.timeOrigin + performance.now()) / 1000;
@@ -795,9 +795,11 @@ async function holdSighting({ crop, sightingBy, holdAt, latest, savedName, wide,
   });
   const read = window.homeRunPage.words(crop);
   times.held = now();
-  // Two frames on, the frame with the jump in it has been drawn: no frame from then on shows the page before it.
-  await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
-  times.painted = now();
+  // The next frame commits the jump. The frame after it may run before that commit's tree is
+  // drawn, but the third cannot: its commit waits for that tree. From the third, no frame the
+  // page draws shows the page before the jump.
+  await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(() => requestAnimationFrame(resolve))));
+  times.drawn = now();
   return { events: events(), times, card, settled, boxes, read };
 }
 
@@ -886,11 +888,13 @@ async function lostFound({ page, crop, view, whole, nextFrameAfter, captureFrame
   checkSettled(held.settled, keep);
   assert.ok(held.boxes.every((box) => fits(box, crop)), 'The possible sighting left the frame: ' + JSON.stringify({ boxes: held.boxes, crop }));
   const words = checkCropWords(held.read, { poster: true, controls: true, moment: 'The held possible sighting' });
-  // The entry counts as shown from the first recorded frame after the one that drew the task that read it.
-  const pictureAt = await frameAfter(page, { nextFrameAfter, captureFrame }, held.times.painted);
+  // The entry counts as shown from the first recorded frame drawn after the task that read it. A
+  // page that stops changing sends none; its held state is then read by a screenshot, kept as the
+  // frame at that moment.
+  const pictureAt = await nextFrameAfter(held.times.drawn) ?? await captureFrame(held.times.drawn);
   const timeline = `Start watching pressed at ${at(pressAt)}, camera live at ${at(liveAt)}, possible sighting at ${at(arrival.observedAt)}`
     + ` (clip ${arrival.clipAt.toFixed(3)} s), its pictures in at ${at(held.times.pictures)}, held from ${at(held.times.hold)},`
-    + ` read by ${at(held.times.held)}, drawn by ${at(held.times.painted)}, first held frame at ${at(pictureAt)}`;
+    + ` read by ${at(held.times.held)}, drawn by ${at(held.times.drawn)}, first held frame at ${at(pictureAt)}`;
   console.log(`Lost and Found ${view.size}-${view.look}: ${timeline}`);
   assert.ok(end - pictureAt >= ALERT_HOLD_SECONDS, `The possible sighting did not stay in frame for 2.5 seconds: ${timeline}`);
   const checkEntry = async () => {
