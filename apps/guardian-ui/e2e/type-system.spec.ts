@@ -1,12 +1,13 @@
 /**
  * Every page sets its type in the home's roles
  *
- * Opens every page of the site at 320, 390, 768 and 1280 px wide, in the
- * light and the dark look, on a first visit and on a device that has been
- * set up, and at 390 px with Larger text on. For every visible element that
- * holds words of its own (and every text field), it reads the computed face,
- * weight, size and line height, and fails when they match none of the roles
- * in the Type table of docs/DEVELOPMENT.md:
+ * Opens every page of the site at 320, 390, 768, 1280 and 1440 px wide (two
+ * phones and one width at each of the tokens' four steps), in the light and
+ * the dark look, on a first visit and on a device that has been set up, and
+ * at 390 px with Larger text on. For every visible element that holds words
+ * of its own (and every text field), it reads the computed face, weight,
+ * size and line height, and fails when they match none of the roles in the
+ * Type table of docs/DEVELOPMENT.md:
  *
  *   headline, part, entry, group, numeral and the wordmark in Space Grotesk;
  *   body, word, label, key, start key, readout and a link in Inter;
@@ -25,8 +26,17 @@
  * (.app-shell--look, at 340 px and under). A line height may differ from the
  * role's by half a pixel, and body's may be 1.55 times its size, as the
  * home's sentences set it; a select's line is not read, since Chromium draws
- * a select's words at its own line whatever the page sets. Words drawn inside an SVG are measured by the article
- * walk (scripts/article-checks.mjs) and skipped here.
+ * a select's words at its own line whatever the page sets. Words drawn
+ * inside an SVG are measured by the article walk (scripts/article-checks.mjs)
+ * and skipped here.
+ *
+ * Three more reads hold what the roles leave out:
+ *
+ *   - case and spacing: no style sets capitals and none spaces letters, but
+ *     the wordmark (capitals, 0.08 em) and the home's lockup;
+ *   - a key reads as a key: a button, a tab or a menu row whose own words
+ *     are Inter 400 at the body's size reads as a sentence, and fails;
+ *   - at 320 px the page is no wider than its viewport.
  *
  * @module e2e/type-system.spec
  */
@@ -130,6 +140,8 @@ const WIDTHS = [
   { width: 390, height: 844, phone: true },
   { width: 768, height: 1024, phone: false },
   { width: 1280, height: 800, phone: false },
+  // The widest step of the tokens: body 20/30, headline 52/56, part 36/44.
+  { width: 1440, height: 900, phone: false },
 ] as const;
 
 const LOOKS = ['light', 'dark'] as const;
@@ -154,6 +166,13 @@ interface Read {
   inHomeDiagramLabel: boolean;
   /** A select's line is the browser's own: Chromium draws it at normal whatever a page sets. */
   isSelect: boolean;
+  /** The computed text-transform: none unless a style sets the case. */
+  transform: string;
+  /** The computed letter spacing in px; 0 when it is normal. */
+  spacing: number;
+  inWordmark: boolean;
+  /** A button, a tab or a menu row: its own words are a key's. */
+  isKey: boolean;
 }
 
 /** Runs in the page: every visible element with words of its own, and every text field. */
@@ -198,6 +217,10 @@ function readType(): Read[] {
       inLookShell: Boolean(el.closest('.app-shell--look')),
       inHomeDiagramLabel: Boolean(el.closest('.home-diagram__label')),
       isSelect: el.tagName === 'SELECT',
+      transform: style.textTransform,
+      spacing: parseFloat(style.letterSpacing) || 0,
+      inWordmark: Boolean(el.closest('.wordmark, .type-wordmark, .type-wordmark-second')),
+      isKey: el.matches('button, [role="tab"], [role="menuitem"]'),
     });
   };
 
@@ -293,6 +316,27 @@ function rolesFor(read: Read, width: number, larger: boolean): string[] {
   return [];
 }
 
+/**
+ * What a style does to the words' case or spacing outside the roles, or null.
+ * The wordmark is set in capitals with its letters 0.08 em apart.
+ */
+function caseOrSpacing(read: Read): string | null {
+  if (read.transform !== 'none' && !read.inWordmark) {
+    return `is drawn in ${read.transform} by its style, where the words keep the case they are written in`;
+  }
+  if (Math.abs(read.spacing) < 0.01) return null;
+  if (read.inWordmark && near(read.spacing, 0.08 * read.size)) return null;
+  return `has its letters ${Number(read.spacing.toFixed(2))}px apart, where no role spaces letters`;
+}
+
+/** A key's own words in Inter 400 at the body's size read as a sentence. */
+function keyAsSentence(read: Read, width: number, larger: boolean): boolean {
+  if (!read.isKey || faceOf(read.family) !== 'Inter' || read.weight !== 400) return false;
+  const body = ROLES.find((r) => r.name === 'body')!;
+  const [size] = (larger ? body.larger : body.sizes)[stepOf(width)];
+  return near(read.size, size);
+}
+
 const describe = (r: Read) =>
   `${faceOf(r.family) ?? r.family.split(',')[0]} ${r.weight} ${r.size}px/${r.line === null ? 'normal' : `${r.line}px`}`;
 
@@ -365,12 +409,26 @@ async function walkRoute(browser: Browser, route: string): Promise<string[]> {
             continue;
           }
           const reads = await settledReads(page);
+          const larger = run.state === 'larger-text';
+          const at = `${route} ${size.width} ${run.look} ${run.state}`;
           for (const read of reads) {
             if (read.inLockup && size.width >= 768) continue;
-            if (rolesFor(read, size.width, run.state === 'larger-text').length) continue;
-            findings.push(
-              `${route} ${size.width} ${run.look} ${run.state}: ${read.path} "${read.words}" is ${describe(read)}, not a role`
+            const who = `${read.path} "${read.words}"`;
+            if (!rolesFor(read, size.width, larger).length) {
+              findings.push(`${at}: ${who} is ${describe(read)}, not a role`);
+              continue;
+            }
+            const styled = caseOrSpacing(read);
+            if (styled) findings.push(`${at}: ${who} ${styled}`);
+            if (keyAsSentence(read, size.width, larger)) {
+              findings.push(`${at}: ${who} is a key at ${describe(read)}, the body's size, where a key is key or start key`);
+            }
+          }
+          if (size.width === 320) {
+            const sideways = await page.evaluate(
+              () => document.documentElement.scrollWidth - document.documentElement.clientWidth
             );
+            if (sideways > 1) findings.push(`${at}: the page is ${Math.round(sideways)} px wider than its viewport`);
           }
         }
       } finally {
@@ -400,7 +458,7 @@ function summarise(findings: string[]): string[] {
 
 for (const route of routes()) {
   test(`every word on ${route} is set in a role`, async ({ browser }, testInfo) => {
-    test.setTimeout(300_000);
+    test.setTimeout(420_000);
     const findings = await walkRoute(browser, route);
     const lines = summarise(findings);
     await testInfo.attach('type findings', { body: findings.join('\n') || 'none', contentType: 'text/plain' });

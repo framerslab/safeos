@@ -7,8 +7,9 @@
  * src and fails each Tailwind class that sets type: a size (text-xs to
  * text-9xl, text-[…px], text-[length:…]), a weight or face (font-thin to
  * font-black, font-mono, font-sans, font-serif, font-display, font-[…]),
- * leading-*, tracking-* and case (uppercase, lowercase, capitalize,
- * normal-case), with any variant in front (sm:, md:, hover:, […]:). Each
+ * leading-*, tracking-*, case (uppercase, lowercase, capitalize,
+ * normal-case) and slant (italic, not-italic), with any variant in front
+ * (sm:, md:, hover:, […]:). Each
  * failure names the file, the line and the class. The classes near type that
  * set no type stay allowed: truncate, line-clamp-*, break-words,
  * whitespace-*, text-left, text-center, text-right and colours.
@@ -25,7 +26,7 @@ const TYPE_CLASS = new RegExp(
     String.raw`font-(?:thin|extralight|light|normal|medium|semibold|bold|extrabold|black|mono|sans|serif|display)|font-\[[^\]\s]*\]|` +
     String.raw`leading-(?:none|tight|snug|normal|relaxed|loose|[0-9]+|\[[^\]\s]*\])|` +
     String.raw`tracking-(?:tighter|tight|normal|wide|wider|widest|\[[^\]\s]*\])|` +
-    String.raw`uppercase|lowercase|capitalize|normal-case)(?![\w\-\[])`,
+    String.raw`uppercase|lowercase|capitalize|normal-case|not-italic|italic)(?![\w\-\[])`,
   'g'
 );
 
@@ -65,6 +66,7 @@ it.each([
   ['a line height', '<p className="leading-relaxed">', 'leading-relaxed'],
   ['letter spacing', '<p className="tracking-wider">', 'tracking-wider'],
   ['capitals', '<p className="uppercase">', 'uppercase'],
+  ['a slant', '<p className="type-word italic">', 'italic'],
   ['a size inside a nested selector', "'[&_h2]:text-[1.5rem] [&_h2]:mt-8'", '[&_h2]:text-[1.5rem]'],
 ])('finds %s', (_, line, cls) => {
   expect(typeClasses(line)).toEqual([`1: ${cls}`]);
