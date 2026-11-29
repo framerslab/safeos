@@ -1,7 +1,7 @@
 # How SafeOS works: the technical page, six posts and the FAQ
 
-Paired captures from CI. [Pictures run](https://github.com/framerslab/safeos/actions/runs/46217540197)
-The before build uses `38428c59603b654fa92155108cb467c9fb60e7f1`, the base on master. The after build is for the pull request head `5f044d83c824ab5663da12ddcbe4b6533c60563f`.
+Paired captures from CI. [Pictures run](https://github.com/framerslab/safeos/actions/runs/46243458487)
+The before build uses `0b08973d0f8a969d0253d5c9c527e5ddcd9d4a7c`, the base on master. The after build is for the pull request head `f7c9e0f25f4f4c9d84fe441fc34d4b7d7f66a04c`.
 Each picture is the whole page at that width.
 
 How it works and the six posts are new, so they have no before picture.
