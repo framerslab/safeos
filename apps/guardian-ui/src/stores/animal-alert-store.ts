@@ -220,8 +220,8 @@ function historyToWrite(own: DetectionHistoryEntry[]): DetectionHistoryEntry[] {
   return own;
 }
 
-export const useAnimalAlertStore = create<AnimalAlertState>()<[['zustand/persist', unknown]]>((setMemory, getMemory, store) =>
-  persist<AnimalAlertState>(
+export const useAnimalAlertStore = create<AnimalAlertState>()<[['zustand/persist', Partial<AnimalAlertState>]]>((setMemory, getMemory, store) =>
+  persist<AnimalAlertState, [], [], Partial<AnimalAlertState>>(
     (set, get) => ({
       // Initial state
       settings: DEFAULT_ANIMAL_SETTINGS,

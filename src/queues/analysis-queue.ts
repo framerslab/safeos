@@ -339,14 +339,15 @@ export class AnalysisQueue {
 
     // Store the result only while this worker still holds the claim.
     await db.run(
-      `INSERT OR IGNORE INTO analysis_results
+      `INSERT INTO analysis_results
        (id, stream_id, frame_id, concern_level, description, detected_issues, 
         processing_time_ms, model_used, is_cloud_fallback, created_at)
        SELECT ?, ?, ?, ?, ?, ?, ?, ?, ?, ?
        WHERE EXISTS (
          SELECT 1 FROM analysis_queue
          WHERE id = ? AND stream_id = ? AND status = 'processing' AND retries IS ?
-       )`,
+       )
+       ON CONFLICT(id) DO NOTHING`,
       [
         result.id,
         result.streamId,

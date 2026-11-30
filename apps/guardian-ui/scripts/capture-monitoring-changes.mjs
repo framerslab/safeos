@@ -153,7 +153,7 @@ async function openPeopleGallery(page) {
   const heading = page.getByRole('heading', { name: 'People history', exact: true });
   await expect(heading).toBeVisible();
   await expect(page.getByRole('button', { name: 'Delete all 2 pictures' })).toBeVisible();
-  return page.locator('[data-people-head]').locator('../..');
+  return page.locator('[data-people-head]').locator('xpath=../..');
 }
 
 async function galleryAfterClose(page) {
