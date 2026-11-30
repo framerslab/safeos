@@ -220,8 +220,8 @@ function historyToWrite(own: DetectionHistoryEntry[]): DetectionHistoryEntry[] {
   return own;
 }
 
-export const useAnimalAlertStore = create<AnimalAlertState>()(
-  persist(
+export const useAnimalAlertStore = create<AnimalAlertState>()<[['zustand/persist', unknown]]>((setMemory, getMemory, store) =>
+  persist<AnimalAlertState>(
     (set, get) => ({
       // Initial state
       settings: DEFAULT_ANIMAL_SETTINGS,
@@ -338,7 +338,9 @@ export const useAnimalAlertStore = create<AnimalAlertState>()(
         }));
         // The saved copy still holds them, and the next read would bring them back: they stay.
         if (lastWriteRefused(STORE_NAME)) {
-          set({ detectionHistory: before });
+          // Treat the restored list as already read: the next ordinary write still starts from storage.
+          historyWritten = before;
+          setMemory({ detectionHistory: before });
           return false;
         }
         alertsChanged();
@@ -407,7 +409,7 @@ export const useAnimalAlertStore = create<AnimalAlertState>()(
         dangerFilter: state.dangerFilter,
       }),
     }
-  )
+  )(setMemory, getMemory, store)
 );
 
 // =============================================================================
