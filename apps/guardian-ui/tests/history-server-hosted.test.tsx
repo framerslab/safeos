@@ -100,7 +100,7 @@ it('drops the old server rows and their open delete question when the saved addr
   const key = 'safeos_backend_config';
   const newValue = JSON.stringify({ apiUrl: 'https://next.example' });
   localStorage.setItem(key, newValue);
-  fireEvent(window, new StorageEvent('storage', { key, newValue, storageArea: localStorage }));
+  fireEvent(window, new StorageEvent('storage', { key, newValue }));
 
   await waitFor(() => expect(screen.queryByRole('alertdialog')).toBeNull());
   expect(screen.queryByText(ALERTS[0].message)).toBeNull();
