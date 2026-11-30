@@ -30,7 +30,14 @@ Each alert's picture leaves the row in `alert_picture` that says the person dele
 as Delete picture does, so a save of that picture that waits (for room, or behind
 another write) writes nothing afterwards; an alert whose own save failed, listed from
 memory, goes with the picture it shows. A sighting whose delete the browser refuses to
-write stays, and History says it could not be deleted.
+write stays in view. History reports the refusal and leaves the saved list from
+other tabs intact.
+
+People's gallery removes the thumbnails for each confirmed deletion as it happens.
+If the gallery cannot read the saved pictures again, it reports the read failure.
+A picture whose delete was refused keeps its retry message as you browse the open
+viewer. Close and Escape return keyboard focus to the picture's button, or to the
+gallery heading if that picture is gone.
 A delete names the entries at the press, so an alert a running watch adds meanwhile
 stays. Clear history counts from a full read of the stores each time it opens, and its
 age choices count at the time of that read: Delete deletes what the panel counted. A
