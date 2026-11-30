@@ -321,13 +321,13 @@ test('People\'s viewer keeps a refused picture\'s retry line after another pictu
     await expect(question).toHaveCount(0);
   };
 
-  // Picture 1 (the newest) and picture 2 are refused.
+  // Picture 1 (the newest) and picture 2 are refused. Next and Previous are pressed from the keyboard.
   await refusePeopleDeletes(page, ['people-0', 'people-1']);
   await expect(viewer.getByRole('button', { name: 'Previous picture' })).toHaveCount(0);
   await deletePicture();
   await expect(retry).toBeVisible();
 
-  await viewer.getByRole('button', { name: 'Next picture' }).click();
+  await viewer.getByRole('button', { name: 'Next picture' }).press('Enter');
   await expect(retry).toHaveCount(0);
   await deletePicture();
   await expect(retry).toBeVisible();
@@ -340,7 +340,7 @@ test('People\'s viewer keeps a refused picture\'s retry line after another pictu
   await expect(retry).toHaveCount(0);
 
   // Back at picture 1, its retry line still shows.
-  await viewer.getByRole('button', { name: 'Previous picture' }).click();
+  await viewer.getByRole('button', { name: 'Previous picture' }).press('Enter');
   await expect(viewer.getByRole('button', { name: 'Previous picture' })).toHaveCount(0);
   await expect(retry).toBeVisible();
 });
