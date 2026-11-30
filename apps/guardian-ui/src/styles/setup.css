@@ -138,24 +138,10 @@
   margin: 8px 0 0;
   font-family: var(--font-display);
   font-weight: var(--weight-bold);
-  font-size: 1.875rem;
-  line-height: 2.875rem;
+  font-size: var(--type-headline-size);
+  line-height: var(--type-headline-line);
   color: var(--color-steel-50);
   text-wrap: balance;
-}
-
-@media (min-width: 48em) {
-  .setup-heading {
-    font-size: 2.5rem;
-    line-height: 3.75rem;
-  }
-}
-
-@media (min-width: 64em) {
-  .setup-heading {
-    font-size: 3rem;
-    line-height: 4.5rem;
-  }
 }
 
 /* Focus moved by script is not a ring a person asked for; the next Tab shows it. */
@@ -293,7 +279,8 @@
 }
 
 /* A waiting key keeps a solid edge in the line colour, and its words their
-   weight, so the quiet tone reads at 7:1 on the strokes themselves. */
+   weight, 700, so the quiet tone reads at 7:1 on the strokes themselves (at
+   400 the thinner strokes read 6.92:1 in the dark look). */
 .setup .key[aria-disabled='true'],
 .setup .key.setup-key--waiting {
   border: 2px solid var(--color-steel-300);
@@ -303,10 +290,6 @@
 /* A key grows taller with its words wrapped inside at large text. */
 .setup .key {
   white-space: normal;
-}
-
-.setup .key--outline:not([aria-disabled='true']) {
-  font-weight: var(--weight-bold);
 }
 
 .setup-skip {

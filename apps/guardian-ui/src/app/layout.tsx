@@ -35,10 +35,12 @@ const spaceGrotesk = Space_Grotesk({
   variable: '--font-space-grotesk',
 });
 
+// Code alone is set in JetBrains Mono, so a page without code does not fetch it first.
 const jetbrainsMono = JetBrains_Mono({
   subsets: ['latin'],
   display: 'swap',
   variable: '--font-jetbrains-mono',
+  preload: false,
 });
 
 // =============================================================================

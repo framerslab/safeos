@@ -81,7 +81,7 @@ export function SystemStatus({ stats }: SystemStatusProps) {
       {/* Header */}
       <div className="p-4 border-b border-slate-700/50">
         <div className="flex items-center justify-between">
-          <h3 className="font-semibold text-white flex items-center gap-2">
+          <h3 className="type-label text-white flex items-center gap-2">
             <svg className="w-5 h-5 text-slate-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
               <circle cx="12" cy="12" r="3" />
               <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z" />
@@ -130,9 +130,9 @@ export function SystemStatus({ stats }: SystemStatusProps) {
 
         {/* Analysis Queue */}
         <div className="flex items-center justify-between">
-          <span className="text-sm text-slate-400">Analysis Queue</span>
+          <span className="type-word text-slate-400">Analysis Queue</span>
           <span
-            className={`text-sm font-medium ${
+            className={`type-label ${
               stats.analysisQueueSize > 10
                 ? 'text-yellow-400'
                 : stats.analysisQueueSize > 0
@@ -146,9 +146,9 @@ export function SystemStatus({ stats }: SystemStatusProps) {
 
         {/* Cloud Fallback Rate */}
         <div className="flex items-center justify-between">
-          <span className="text-sm text-slate-400">Cloud Fallback</span>
+          <span className="type-word text-slate-400">Cloud Fallback</span>
           <span
-            className={`text-sm font-medium ${
+            className={`type-label ${
               stats.cloudFallbackRate > 50
                 ? 'text-orange-400'
                 : stats.cloudFallbackRate > 20
@@ -166,28 +166,28 @@ export function SystemStatus({ stats }: SystemStatusProps) {
         <div className="border-t border-slate-700/50 p-4 space-y-4">
           {/* Ollama Models */}
           <div>
-            <h4 className="text-xs font-semibold text-slate-400 uppercase tracking-wider mb-2">
+            <h4 className="type-label text-slate-400 mb-2">
               AI Models
             </h4>
             {loadingModels ? (
-              <div className="text-sm text-slate-500">Loading models...</div>
+              <div className="type-word text-slate-500">Loading models...</div>
             ) : models.length > 0 ? (
               <div className="space-y-2">
                 {models.map((model) => (
                   <div
                     key={model.name}
-                    className="flex items-center justify-between text-sm"
+                    className="flex items-center justify-between type-word"
                   >
                     <span className="text-slate-300">{model.name}</span>
                     <div className="flex items-center gap-2">
-                      <span className="text-xs text-slate-500">{model.size}</span>
-                      <span className="text-xs text-slate-500">Installed; running state unavailable</span>
+                      <span className="type-word text-slate-500">{model.size}</span>
+                      <span className="type-word text-slate-500">Installed; running state unavailable</span>
                     </div>
                   </div>
                 ))}
               </div>
             ) : (
-              <div className="text-sm text-slate-500">
+              <div className="type-word text-slate-500">
                 {backendConfig.apiUrl && backendStatus.ollama === 'connected'
                   ? 'No models installed'
                   : 'Ollama is offline'}
@@ -197,7 +197,7 @@ export function SystemStatus({ stats }: SystemStatusProps) {
 
           {/* Resource Usage */}
           <div>
-            <h4 className="text-xs font-semibold text-slate-400 uppercase tracking-wider mb-2">
+            <h4 className="type-label text-slate-400 mb-2">
               Resource Usage
             </h4>
             <ResourceBar label="Memory" value={stats.memoryUsage ?? 0} max={100} unit="%" />
@@ -207,33 +207,33 @@ export function SystemStatus({ stats }: SystemStatusProps) {
 
           {/* Analysis Stats */}
           <div>
-            <h4 className="text-xs font-semibold text-slate-400 uppercase tracking-wider mb-2">
+            <h4 className="type-label text-slate-400 mb-2">
               Today&apos;s Stats
             </h4>
-            <div className="grid grid-cols-2 gap-2 text-sm">
+            <div className="grid grid-cols-2 gap-2 type-word">
               <div className="bg-slate-700/50 rounded-lg p-2">
-                <div className="text-lg font-bold text-white">
+                <div className="type-entry text-white">
                   {formatNumber(stats.framesAnalyzedToday ?? 0)}
                 </div>
-                <div className="text-xs text-slate-400">Frames Analyzed</div>
+                <div className="type-word text-slate-400">Frames Analyzed</div>
               </div>
               <div className="bg-slate-700/50 rounded-lg p-2">
-                <div className="text-lg font-bold text-white">
+                <div className="type-entry text-white">
                   {stats.alertsToday ?? 0}
                 </div>
-                <div className="text-xs text-slate-400">Alerts Generated</div>
+                <div className="type-word text-slate-400">Alerts Generated</div>
               </div>
               <div className="bg-slate-700/50 rounded-lg p-2">
-                <div className="text-lg font-bold text-white">
+                <div className="type-entry text-white">
                   {stats.avgResponseTime ?? 0}ms
                 </div>
-                <div className="text-xs text-slate-400">Avg Response</div>
+                <div className="type-word text-slate-400">Avg Response</div>
               </div>
               <div className="bg-slate-700/50 rounded-lg p-2">
-                <div className="text-lg font-bold text-white">
+                <div className="type-entry text-white">
                   {(100 - (stats.cloudFallbackRate ?? 0)).toFixed(0)}%
                 </div>
-                <div className="text-xs text-slate-400">Local Processing</div>
+                <div className="type-word text-slate-400">Local Processing</div>
               </div>
             </div>
           </div>
@@ -274,10 +274,10 @@ interface StatusItemProps {
 function StatusItem({ label, status, statusColors }: StatusItemProps) {
   return (
     <div className="flex items-center justify-between">
-      <span className="text-sm text-slate-400">{label}</span>
+      <span className="type-word text-slate-400">{label}</span>
       <div className="flex items-center gap-2">
         <div className={`w-2 h-2 rounded-full ${statusColors[status] || 'bg-slate-600'}`} />
-        <span className="text-sm text-slate-300 capitalize">{status}</span>
+        <span className="type-word text-slate-300">{status}</span>
       </div>
     </div>
   );
@@ -301,7 +301,7 @@ function ResourceBar({ label, value, max, unit }: ResourceBarProps) {
 
   return (
     <div className="mb-2">
-      <div className="flex items-center justify-between text-xs mb-1">
+      <div className="flex items-center justify-between type-word mb-1">
         <span className="text-slate-400">{label}</span>
         <span className="text-slate-300">
           {value}

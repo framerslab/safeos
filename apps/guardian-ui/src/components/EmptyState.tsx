@@ -210,18 +210,18 @@ export function EmptyState({
     >
       <div className="mb-6">{illustrations[type]}</div>
 
-      <h3 className="text-lg font-semibold text-white mb-2">
+      <h3 className="type-entry text-white mb-2">
         {title || content.title}
       </h3>
 
-      <p className="text-sm text-slate-400 max-w-sm mb-6">
+      <p className="type-word text-slate-400 max-w-sm mb-6">
         {description || content.description}
       </p>
 
       {action && (
         <button
           onClick={action.onClick}
-          className="px-6 py-2.5 bg-emerald-500 hover:bg-emerald-600 text-white font-medium rounded-lg transition-colors focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:ring-offset-2 focus:ring-offset-slate-900"
+          className="px-6 py-2.5 bg-emerald-500 hover:bg-emerald-600 text-white type-label rounded-lg transition-colors focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:ring-offset-2 focus:ring-offset-slate-900"
         >
           {action.label}
         </button>

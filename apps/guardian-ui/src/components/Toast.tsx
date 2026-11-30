@@ -182,14 +182,14 @@ function ToastItem({ toast, onClose }: { toast: Toast; onClose: () => void }) {
       <div className="flex items-start gap-3">
         <div className="flex-shrink-0">{icons[toast.type]}</div>
         <div className="flex-1 min-w-0">
-          <p className="font-medium text-white">{toast.title}</p>
+          <p className="type-label text-white">{toast.title}</p>
           {toast.message && (
-            <p className="text-sm text-slate-300 mt-1">{toast.message}</p>
+            <p className="type-word text-slate-300 mt-1">{toast.message}</p>
           )}
           {toast.action && (
             <button
               onClick={toast.action.onClick}
-              className="text-sm text-emerald-400 hover:text-emerald-300 mt-2"
+              className="type-key-rest text-emerald-400 hover:text-emerald-300 mt-2"
             >
               {toast.action.label}
             </button>

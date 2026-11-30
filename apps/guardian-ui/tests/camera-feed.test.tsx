@@ -94,3 +94,22 @@ it.each(['mute', 'end'] as const)('keeps video monitoring while reporting microp
   expect(browser.video.stop).not.toHaveBeenCalled();
   expect(error).not.toHaveBeenCalled();
 });
+
+it('keeps the whole camera error reachable in a feed shorter than it: the panel scrolls and its words centre by their own margins', async () => {
+  // A 16:9 feed on a 320 px phone is about 162 px high, and the error's glyph, title, message and
+  // Retry key need more at 16 px words, more again with Larger text; the feed clips what runs past
+  // it. jsdom lays nothing out, so this reads the two settings that keep the words in reach: the
+  // panel over the feed scrolls, and the words centre with auto margins, which give way to the
+  // panel's top when the words are taller than the feed. Centred by the panel instead, the words'
+  // top would sit above the feed's, cut off where no scroll reaches.
+  browser.getUserMedia.mockRejectedValue(new DOMException('Permission denied', 'NotAllowedError'));
+  render(<CameraFeed />);
+  const title = await screen.findByText('Camera Error');
+  const words = title.parentElement as HTMLElement;
+  const panel = words.parentElement as HTMLElement;
+  expect(screen.getByRole('button', { name: 'Retry' }).parentElement).toBe(words);
+  const panelClasses = panel.className.split(/\s+/);
+  expect(panelClasses).toEqual(expect.arrayContaining(['absolute', 'inset-0', 'flex', 'overflow-y-auto']));
+  expect(panelClasses).not.toContain('items-center');
+  expect(words.className.split(/\s+/)).toContain('m-auto');
+});

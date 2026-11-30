@@ -147,8 +147,8 @@ export function LoginModal({ isOpen, onClose }: LoginModalProps) {
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z" />
             </svg>
           </div>
-          <h2 id="login-modal-title" className="text-2xl font-bold text-white">Welcome to SafeOS</h2>
-          <p className="text-sm text-slate-400 mt-1">Free AI monitoring for pets, babies & elderly</p>
+          <h2 id="login-modal-title" className="type-part text-white">Welcome to SafeOS</h2>
+          <p className="type-word text-slate-400 mt-1">Free AI monitoring for pets, babies & elderly</p>
         </div>
 
         {/* Content */}
@@ -170,8 +170,8 @@ export function LoginModal({ isOpen, onClose }: LoginModalProps) {
                   </svg>
                 </div>
                 <div className="text-left flex-1">
-                  <h3 className="text-white font-medium">Continue as Guest</h3>
-                  <p className="text-sm text-slate-400">No account needed. Data stored locally.</p>
+                  <h3 className="text-white type-label">Continue as Guest</h3>
+                  <p className="type-word text-slate-400">No account needed. Data stored locally.</p>
                 </div>
                 <svg className="w-5 h-5 text-slate-500" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
                   <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7 7" />
@@ -190,8 +190,8 @@ export function LoginModal({ isOpen, onClose }: LoginModalProps) {
                   </svg>
                 </div>
                 <div className="text-left flex-1">
-                  <h3 className="text-white font-medium">Returning User</h3>
-                  <p className="text-sm text-slate-400">Continue your previous session.</p>
+                  <h3 className="text-white type-label">Returning User</h3>
+                  <p className="type-word text-slate-400">Continue your previous session.</p>
                 </div>
                 {isLoading ? (
                   <div className="w-5 h-5 border-2 border-slate-500 border-t-white rounded-full animate-spin" aria-label="Loading" />
@@ -202,7 +202,7 @@ export function LoginModal({ isOpen, onClose }: LoginModalProps) {
                 )}
               </button>
 
-              <p className="text-center text-xs text-slate-500 mt-6">
+              <p className="text-center type-word text-slate-500 mt-6">
                 All data is stored locally in your browser for privacy.
                 <br />
                 No account or email required.
@@ -214,7 +214,7 @@ export function LoginModal({ isOpen, onClose }: LoginModalProps) {
             <div className="space-y-4">
               <button
                 onClick={() => setView('main')}
-                className="flex items-center gap-2 text-sm text-slate-400 hover:text-white transition-colors"
+                className="flex items-center gap-2 type-word text-slate-400 hover:text-white transition-colors"
                 aria-label="Go back to main menu"
               >
                 <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
@@ -224,7 +224,7 @@ export function LoginModal({ isOpen, onClose }: LoginModalProps) {
               </button>
 
               <div>
-                <label htmlFor="display-name-input" className="block text-sm font-medium text-slate-300 mb-2">
+                <label htmlFor="display-name-input" className="block type-label text-slate-300 mb-2">
                   Display Name (optional)
                 </label>
                 <input
@@ -236,13 +236,13 @@ export function LoginModal({ isOpen, onClose }: LoginModalProps) {
                   aria-describedby="display-name-hint"
                   className="w-full px-4 py-3 bg-slate-900/50 border border-slate-600 rounded-xl text-white placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:border-transparent"
                 />
-                <p id="display-name-hint" className="text-xs text-slate-500 mt-1">
+                <p id="display-name-hint" className="type-word text-slate-500 mt-1">
                   This will be shown in your profile.
                 </p>
               </div>
 
               {error && (
-                <div role="alert" className="p-3 bg-red-500/20 border border-red-500/50 rounded-lg text-red-300 text-sm">
+                <div role="alert" className="p-3 bg-red-500/20 border border-red-500/50 rounded-lg text-red-300 type-word">
                   {error}
                 </div>
               )}
@@ -251,7 +251,7 @@ export function LoginModal({ isOpen, onClose }: LoginModalProps) {
                 onClick={handleGuestContinue}
                 disabled={isLoading}
                 aria-busy={isLoading}
-                className="w-full py-3 px-4 bg-gradient-to-r from-emerald-500 to-cyan-500 text-white font-medium rounded-xl hover:opacity-90 transition-opacity disabled:opacity-50"
+                className="w-full py-3 px-4 bg-gradient-to-r from-emerald-500 to-cyan-500 text-white type-label rounded-xl hover:opacity-90 transition-opacity disabled:opacity-50"
               >
                 {isLoading ? (
                   <span className="flex items-center justify-center gap-2">
@@ -268,7 +268,7 @@ export function LoginModal({ isOpen, onClose }: LoginModalProps) {
 
         {/* Footer */}
         <div className="p-4 bg-slate-900/50 border-t border-slate-700/50">
-          <p className="text-xs text-center text-slate-500">
+          <p className="type-word text-center text-slate-500">
             By continuing, you agree to our{' '}
             <a href="/terms" className="text-emerald-400 hover:underline">Terms</a> and{' '}
             <a href="/privacy" className="text-emerald-400 hover:underline">Privacy Policy</a>

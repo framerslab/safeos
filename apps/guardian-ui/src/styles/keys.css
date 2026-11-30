@@ -297,6 +297,14 @@
   flex: none;
 }
 
+/* A row that starts at its line's start, under a page's own words. The
+   keys' 4 px inset for the focus ring stands outside the line, so the first
+   key starts where the words above it do. */
+.key-row--start {
+  justify-content: flex-start;
+  margin-inline: -4px;
+}
+
 .key-row[data-more='end'] .key-row__keys {
   mask-image: linear-gradient(to right, black calc(100% - 24px), transparent);
 }

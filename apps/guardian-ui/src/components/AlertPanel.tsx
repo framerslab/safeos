@@ -462,7 +462,7 @@ function AcknowledgedSection({ alerts }: AcknowledgedSectionProps) {
         aria-label={`${expanded ? 'Collapse' : 'Expand'} ${alerts.length} acknowledged alert${alerts.length !== 1 ? 's' : ''}`}
         className="w-full p-4 min-h-[52px] flex items-center justify-between text-slate-400 hover:text-white transition-colors"
       >
-        <span className="text-sm">
+        <span className="type-word">
           {alerts.length} acknowledged alert{alerts.length !== 1 ? 's' : ''}
         </span>
         {expanded ? (
@@ -487,20 +487,20 @@ function AcknowledgedSection({ alerts }: AcknowledgedSectionProps) {
             </div>
           ) : (
             <div key={alert.id} className="p-3 opacity-60" data-alert-card="" data-acknowledged="">
-              <div className="flex items-center gap-2 text-sm">
+              <div className="flex items-center gap-2 type-word">
                 {(() => {
                   const Icon = SEVERITY_ICONS[alert.severity];
                   return <Icon size={14} className="text-slate-400 flex-shrink-0" aria-hidden="true" />;
                 })()}
                 <span className="text-slate-300 truncate">{alert.message}</span>
-                <span className="text-xs text-slate-500 ml-auto">
+                <span className="type-word text-slate-500 ml-auto">
                   {getTimeAgo(cardTime(alert) || new Date().toISOString())}
                 </span>
               </div>
             </div>
           ))}
           {alerts.length > 5 && (
-            <div className="p-3 text-center text-xs text-slate-500">
+            <div className="p-3 text-center type-word text-slate-500">
               + {alerts.length - 5} more
             </div>
           )}

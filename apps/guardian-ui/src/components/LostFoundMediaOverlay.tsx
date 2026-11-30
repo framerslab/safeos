@@ -259,7 +259,7 @@ export function LostFoundMediaOverlay({
           <div className="flex items-center gap-3">
             <IconAlertCircle size={32} className="shrink-0 text-red-500 animate-pulse" />
             <div>
-              <h2 className="title font-bold" data-lead>
+              <h2 className="type-entry" data-lead>
                 {sightingQuestion(subjectName)}
               </h2>
               <p className="quiet">
@@ -389,16 +389,14 @@ export function LostFoundMediaOverlay({
       <div className="absolute inset-0 pointer-events-none border-4 border-red-500/50 animate-pulse" />
 
       <style jsx>{`
-        /* The watch's page is a grid that starts its parts at their top: this one fills the window. */
+        /* The watch's page is a grid that starts its parts at their top: this one fills the window.
+           Its words are body, read from across a room; the question over them is an entry. */
         .lost-found-media {
           align-self: stretch;
           background: #000;
           color: #f4f5f6;
-          font-size: max(18px, 1.125rem);
-          line-height: 1.4;
-        }
-        .title {
-          font-size: max(20px, 1.375rem);
+          font-size: var(--type-body-size);
+          line-height: var(--type-body-line);
         }
         .quiet {
           color: #d4d4d4;

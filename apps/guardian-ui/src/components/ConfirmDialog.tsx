@@ -151,13 +151,13 @@ export function ConfirmDialog({
           <div className="flex-1 min-w-0">
             <h2
               id="confirm-dialog-title"
-              className="text-lg font-semibold text-white"
+              className="type-entry text-white"
             >
               {title}
             </h2>
             <p
               id="confirm-dialog-message"
-              className="mt-2 text-sm text-slate-300"
+              className="mt-2 type-word text-slate-300"
             >
               {message}
             </p>
@@ -170,7 +170,7 @@ export function ConfirmDialog({
             ref={cancelButtonRef}
             onClick={onClose}
             disabled={isLoading}
-            className="px-4 py-2 text-sm font-medium text-slate-300 bg-slate-700 hover:bg-slate-600 rounded-lg transition-colors focus:outline-none focus:ring-2 focus:ring-slate-500 focus:ring-offset-2 focus:ring-offset-slate-800 disabled:opacity-50"
+            className="px-4 py-2 type-key text-slate-300 bg-slate-700 hover:bg-slate-600 rounded-lg transition-colors focus:outline-none focus:ring-2 focus:ring-slate-500 focus:ring-offset-2 focus:ring-offset-slate-800 disabled:opacity-50"
           >
             {cancelLabel}
           </button>
@@ -179,7 +179,7 @@ export function ConfirmDialog({
             onClick={handleConfirm}
             disabled={isLoading}
             aria-busy={isLoading}
-            className={`px-4 py-2 text-sm font-medium text-white rounded-lg transition-colors focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-offset-slate-800 disabled:opacity-50 ${styles.confirmButton}`}
+            className={`px-4 py-2 type-key text-white rounded-lg transition-colors focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-offset-slate-800 disabled:opacity-50 ${styles.confirmButton}`}
           >
             {isLoading ? (
               <span className="flex items-center gap-2">

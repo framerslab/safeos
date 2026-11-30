@@ -8,7 +8,9 @@
  * itself, with a faded edge on the side that holds more and two arrow keys,
  * Scroll left and Scroll right; it never wraps. An arrow key at its end stays
  * in the order and is inactive. A press moves the row by most of its width,
- * smoothly unless the person asked for reduced motion.
+ * smoothly unless the person asked for reduced motion, in the system's
+ * settings or in the app's own (Reduce motion, which marks the page with
+ * html.reduce-motion).
  *
  * @module components/KeyRow
  */
@@ -69,7 +71,8 @@ export function KeyRow({ children, className }: { children: ReactNode; className
   const move = (way: -1 | 1) => {
     const keys = keysRef.current;
     if (!keys) return;
-    const still = typeof window.matchMedia === 'function' && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const still = (typeof window.matchMedia === 'function' && window.matchMedia('(prefers-reduced-motion: reduce)').matches)
+      || document.documentElement.classList.contains('reduce-motion');
     keys.scrollBy?.({ left: way * Math.max(keys.clientWidth * 0.8, 44), behavior: still ? 'instant' : 'smooth' });
   };
 

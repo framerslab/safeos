@@ -110,7 +110,7 @@ export function QuickSettingsPanel({ className = '' }: QuickSettingsPanelProps) 
                      rounded-xl px-4 py-3 shadow-lg hover:bg-slate-700/90 transition-all"
         >
           <IconSettings size={20} className="text-emerald-500 group-hover:rotate-90 transition-transform duration-300" />
-          <span className="text-white font-medium">Quick Settings</span>
+          <span className="text-white type-label">Quick Settings</span>
           <IconChevronUp size={16} className="text-slate-400" />
         </button>
       )}
@@ -129,7 +129,7 @@ export function QuickSettingsPanel({ className = '' }: QuickSettingsPanelProps) 
           <div className="flex items-center justify-between px-3 py-2.5 border-b border-slate-700/50 bg-slate-900/50">
             <div className="flex items-center gap-2">
               <IconSettings size={16} className="text-emerald-500" />
-              <span className="text-white font-semibold text-sm">Quick Settings</span>
+              <span className="text-white type-label">Quick Settings</span>
             </div>
             <button
               onClick={closePanel}
@@ -145,12 +145,12 @@ export function QuickSettingsPanel({ className = '' }: QuickSettingsPanelProps) 
             {/* Preset Selector - Dropdown (compact) */}
             <div>
               <div className="flex items-center justify-between mb-1">
-                <label className="text-xs sm:text-[10px] text-slate-400 uppercase tracking-wider">
+                <label className="type-word text-slate-400">
                   Mode
                 </label>
                 <button
                   onClick={() => setShowInfoModal(true)}
-                  className="text-xs sm:text-[10px] text-blue-400 hover:text-blue-300 transition-colors flex items-center gap-0.5"
+                  className="type-word text-blue-400 hover:text-blue-300 transition-colors flex items-center gap-0.5"
                   aria-label="Learn about monitoring modes"
                 >
                   <IconInfo size={12} />
@@ -160,7 +160,7 @@ export function QuickSettingsPanel({ className = '' }: QuickSettingsPanelProps) 
               <select
                 value={activePresetId}
                 onChange={(e) => setActivePreset(e.target.value as PresetId)}
-                className="w-full px-3 py-2.5 rounded-lg bg-slate-700 text-white text-sm
+                className="w-full px-3 py-2.5 rounded-lg bg-slate-700 text-white type-word
                            border border-slate-600 focus:border-emerald-500 focus:outline-none
                            appearance-none cursor-pointer"
                 style={{ minHeight: '44px' }}
@@ -203,8 +203,8 @@ export function QuickSettingsPanel({ className = '' }: QuickSettingsPanelProps) 
             {/* Volume Slider */}
             <div>
               <div className="flex items-center justify-between mb-1">
-                <label className="text-xs sm:text-[10px] text-slate-400 uppercase tracking-wider">Volume</label>
-                <span className="text-xs sm:text-[10px] text-emerald-500 font-mono">{globalSettings.alertVolume}%</span>
+                <label className="type-word text-slate-400">Volume</label>
+                <span className="type-readout text-emerald-500">{globalSettings.alertVolume}%</span>
               </div>
               <div className="flex items-center gap-2">
                 <button
@@ -242,7 +242,7 @@ export function QuickSettingsPanel({ className = '' }: QuickSettingsPanelProps) 
                   activateEmergencyMode('manual');
                 }
               }}
-              className={`w-full py-2 rounded-lg font-medium text-xs flex items-center justify-center gap-1.5 transition-all ${
+              className={`w-full py-2 rounded-lg type-label flex items-center justify-center gap-1.5 transition-all ${
                 emergencyModeActive
                   ? 'bg-red-500 text-white animate-pulse'
                   : 'bg-slate-700/50 text-slate-300 hover:bg-red-500/20 hover:text-red-400 border border-slate-600/50'
@@ -255,7 +255,7 @@ export function QuickSettingsPanel({ className = '' }: QuickSettingsPanelProps) 
             {/* Advanced Toggle */}
             <button
               onClick={() => setShowAdvanced(!showAdvanced)}
-              className="w-full py-1.5 text-xs text-slate-400 hover:text-white flex items-center justify-center gap-1 transition-colors"
+              className="w-full py-1.5 type-word text-slate-400 hover:text-white flex items-center justify-center gap-1 transition-colors"
               aria-expanded={showAdvanced}
               aria-controls="advanced-settings"
             >
@@ -285,7 +285,7 @@ export function QuickSettingsPanel({ className = '' }: QuickSettingsPanelProps) 
 
                 {/* Test Sounds */}
                 <div>
-                  <label className="text-xs sm:text-[10px] text-slate-400 uppercase tracking-wider mb-1 block">Test Sounds</label>
+                  <label className="type-word text-slate-400 mb-1 block">Test Sounds</label>
                   <div className="flex gap-1">
                     <TestSoundButton
                       icon={<svg className="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9" /><path d="M13.73 21a2 2 0 0 1-3.46 0" /></svg>}
@@ -348,7 +348,7 @@ function QuickToggle({ icon, label, active, onChange }: QuickToggleProps) {
       aria-label={`${label} detection`}
     >
       {icon}
-      <span className="text-xs sm:text-[10px]">{label}</span>
+      <span className="type-word">{label}</span>
       <div className={`w-2.5 h-2.5 rounded-full ${active ? 'bg-emerald-500' : 'bg-slate-600'}`} />
     </button>
   );
@@ -363,7 +363,7 @@ interface SensitivitySliderProps {
 function SensitivitySlider({ label, value, onChange }: SensitivitySliderProps) {
   return (
     <div className="flex items-center gap-2 min-h-[44px]">
-      <label className="text-xs sm:text-[10px] text-slate-400 w-14">{label}</label>
+      <label className="type-word text-slate-400 w-14">{label}</label>
       <input
         type="range"
         min="0"
@@ -378,7 +378,8 @@ function SensitivitySlider({ label, value, onChange }: SensitivitySliderProps) {
                    [&::-webkit-slider-thumb]:border-white/20"
         aria-label={`${label} sensitivity`}
       />
-      <span className="text-xs sm:text-[10px] text-emerald-500 font-mono w-10 text-right">{value}%</span>
+      {/* 3.5 times its own size holds "100%" at every text size, so the sliders keep one length. */}
+      <span className="type-readout text-emerald-500 w-[3.5em] shrink-0 text-right">{value}%</span>
     </div>
   );
 }
@@ -394,7 +395,7 @@ function TestSoundButton({ icon, onClick, title }: TestSoundButtonProps) {
     <button
       onClick={onClick}
       title={title}
-      className="flex-1 py-2.5 px-2 min-h-[44px] bg-slate-700/30 rounded-lg text-base
+      className="flex-1 py-2.5 px-2 min-h-[44px] bg-slate-700/30 rounded-lg type-body
                  hover:bg-slate-700/50 active:bg-slate-600/50 transition-colors
                  flex items-center justify-center"
       aria-label={`Test ${title} sound`}

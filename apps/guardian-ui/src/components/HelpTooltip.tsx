@@ -61,8 +61,8 @@ export function HelpTooltip({ children, label, className = '' }: HelpTooltipProp
         aria-controls={id}
         aria-label={label}
         title={label}
-        className="inline-flex items-center justify-center w-4 h-4 rounded-full
-                   text-[10px] font-bold leading-none
+        className="inline-flex items-center justify-center w-6 h-6 rounded-full
+                   type-label
                    bg-slate-700 text-slate-200 hover:bg-emerald-600 hover:text-white
                    focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500/60
                    transition-colors"
@@ -76,7 +76,7 @@ export function HelpTooltip({ children, label, className = '' }: HelpTooltipProp
           aria-label={label}
           className="absolute left-0 top-6 z-30 w-72 max-w-[80vw] p-3 rounded-lg
                      bg-slate-950 border border-emerald-500/30 shadow-xl
-                     text-xs leading-relaxed text-slate-200 whitespace-normal"
+                     type-word text-slate-200 whitespace-normal"
         >
           {children}
         </span>

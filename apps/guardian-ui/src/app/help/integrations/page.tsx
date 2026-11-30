@@ -86,7 +86,7 @@ export default function IntegrationsIndexPage() {
       <div className="max-w-3xl mx-auto px-4 py-6 sm:px-6 sm:py-8">
         <Link
           href="/help"
-          className="inline-flex items-center gap-1.5 text-sm text-slate-400 hover:text-white mb-4 transition-colors"
+          className="inline-flex items-center gap-1.5 type-word text-slate-400 hover:text-white mb-4 transition-colors"
         >
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
             <path d="M15 18l-6-6 6-6" />
@@ -95,8 +95,8 @@ export default function IntegrationsIndexPage() {
         </Link>
 
         <header className="mb-8">
-          <h1 className="text-2xl sm:text-3xl font-bold text-white mb-2">Integrations</h1>
-          <p className="text-sm text-slate-300 leading-relaxed">
+          <h1 className="type-headline text-white mb-2">Integrations</h1>
+          <p className="type-body text-slate-300">
             SafeOS Guardian runs offline by default. Every integration on this page is{' '}
             <strong className="text-emerald-300">optional</strong> and adds either better delivery
             (SMS, email, Telegram) or smarter scene understanding (Ollama). Browser push is the only
@@ -107,8 +107,8 @@ export default function IntegrationsIndexPage() {
         <div className="mb-6 p-4 bg-slate-800/40 border border-slate-700/50 rounded-xl">
           <div className="flex items-start gap-3">
             <IconShield size={20} className="text-emerald-300 flex-shrink-0 mt-0.5" />
-            <div className="text-sm text-slate-300 leading-relaxed">
-              <p className="font-semibold text-white mb-1">Where your keys live</p>
+            <div className="type-body text-slate-300">
+              <p className="type-label text-white mb-1">Where your keys live</p>
               <p>
                 A key the operator sets in <code className="px-1 py-0.5 bg-slate-900 rounded">.env</code> on
                 the API server stays on that server. For Resend, the server sends alert email with it
@@ -132,14 +132,14 @@ export default function IntegrationsIndexPage() {
                   </span>
                   <div className="flex-1 min-w-0">
                     <div className="flex flex-wrap items-center gap-2 mb-1">
-                      <h2 className="text-base sm:text-lg font-semibold text-white">{integration.title}</h2>
+                      <h2 className="type-part text-white">{integration.title}</h2>
                       <span
-                        className={`text-[10px] uppercase tracking-wider font-semibold px-2 py-0.5 rounded border ${STATUS_LABELS[integration.status].cls}`}
+                        className={`type-label px-2 py-0.5 rounded border ${STATUS_LABELS[integration.status].cls}`}
                       >
                         {STATUS_LABELS[integration.status].text}
                       </span>
                     </div>
-                    <p className="text-sm text-slate-300 leading-relaxed">{integration.one_liner}</p>
+                    <p className="type-body text-slate-300">{integration.one_liner}</p>
                   </div>
                   <svg
                     className="w-4 h-4 text-slate-500 group-hover:text-emerald-300 transition-colors flex-shrink-0 mt-2"
@@ -155,7 +155,7 @@ export default function IntegrationsIndexPage() {
           ))}
         </ul>
 
-        <div className="mt-8 p-4 bg-slate-800/30 border border-slate-700/40 rounded-xl text-sm text-slate-300 leading-relaxed">
+        <div className="mt-8 p-4 bg-slate-800/30 border border-slate-700/40 rounded-xl type-body text-slate-300">
           <p>
             Most of what SafeOS Guardian does — object detection, audio analysis, lost &amp; found
             matching — runs in your browser with no integration at all. See the{' '}

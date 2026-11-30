@@ -23,9 +23,9 @@ export default function MotionDetector({
     <div className="flex items-center gap-3">
       <div className="flex-1">
         <div className="flex items-center justify-between mb-1">
-          <span className="text-xs text-white/60">Motion Detection</span>
+          <span className="type-word text-white/60">Motion Detection</span>
           <span
-            className={`text-xs font-mono ${
+            className={`type-readout ${
               isAboveThreshold ? 'text-yellow-400' : 'text-white/60'
             }`}
           >

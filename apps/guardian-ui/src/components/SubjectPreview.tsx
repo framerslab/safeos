@@ -37,11 +37,11 @@ export function SightingReading({ score, alertLine, full = false }: SightingRead
 
   return (
     <div className="space-y-1">
-      <div className="flex flex-wrap items-center justify-between gap-x-2 text-sm">
+      <div className="flex flex-wrap items-center justify-between gap-x-2 type-word">
         <span className="text-[var(--color-steel-300)]">
           {full ? 'Colours and shape now' : 'Colours and shape'}
         </span>
-        <span className="font-medium text-[var(--color-steel-50)]">{LINE_WORDS[state]}</span>
+        <span className="type-label text-[var(--color-steel-50)]">{LINE_WORDS[state]}</span>
       </div>
       <div aria-hidden="true" className="h-1.5 bg-[var(--color-steel-700)] rounded-full overflow-hidden">
         <div
@@ -63,7 +63,7 @@ export function RecentSightings({ sightings, alertLine }: RecentSightingsProps) 
 
   return (
     <div>
-      <h4 className="text-sm font-medium text-[var(--color-steel-300)] mb-3">
+      <h4 className="type-group text-[var(--color-steel-300)] mb-3">
         Recent possible sightings
       </h4>
       <div className="space-y-2">
@@ -74,10 +74,10 @@ export function RecentSightings({ sightings, alertLine }: RecentSightingsProps) 
               key={sighting.id}
               className="flex flex-wrap items-center justify-between gap-x-2 p-2 bg-[var(--color-steel-800)] rounded-lg"
             >
-              <span className="text-sm text-[var(--color-steel-300)]">
+              <span className="type-word text-[var(--color-steel-300)]">
                 {new Date(sighting.timestamp).toLocaleTimeString()}
               </span>
-              <span className="text-sm font-medium text-[var(--color-steel-50)]">
+              <span className="type-label text-[var(--color-steel-50)]">
                 {over ? 'Over the line' : 'Under the line'}
               </span>
             </div>
@@ -263,14 +263,14 @@ export function SubjectPreview({
           {/* Name and status */}
           <div className="flex-1 min-w-0">
             <div className="flex items-center gap-1.5">
-              <span className="text-sm font-medium text-white truncate">
+              <span className="type-label text-white truncate">
                 {activeSubject.name}
               </span>
               {isWatching && (
                 <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
               )}
             </div>
-            <p className="text-xs text-[var(--color-steel-400)]">
+            <p className="type-word text-[var(--color-steel-400)]">
               {isWatching ? 'Watching...' : 'Paused'}
             </p>
           </div>
@@ -300,7 +300,7 @@ export function SubjectPreview({
             {consecutiveMatches > 0 && (
               <div className="flex items-center gap-1 mt-2">
                 <IconCheck size={12} className="text-emerald-400" />
-                <span className="text-xs text-emerald-400">
+                <span className="type-word text-emerald-400">
                   {checksInARow(consecutiveMatches, activeSubject.name)}
                 </span>
               </div>
@@ -334,18 +334,18 @@ export function SubjectPreview({
         {/* Info */}
         <div className="flex-1">
           <div className="flex items-center gap-2 mb-1">
-            <h3 className="text-xl font-semibold text-white">
+            <h3 className="type-entry text-white">
               {activeSubject.name}
             </h3>
             {isWatching && (
-              <span className="px-2 py-0.5 bg-emerald-500/20 text-emerald-400 text-xs rounded-full">
+              <span className="px-2 py-0.5 bg-emerald-500/20 text-emerald-400 type-word rounded-full">
                 Active
               </span>
             )}
           </div>
           
-          <div className="flex items-center gap-2 text-sm text-[var(--color-steel-400)]">
-            <span className="capitalize">{activeSubject.type}</span>
+          <div className="flex items-center gap-2 type-word text-[var(--color-steel-400)]">
+            <span className="">{activeSubject.type}</span>
             {savedPictures !== undefined && (
               <>
                 <span>•</span>
@@ -355,7 +355,7 @@ export function SubjectPreview({
           </div>
           
           {activeSubject.description && (
-            <p className="text-sm text-[var(--color-steel-400)] mt-2">
+            <p className="type-word text-[var(--color-steel-400)] mt-2">
               {activeSubject.description}
             </p>
           )}
@@ -389,10 +389,10 @@ export function SubjectPreview({
         <div className="mt-6">
           <div className="flex items-center justify-between gap-3 mb-3">
             <div>
-              <h4 className="text-sm font-medium text-[var(--color-steel-300)]">
+              <h4 className="type-group text-[var(--color-steel-300)]">
                 Reference Images
               </h4>
-              <p className="text-xs text-[var(--color-steel-500)] mt-1">
+              <p className="type-word text-[var(--color-steel-500)] mt-1">
                 Add up to 5 photos, each cropped close.
               </p>
             </div>
@@ -409,7 +409,7 @@ export function SubjectPreview({
                 type="button"
                 onClick={() => fileInputRef.current?.click()}
                 disabled={isUpdatingReferences || activeSubject.referenceImages.length >= 5}
-                className={`px-3 py-2 text-xs rounded-lg border transition-colors ${
+                className={`px-3 py-2 type-key-rest rounded-lg border transition-colors ${
                   isUpdatingReferences || activeSubject.referenceImages.length >= 5
                     ? 'bg-[var(--color-steel-800)] text-[var(--color-steel-500)] border-[var(--color-steel-700)] cursor-not-allowed'
                     : 'bg-emerald-600/20 text-emerald-300 border-emerald-500/30 hover:bg-emerald-600/30'
@@ -421,7 +421,7 @@ export function SubjectPreview({
           </div>
 
           {referenceError && (
-            <div className="mb-3 text-xs text-red-400">
+            <div className="mb-3 type-word text-red-400">
               {referenceError}
             </div>
           )}

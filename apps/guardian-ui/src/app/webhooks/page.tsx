@@ -178,14 +178,14 @@ export default function WebhooksPage() {
     return (
       <div className="min-h-screen bg-slate-900 text-white flex items-center justify-center p-6">
         <div className="max-w-lg text-center">
-          <h1 className="text-2xl font-bold mb-3">No Monitoring Server (API) Online</h1>
+          <h1 className="type-headline mb-3">No Monitoring Server (API) Online</h1>
           <p className="text-slate-300 mb-6">
             SafeOS Guardian is running fully local/offline on this device. Webhooks are delivered by an optional monitoring server, which isn&apos;t available right now.
           </p>
           <div className="flex flex-col sm:flex-row gap-3 justify-center">
             <Link
               href="/history"
-              className="inline-flex items-center justify-center px-5 py-3 bg-emerald-600 hover:bg-emerald-500 rounded-lg transition-colors"
+              className="type-key inline-flex items-center justify-center px-5 py-3 bg-emerald-600 hover:bg-emerald-500 rounded-lg transition-colors"
             >
               Use local timeline + offline export
             </Link>
@@ -206,7 +206,7 @@ export default function WebhooksPage() {
     return (
       <div className="min-h-screen bg-slate-900 text-white flex items-center justify-center">
         <div className="text-center">
-          <h1 className="text-2xl font-bold mb-4">Please log in</h1>
+          <h1 className="type-headline mb-4">Please log in</h1>
           <Link href="/" className="text-emerald-400 hover:underline">
             Go to Home
           </Link>
@@ -227,14 +227,14 @@ export default function WebhooksPage() {
               </svg>
             </Link>
             <div>
-              <h1 className="text-xl font-bold text-white">Webhooks</h1>
-              <p className="text-xs text-slate-400">Custom integrations & notifications</p>
+              <h1 className="type-headline text-white">Webhooks</h1>
+              <p className="type-word text-slate-400">Custom integrations & notifications</p>
             </div>
           </div>
 
           <button
             onClick={() => setIsCreating(true)}
-            className="px-4 py-2 bg-gradient-to-r from-emerald-500 to-cyan-500 text-white rounded-lg font-medium hover:opacity-90 transition-opacity"
+            className="px-4 py-2 bg-gradient-to-r from-emerald-500 to-cyan-500 text-white rounded-lg type-key hover:opacity-90 transition-opacity"
           >
             + New Webhook
           </button>
@@ -262,7 +262,7 @@ export default function WebhooksPage() {
             <div className="w-16 h-16 mx-auto mb-4 rounded-full bg-slate-800 flex items-center justify-center text-emerald-400">
               <IconLink size={28} />
             </div>
-            <h2 className="text-xl font-semibold text-white mb-2">No webhooks configured</h2>
+            <h2 className="type-entry text-white mb-2">No webhooks configured</h2>
             <p className="text-slate-400 mb-6">
               Set up webhooks to receive real-time notifications when events occur.
             </p>
@@ -278,10 +278,10 @@ export default function WebhooksPage() {
             {/* Create Form */}
             {isCreating && (
               <div className="bg-slate-800/50 rounded-xl border border-slate-700/50 p-6">
-                <h2 className="text-lg font-semibold text-white mb-4">Create New Webhook</h2>
+                <h2 className="type-entry text-white mb-4">Create New Webhook</h2>
                 <form onSubmit={createWebhook} className="space-y-4">
                   <div>
-                    <label className="block text-sm font-medium text-slate-300 mb-1">Name</label>
+                    <label className="block type-label text-slate-300 mb-1">Name</label>
                     <input
                       type="text"
                       value={newWebhook.name}
@@ -292,7 +292,7 @@ export default function WebhooksPage() {
                   </div>
 
                   <div>
-                    <label className="block text-sm font-medium text-slate-300 mb-1">Webhook URL</label>
+                    <label className="block type-label text-slate-300 mb-1">Webhook URL</label>
                     <input
                       type="url"
                       value={newWebhook.url}
@@ -303,7 +303,7 @@ export default function WebhooksPage() {
                   </div>
 
                   <div>
-                    <label className="block text-sm font-medium text-slate-300 mb-2">Events to Subscribe</label>
+                    <label className="block type-label text-slate-300 mb-2">Events to Subscribe</label>
                     <div className="grid sm:grid-cols-2 gap-2">
                       {AVAILABLE_EVENTS.map((event) => (
                         <label
@@ -320,8 +320,8 @@ export default function WebhooksPage() {
                             className="mt-1 h-4 w-4 text-emerald-600 bg-slate-700 border-slate-600 rounded"
                           />
                           <div>
-                            <p className="text-sm font-medium text-white">{event.label}</p>
-                            <p className="text-xs text-slate-400">{event.description}</p>
+                            <p className="type-label text-white">{event.label}</p>
+                            <p className="type-word text-slate-400">{event.description}</p>
                           </div>
                         </label>
                       ))}
@@ -338,7 +338,7 @@ export default function WebhooksPage() {
                     </button>
                     <button
                       type="submit"
-                      className="px-4 py-2 bg-emerald-600 hover:bg-emerald-700 text-white rounded-lg transition-colors"
+                      className="type-key px-4 py-2 bg-emerald-600 hover:bg-emerald-700 text-white rounded-lg transition-colors"
                     >
                       Create Webhook
                     </button>
@@ -355,28 +355,28 @@ export default function WebhooksPage() {
               >
                 <div className="flex items-start justify-between mb-4">
                   <div>
-                    <h3 className="text-lg font-semibold text-white">{webhook.name}</h3>
-                    <p className="text-sm text-slate-400 break-all">{webhook.url}</p>
+                    <h3 className="type-entry text-white">{webhook.name}</h3>
+                    <p className="type-word text-slate-400 break-all">{webhook.url}</p>
                   </div>
                   <div className="flex items-center gap-2">
                     {webhook.isActive ? (
-                      <span className="px-2 py-1 text-xs bg-emerald-500/20 text-emerald-400 rounded">Active</span>
+                      <span className="px-2 py-1 type-word bg-emerald-500/20 text-emerald-400 rounded">Active</span>
                     ) : (
-                      <span className="px-2 py-1 text-xs bg-red-500/20 text-red-400 rounded">Inactive</span>
+                      <span className="px-2 py-1 type-word bg-red-500/20 text-red-400 rounded">Inactive</span>
                     )}
                   </div>
                 </div>
 
                 <div className="flex flex-wrap gap-2 mb-4">
                   {webhook.events.map((event) => (
-                    <span key={event} className="px-2 py-1 text-xs bg-slate-700 text-slate-300 rounded">
+                    <span key={event} className="px-2 py-1 type-word bg-slate-700 text-slate-300 rounded">
                       {event}
                     </span>
                   ))}
                 </div>
 
                 <div className="flex items-center justify-between pt-4 border-t border-slate-700/50">
-                  <div className="text-sm text-slate-500">
+                  <div className="type-word text-slate-500">
                     {webhook.lastTriggered
                       ? `Last triggered: ${new Date(webhook.lastTriggered).toLocaleDateString()}`
                       : 'Never triggered'}
@@ -387,13 +387,13 @@ export default function WebhooksPage() {
                   <div className="flex gap-2">
                     <button
                       onClick={() => testWebhook(webhook.id)}
-                      className="px-3 py-1.5 bg-slate-700 hover:bg-slate-600 text-white rounded text-sm transition-colors"
+                      className="px-3 py-1.5 bg-slate-700 hover:bg-slate-600 text-white rounded type-key-rest transition-colors"
                     >
                       Test
                     </button>
                     <button
                       onClick={() => setDeleteId(webhook.id)}
-                      className="px-3 py-1.5 bg-red-500/20 hover:bg-red-500/30 text-red-400 rounded text-sm transition-colors"
+                      className="px-3 py-1.5 bg-red-500/20 hover:bg-red-500/30 text-red-400 rounded type-key-rest transition-colors"
                     >
                       Delete
                     </button>

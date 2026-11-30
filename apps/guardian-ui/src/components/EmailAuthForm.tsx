@@ -139,7 +139,7 @@ export function EmailAuthForm({ onSuccess, onCancel, initialMode = 'login' }: Em
     <div className="w-full max-w-md">
       <form onSubmit={handleSubmit} className="space-y-4">
         {/* Mode Title */}
-        <h2 className="text-2xl font-bold text-white text-center">
+        <h2 className="type-part text-white text-center">
           {mode === 'login' && 'Log In'}
           {mode === 'signup' && 'Create Account'}
           {mode === 'forgot-password' && 'Reset Password'}
@@ -147,7 +147,7 @@ export function EmailAuthForm({ onSuccess, onCancel, initialMode = 'login' }: Em
 
         {/* Error Display */}
         {error && (
-          <div className="bg-red-500/20 border border-red-500 rounded-lg px-4 py-3 text-red-200 text-sm">
+          <div className="bg-red-500/20 border border-red-500 rounded-lg px-4 py-3 text-red-200 type-word">
             {error}
           </div>
         )}
@@ -155,7 +155,7 @@ export function EmailAuthForm({ onSuccess, onCancel, initialMode = 'login' }: Em
         {/* Display Name (signup only) */}
         {mode === 'signup' && (
           <div>
-            <label htmlFor="displayName" className="block text-sm font-medium text-slate-300 mb-1">
+            <label htmlFor="displayName" className="block type-label text-slate-300 mb-1">
               Display Name
             </label>
             <input
@@ -172,7 +172,7 @@ export function EmailAuthForm({ onSuccess, onCancel, initialMode = 'login' }: Em
 
         {/* Email */}
         <div>
-          <label htmlFor="email" className="block text-sm font-medium text-slate-300 mb-1">
+          <label htmlFor="email" className="block type-label text-slate-300 mb-1">
             Email Address
           </label>
           <input
@@ -190,7 +190,7 @@ export function EmailAuthForm({ onSuccess, onCancel, initialMode = 'login' }: Em
         {/* Password (not for forgot-password) */}
         {mode !== 'forgot-password' && (
           <div>
-            <label htmlFor="password" className="block text-sm font-medium text-slate-300 mb-1">
+            <label htmlFor="password" className="block type-label text-slate-300 mb-1">
               Password
             </label>
             <input
@@ -205,7 +205,7 @@ export function EmailAuthForm({ onSuccess, onCancel, initialMode = 'login' }: Em
                 text-white placeholder-slate-500 focus:ring-emerald-500 focus:border-emerald-500"
             />
             {mode === 'signup' && (
-              <p className="mt-1 text-xs text-slate-500">
+              <p className="mt-1 type-word text-slate-500">
                 At least 8 characters with uppercase, lowercase, and a number
               </p>
             )}
@@ -215,7 +215,7 @@ export function EmailAuthForm({ onSuccess, onCancel, initialMode = 'login' }: Em
         {/* Confirm Password (signup only) */}
         {mode === 'signup' && (
           <div>
-            <label htmlFor="confirmPassword" className="block text-sm font-medium text-slate-300 mb-1">
+            <label htmlFor="confirmPassword" className="block type-label text-slate-300 mb-1">
               Confirm Password
             </label>
             <input
@@ -241,7 +241,7 @@ export function EmailAuthForm({ onSuccess, onCancel, initialMode = 'login' }: Em
                 setMode('forgot-password');
                 resetForm();
               }}
-              className="text-sm text-emerald-400 hover:text-emerald-300"
+              className="type-word text-emerald-400 hover:text-emerald-300"
             >
               Forgot your password?
             </button>
@@ -253,7 +253,7 @@ export function EmailAuthForm({ onSuccess, onCancel, initialMode = 'login' }: Em
           type="submit"
           disabled={loading}
           className="w-full bg-gradient-to-r from-emerald-500 to-cyan-500 text-white 
-            py-3 rounded-lg font-semibold hover:opacity-90 transition-opacity 
+            py-3 rounded-lg type-label hover:opacity-90 transition-opacity 
             disabled:opacity-60 disabled:cursor-not-allowed"
         >
           {loading ? (
@@ -286,7 +286,7 @@ export function EmailAuthForm({ onSuccess, onCancel, initialMode = 'login' }: Em
         </button>
 
         {/* Mode Switch */}
-        <div className="text-center text-sm text-slate-400">
+        <div className="text-center type-word text-slate-400">
           {mode === 'login' && (
             <>
               Don&apos;t have an account?{' '}
@@ -339,7 +339,7 @@ export function EmailAuthForm({ onSuccess, onCancel, initialMode = 'login' }: Em
           <button
             type="button"
             onClick={onCancel}
-            className="w-full py-2 text-slate-400 hover:text-slate-300 text-sm"
+            className="w-full py-2 text-slate-400 hover:text-slate-300 type-word"
           >
             Cancel
           </button>

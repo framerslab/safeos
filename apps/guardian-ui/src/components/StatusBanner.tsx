@@ -96,9 +96,9 @@ export function StatusBanner({ onConfigureClick, dismissible = true }: StatusBan
     return (
       <div role="alert" className="bg-[var(--color-steel-900)] border-b border-amber-500 text-[var(--color-steel-100)]">
         <div className="max-w-7xl mx-auto px-4 py-3 flex flex-wrap items-center gap-3">
-          <p className="text-sm flex-1 min-w-48">{databaseNotice}</p>
+          <p className="type-word flex-1 min-w-48">{databaseNotice}</p>
           <button type="button" onClick={() => window.location.reload()}
-            className="min-h-11 px-3 py-2 rounded-lg bg-amber-300 text-amber-950 font-medium focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2">
+            className="min-h-11 px-3 py-2 rounded-lg bg-amber-300 text-amber-950 type-key focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2">
             Reload SafeOS
           </button>
         </div>
@@ -131,14 +131,14 @@ export function StatusBanner({ onConfigureClick, dismissible = true }: StatusBan
 
               {/* Message */}
               <div className="flex flex-col sm:flex-row sm:items-center gap-1 sm:gap-3 min-w-0">
-                <span className="text-sm font-semibold text-amber-100">
+                <span className="type-label text-amber-100">
                   {!isMonitoringApiOnline
                     ? 'No Monitoring Server (API) Online'
                     : !isOllamaOnline
                     ? 'Monitoring Server Online, Ollama Offline'
                     : 'Running Locally'}
                 </span>
-                <span className="text-xs text-amber-200/90 hidden sm:inline">
+                <span className="type-word text-amber-200/90 hidden sm:inline">
                   {!isMonitoringApiOnline ? (
                     <>
                       Alerts run in this browser. Email, SMS and Telegram alerts need a monitoring server.
@@ -158,14 +158,14 @@ export function StatusBanner({ onConfigureClick, dismissible = true }: StatusBan
             <div className="flex items-center gap-2 flex-shrink-0">
               <button
                 onClick={handleConfigure}
-                className="px-3 py-1.5 text-xs font-medium text-amber-900 hover:text-amber-950 bg-amber-400 hover:bg-amber-300 rounded-lg transition-colors whitespace-nowrap"
+                className="px-3 py-1.5 type-key text-amber-900 hover:text-amber-950 bg-amber-400 hover:bg-amber-300 rounded-lg transition-colors whitespace-nowrap"
               >
                 Settings
               </button>
               {!!config.apiUrl && (
                 <button
                   onClick={retry}
-                  className="px-3 py-1.5 text-xs font-medium text-amber-200 hover:text-white bg-amber-700/50 hover:bg-amber-600/50 rounded-lg transition-colors"
+                  className="px-3 py-1.5 type-key text-amber-200 hover:text-white bg-amber-700/50 hover:bg-amber-600/50 rounded-lg transition-colors"
                 >
                   Retry
                 </button>
@@ -203,7 +203,7 @@ export function StatusBanner({ onConfigureClick, dismissible = true }: StatusBan
             </div>
 
             {/* Message */}
-            <span className="text-sm text-blue-300">Connecting to monitoring server...</span>
+            <span className="type-word text-blue-300">Connecting to monitoring server...</span>
           </div>
         </div>
       </div>
@@ -250,7 +250,7 @@ export function StatusIndicator() {
   return (
     <div className="flex items-center gap-2" title={getStatusText()}>
       <span className={`w-2 h-2 rounded-full ${getStatusColor()}`} />
-      <span className="text-xs text-slate-400 hidden sm:inline">{getStatusText()}</span>
+      <span className="type-word text-slate-400 hidden sm:inline">{getStatusText()}</span>
     </div>
   );
 }
@@ -272,7 +272,7 @@ export function FeatureDisabledBadge({ feature, className = '' }: FeatureDisable
   }
 
   return (
-    <span className={`inline-flex items-center gap-1 px-2 py-0.5 text-xs font-medium text-amber-400 bg-amber-500/10 rounded-full ${className}`}>
+    <span className={`inline-flex items-center gap-1 px-2 py-0.5 type-label text-amber-400 bg-amber-500/10 rounded-full ${className}`}>
       <svg className="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
         <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 15v2m0 0v2m0-2h2m-2 0H10m-6.93 3a9 9 0 1113.86 0H3.07z" />
       </svg>

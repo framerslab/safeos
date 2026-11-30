@@ -337,17 +337,17 @@ export function DetectionZoneEditor({
                     <div className="absolute inset-0 flex items-center justify-center p-4">
                         <div className="text-center text-slate-500 max-w-xs">
                             <CameraIcon className="w-12 h-12 mx-auto mb-2 opacity-50" />
-                            <p className="text-sm font-medium text-slate-300">Camera preview (optional)</p>
-                            <p className="text-xs mt-1">Video-only. No audio is captured.</p>
+                            <p className="type-label text-slate-300">Camera preview (optional)</p>
+                            <p className="type-body mt-1">Video-only. No audio is captured.</p>
                             {previewError && (
-                                <p className="text-xs text-red-400 mt-2">
+                                <p className="type-word text-red-400 mt-2">
                                     {previewError}
                                 </p>
                             )}
                             <button
                                 type="button"
                                 onClick={startPreview}
-                                className="mt-3 px-4 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-sm font-medium transition-colors"
+                                className="mt-3 px-4 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white type-key transition-colors"
                             >
                                 Enable Camera Preview
                             </button>
@@ -357,13 +357,13 @@ export function DetectionZoneEditor({
 
                 {!videoRef && previewEnabled && (
                     <div className="absolute top-3 right-3 flex items-center gap-2">
-                        <span className="px-2 py-1 text-[10px] bg-emerald-500/20 text-emerald-300 rounded border border-emerald-500/30">
+                        <span className="px-2 py-1 type-word bg-emerald-500/20 text-emerald-300 rounded border border-emerald-500/30">
                             LIVE PREVIEW
                         </span>
                         <button
                             type="button"
                             onClick={stopPreview}
-                            className="px-2 py-1 text-[10px] bg-slate-800/80 text-slate-200 rounded border border-slate-600 hover:bg-slate-700 transition-colors"
+                            className="px-2 py-1 type-key-rest bg-slate-800/80 text-slate-200 rounded border border-slate-600 hover:bg-slate-700 transition-colors"
                         >
                             Stop
                         </button>
@@ -378,9 +378,9 @@ export function DetectionZoneEditor({
                     <div className="flex items-center gap-3">
                         <button
                             onClick={() => setIsDrawMode(!isDrawMode)}
-                            className={`flex items-center gap-2 px-4 py-2.5 min-h-[44px] min-w-[44px] rounded-lg text-sm font-medium transition-colors active:scale-95 ${isDrawMode
-                                    ? 'bg-amber-500/20 text-amber-400 border border-amber-500/30'
-                                    : 'bg-slate-700/50 text-slate-300 hover:bg-slate-700 border border-slate-600'
+                            className={`flex items-center gap-2 px-4 py-2.5 min-h-[44px] min-w-[44px] rounded-lg transition-colors active:scale-95 ${isDrawMode
+                                    ? 'type-key bg-amber-500/20 text-amber-400 border border-amber-500/30'
+                                    : 'type-key-rest bg-slate-700/50 text-slate-300 hover:bg-slate-700 border border-slate-600'
                                 }`}
                         >
                             <PlusIcon className="w-4 h-4" />
@@ -393,9 +393,9 @@ export function DetectionZoneEditor({
                                     onClick={() => {
                                         updateDetectionZone(selectedZone.id, { enabled: !selectedZone.enabled });
                                     }}
-                                    className={`flex items-center gap-2 px-4 py-2.5 min-h-[44px] min-w-[44px] rounded-lg text-sm font-medium transition-colors active:scale-95 ${selectedZone.enabled
-                                            ? 'bg-emerald-500/20 text-emerald-400 border border-emerald-500/30'
-                                            : 'bg-slate-700/50 text-slate-400 border border-slate-600'
+                                    className={`flex items-center gap-2 px-4 py-2.5 min-h-[44px] min-w-[44px] rounded-lg transition-colors active:scale-95 ${selectedZone.enabled
+                                            ? 'type-key bg-emerald-500/20 text-emerald-400 border border-emerald-500/30'
+                                            : 'type-key-rest bg-slate-700/50 text-slate-400 border border-slate-600'
                                         }`}
                                 >
                                     {selectedZone.enabled ? <EyeIcon className="w-4 h-4" /> : <EyeOffIcon className="w-4 h-4" />}
@@ -409,7 +409,7 @@ export function DetectionZoneEditor({
                                             setSelectedZoneId(null);
                                         }
                                     }}
-                                    className="flex items-center gap-2 px-4 py-2.5 min-h-[44px] min-w-[44px] rounded-lg text-sm font-medium bg-red-500/10 text-red-400 hover:bg-red-500/20 border border-red-500/20 transition-colors active:scale-95"
+                                    className="flex items-center gap-2 px-4 py-2.5 min-h-[44px] min-w-[44px] rounded-lg type-key bg-red-500/10 text-red-400 hover:bg-red-500/20 border border-red-500/20 transition-colors active:scale-95"
                                 >
                                     <TrashIcon className="w-4 h-4" />
                                     Delete
@@ -433,9 +433,9 @@ export function DetectionZoneEditor({
 
                     {/* Zone List */}
                     <div className="space-y-2">
-                        <h4 className="text-sm font-medium text-slate-300">Detection Zones</h4>
+                        <h4 className="type-group text-slate-300">Detection Zones</h4>
                         {detectionZones.length === 0 ? (
-                            <p className="text-sm text-slate-500">No zones defined. Click &quot;New Zone&quot; to draw one.</p>
+                            <p className="type-body text-slate-500">No zones defined. Click &quot;New Zone&quot; to draw one.</p>
                         ) : (
                             <div className="space-y-1">
                                 {detectionZones.map((zone) => (
@@ -474,12 +474,12 @@ export function DetectionZoneEditor({
                                                             setEditingName(null);
                                                         }
                                                     }}
-                                                    className="px-2 py-1 bg-slate-900 border border-slate-600 rounded text-sm text-white focus:outline-none focus:border-blue-500"
+                                                    className="px-2 py-1 bg-slate-900 border border-slate-600 rounded type-body text-white focus:outline-none focus:border-blue-500"
                                                     autoFocus
                                                 />
                                             ) : (
                                                 <span
-                                                    className="text-sm text-white cursor-text"
+                                                    className="type-word text-white cursor-text"
                                                     onDoubleClick={() => {
                                                         setEditingName(zone.id);
                                                         setNewZoneName(zone.name);
@@ -489,7 +489,7 @@ export function DetectionZoneEditor({
                                                 </span>
                                             )}
                                         </div>
-                                        <span className="text-xs text-slate-500">
+                                        <span className="type-word text-slate-500">
                                             {Math.round(zone.width)}×{Math.round(zone.height)}%
                                         </span>
                                     </div>
@@ -593,34 +593,34 @@ function ZoneSensitivityPanel({ zone, onUpdate }: ZoneSensitivityPanelProps) {
             <div className="flex items-center justify-between">
                 <div className="flex items-center gap-2">
                     <SlidersIcon className="w-4 h-4 text-blue-400" />
-                    <h4 className="text-sm font-medium text-white">Zone Sensitivity</h4>
+                    <h4 className="type-group text-white">Zone Sensitivity</h4>
                 </div>
                 {hasOverrides && (
                     <button
                         onClick={() => onUpdate({})}
-                        className="text-xs text-slate-400 hover:text-white transition-colors"
+                        className="type-key-rest text-slate-400 hover:text-white transition-colors"
                     >
                         Reset to Global
                     </button>
                 )}
             </div>
-            <p className="text-xs text-slate-500">
+            <p className="type-word text-slate-500">
                 Override global settings for &quot;{zone.name}&quot;. Leave empty to use global values.
             </p>
 
             {/* Motion Sensitivity */}
             <div className="space-y-1">
                 <div className="flex items-center justify-between">
-                    <label className="text-xs text-slate-400">Motion Sensitivity</label>
+                    <label className="type-body text-slate-400">Motion Sensitivity</label>
                     <div className="flex items-center gap-2">
                         {override.motion !== undefined ? (
-                            <span className="text-xs text-blue-400 font-mono">{override.motion}%</span>
+                            <span className="type-readout text-blue-400">{override.motion}%</span>
                         ) : (
-                            <span className="text-xs text-slate-500 font-mono">Global ({globalSettings.motionSensitivity}%)</span>
+                            <span className="type-word text-slate-500">Global ({globalSettings.motionSensitivity}%)</span>
                         )}
                         <button
                             onClick={() => handleMotionChange(override.motion !== undefined ? undefined : globalSettings.motionSensitivity)}
-                            className={`min-w-[44px] min-h-[44px] w-11 h-11 rounded-lg flex items-center justify-center text-sm transition-colors active:scale-95 ${
+                            className={`min-w-[44px] min-h-[44px] w-11 h-11 rounded-lg flex items-center justify-center type-key-rest transition-colors active:scale-95 ${
                                 override.motion !== undefined
                                     ? 'bg-blue-500/20 text-blue-400'
                                     : 'bg-slate-700 text-slate-500 hover:text-slate-300'
@@ -659,16 +659,16 @@ function ZoneSensitivityPanel({ zone, onUpdate }: ZoneSensitivityPanelProps) {
             {/* Audio Sensitivity */}
             <div className="space-y-1">
                 <div className="flex items-center justify-between">
-                    <label className="text-xs text-slate-400">Audio Sensitivity</label>
+                    <label className="type-body text-slate-400">Audio Sensitivity</label>
                     <div className="flex items-center gap-2">
                         {override.audio !== undefined ? (
-                            <span className="text-xs text-purple-400 font-mono">{override.audio}%</span>
+                            <span className="type-readout text-purple-400">{override.audio}%</span>
                         ) : (
-                            <span className="text-xs text-slate-500 font-mono">Global ({globalSettings.audioSensitivity}%)</span>
+                            <span className="type-word text-slate-500">Global ({globalSettings.audioSensitivity}%)</span>
                         )}
                         <button
                             onClick={() => handleAudioChange(override.audio !== undefined ? undefined : globalSettings.audioSensitivity)}
-                            className={`min-w-[44px] min-h-[44px] w-11 h-11 rounded-lg flex items-center justify-center text-sm transition-colors active:scale-95 ${
+                            className={`min-w-[44px] min-h-[44px] w-11 h-11 rounded-lg flex items-center justify-center type-key-rest transition-colors active:scale-95 ${
                                 override.audio !== undefined
                                     ? 'bg-purple-500/20 text-purple-400'
                                     : 'bg-slate-700 text-slate-500 hover:text-slate-300'
@@ -707,16 +707,16 @@ function ZoneSensitivityPanel({ zone, onUpdate }: ZoneSensitivityPanelProps) {
             {/* Pixel Threshold */}
             <div className="space-y-1">
                 <div className="flex items-center justify-between">
-                    <label className="text-xs text-slate-400">Pixel Threshold</label>
+                    <label className="type-body text-slate-400">Pixel Threshold</label>
                     <div className="flex items-center gap-2">
                         {override.pixel !== undefined ? (
-                            <span className="text-xs text-emerald-400 font-mono">{override.pixel}px</span>
+                            <span className="type-readout text-emerald-400">{override.pixel}px</span>
                         ) : (
-                            <span className="text-xs text-slate-500 font-mono">Global ({globalSettings.absolutePixelThreshold}px)</span>
+                            <span className="type-word text-slate-500">Global ({globalSettings.absolutePixelThreshold}px)</span>
                         )}
                         <button
                             onClick={() => handlePixelChange(override.pixel !== undefined ? undefined : globalSettings.absolutePixelThreshold)}
-                            className={`min-w-[44px] min-h-[44px] w-11 h-11 rounded-lg flex items-center justify-center text-sm transition-colors active:scale-95 ${
+                            className={`min-w-[44px] min-h-[44px] w-11 h-11 rounded-lg flex items-center justify-center type-key-rest transition-colors active:scale-95 ${
                                 override.pixel !== undefined
                                     ? 'bg-emerald-500/20 text-emerald-400'
                                     : 'bg-slate-700 text-slate-500 hover:text-slate-300'

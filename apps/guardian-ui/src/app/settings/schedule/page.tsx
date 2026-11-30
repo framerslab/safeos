@@ -21,6 +21,7 @@ import {
   type DayOfWeek,
 } from '../../../lib/schedule-manager';
 import { BackButton } from '@/components/BackButton';
+import { KeyRow } from '@/components/KeyRow';
 
 // =============================================================================
 // Constants
@@ -121,8 +122,8 @@ export default function ScheduleSettingsPage() {
               className="bg-slate-800/50 hover:bg-slate-700/50 text-slate-400 hover:text-white"
             />
             <div>
-              <h1 className="text-xl font-bold text-white">Quiet Hours</h1>
-              <p className="text-sm text-slate-400">
+              <h1 className="type-headline text-white">Quiet Hours</h1>
+              <p className="type-word text-slate-400">
                 Schedule when to mute or reduce alert sounds
               </p>
             </div>
@@ -130,7 +131,7 @@ export default function ScheduleSettingsPage() {
 
           {/* Status indicator */}
           <div
-            className={`px-3 py-1.5 rounded-full text-xs font-medium flex items-center gap-2 ${
+            className={`px-3 py-1.5 rounded-full type-label flex items-center gap-2 ${
               isCurrentlyActive
                 ? 'bg-indigo-500/20 text-indigo-400'
                 : quietHoursSettings.enabled
@@ -154,8 +155,8 @@ export default function ScheduleSettingsPage() {
         <section className="bg-slate-800/50 rounded-xl border border-slate-700/50 p-6">
           <div className="flex items-center justify-between">
             <div>
-              <h3 className="font-medium text-white">Enable Quiet Hours</h3>
-              <p className="text-sm text-slate-400 mt-1">
+              <h3 className="type-body text-white">Enable Quiet Hours</h3>
+              <p className="type-word text-slate-400 mt-1">
                 Automatically reduce or mute alerts during specified times
               </p>
             </div>
@@ -183,11 +184,11 @@ export default function ScheduleSettingsPage() {
             !quietHoursSettings.enabled ? 'opacity-50 pointer-events-none' : ''
           }`}
         >
-          <h2 className="text-lg font-semibold text-white mb-4">Time Window</h2>
+          <h2 className="type-entry text-white mb-4">Time Window</h2>
 
           <div className="grid sm:grid-cols-2 gap-6">
             <div>
-              <label htmlFor="start-time" className="block text-sm font-medium text-slate-300 mb-2">
+              <label htmlFor="start-time" className="block type-label text-slate-300 mb-2">
                 Start Time
               </label>
               <input
@@ -195,14 +196,14 @@ export default function ScheduleSettingsPage() {
                 type="time"
                 value={quietHoursSettings.startTime}
                 onChange={(e) => updateQuietHoursSettings({ startTime: e.target.value })}
-                className="w-full px-4 py-3 min-h-[44px] bg-slate-900 border border-slate-600 rounded-lg text-white text-lg font-mono
+                className="w-full px-4 py-3 min-h-[44px] bg-slate-900 border border-slate-600 rounded-lg text-white type-body
                            focus:outline-none focus:border-emerald-500 focus:ring-1 focus:ring-emerald-500"
               />
-              <p className="text-xs text-slate-500 mt-1">When quiet hours begin</p>
+              <p className="type-word text-slate-500 mt-1">When quiet hours begin</p>
             </div>
 
             <div>
-              <label htmlFor="end-time" className="block text-sm font-medium text-slate-300 mb-2">
+              <label htmlFor="end-time" className="block type-label text-slate-300 mb-2">
                 End Time
               </label>
               <input
@@ -210,16 +211,16 @@ export default function ScheduleSettingsPage() {
                 type="time"
                 value={quietHoursSettings.endTime}
                 onChange={(e) => updateQuietHoursSettings({ endTime: e.target.value })}
-                className="w-full px-4 py-3 min-h-[44px] bg-slate-900 border border-slate-600 rounded-lg text-white text-lg font-mono
+                className="w-full px-4 py-3 min-h-[44px] bg-slate-900 border border-slate-600 rounded-lg text-white type-body
                            focus:outline-none focus:border-emerald-500 focus:ring-1 focus:ring-emerald-500"
               />
-              <p className="text-xs text-slate-500 mt-1">When normal alerts resume</p>
+              <p className="type-word text-slate-500 mt-1">When normal alerts resume</p>
             </div>
           </div>
 
           {/* Overnight indicator */}
           {quietHoursSettings.startTime > quietHoursSettings.endTime && (
-            <div className="mt-4 flex items-center gap-2 text-sm text-indigo-400">
+            <div className="mt-4 flex items-center gap-2 type-word text-indigo-400">
               <MoonIcon />
               <span>Overnight schedule: {quietHoursSettings.startTime} to {quietHoursSettings.endTime} (next day)</span>
             </div>
@@ -232,18 +233,18 @@ export default function ScheduleSettingsPage() {
             !quietHoursSettings.enabled ? 'opacity-50 pointer-events-none' : ''
           }`}
         >
-          <h2 className="text-lg font-semibold text-white mb-4">Active Days</h2>
-          <p className="text-sm text-slate-400 mb-4">Select which days quiet hours should be active</p>
+          <h2 className="type-entry text-white mb-4">Active Days</h2>
+          <p className="type-word text-slate-400 mb-4">Select which days quiet hours should be active</p>
 
           <div className="flex flex-wrap gap-2">
             {DAYS_OF_WEEK.map((day) => (
               <button
                 key={day.value}
                 onClick={() => toggleDay(day.value)}
-                className={`px-4 py-2.5 min-w-[52px] min-h-[44px] rounded-lg font-medium text-sm transition-all ${
+                className={`px-4 py-2.5 min-w-[52px] min-h-[44px] rounded-lg transition-all ${
                   quietHoursSettings.days.includes(day.value)
-                    ? 'bg-emerald-500/20 text-emerald-400 border border-emerald-500/30'
-                    : 'bg-slate-700/50 text-slate-400 border border-slate-600/50 hover:bg-slate-700'
+                    ? 'type-key bg-emerald-500/20 text-emerald-400 border border-emerald-500/30'
+                    : 'type-key-rest bg-slate-700/50 text-slate-400 border border-slate-600/50 hover:bg-slate-700'
                 }`}
                 aria-pressed={quietHoursSettings.days.includes(day.value)}
                 aria-label={`${day.fullLabel} ${quietHoursSettings.days.includes(day.value) ? 'enabled' : 'disabled'}`}
@@ -253,33 +254,34 @@ export default function ScheduleSettingsPage() {
             ))}
           </div>
 
-          {/* Quick select buttons */}
-          <div className="mt-4 flex gap-2">
+          {/* Quick select buttons: one row, which scrolls with its two arrow
+              keys where the four do not fit */}
+          <KeyRow className="key-row--start mt-4">
             <button
               onClick={() => updateQuietHoursSettings({ days: [0, 1, 2, 3, 4, 5, 6] })}
-              className="px-3 py-1.5 text-xs text-slate-400 hover:text-white transition-colors"
+              className="px-3 py-1.5 type-key-rest text-slate-400 hover:text-white transition-colors"
             >
               Select All
             </button>
             <button
               onClick={() => updateQuietHoursSettings({ days: [1, 2, 3, 4, 5] })}
-              className="px-3 py-1.5 text-xs text-slate-400 hover:text-white transition-colors"
+              className="px-3 py-1.5 type-key-rest text-slate-400 hover:text-white transition-colors"
             >
               Weekdays
             </button>
             <button
               onClick={() => updateQuietHoursSettings({ days: [0, 6] })}
-              className="px-3 py-1.5 text-xs text-slate-400 hover:text-white transition-colors"
+              className="px-3 py-1.5 type-key-rest text-slate-400 hover:text-white transition-colors"
             >
               Weekends
             </button>
             <button
               onClick={() => updateQuietHoursSettings({ days: [] })}
-              className="px-3 py-1.5 text-xs text-slate-400 hover:text-white transition-colors"
+              className="px-3 py-1.5 type-key-rest text-slate-400 hover:text-white transition-colors"
             >
               Clear
             </button>
-          </div>
+          </KeyRow>
         </section>
 
         {/* Mode Selection */}
@@ -288,8 +290,8 @@ export default function ScheduleSettingsPage() {
             !quietHoursSettings.enabled ? 'opacity-50 pointer-events-none' : ''
           }`}
         >
-          <h2 className="text-lg font-semibold text-white mb-4">Quiet Mode</h2>
-          <p className="text-sm text-slate-400 mb-4">How alerts should behave during quiet hours</p>
+          <h2 className="type-entry text-white mb-4">Quiet Mode</h2>
+          <p className="type-word text-slate-400 mb-4">How alerts should behave during quiet hours</p>
 
           <div className="grid gap-3">
             {QUIET_MODES.map((mode) => (
@@ -303,10 +305,10 @@ export default function ScheduleSettingsPage() {
                 }`}
                 aria-pressed={quietHoursSettings.mode === mode.value}
               >
-                <span className="text-2xl" aria-hidden="true">{mode.icon}</span>
+                <span aria-hidden="true">{mode.icon}</span>
                 <div className="flex-1">
-                  <div className="font-medium text-white">{mode.label}</div>
-                  <div className="text-sm text-slate-400">{mode.description}</div>
+                  <div className="type-label text-white">{mode.label}</div>
+                  <div className="type-word text-slate-400">{mode.description}</div>
                 </div>
                 {quietHoursSettings.mode === mode.value && (
                   <CheckIcon className="w-5 h-5 text-emerald-400" />
@@ -319,12 +321,12 @@ export default function ScheduleSettingsPage() {
         {/* Reduced Volume Slider (only for 'reduced' mode) */}
         {quietHoursSettings.mode === 'reduced' && quietHoursSettings.enabled && (
           <section className="bg-slate-800/50 rounded-xl border border-slate-700/50 p-6">
-            <h2 className="text-lg font-semibold text-white mb-4">Reduced Volume Level</h2>
+            <h2 className="type-entry text-white mb-4">Reduced Volume Level</h2>
 
             <div>
-              <div className="flex justify-between text-sm mb-2">
+              <div className="flex justify-between type-word mb-2">
                 <span className="text-slate-400">Volume during quiet hours</span>
-                <span className="text-emerald-400 font-medium">{quietHoursSettings.reducedVolume}%</span>
+                <span className="text-emerald-400 type-label">{quietHoursSettings.reducedVolume}%</span>
               </div>
               <input
                 type="range"
@@ -339,7 +341,7 @@ export default function ScheduleSettingsPage() {
                            [&::-webkit-slider-thumb]:rounded-full [&::-webkit-slider-thumb]:cursor-pointer"
                 aria-label="Reduced volume percentage"
               />
-              <div className="flex justify-between text-xs text-slate-500 mt-1">
+              <div className="flex justify-between type-word text-slate-500 mt-1">
                 <span>Mute</span>
                 <span>Full</span>
               </div>
@@ -349,11 +351,11 @@ export default function ScheduleSettingsPage() {
 
         {/* Info Box */}
         <div className="bg-blue-500/5 border border-blue-500/20 rounded-xl p-4">
-          <h3 className="text-sm font-medium text-blue-300 mb-2 flex items-center gap-2">
+          <h3 className="type-body text-blue-300 mb-2 flex items-center gap-2">
             <InfoIcon />
             Important
           </h3>
-          <p className="text-sm text-slate-400">
+          <p className="type-body text-slate-400">
             High and critical alerts bypass quiet hours on the server.
             Delivery still depends on channel settings and availability.
           </p>
@@ -361,8 +363,8 @@ export default function ScheduleSettingsPage() {
 
         {/* Divider */}
         <div className="border-t border-slate-700/50 pt-6">
-          <h2 className="text-xl font-bold text-white mb-2">Scheduled Presets</h2>
-          <p className="text-sm text-slate-400">
+          <h2 className="type-entry text-white mb-2">Scheduled Presets</h2>
+          <p className="type-body text-slate-400">
             Automatically switch monitoring presets based on time of day
           </p>
         </div>
@@ -398,8 +400,8 @@ function ScheduledPresetsSection() {
       {/* Enable Toggle */}
       <div className="flex items-center justify-between p-4 bg-slate-800/50 rounded-xl border border-slate-700/50">
         <div>
-          <h3 className="font-medium text-white">Enable Scheduled Presets</h3>
-          <p className="text-sm text-slate-400 mt-1">
+          <h3 className="type-body text-white">Enable Scheduled Presets</h3>
+          <p className="type-word text-slate-400 mt-1">
             Automatically switch presets at scheduled times
           </p>
         </div>
@@ -424,10 +426,10 @@ function ScheduledPresetsSection() {
         {schedules.length === 0 ? (
           <div className="text-center py-8 bg-slate-800/30 rounded-xl border border-slate-700/50">
             <ClockIcon className="w-12 h-12 mx-auto text-slate-600 mb-3" />
-            <p className="text-slate-400 mb-4">No scheduled presets yet</p>
+            <p className="type-entry text-slate-400 mb-4">No scheduled presets yet</p>
             <button
               onClick={() => setShowNewForm(true)}
-              className="px-4 py-2 bg-emerald-600 hover:bg-emerald-500 text-white rounded-lg transition-colors"
+              className="type-key px-4 py-2 bg-emerald-600 hover:bg-emerald-500 text-white rounded-lg transition-colors"
             >
               Create Schedule
             </button>
@@ -527,22 +529,22 @@ function ScheduleCard({ schedule, isActive, onToggle, onEdit, onDelete }: Schedu
         {/* Info */}
         <div className="flex-1 min-w-0">
           <div className="flex items-center gap-2 mb-1">
-            <h4 className="font-medium text-white">{schedule.name}</h4>
+            <h4 className="type-body text-white">{schedule.name}</h4>
             {isActive && (
-              <span className="px-2 py-0.5 text-xs bg-emerald-500/20 text-emerald-400 rounded-full">
+              <span className="px-2 py-0.5 type-word bg-emerald-500/20 text-emerald-400 rounded-full">
                 Active
               </span>
             )}
           </div>
           {schedule.description && (
-            <p className="text-sm text-slate-400 mb-2">{schedule.description}</p>
+            <p className="type-word text-slate-400 mb-2">{schedule.description}</p>
           )}
           {!isSchedulablePreset(schedule.preset) && (
-            <p className="text-sm text-amber-400 mb-2">
+            <p className="type-body text-amber-400 mb-2">
               This schedule needs a setting chosen. Press Edit to choose one; until then it never applies.
             </p>
           )}
-          <div className="flex flex-wrap items-center gap-3 text-xs text-slate-500">
+          <div className="flex flex-wrap items-center gap-3 type-word text-slate-500">
             <span className="flex items-center gap-1">
               <ClockIcon className="w-3.5 h-3.5" />
               {formatTimeSlot(schedule.timeSlot)}
@@ -623,13 +625,13 @@ function ScheduleForm({ initialData, onSave, onCancel }: ScheduleFormProps) {
 
   return (
     <form onSubmit={handleSubmit} className="p-6 bg-slate-800/50 rounded-xl border border-slate-700/50 space-y-4">
-      <h3 className="text-lg font-semibold text-white">
+      <h3 className="type-entry text-white">
         {initialData ? 'Edit Schedule' : 'New Schedule'}
       </h3>
 
       {/* Name */}
       <div>
-        <label className="block text-sm font-medium text-slate-300 mb-2">Name</label>
+        <label className="block type-label text-slate-300 mb-2">Name</label>
         <input
           type="text"
           value={name}
@@ -643,7 +645,7 @@ function ScheduleForm({ initialData, onSave, onCancel }: ScheduleFormProps) {
 
       {/* Description */}
       <div>
-        <label className="block text-sm font-medium text-slate-300 mb-2">Description (optional)</label>
+        <label className="block type-label text-slate-300 mb-2">Description (optional)</label>
         <input
           type="text"
           value={description}
@@ -656,7 +658,7 @@ function ScheduleForm({ initialData, onSave, onCancel }: ScheduleFormProps) {
 
       {/* Preset */}
       <div>
-        <label className="block text-sm font-medium text-slate-300 mb-2">Preset</label>
+        <label className="block type-label text-slate-300 mb-2">Preset</label>
         <select
           value={preset}
           onChange={(e) => setPreset(e.target.value as PresetId)}
@@ -674,7 +676,7 @@ function ScheduleForm({ initialData, onSave, onCancel }: ScheduleFormProps) {
       {/* Time */}
       <div className="grid grid-cols-2 gap-4">
         <div>
-          <label className="block text-sm font-medium text-slate-300 mb-2">Start Time</label>
+          <label className="block type-label text-slate-300 mb-2">Start Time</label>
           <input
             type="time"
             value={startTime}
@@ -684,7 +686,7 @@ function ScheduleForm({ initialData, onSave, onCancel }: ScheduleFormProps) {
           />
         </div>
         <div>
-          <label className="block text-sm font-medium text-slate-300 mb-2">End Time</label>
+          <label className="block type-label text-slate-300 mb-2">End Time</label>
           <input
             type="time"
             value={endTime}
@@ -697,14 +699,14 @@ function ScheduleForm({ initialData, onSave, onCancel }: ScheduleFormProps) {
 
       {/* Days */}
       <div>
-        <label className="block text-sm font-medium text-slate-300 mb-2">Days</label>
+        <label className="block type-label text-slate-300 mb-2">Days</label>
         <div className="flex flex-wrap gap-2">
           {SCHEDULE_DAYS.map((day) => (
             <button
               key={day.value}
               type="button"
               onClick={() => toggleDay(day.value)}
-              className={`px-3 py-1.5 rounded-lg text-sm transition-colors ${
+              className={`px-3 py-1.5 rounded-lg type-key-rest transition-colors ${
                 days.includes(day.value)
                   ? 'bg-emerald-500/20 text-emerald-400 border border-emerald-500/30'
                   : 'bg-slate-700/50 text-slate-400 border border-slate-600/50'
@@ -718,7 +720,7 @@ function ScheduleForm({ initialData, onSave, onCancel }: ScheduleFormProps) {
 
       {/* Priority */}
       <div>
-        <label className="block text-sm font-medium text-slate-300 mb-2">
+        <label className="block type-label text-slate-300 mb-2">
           Priority: {priority}
         </label>
         <input
@@ -732,7 +734,7 @@ function ScheduleForm({ initialData, onSave, onCancel }: ScheduleFormProps) {
                      [&::-webkit-slider-thumb]:h-4 [&::-webkit-slider-thumb]:bg-emerald-500
                      [&::-webkit-slider-thumb]:rounded-full"
         />
-        <p className="text-xs text-slate-500 mt-1">Higher priority schedules take precedence</p>
+        <p className="type-word text-slate-500 mt-1">Higher priority schedules take precedence</p>
       </div>
 
       {/* Actions */}
@@ -746,7 +748,7 @@ function ScheduleForm({ initialData, onSave, onCancel }: ScheduleFormProps) {
         </button>
         <button
           type="submit"
-          className="px-4 py-2 bg-emerald-600 hover:bg-emerald-500 text-white rounded-lg transition-colors"
+          className="type-key px-4 py-2 bg-emerald-600 hover:bg-emerald-500 text-white rounded-lg transition-colors"
         >
           Save Schedule
         </button>

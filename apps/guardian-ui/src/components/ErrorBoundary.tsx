@@ -99,25 +99,25 @@ export class ErrorBoundary extends Component<ErrorBoundaryProps, ErrorBoundarySt
             </div>
 
             {/* Error Message */}
-            <h2 className="text-xl font-bold text-white text-center mb-2">
+            <h2 className="type-entry text-white text-center mb-2">
               Something went wrong
             </h2>
-            <p className="text-slate-400 text-center text-sm mb-6">
+            <p className="text-slate-400 text-center type-body mb-6">
               An unexpected error occurred. The monitoring system is still running in the background.
             </p>
 
             {/* Error Details (dev only) */}
             {process.env.NODE_ENV === 'development' && this.state.error && (
               <div className="mb-6 p-3 bg-slate-900 rounded-lg border border-slate-700">
-                <p className="text-xs font-mono text-red-400 break-all">
+                <p className="type-word text-red-400 break-all">
                   {this.state.error.message}
                 </p>
                 {this.state.errorInfo && (
                   <details className="mt-2">
-                    <summary className="text-xs text-slate-500 cursor-pointer hover:text-slate-400">
+                    <summary className="type-word text-slate-500 cursor-pointer hover:text-slate-400">
                       Component Stack
                     </summary>
-                    <pre className="mt-2 text-xs text-slate-500 overflow-auto max-h-32">
+                    <pre className="mt-2 type-code text-slate-500 overflow-auto max-h-32">
                       {this.state.errorInfo.componentStack}
                     </pre>
                   </details>
@@ -129,20 +129,20 @@ export class ErrorBoundary extends Component<ErrorBoundaryProps, ErrorBoundarySt
             <div className="flex gap-3">
               <button
                 onClick={this.handleReset}
-                className="flex-1 py-2.5 px-4 rounded-lg border border-slate-600 text-slate-300 hover:bg-slate-700 transition-colors text-sm font-medium"
+                className="flex-1 py-2.5 px-4 rounded-lg border border-slate-600 text-slate-300 hover:bg-slate-700 transition-colors type-key"
               >
                 Try Again
               </button>
               <button
                 onClick={this.handleReload}
-                className="flex-1 py-2.5 px-4 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white transition-colors text-sm font-medium"
+                className="flex-1 py-2.5 px-4 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white transition-colors type-key"
               >
                 Reload Page
               </button>
             </div>
 
             {/* Help Text */}
-            <p className="text-center text-xs text-slate-500 mt-4">
+            <p className="text-center type-body text-slate-500 mt-4">
               If this keeps happening, try clearing your browser cache.
             </p>
           </div>

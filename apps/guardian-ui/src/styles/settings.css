@@ -6,12 +6,11 @@
    steel-800, the ink steel-50 (names, headings, sentences), the quiet tone
    steel-200 (values, lines, group headings, "Saved"), every drawn line
    steel-300 and the accent for a filled track, the ring and the bar of the
-   page being read. Two weights, 400 and 600. Words in rem so the browser's
+   page being read. Two weights, 400 and 700. Words in rem so the browser's
    text size scales them; edges and glyphs in px; stops in em.
    ============================================================================= */
 
 .settings {
-  --weight-bold: 600;
   background: var(--color-steel-950);
   color: var(--color-steel-50);
 }
@@ -33,20 +32,15 @@
   }
 }
 
+/* A settings page's heading is the headline, as on every page. */
 .set-heading {
   margin: 0;
   font-family: var(--font-display);
   font-weight: var(--weight-bold);
-  font-size: 1.5rem;
-  line-height: 2rem;
+  font-size: var(--type-headline-size);
+  line-height: var(--type-headline-line);
   color: var(--color-steel-50);
-}
-
-@media (min-width: 48em) {
-  .set-heading {
-    font-size: 1.75rem;
-    line-height: 2.25rem;
-  }
+  text-wrap: balance;
 }
 
 .set-lead {
@@ -133,7 +127,7 @@
 .set-group__heading {
   margin: 0;
   padding: 12px 0 4px;
-  font-family: var(--font-sans);
+  font-family: var(--font-display);
   font-size: var(--type-word-size);
   line-height: var(--type-word-line);
   font-weight: var(--weight-bold);

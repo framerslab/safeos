@@ -325,7 +325,7 @@ export default function TestAlertsPage() {
             <div className="w-24 h-24 mx-auto mb-6 rounded-full bg-red-500/20 flex items-center justify-center animate-pulse">
               <IconAlertTriangle size={48} className="text-red-500" />
             </div>
-            <h1 className="text-3xl font-bold text-red-500 mb-4 animate-pulse">
+            <h1 className="type-headline text-red-500 mb-4 animate-pulse">
               EMERGENCY TEST
             </h1>
             <p className="text-slate-400 mb-6">
@@ -333,7 +333,7 @@ export default function TestAlertsPage() {
             </p>
             <button
               onClick={stopEmergencyTest}
-              className="px-6 py-3 bg-red-600 text-white rounded-xl font-semibold hover:bg-red-700 transition-colors"
+              className="px-6 py-3 bg-red-600 text-white rounded-xl type-key hover:bg-red-700 transition-colors"
             >
               Stop Test Now
             </button>
@@ -352,12 +352,12 @@ export default function TestAlertsPage() {
             >
               <IconChevronLeft size={20} aria-hidden="true" />
             </BackButton>
-            <h1 className="text-xl font-bold text-white">Alert System Testing</h1>
+            <h1 className="type-headline text-white">Alert System Testing</h1>
           </div>
           <button
             onClick={runAllTests}
             disabled={isRunningTests}
-            className="flex items-center gap-2 px-4 py-2 bg-emerald-500 hover:bg-emerald-600 text-white rounded-lg transition-colors disabled:opacity-50"
+            className="type-key flex items-center gap-2 px-4 py-2 bg-emerald-500 hover:bg-emerald-600 text-white rounded-lg transition-colors disabled:opacity-50"
           >
             {isRunningTests ? (
               <>
@@ -413,8 +413,8 @@ export default function TestAlertsPage() {
 
           {/* Monitoring Server Tests */}
           <section className="bg-slate-800/50 rounded-xl border border-slate-700/50 p-6">
-            <h2 className="text-lg font-semibold text-white mb-2">Monitoring Server Tests</h2>
-            <p className="text-sm text-slate-400 mb-4">
+            <h2 className="type-entry text-white mb-2">Monitoring Server Tests</h2>
+            <p className="type-body text-slate-400 mb-4">
               Local/offline tests run on this device. Remote channels (webhooks/SMS/Telegram) send via the optional monitoring server.
             </p>
 
@@ -426,7 +426,7 @@ export default function TestAlertsPage() {
                       key={channel}
                       onClick={() => sendMonitoringServerTest(channel)}
                       disabled={serverTestChannel !== null}
-                      className="px-3 py-2 bg-slate-900/50 hover:bg-slate-900 border border-slate-700 rounded-lg text-sm text-white transition-colors disabled:opacity-60"
+                      className="px-3 py-2 bg-slate-900/50 hover:bg-slate-900 border border-slate-700 rounded-lg type-key-rest text-white transition-colors disabled:opacity-60"
                     >
                       {serverTestChannel === channel ? 'Sending…' : `Test ${channel.toUpperCase()}`}
                     </button>
@@ -443,13 +443,13 @@ export default function TestAlertsPage() {
                         : 'bg-blue-500/10 border-blue-500/30 text-blue-300'
                     }`}
                   >
-                    <p className="text-sm">{serverTestMessage.text}</p>
+                    <p className="type-word">{serverTestMessage.text}</p>
                   </div>
                 )}
               </div>
             ) : (
               <div className="p-4 bg-slate-900/50 rounded-lg border border-slate-700/50">
-                <p className="text-sm text-slate-300">
+                <p className="type-body text-slate-300">
                   No monitoring server (API) is online right now. SafeOS continues running fully local/offline on this device.
                 </p>
               </div>
@@ -458,15 +458,15 @@ export default function TestAlertsPage() {
 	
 	        {/* Enhanced Sound Tests */}
 	        <section className="bg-slate-800/50 rounded-xl border border-slate-700/50 p-6">
-          <h2 className="text-lg font-semibold text-white mb-4">Sound Tests</h2>
+          <h2 className="type-entry text-white mb-4">Sound Tests</h2>
 
           {/* Volume Preview Control */}
           <div className="mb-6 p-4 bg-slate-900/50 rounded-lg">
             <div className="flex items-center justify-between mb-2">
-              <label htmlFor="preview-volume" className="text-sm font-medium text-slate-300">
+              <label htmlFor="preview-volume" className="type-label text-slate-300">
                 Preview Volume: {shownVolume}%
               </label>
-              <span className="text-xs text-slate-500">
+              <span className="type-word text-slate-500">
                 {previewVolume === null ? 'Your alert volume now, quiet hours included' : 'Preview only; your alert volume stays as set'}
               </span>
             </div>
@@ -484,7 +484,7 @@ export default function TestAlertsPage() {
                 }}
                 className="flex-1 h-2 bg-slate-700 rounded-lg appearance-none cursor-pointer"
               />
-              <span className="text-sm text-white font-mono w-12 text-right">
+              <span className="type-readout text-white w-12 text-right">
                 {shownVolume}%
               </span>
             </div>
@@ -513,7 +513,7 @@ export default function TestAlertsPage() {
 
           {/* Latency Info */}
           <div className="mt-4 p-3 bg-blue-500/5 border border-blue-500/20 rounded-lg">
-            <p className="text-xs text-blue-300">
+            <p className="type-body text-blue-300">
               <strong>Audio Latency:</strong> Click each sound to test. Low latency (&lt;50ms) is important for emergency alerts to be heard immediately.
             </p>
           </div>
@@ -522,10 +522,10 @@ export default function TestAlertsPage() {
         {/* Alert Simulation */}
         <section className="bg-slate-800/50 rounded-xl border border-slate-700/50 p-6">
           <div className="flex items-center justify-between mb-4">
-            <h2 className="text-lg font-semibold text-white">Alert Simulation</h2>
+            <h2 className="type-entry text-white">Alert Simulation</h2>
             <button
               onClick={clearAlerts}
-              className="text-sm text-slate-400 hover:text-white transition-colors"
+              className="type-key-rest text-slate-400 hover:text-white transition-colors"
             >
               Clear All
             </button>
@@ -541,24 +541,24 @@ export default function TestAlertsPage() {
                 }}
                 className={`p-3 rounded-lg transition-colors ${SEVERITY_CLASSES[severity]}`}
               >
-                <span className="text-sm font-medium capitalize block text-center">{severity}</span>
+                <span className="type-label block text-center">{severity}</span>
               </button>
             ))}
           </div>
 
           {/* Active Alerts Display */}
           <div className="mt-4 p-3 bg-slate-900/50 rounded-lg">
-            <p className="text-sm text-slate-400 mb-2">
-              Active alerts: <span className="text-white font-semibold">{alerts?.length || 0}</span>
+            <p className="type-word text-slate-400 mb-2">
+              Active alerts: <span className="text-white type-label">{alerts?.length || 0}</span>
             </p>
             {alerts && alerts.length > 0 && (
               <div className="space-y-2 max-h-40 overflow-y-auto">
                 {alerts.slice(0, 5).map((alert) => (
-                  <div key={alert.id} className="flex items-center justify-between text-sm">
-                    <span className={`capitalize ${SEVERITY_TEXT_CLASSES[alert.severity]}`}>
+                  <div key={alert.id} className="flex items-center justify-between type-word">
+                    <span className={` ${SEVERITY_TEXT_CLASSES[alert.severity]}`}>
                       {alert.severity}
                     </span>
-                    <span className="text-slate-500 text-xs">{alert.id.substring(0, 12)}...</span>
+                    <span className="text-slate-500 type-word">{alert.id.substring(0, 12)}...</span>
                   </div>
                 ))}
               </div>
@@ -568,11 +568,11 @@ export default function TestAlertsPage() {
 
         {/* Pixel Detection Test */}
         <section className="bg-slate-800/50 rounded-xl border border-slate-700/50 p-6">
-          <h2 className="text-lg font-semibold text-white mb-4">Pixel Detection Test</h2>
+          <h2 className="type-entry text-white mb-4">Pixel Detection Test</h2>
 
           <div className="flex items-start gap-6">
             <div className="flex-1">
-              <p className="text-sm text-slate-400 mb-4">
+              <p className="type-body text-slate-400 mb-4">
                 Tests the pixel detection algorithm by comparing frames with artificial changes.
               </p>
               <button
@@ -586,8 +586,8 @@ export default function TestAlertsPage() {
 
             {pixelTestResult && (
               <div className="bg-slate-900/50 rounded-lg p-4 min-w-[200px]">
-                <h3 className="text-sm font-medium text-white mb-2">Results</h3>
-                <div className="space-y-2 text-sm">
+                <h3 className="type-body text-white mb-2">Results</h3>
+                <div className="space-y-2 type-word">
                   <p>
                     <span className="text-slate-400">Changed: </span>
                     <span className={pixelTestResult.changed ? 'text-emerald-400' : 'text-slate-400'}>
@@ -616,10 +616,10 @@ export default function TestAlertsPage() {
         {testResults.length > 0 && (
           <section className="bg-slate-800/50 rounded-xl border border-slate-700/50 p-6">
             <div className="flex items-center justify-between mb-4">
-              <h2 className="text-lg font-semibold text-white">Test Results</h2>
+              <h2 className="type-entry text-white">Test Results</h2>
               <button
                 onClick={() => setTestResults([])}
-                className="text-sm text-slate-400 hover:text-white transition-colors"
+                className="type-key-rest text-slate-400 hover:text-white transition-colors"
               >
                 Clear
               </button>
@@ -645,18 +645,18 @@ export default function TestAlertsPage() {
                       <IconX size={18} className="text-red-500" />
                     )}
                     <div>
-                      <span className="text-white font-medium">{result.name}</span>
-                      <p className="text-xs text-slate-400">{result.message}</p>
+                      <span className="text-white type-label">{result.name}</span>
+                      <p className="type-word text-slate-400">{result.message}</p>
                     </div>
                   </div>
-                  <span className="text-xs text-slate-500">{result.duration.toFixed(0)}ms</span>
+                  <span className="type-word text-slate-500">{result.duration.toFixed(0)}ms</span>
                 </div>
               ))}
             </div>
 
             {/* Summary */}
             <div className="mt-4 pt-4 border-t border-slate-700/50">
-              <div className="flex items-center justify-between text-sm">
+              <div className="flex items-center justify-between type-word">
                 <span className="text-slate-400">
                   Total: {testResults.length} tests
                 </span>
@@ -678,8 +678,8 @@ export default function TestAlertsPage() {
 
         {/* Current Settings Display */}
         <section className="bg-slate-800/50 rounded-xl border border-slate-700/50 p-6">
-          <h2 className="text-lg font-semibold text-white mb-4">Current Settings</h2>
-          <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 text-sm">
+          <h2 className="type-entry text-white mb-4">Current Settings</h2>
+          <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 type-word">
             <SettingDisplay label="Motion Sensitivity" value={`${globalSettings.motionSensitivity}%`} />
             <SettingDisplay label="Audio Sensitivity" value={`${globalSettings.audioSensitivity}%`} />
             <SettingDisplay label="Pixel Threshold" value={`${globalSettings.pixelThreshold}%`} />
@@ -736,7 +736,7 @@ function TestButton({ icon, label, onClick, variant = 'default' }: TestButtonPro
       className={`flex flex-col items-center gap-2 p-4 rounded-xl border transition-colors ${classes}`}
     >
       {icon}
-      <span className="text-sm font-medium">{label}</span>
+      <span className="type-label">{label}</span>
     </button>
   );
 }
@@ -774,10 +774,10 @@ function SoundTestButton({ type, note, onPlay }: SoundTestButtonProps) {
     >
       <IconPlay size={18} className={`mx-auto mb-2 transition-transform ${isPlaying ? 'text-emerald-400 scale-110' : 'text-emerald-500 group-hover:scale-110'
         }`} />
-      <span className="text-sm text-white capitalize block text-center">{type}</span>
-      {note && <span className="text-xs text-amber-200 block text-center mt-1">{note}</span>}
+      <span className="type-word text-white block text-center">{type}</span>
+      {note && <span className="type-word text-amber-200 block text-center mt-1">{note}</span>}
       {lastLatency !== null && (
-        <span className={`text-xs block text-center mt-1 ${lastLatency < 50 ? 'text-emerald-400' : lastLatency < 100 ? 'text-yellow-400' : 'text-red-400'
+        <span className={`type-word block text-center mt-1 ${lastLatency < 50 ? 'text-emerald-400' : lastLatency < 100 ? 'text-yellow-400' : 'text-red-400'
           }`}>
           {lastLatency}ms
         </span>
@@ -795,8 +795,8 @@ interface SettingDisplayProps {
 function SettingDisplay({ label, value, highlight }: SettingDisplayProps) {
   return (
     <div className="p-3 bg-slate-900/50 rounded-lg">
-      <p className="text-xs text-slate-400 mb-1">{label}</p>
-      <p className={`font-medium ${highlight ? 'text-emerald-400' : 'text-white'}`}>{value}</p>
+      <p className="type-word text-slate-400 mb-1">{label}</p>
+      <p className={`type-label ${highlight ? 'text-emerald-400' : 'text-white'}`}>{value}</p>
     </div>
   );
 }

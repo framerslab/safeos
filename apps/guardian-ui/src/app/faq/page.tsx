@@ -71,7 +71,7 @@ function FAQAccordion({
           aria-controls={`${id}-answer`}
           id={`${id}-question`}
         >
-          <span className="font-medium text-white group-hover:underline underline-offset-2 pr-4">
+          <span className="type-entry text-white group-hover:underline underline-offset-2 pr-4">
             {question}
           </span>
           <IconChevronDown
@@ -91,7 +91,7 @@ function FAQAccordion({
           isOpen ? 'max-h-[200rem] pb-4' : 'max-h-0'
         }`}
       >
-        <p className="text-slate-200 leading-relaxed">
+        <p className="text-slate-200 type-body">
           <AnswerParts parts={answer} open={isOpen} />
         </p>
       </div>
@@ -106,9 +106,9 @@ function FAQCategorySection({ category }: { category: FaqGroup }) {
     <section className="mb-12" aria-labelledby={`faq-group-${category.icon}`}>
       <h2
         id={`faq-group-${category.icon}`}
-        className="text-lg font-semibold text-white mb-4 flex items-center gap-3"
+        className="type-part text-white mb-4 flex items-center gap-3"
       >
-        <span aria-hidden="true" className="w-8 h-8 flex items-center justify-center bg-emerald-500/20 text-emerald-100 text-base font-mono rounded-lg border border-emerald-500/30">
+        <span aria-hidden="true" className="w-8 h-8 flex items-center justify-center bg-emerald-500/20 text-emerald-100 type-code rounded-lg border border-emerald-500/30">
           {category.icon}
         </span>
         {category.name}
@@ -173,7 +173,7 @@ export default function FAQPage() {
                   ›
                 </li>
                 <li aria-current="page">
-                  <h1 className="text-xl font-bold text-white">FAQ</h1>
+                  <h1 className="type-headline text-white">FAQ</h1>
                 </li>
               </ol>
             </nav>
@@ -185,10 +185,10 @@ export default function FAQPage() {
       <main className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
         {/* Hero */}
         <div className="text-center mb-12">
-          <h2 className="text-3xl font-bold text-white mb-4">
+          <h2 className="type-part text-white mb-4">
             Frequently Asked Questions
           </h2>
-          <p className="text-xl text-slate-200 max-w-2xl mx-auto mb-8">
+          <p className="type-body text-slate-200 max-w-2xl mx-auto mb-8">
             Setup, the alerts, Lost and Found, what leaves your device, offline use, the optional server and the
             tests. Each answer links the page or post that shows the code.
           </p>
@@ -236,7 +236,7 @@ export default function FAQPage() {
         {/* Still Have Questions? */}
         <section className="mt-16 text-center">
           <div className="p-8 bg-gradient-to-br from-emerald-500/10 to-blue-500/10 border border-emerald-500/30 rounded-2xl">
-            <h2 className="text-xl font-semibold text-white mb-4">
+            <h2 className="type-part text-white mb-4">
               Still have questions?
             </h2>
             <p className="text-slate-200 mb-6">

@@ -12,14 +12,13 @@
    the alert colour (--look-alert) for the problem mark and a bar over its line.
    The accent and the alert colour are never the colour of a word.
 
-   Words at weights 400 and 600 only: the watch's root sets --weight-bold to
-   600, so the keys' solid label and every name on the watch take it. Words in
+   Words at weights 400 and 700, the home's two; the headings are parts in
+   Space Grotesk at the part's sizes. Words in
    rem so the browser's text size scales them; edges, glyphs and photos in px;
    stops in em.
    ============================================================================= */
 
 .watch {
-  --weight-bold: 600;
   color: var(--color-steel-50);
 }
 
@@ -177,17 +176,9 @@ html:has(.watch) {
   margin: 0;
   font-family: var(--font-display);
   font-weight: var(--weight-bold);
-  font-size: 1.5rem;
-  line-height: 2rem;
+  font-size: var(--type-part-size);
+  line-height: var(--type-part-line);
   color: var(--color-steel-50);
-}
-
-@media (min-width: 48em) {
-  .watch-heading,
-  .watch .watch-for__heading {
-    font-size: 1.75rem;
-    line-height: 2.25rem;
-  }
 }
 
 /* Mute alerts: the speaker and its words in both states; pressed, its ground
@@ -631,8 +622,8 @@ html.light .watch .watch-camera select {
   margin: 0;
   min-width: 0;
   font-family: var(--font-sans);
-  font-size: 1rem;
-  line-height: 1.5rem;
+  font-size: var(--type-word-size);
+  line-height: var(--type-word-line);
   font-weight: var(--weight-regular);
   color: var(--color-steel-50);
 }
