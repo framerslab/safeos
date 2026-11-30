@@ -60,7 +60,7 @@ export async function testPosterEncoders(directory) {
 export function wideView(id) {
   // Lost and Found's entry holds its words in half the crop's width. A 640 px
   // window at 3× shows them a fifth larger in the home's frame than 768 px at 2.5×.
-  if (id === 'dashboard' || id === 'lost-found') return { width: 640, height: 640, scale: 3 };
+  if (id === 'lost-found') return { width: 640, height: 640, scale: 3 };
   if (id === 'watching') return { width: 768, height: 548, scale: 2.5 };
   return { width: 768, height: 480, scale: 2.5 };
 }

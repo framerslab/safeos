@@ -5,8 +5,8 @@
   }
 
   /* The row of keys reaches 12 px into the page's side margins and its run
-     keys take 6 px either side, so the longest key, Lost and Found, shows
-     whole between the strip's fades when it takes focus. */
+     keys take 6 px either side, so both run keys stand whole beside Play on
+     the narrowest phones. */
   .controls {
     margin-inline: -12px;
   }
