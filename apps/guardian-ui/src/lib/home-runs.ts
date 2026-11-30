@@ -1,6 +1,6 @@
 export const HOME_RUN_WIDE = '(min-width: 1280px)';
 
-export type RunId = 'dashboard' | 'watching' | 'alert' | 'lost-found' | 'settings';
+export type RunId = 'lost-found' | 'watching' | 'alert';
 export type RunSize = 'square' | 'wide';
 export type RunLook = 'light' | 'dark';
 

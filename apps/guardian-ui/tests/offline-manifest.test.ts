@@ -79,7 +79,7 @@ it('keeps both square WebP looks as optional offline pictures and excludes other
     'out/screenshots/monitoring.png': 'install',
   };
   const square = [];
-  for (const id of ['dashboard', 'watching', 'settings']) {
+  for (const id of ['lost-found', 'watching']) {
     for (const look of ['dark', 'light']) {
       square.push('/home/runs/' + id + '-square-' + look + '.webp');
       for (const size of ['square', 'wide']) {

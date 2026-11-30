@@ -4,7 +4,6 @@ import { mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { chromium } from '@playwright/test';
 import {
   captureNotifications, checkNotifications, encodeVariant, ffmpeg, limits,
   outputTime, readRecordingWords, sha256, spool, testPosterEncoders, wideView,
@@ -30,7 +29,7 @@ const scratch = process.env.RUNNER_TEMP ?? os.tmpdir();
 const workspace = await mkdtemp(path.join(scratch, 'safeos-frames-'));
 const publicRoot = new URL('../public/', import.meta.url);
 const sampleClip = 'home/sample-clip.mp4';
-const clipPaths = [...new Set(recipes.map(({ clip }) => clip).filter(Boolean))];
+const clipPaths = [...new Set(recipes.map(({ clip }) => clip))];
 const clips = await Promise.all(clipPaths.map(async (clip) => {
   const input = JSON.parse(await readFile(new URL(clip.replace(/\.mp4$/, '.json'), publicRoot), 'utf8'));
   const actualHash = sha256(await readFile(new URL(clip, publicRoot)));
@@ -81,7 +80,7 @@ async function recordVariant(browser, recipe, view, avif) {
     const viewport = await page.evaluate(() => [innerWidth, innerHeight, devicePixelRatio]);
     assert.deepEqual(viewport, [view.width, view.height, view.scale], 'The recording changed the app’s CSS viewport or device scale');
     const height = view.size === 'square' ? view.width : view.width * 5 / 8;
-    const top = await placeSubject(page, recipe, view, height);
+    const top = await placeSubject(page, recipe);
     const crop = { x: 0, y: top, width: view.width, height };
     const recording = await spool(cdp, dir, view);
     const stopReading = watchWords(page, crop);
@@ -89,7 +88,7 @@ async function recordVariant(browser, recipe, view, avif) {
     let frames;
     try {
       cut = await recipe.record({
-        page, view, top, crop, prepared, nextFrameAfter: recording.nextFrameAfter, captureFrame: recording.capture,
+        page, view, crop, nextFrameAfter: recording.nextFrameAfter, captureFrame: recording.capture,
         framesBetween: recording.framesBetween,
         sample: () => readRecordingWords(page, crop, { poster: true }),
         whole: (moment, { controls = true } = {}) => readRecordingWords(page, crop, { whole: true, controls, moment }),
@@ -222,10 +221,8 @@ async function recordAll(avif) {
   const runs = [];
   let browserVersion;
   for (const recipe of recipes) {
-    const input = recipe.clip ? sampleInput(recipe) : null;
-    const launch = (scale) => input ? launchSampleDevice(...input, 'chromium', scale) : chromium.launch({
-      channel: 'chromium', args: [`--force-device-scale-factor=${scale}`],
-    });
+    const input = sampleInput(recipe);
+    const launch = (scale) => launchSampleDevice(...input, 'chromium', scale);
     const browsers = {};
     try {
       browsers.square = await launch(3);

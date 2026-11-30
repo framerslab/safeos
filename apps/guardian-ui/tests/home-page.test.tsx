@@ -24,6 +24,7 @@ import * as detector from '@/lib/animal-detection';
 import { MODEL_BYTES, MODEL_MANIFEST_BYTES, MODEL_SIZE_MB, MODEL_URL, MODEL_WEIGHTS_BYTES } from '@/lib/detection-model-facts';
 import { STILLNESS_ALERT_MAX_MINUTES, STILLNESS_ALERT_MIN_MINUTES } from '@/lib/stillness-bounds';
 import { mediaPath, type HomeRunManifest } from '@/lib/home-runs';
+import { WAYS } from '@/lib/app-routes';
 import { HOME_LAST_CHANGED } from '@/lib/page-last-changed';
 import { homeRunPreloadScript, homeRunPreloads } from '@/lib/capture-preload';
 import { barredWording, homeWordingInputs } from '../scripts/home-wording.cjs';
@@ -78,12 +79,12 @@ describe('the page reads before any script runs and asks for nothing', () => {
     expect(all('#how-it-works details')).toHaveLength(6);
   });
 
-  it('opens on Watching and offers Dashboard, Lost and Found and Settings next', () => {
+  it('opens on Lost and Found and offers Watching next, and no other run', () => {
     const region = one('section[aria-label="Recorded runs of SafeOS Guardian"]');
     expect(region).not.toBeNull();
     const keys = Array.from(region!.querySelectorAll('button[data-run]')).map(words);
-    expect(keys).toEqual(['Watching', 'Dashboard', 'Lost and Found', 'Settings']);
-    expect(region!.querySelector('[aria-current="step"]')?.getAttribute('data-run')).toBe('watching');
+    expect(keys).toEqual(['Lost and Found', 'Watching']);
+    expect(region!.querySelector('[aria-current="step"]')?.getAttribute('data-run')).toBe('lost-found');
   });
 
   it('serves the recorded manifest’s keys and poster sizes on home', () => {
@@ -353,43 +354,52 @@ describe('recorded app runs', () => {
     expect(words(region?.querySelector('[data-run-caption]'))).toBe(first.description);
     expect(region?.querySelectorAll('.home-run__frame .corner-ticks i')).toHaveLength(4);
     expect(region?.querySelector('[aria-current="step"]')?.getAttribute('data-run')).toBe(first.id);
-    expect(region?.querySelector('button[aria-label="Previous run"]')?.hasAttribute('disabled')).toBe(true);
+    // The arrow keys join the row only once the script finds the steps do not fit beside Play.
+    for (const name of ['Previous run', 'Next run']) {
+      expect(region?.querySelector('button[aria-label="' + name + '"]')).toBeNull();
+    }
     expect(region?.querySelector('video')?.getAttribute('aria-describedby')).toBe('home-run-description-' + first.id);
     expect(region?.querySelector('video')?.getAttribute('aria-label')).toBe(first.description);
   });
 
-  it('names the kitten clip in both sample runs and says what Settings shows', () => {
+  it('opens on the Lost and Found caption and names Watching alone for a page with scripts off', () => {
     expect(words(region?.querySelector('[data-run-caption]'))).toBe(
-      'On a kitten clip, the kitten walks past, Motion crosses its line and the alert arrives.'
+      'The kitten clip compared with a photo from another day, and a possible sighting.'
     );
-    expect(all('noscript li').map(words)).toEqual(expect.arrayContaining([
-      "Dashboard. The kitten clip's movement and sound alerts, and the picture one of them kept.",
-      'Settings. Settings say what the device watches for and what raises an alert.',
-    ]));
-  });
-
-  it('describes opening the Dashboard movement alert and viewing its picture', () => {
-    const key = region?.querySelector('button[data-run="dashboard"]');
-    const description = page.getElementById(key?.getAttribute('aria-describedby') ?? '');
-    expect(Array.from(description?.querySelectorAll('li') ?? [], words)).toEqual([
-      '0–2 seconds. Since you last looked shows movement and sound alerts from the kitten clip.',
-      '2–7 seconds. The movement alert opens its kept picture of the kitten with its face in view.',
+    expect(all('noscript li').map(words)).toEqual([
+      'Watching. On a kitten clip, the kitten walks past, Motion crosses its line and the alert arrives.',
     ]);
   });
 
-  it.each(['watching', 'dashboard'] as const)('frames the wide %s run without app chrome', (id) => {
-    const run = recorded.runs.find((entry) => entry.id === id)!;
+  it('describes Lost and Found holding its possible sighting to check by eye', () => {
+    const key = region?.querySelector('button[data-run="lost-found"]');
+    const description = page.getElementById(key?.getAttribute('aria-describedby') ?? '');
+    expect(Array.from(description?.querySelectorAll('li') ?? [], words).at(-1)).toBe(
+      '5–9 seconds. A possible sighting asks "Could this be Toffee?" with the camera\'s picture beside the saved photo, to check by eye.'
+    );
+  });
+
+  it('holds no Dashboard or Settings run', () => {
+    for (const id of ['dashboard', 'settings']) {
+      expect(region?.querySelector('button[data-run="' + id + '"]')).toBeNull();
+      expect(page.getElementById('home-run-description-' + id)).toBeNull();
+      expect(one('template[data-run-poster="' + id + '"]')).toBeNull();
+    }
+  });
+
+  it('frames the wide Watching run without app chrome', () => {
+    const run = recorded.runs.find((entry) => entry.id === 'watching')!;
     for (const { crop, words: posterWords } of Object.values(run.variants.wide)) {
       expect(crop.y).toBeGreaterThan(0);
       const text = posterWords.map(({ word }) => word).join(' ');
       expect(text).not.toMatch(/SafeOS|Guardian|Settings Help|Motion and sound alerts that run in your browser/);
-      expect(text).toMatch(id === 'watching' ? /Motion .*Sound / : /Since you last looked.*Movement at.*Sound at/);
+      expect(text).toMatch(/Motion .*Sound /);
     }
   });
 
-  it('plays Lost and Found third, enrolled from photo 1 alone, and holds its possible sighting at the end', () => {
+  it('plays Lost and Found first of two, enrolled from photo 1 alone, and holds its possible sighting at the end', () => {
     const run = recorded.runs.find(({ id }) => id === 'lost-found');
-    expect(recorded.runs.map(({ id }) => id)).toEqual(['watching', 'dashboard', 'lost-found', 'settings']);
+    expect(recorded.runs.map(({ id }) => id)).toEqual(['lost-found', 'watching']);
     expect(recorded.omitted.map(({ id }) => id)).toEqual(['alert']);
     // Photos 2 and 3 are stills from the recording the clip comes from.
     expect(run?.photos).toEqual(['home/lost-found/photo-1.jpg']);
@@ -441,6 +451,49 @@ describe('recorded app runs', () => {
     expect(all('link[rel="preload"][as="image"]')).toHaveLength(0);
     for (const { href } of homeRunPreloads(first)) expect(box).toContain(href);
     expect(one('noscript style')?.textContent).toContain('var(--run-poster)');
+  });
+});
+
+describe('the calls beside the recorded runs', () => {
+  const region = one('section[aria-label="Recorded runs of SafeOS Guardian"]');
+  const calls = Array.from(region?.querySelectorAll('.home-run__calls a') ?? []);
+  const line = region?.querySelector('.home-run__people');
+
+  it('serves two links under the caption, in the order of the runs, each into setup with its way', () => {
+    expect(calls.map((link) => `${words(link)} ${bare(link.getAttribute('href'))}`)).toEqual([
+      'Find your lost pet /setup?next=lost-found',
+      'Start watching /setup?next=monitor',
+    ]);
+    const caption = region?.querySelector('[data-run-caption]');
+    expect(Number(caption?.compareDocumentPosition(calls[0])) & 4).toBe(4);
+    for (const link of calls) expect(link.querySelector('img, svg')).toBeNull();
+  });
+
+  it('names a way setup knows in every call', () => {
+    const named = Array.from(region?.querySelectorAll('.home-run__calls a, .home-run__people a') ?? [],
+      (link) => new URL(link.getAttribute('href') ?? '', 'https://safeos.sh').searchParams.get('next'));
+    expect(named).toEqual(['lost-found', 'monitor', 'security']);
+    for (const id of named) expect(WAYS.map((way) => String(way.id))).toContain(id);
+  });
+
+  it('says what People does today in one sentence, with its link into setup', () => {
+    expect(words(line)).toBe('To get an alert when someone comes into view, set up People.');
+    expect(Array.from(line?.querySelectorAll('a') ?? [], (link) => `${words(link)} ${bare(link.getAttribute('href'))}`))
+      .toEqual(['set up People /setup?next=security']);
+    expect(Number(calls[1]?.compareDocumentPosition(line!)) & 4).toBe(4);
+  });
+
+  it('keeps the calls as links, so Start setup stays the one key of the first screen', () => {
+    expect(calls).toHaveLength(2);
+    expect(region?.querySelectorAll('.home-run__calls button, .home-run__people button')).toHaveLength(0);
+    expect(all('.home-first a.key')).toHaveLength(1);
+  });
+
+  it('says nothing of a search for a person', () => {
+    const hero = [one('.home-first h1'), one('.home-statement'), region].map(words).join(' ');
+    expect(hero).toContain('set up People');
+    expect(hero).not.toMatch(/missing|lost person|find (?:a|your|the) (?:person|people)|track|identif|recogni/i);
+    expect(hero).not.toMatch(barredWording);
   });
 });
 

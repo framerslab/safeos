@@ -17,6 +17,11 @@ const LOOKS = ['light', 'dark'];
 const HEADLINE = 'Free motion and sound alerts from an old phone or laptop';
 const STATEMENT = 'SafeOS adds an alert. It does not replace a person nearby. A phone or a browser can sleep, lose power or drop the camera, so stay within reach.';
 const NEEDS_SCRIPT = 'Setup needs JavaScript. The rest of this page reads without it.';
+// The calls beside the recorded runs: each link's words, the way its address
+// names to setup, and the page a device whose setup is done ends on.
+const CALLS = [['Find your lost pet', 'lost-found', '/lost-found/'], ['Start watching', 'monitor', '/monitor/']];
+const PEOPLE_CALL = ['set up People', 'security', '/security/'];
+const PEOPLE_LINE = 'To get an alert when someone comes into view, set up People.';
 const DESCRIPTION = 'Get motion and sound alerts from an old phone, tablet or laptop. SafeOS Guardian runs in your browser, free and open source under the MIT License.';
 const PAGE_COLOURS = { light: 'rgb(248, 249, 250)', dark: 'rgb(11, 19, 27)' };
 const PANEL_COLOURS = { light: 'rgb(241, 243, 244)', dark: 'rgb(16, 26, 36)' };
@@ -104,7 +109,7 @@ export function measureText(root) {
     out.push({
       words: words.slice(0, 40),
       tag: element.tagName.toLowerCase(),
-      body: !!element.closest('main') && !!element.closest('h1, h2, h3, p, summary') && !element.closest('a, figcaption, [data-run-caption], .home-detection__tags'),
+      body: !!element.closest('main') && !!element.closest('h1, h2, h3, p, summary') && !element.closest('a, figcaption, [data-run-caption], [data-run-note], .home-detection__tags'),
       size: parseFloat(style.fontSize),
       face: style.fontFamily,
       weight: style.fontWeight,
@@ -304,7 +309,7 @@ function pageWordBoxes(disclosure) {
     const style = getComputedStyle(element);
     if (!element.getClientRects().length || style.visibility === 'hidden' || style.clipPath === 'inset(50%)') continue;
     const body = element.closest('main :is(h1,h2,h3,p,.home-detection__summary,.home-diagram__node,.home-server__list)')
-      && !element.closest('a, button, figcaption, [data-run-caption], .home-detection__tags, .home-diagram__inputs');
+      && !element.closest('a, button, figcaption, [data-run-caption], [data-run-note], .home-detection__tags, .home-diagram__inputs');
     const range = document.createRange();
     canvas.font = `${style.fontWeight} ${style.fontSize} ${style.fontFamily}`;
     for (const word of node.textContent.matchAll(/\S+/g)) {
@@ -343,6 +348,44 @@ function pageWordBoxes(disclosure) {
       width: rect.width / 2, height: 4 });
   }
   return { scale: window.devicePixelRatio, width: document.documentElement.clientWidth, height: document.documentElement.scrollHeight, boxes };
+}
+
+// Reads the calls under the recorded runs: the row of two links and the
+// sentence on People with its link, as a visitor sees them.
+function readCalls() {
+  const region = document.querySelector('.home-runs');
+  const row = region.querySelector('.home-run__calls');
+  const line = region.querySelector('.home-run__people');
+  const caption = region.querySelector('[data-run-caption]');
+  const read = (link) => {
+    const style = getComputedStyle(link);
+    const box = link.getBoundingClientRect();
+    return {
+      words: link.textContent.replace(/\s+/g, ' ').trim(),
+      href: link.getAttribute('href'),
+      left: box.left, right: box.right, top: box.top, bottom: box.bottom,
+      targets: [...link.getClientRects()].map((rect) => rect.height),
+      size: parseFloat(style.fontSize), weight: style.fontWeight, ink: style.color,
+      underline: style.textDecorationLine, underlineColour: style.textDecorationColor, underlineThickness: style.textDecorationThickness,
+      cut: link.scrollWidth > link.clientWidth + 1 || link.scrollHeight > link.clientHeight + 1,
+    };
+  };
+  const lineStyle = line && getComputedStyle(line);
+  return {
+    calls: row ? [...row.querySelectorAll('a')].map(read) : [],
+    captionBottom: caption.getBoundingClientRect().bottom,
+    captionInk: getComputedStyle(caption).color,
+    frameLeft: region.querySelector('.home-run__frame').getBoundingClientRect().left,
+    line: line ? {
+      words: line.textContent.replace(/\s+/g, ' ').trim(),
+      top: line.getBoundingClientRect().top,
+      size: parseFloat(lineStyle.fontSize), ink: lineStyle.color,
+      rows: Math.round(line.getBoundingClientRect().height / parseFloat(lineStyle.lineHeight)),
+      link: line.querySelector('a') ? read(line.querySelector('a')) : null,
+    } : null,
+    arrows: region.querySelectorAll('[aria-label="Previous run"], [aria-label="Next run"]').length,
+    sideways: document.documentElement.scrollWidth - document.documentElement.clientWidth,
+  };
 }
 
 // Measure the words themselves so inline link boxes cannot hide uneven line spacing.
@@ -482,6 +525,10 @@ export async function checkHomePage(browser, baseUrl, outDir) {
           poster: getComputedStyle(document.querySelector('.home-run__first-poster')).backgroundImage,
           labels: [...document.querySelectorAll('.home-runs button[data-run]')].map((key) => key.textContent.trim()),
           captions: document.querySelector('.home-runs noscript')?.textContent.trim(),
+          calls: [...document.querySelectorAll('.home-run__calls a, .home-run__people a')]
+            .map((link) => `${link.textContent.trim()} ${link.getAttribute('href')}${visible(link) ? '' : ' (not shown)'}`),
+          people: document.querySelector('.home-run__people')?.textContent.replace(/\s+/g, ' ').trim(),
+          arrows: document.querySelectorAll('.home-runs [aria-label="Previous run"], .home-runs [aria-label="Next run"]').length,
         };
       }, NEEDS_SCRIPT);
       expect(seen.h1 && seen.benefits === 3 && seen.statement, `first visit, scripts off, ${look}: the headline, benefits or statement is missing`);
@@ -497,6 +544,9 @@ export async function checkHomePage(browser, baseUrl, outDir) {
       expect(seen.poster.includes(firstRun.variants.square[look].poster.webp.path), 'Scripts off: ' + firstRun.key + ' poster for ' + look);
       expect(seen.labels.join(',') === runRecord.runs.map(({ key }) => key).join(','), 'Scripts off: every run label is present');
       expect(runRecord.runs.slice(1).every(({ description }) => seen.captions?.includes(description)), 'Scripts off: every run caption is present');
+      expect(seen.calls.join(' | ') === [...CALLS, PEOPLE_CALL].map(([words, way]) => `${words} /setup/?next=${way}`).join(' | ')
+        && plain(seen.people) === PEOPLE_LINE, `calls, scripts off, ${look}: the links are ${seen.calls.join(' | ')} and the line reads "${seen.people}"`);
+      expect(seen.arrows === 0, `run keys, scripts off, ${look}: an arrow key shows beside the run keys`);
       // A disclosure opens with scripts off.
       const question = page.locator('details.home-detection__card').nth(1);
       await question.locator('summary').click();
@@ -768,9 +818,9 @@ export async function checkHomePage(browser, baseUrl, outDir) {
           if (index) await page.locator('button[data-run="' + run.id + '"]').click();
           const variant = run.variants[width < 1280 ? 'square' : 'wide'][look];
           const posterWords = variant.words.map(({ word }) => word).join(' ');
-          if (run.id === 'dashboard') {
-            expect(posterWords.includes('Since you last looked') && posterWords.includes('Movement at')
-              && posterWords.includes('Sound at'), 'Dashboard poster omits the watch’s alerts at ' + width + ' px, ' + look);
+          if (run.id === 'lost-found') {
+            expect(posterWords.includes('Could this be Toffee?'),
+              'Lost and Found poster omits the possible sighting’s question at ' + width + ' px, ' + look);
           }
           if (run.id === 'watching') {
             expect(posterWords.includes('Motion') && posterWords.includes('Sound'),
@@ -832,9 +882,12 @@ export async function checkHomePage(browser, baseUrl, outDir) {
         const bar = document.querySelector('nav[aria-label="Site"] .site-header__bar');
         const tops = [...bar.querySelectorAll('a, button')].filter((element) => element.getBoundingClientRect().width > 0)
           .map((element) => { const box = element.getBoundingClientRect(); return Math.round(box.top + box.height / 2); });
-        const cut = [...document.querySelectorAll('main a.key, main .link-row, main summary')].filter((element) => element.scrollWidth > element.clientWidth + 1).map((element) => element.textContent.trim());
+        const cut = [...document.querySelectorAll('main a.key, main .link-row, main .home-run__calls a, main summary')].filter((element) => element.scrollWidth > element.clientWidth + 1).map((element) => element.textContent.trim());
         const wordmark = bar.querySelector('.wordmark');
+        const calls = [...document.querySelectorAll('.home-run__calls a')].map((link) => link.getBoundingClientRect());
         return {
+          calls: calls.length === 2 && Math.abs(calls[0].top - calls[1].top) < 1 && calls[0].right <= calls[1].left + 0.5
+            && calls.every((box) => box.height >= 43.5 && box.left >= -0.5 && box.right <= document.documentElement.clientWidth + 0.5),
           rows: new Set(tops).size,
           over: bar.scrollWidth > bar.clientWidth + 1,
           menu: !!document.querySelector('.site-header__menu-key')?.getBoundingClientRect().width,
@@ -856,6 +909,7 @@ export async function checkHomePage(browser, baseUrl, outDir) {
       expect(row.deviceStacks, `larger text at ${width} px: the device section has not stacked`);
       if (width === 820) expect(row.menu, 'header, larger text at 820 px: the links did not move into the Menu');
       expect(row.cut.length === 0, `larger text at ${width} px: cut labels: ${row.cut.join(', ')}`);
+      expect(row.calls, `calls, larger text at ${width} px: the two links under the recorded runs are not side by side on one row, whole on the screen`);
       await page.screenshot({ path: path.join(outDir, `home-larger-text-${width}-light.png`) });
     });
   }
@@ -1333,6 +1387,89 @@ export async function checkHomePage(browser, baseUrl, outDir) {
   }
 
   await writeFile(path.join(outDir, 'home-first-bounds.json'), JSON.stringify(firstScreenBounds, null, 2));
+
+  // ---------------------------------------------------------------------------
+  // The calls beside the recorded runs
+  // ---------------------------------------------------------------------------
+
+  // Under the caption: one row of two links in the runs' order, then one
+  // sentence on People with its link. The row is one row at every width, each
+  // link is 44 px tall in the ink with the look's green under it, and no
+  // arrow key stands beside the run keys while both fit.
+  for (const width of [320, 360, 390, 430, 480, 768, 1280]) {
+    for (const look of LOOKS) {
+      await open({ name: 'calls beside the runs', width, height: width >= 768 ? 800 : 844, look, reducedMotion: 'reduce' }, async (page) => {
+        await visit(page);
+        const at = `at ${width} px, ${look}`;
+        const seen = await page.evaluate(readCalls);
+        const wanted = CALLS.map(([words, way]) => `${words} /setup/?next=${way}`).join(' | ');
+        const got = seen.calls.map(({ words, href }) => `${words} ${href}`).join(' | ');
+        expect(got === wanted, `calls ${at}: the row reads ${got || 'nothing'}`);
+        const [first, second] = seen.calls;
+        if (first && second) {
+          expect(Math.abs(first.top - second.top) < 1 && Math.abs(first.bottom - second.bottom) < 1 && first.right <= second.left + 0.5,
+            `calls ${at}: the two links are not side by side on one row`);
+          expect(first.top >= seen.captionBottom - 0.5, `calls ${at}: the row starts at ${first.top}, above the caption's foot at ${seen.captionBottom}`);
+          expect(Math.abs(first.left - seen.frameLeft) < 1, `calls ${at}: the row starts ${first.left - seen.frameLeft} px from the recording's left edge`);
+          const apart = second.left - first.right;
+          expect(Math.abs(apart - (width < 352 ? 16 : 24)) < 1, `calls ${at}: the links are ${apart} px apart`);
+        }
+        for (const call of seen.calls) {
+          expect(call.targets.length === 1 && call.targets[0] >= 43.5, `calls ${at}: "${call.words}" is ${call.targets.join(', ')} px tall, expected 44 px`);
+          expect(call.size >= 16 && call.weight === '700' && call.ink === INK[look],
+            `calls ${at}: "${call.words}" is ${call.size} px at weight ${call.weight} in ${call.ink}`);
+          expect(call.underline === 'underline' && call.underlineColour === SOLID_KEY[look].fill && call.underlineThickness === '2px',
+            `calls ${at}: "${call.words}" has ${call.underline} ${call.underlineThickness} in ${call.underlineColour} under it`);
+          expect(!call.cut && call.left >= 0 && call.right <= width, `calls ${at}: "${call.words}" is cut or runs off the screen`);
+        }
+        expect(seen.line && plain(seen.line.words) === PEOPLE_LINE, `People line ${at}: reads "${seen.line?.words}"`);
+        if (seen.line) {
+          if (second) expect(seen.line.top >= second.bottom - 0.5, `People line ${at}: starts above the calls' foot`);
+          expect(seen.line.size >= 16 && seen.line.ink === seen.captionInk, `People line ${at}: ${seen.line.size} px in ${seen.line.ink}, the caption is ${seen.captionInk}`);
+          const most = width >= 1280 ? 1 : width >= 768 ? 2 : 3;
+          expect(seen.line.rows >= 1 && seen.line.rows <= most, `People line ${at}: ${seen.line.rows} lines, at most ${most}`);
+          const link = seen.line.link;
+          expect(link && link.words === PEOPLE_CALL[0] && link.href === `/setup/?next=${PEOPLE_CALL[1]}`,
+            `People line ${at}: its link reads "${link?.words}" to ${link?.href}`);
+          if (link) {
+            expect(link.targets.length > 0 && link.targets.every((height) => height >= 43.5),
+              `People line ${at}: "${link.words}" has targets of ${link.targets.join(', ')} px, expected 44 px`);
+            expect(link.weight === '700' && link.ink === INK[look] && link.underline === 'underline' && link.underlineColour === SOLID_KEY[look].fill,
+              `People line ${at}: "${link.words}" is weight ${link.weight} in ${link.ink} with ${link.underline} in ${link.underlineColour}`);
+          }
+        }
+        expect(seen.arrows === 0, `run keys ${at}: an arrow key shows though both run keys fit`);
+        expect(seen.sideways <= 0, `calls ${at}: the page scrolls sideways`);
+        if (width === 390 || width === 1280) {
+          await page.locator('.home-runs').screenshot({ path: path.join(outDir, `home-calls-${width}-${look}.png`) });
+        }
+      });
+    }
+  }
+
+  // Each call opens setup with its way named. A device whose setup is done is
+  // sent on to the way's own page.
+  for (const [words, way, destination] of [...CALLS, PEOPLE_CALL]) {
+    await open({ name: `calls, "${words}"`, width: 390 }, async (page) => {
+      await visit(page);
+      await Promise.all([
+        page.waitForURL((url) => /^\/setup\/?$/.test(url.pathname) && url.searchParams.get('next') === way, { timeout: 15_000 }),
+        page.locator('.home-runs').getByRole('link', { name: words, exact: true }).click(),
+      ]);
+      await page.getByRole('heading', { level: 1, name: 'Use this device to watch a place', exact: true }).waitFor({ timeout: 15_000 });
+    });
+    await open({ name: `calls, setup done, "${words}"`, width: 390 }, async (page) => {
+      await visit(page);
+      await page.getByText('Setup is done on this device.', { exact: true }).waitFor({ timeout: 10_000 });
+      const call = page.locator('.home-runs').getByRole('link', { name: words, exact: true });
+      const href = await call.getAttribute('href');
+      expect(href === `/setup/?next=${way}`, `calls, setup done: "${words}" opens ${href}`);
+      await Promise.all([
+        page.waitForURL((url) => url.pathname.replace(/\/$/, '') === destination.replace(/\/$/, ''), { timeout: 15_000 }),
+        call.click(),
+      ]);
+    }, { setupDone: true });
+  }
 
   // The start key opens setup; the words that left the page are gone.
   await open({ name: 'words', width: 1280, height: 800 }, async (page) => {
