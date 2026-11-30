@@ -482,9 +482,17 @@ export async function checkRunPolicies(browser, baseUrl, runs) {
     assert.equal(row.page, 390, 'The page scrolls sideways at larger text');
     await button(page, 'Previous run').click();
     assert.equal(await selector(page, ids.at(-2)).getAttribute('aria-current'), 'step');
+    // An arrow key that leaves the row while it has focus hands focus to the
+    // run key in view; it must not fall to the page.
+    await button(page, 'Next run').focus();
     await larger.evaluate((style) => style.remove());
     await button(page, 'Previous run').waitFor({ state: 'detached', timeout: 5000 });
     assert.equal(await button(page, 'Next run').count(), 0, 'Next run stays at the usual text size');
+    const focused = await page.evaluate(() => {
+      const held = document.activeElement;
+      return held?.getAttribute('data-run') ?? held?.tagName ?? null;
+    });
+    assert.equal(focused, ids.at(-2), 'Focus left the row with the arrow key that had it');
   });
 
   await inContext('two full passes and a quiet reset', { serviceWorkers: 'block' }, async (page) => {
