@@ -61,7 +61,7 @@ interface FrameCardProps {
   frame: IntrusionFrameDB;
   isSelected: boolean;
   onSelect: () => void;
-  onView: () => void;
+  onView: (opener: HTMLButtonElement | null) => void;
 }
 
 function FrameCard({
@@ -70,6 +70,7 @@ function FrameCard({
   onSelect,
   onView,
 }: FrameCardProps) {
+  const openerRef = useRef<HTMLButtonElement>(null);
   const overLimit = frame.personCount > frame.allowedCount;
   const timeAgo = getTimeAgo(frame.timestamp);
 
@@ -82,7 +83,7 @@ function FrameCard({
           ? 'border-slate-700 opacity-75'
           : 'border-red-500/50 hover:border-red-400'
       }`}
-      onClick={onView}
+      onClick={() => onView(openerRef.current)}
     >
       {/* Thumbnail */}
       <div className="aspect-video bg-slate-800 relative">
@@ -101,10 +102,11 @@ function FrameCard({
         {/* The key that opens the picture from the keyboard. A pointer's press goes through it to the
             card, as before; Tab reaches it, and Enter or Space opens the picture. */}
         <button
+          ref={openerRef}
           type="button"
           className="absolute inset-0 w-full h-full pointer-events-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-emerald-400"
           aria-label={openPictureName(timeWords(frame.timestamp))}
-          onClick={(e) => { e.stopPropagation(); onView(); }}
+          onClick={(e) => { e.stopPropagation(); onView(e.currentTarget); }}
         />
 
         {/* Selection: a tick box named for its picture, 24 px in a 44 px target */}
@@ -385,6 +387,7 @@ export function IntrusionGallery({ className = '', limit }: IntrusionGalleryProp
   const lastRead = useRef(0);
   const headingRef = useRef<HTMLHeadingElement>(null);
   const closeRef = useRef<HTMLButtonElement>(null);
+  const viewerOpenedFrom = useRef<HTMLButtonElement | null>(null);
   const askedFrom = useRef<HTMLElement | null>(null);
 
   // Load frames
@@ -438,7 +441,7 @@ export function IntrusionGallery({ className = '', limit }: IntrusionGalleryProp
   // Handle actions
   const handleAcknowledge = async (id: string) => {
     await acknowledgeIntrusionFrame(id);
-    await loadFrames();
+    await loadFrames(false);
     setViewingFrame((open) => (open && open.id === id ? { ...open, acknowledged: true } : open));
   };
 
@@ -452,6 +455,11 @@ export function IntrusionGallery({ className = '', limit }: IntrusionGalleryProp
     requestAnimationFrame(() => from?.focus());
   };
   const focusHeading = () => requestAnimationFrame(() => headingRef.current?.focus());
+  const closeViewer = () => {
+    setViewingFrame(null);
+    const opener = viewerOpenedFrom.current;
+    requestAnimationFrame(() => (opener?.isConnected ? opener : headingRef.current)?.focus());
+  };
 
   // One picture, from its viewer: the next picture shows, or the viewer closes after the last.
   const deleteOne = async (id: string) => {
@@ -471,13 +479,13 @@ export function IntrusionGallery({ className = '', limit }: IntrusionGalleryProp
     setFrames(rest);
     setSelectedIds((prev) => { const next = new Set(prev); next.delete(id); return next; });
     setSaid(deletedPicturesWords(1));
-    if (rest.length === 0) {
-      setViewingFrame(null);
-      focusHeading();
-    } else {
-      setViewingFrame(rest[Math.min(index, rest.length - 1)]);
+    const next = rest[Math.min(index, rest.length - 1)] ?? null;
+    setViewingFrame((open) => open?.id === id ? next : open);
+    if (!next) {
+      requestAnimationFrame(() => { if (focusIsLost()) headingRef.current?.focus(); });
     }
-    void loadFrames();
+    setStats(null);
+    void loadFrames(false);
   };
 
   const deleteSelected = async (ids: string[]) => {
@@ -675,7 +683,11 @@ export function IntrusionGallery({ className = '', limit }: IntrusionGalleryProp
               frame={frame}
               isSelected={selectedIds.has(frame.id)}
               onSelect={() => toggleSelection(frame.id)}
-              onView={() => { setRefusedId(null); setViewingFrame(frame); }}
+              onView={(opener) => {
+                viewerOpenedFrom.current = opener;
+                setRefusedId(null);
+                setViewingFrame(frame);
+              }}
             />
           ))}
         </div>
@@ -690,7 +702,7 @@ export function IntrusionGallery({ className = '', limit }: IntrusionGalleryProp
           deleting={deletingCount !== null}
           failed={refusedId === viewingFrame.id}
           closeRef={closeRef}
-          onClose={() => setViewingFrame(null)}
+          onClose={closeViewer}
           onPrevious={handlePreviousFrame}
           onNext={handleNextFrame}
           hasPrevious={viewingIndex > 0}

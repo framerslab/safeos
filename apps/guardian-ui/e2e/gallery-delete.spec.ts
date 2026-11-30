@@ -62,6 +62,7 @@ test('People\'s gallery deletes an opened picture and then all its pictures, ask
   // The next picture shows; the gallery holds two.
   await expect(viewer).toBeVisible();
   await viewer.getByRole('button', { name: 'Close', exact: true }).click();
+  await expect(page.getByRole('heading', { name: 'People history' })).toBeFocused();
   await expect(page.getByRole('button', { name: 'Delete all 2 pictures', exact: true })).toBeVisible();
 
   await page.getByRole('button', { name: 'Delete all 2 pictures', exact: true }).click();
