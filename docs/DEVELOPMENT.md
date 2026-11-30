@@ -451,7 +451,7 @@ prints an error and carries on.
 | `docker-publish.yml` | Build & push | On `master`, builds and pushes `ghcr.io/<owner>/safeos-api` and `ghcr.io/<owner>/safeos-ui` for `linux/amd64` and `linux/arm64` (a 64-bit Raspberry Pi pulls the same tags). On a pull request that changes the Dockerfile or anything copied into the images it builds both platforms without pushing. This is the only workflow that publishes images |
 | `pictures.yml` | Capture pictures | Screenshots of the web app (see below), with browser checks of the home page and the app's pages for the pull request's own build. On that build it also opens How it works, the six technical posts, the FAQ and the blog's index at 390 and 1280 px in both looks and fails when a navigation row (the header's row, the page's trail, the links under an article) takes more than one row or a link in it wraps, when the page scrolls sideways, when a heading of the page's words is drawn in the other look's ink, when the served page lacks its canonical address or (except the blog's index) its one JSON-LD graph, or when a word reads under the readability rule: body text (headings and the words of paragraphs and list items) under 18 px or 12:1 against the colour behind it, any other word (links, code, captions, tables, the meta row, the trail, the diagrams' words, the search field's placeholder) under 15 px or 7:1, a glyph such as the trail's separator under 4.5:1 (`apps/guardian-ui/scripts/article-checks.mjs`, results in `article-checks.json` in the `pictures` artifact) |
 | `pictures.yml` | Capture the home page pictures | Makes stills from the sample clip through Chromium's fake camera, the sharing card and install pictures, and captures each alert picture state |
-| `pictures.yml` | Record the home page runs | Records the app on the branch being built and publishes the complete `home-runs` artifact |
+| `pictures.yml` | Record the home page runs | Records Lost and Found's wide dark variant with each answer from the page 0.25 s late, which must hold its possible sighting 2.5 seconds, then records the app on the branch being built and publishes the complete `home-runs` artifact |
 | `pictures.yml` | Check the committed home runs | Checks files, recording inputs, source ancestry and available producer bytes |
 
 `measure.yml` (Measure) is apart from these: it runs on each push to
@@ -659,7 +659,51 @@ holds Watch for with Toffee's one saved photo for
 two seconds, then presses Start watching, and the watch compares the sample
 clip at the app's default Lost and Found settings. The possible sighting must
 arrive before five seconds; from five seconds the run holds its entry, the
-camera's picture beside the saved photo, through the end of the nine-second run. Its Motion
+camera's picture beside the saved photo, through the end of the nine-second run.
+The watch compares the camera's frames on the page's main thread, and on a slow
+runner a call from the recorder waits there behind a comparison, so one call,
+made before the possible sighting, leaves the steps from the sighting to the
+held entry to the page: it waits for the entry's pictures, decodes them and
+waits for five seconds itself, then in one task brings the entry into view in
+one jump, settles it and reads its parts and words. The hold counts from the
+first frame of the last unbroken run of frames recorded after that task that
+show what the run's last frame shows, cut to the crop, within 12 grey levels
+on average at 160 by 100 pixels:
+the camera's own frames are drawn apart from the page's, so a frame recorded
+just after the task can still show the camera where the entry comes, and it
+does not count. The frames it reads are those recorded by the end of the run,
+once their files are written; a frame that comes in while they are written is
+not among them. That frame must come by 6.5 seconds, and the entry's close-up
+and camera's picture must be in by then; a run that misses either fails with
+the time of each step, from the press of Start watching to that frame or to
+each picture that came, and each run writes the same times to the job's log.
+Before the
+runs, the job records the wide dark variant once with each answer the page
+gives the recorder 0.25 seconds late from the live picture on
+(`HOME_RUN_LATE_ANSWERS`, which writes no manifest), as answers come on a slow
+runner, and that run must keep the same times. The delay is 0 or whole
+milliseconds from 0.001 to 2147483.647 seconds, the delays a Node timer waits
+as it is given. On a slow runner the
+comparison itself held the main thread for 3.7 of the 5.1 seconds from the
+press to the hold, 3.2 seconds of it in two colour reads, the colour histogram,
+which made a string key for each pixel, and the dominant colours, which made an
+object for each; the entry's pictures are saved in steps that each wait behind
+a comparison, and they were not in by 6.5 seconds. Both reads count into typed
+arrays and make no string or object for a pixel, and the clustering stops at
+the round that leaves its centroids as they were.
+`tests/colour-reads-same.test.ts` holds their answers to those of the
+per-pixel reads they replaced, kept in the test as they were, and holds a
+320 by 240 frame's reads to at most a quarter of those reads' time. The entry's pictures are two
+JPEGs the page encodes from a canvas. On the page's main thread Chromium
+encodes such a JPEG in the thread's idle time and starts it at once only when
+no idle time has come in one second; on a slow runner the comparison left so
+little idle time that the pictures came 2.2 seconds after the page asked for
+them. The recorder's browser (`launchSampleDevice` in
+`scripts/home-run-seed.mjs`) runs with `NoIdleEncodingForWebTests`, the
+setting Chromium's own web tests use, which encodes them on a worker thread,
+and before each Lost and Found run the page encodes a 640 by 480 JPEG while
+it is kept busy with no idle time: one that takes a second or more fails the
+run. Its Motion
 starts at its least sensitive setting and its microphone hears silence, so no
 other alert joins the entry; a run with any other alert fails. The recorder hands the page
 the files the run's `photos` name and nothing else, reads each file once and gives the file
@@ -775,7 +819,11 @@ record. It compares the available artifact with every committed byte.
 It then reads the encoded frames of each committed Watching recording with
 `scripts/home-run-held.mjs`: the last 2.5 seconds must show the alert the
 watch scrolled to, not the camera from the moment Motion crossed its line,
-and every frame of them must hold still. While recording, the producer moves each held page (the
+and every frame of them must hold still. It reads each Lost and Found
+recording too: its poster, the run's first held frame, must show the entry the
+last 2.5 seconds hold, with a mean difference of at most 12 grey levels at
+160 by 100 pixels, the bound the Watching check holds its frames to, and not
+the camera from before the entry came into view. While recording, the producer moves each held page (the
 opened Dashboard picture, the Watching alert and each screen of Settings)
 by the fewest pixels that keep every line of words whole at the
 crop's edges, and fails a held frame that still cuts a word. The Watching
@@ -785,8 +833,8 @@ frame of each held page; when the screencast sends none, because the page
 stopped changing, a DevTools screenshot of the same size is kept as that
 frame.
 The same job runs `scripts/home-run-scripts.test.mjs` with `node --test`:
-tests of the screencast timing, the flash check, the held-alert check,
-the stylesheet inputs and the Settings list's moves, on generated frames and
+tests of the screencast timing, the flash check, the held-alert check, the
+Lost and Found poster check, the stylesheet inputs and the Settings list's moves, on generated frames and
 clips; the Settings test draws a list of words moved as the recipe says and
 gives the frames to the flash check, with each kept frame made up to three
 paints before its moment; a test that every script

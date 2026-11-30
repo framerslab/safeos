@@ -14,11 +14,16 @@ export const recordingSettings = {
   },
 };
 
+// An alert's pictures are JPEGs the page encodes from a canvas. On the page's main thread Chromium
+// encodes them in the thread's idle time, and a page kept busy, as a slow runner's watch is by its
+// comparison of frames, gets them seconds late. NoIdleEncodingForWebTests, the setting Chromium's
+// own web tests run with, encodes them on a worker thread at once.
 export function launchSampleDevice(video, audio, channel, scale) {
   return chromium.launch({
     channel,
     args: [
       ...(scale ? [`--force-device-scale-factor=${scale}`] : []),
+      '--enable-blink-features=NoIdleEncodingForWebTests',
       '--use-fake-device-for-media-stream',
       '--use-fake-ui-for-media-stream',
       `--use-file-for-fake-video-capture=${path.resolve(video)}`,
