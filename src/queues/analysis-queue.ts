@@ -337,12 +337,16 @@ export class AnalysisQueue {
     // A retry keeps the same result and alert identity.
     result.id = job.id;
 
-    // Store result
+    // Store the result only while this worker still holds the claim.
     await db.run(
       `INSERT OR IGNORE INTO analysis_results
        (id, stream_id, frame_id, concern_level, description, detected_issues, 
         processing_time_ms, model_used, is_cloud_fallback, created_at)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+       SELECT ?, ?, ?, ?, ?, ?, ?, ?, ?, ?
+       WHERE EXISTS (
+         SELECT 1 FROM analysis_queue
+         WHERE id = ? AND stream_id = ? AND status = 'processing' AND retries IS ?
+       )`,
       [
         result.id,
         result.streamId,
@@ -354,15 +358,16 @@ export class AnalysisQueue {
         result.modelUsed,
         result.isCloudFallback ? 1 : 0,
         now(),
+        job.id,
+        job.stream_id,
+        job.retries,
       ]
     );
 
-    // Use the persisted result even if another attempt already saved it.
-    result = (await this.readStoredResult(job.id))!;
-    if (!result) throw new Error('Analysis result was not stored');
-    // Create alert if concern level is medium or higher
-    if (['medium', 'high', 'critical'].includes(result.concernLevel)) {
-      await this.createAlert(result);
+    // A retry may already have saved the result, or a delete may have removed it and its claim.
+    const saved = await this.readStoredResult(job.id);
+    if (saved && ['medium', 'high', 'critical'].includes(saved.concernLevel)) {
+      await this.createAlert(saved);
     }
   }
 
