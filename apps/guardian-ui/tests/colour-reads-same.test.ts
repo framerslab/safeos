@@ -232,6 +232,10 @@ describe('the colour reads give the answers of the per-pixel reads they replaced
     expectSameReads(picture, [258 ** 3], []);
   });
 
+  it('on sparse grids with repeated colours, see-through pixels and very wide level values', () => {
+    expectSameReads(noise(31, 17, 20), [17 ** 3, 32 ** 3, Number.MAX_VALUE], []);
+  });
+
   it('on buckets of equal size, which keep the order their first pixel came in', () => {
     const colours = [{ r: 250, g: 10, b: 10 }, { r: 10, g: 250, b: 10 }, { r: 10, g: 10, b: 250 }, { r: 120, g: 120, b: 120 }];
     expectSameReads(blocks(16, 16, colours, 4));

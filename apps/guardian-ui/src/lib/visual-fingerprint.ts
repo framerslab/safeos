@@ -241,8 +241,12 @@ export function extractColorHistogram(
   imageData: ImageData,
   buckets: number = 32
 ): ColorBucket[] {
-  const levels = histogramLevels(buckets); // Levels per channel
+  const levels = histogramLevels(buckets);
   const step = 256 / levels;
+  const cells = levels ** 3;
+  // The dense arrays cost 28 bytes per cell. Limit them to 112 KiB.
+  if (!(cells <= 4096)) return extractSparseHistogram(imageData, buckets, step);
+
   // The level of each of the 256 values of a channel.
   const levelOf = new Uint8Array(256);
   for (let value = 0; value < 256; value++) levelOf[value] = Math.floor(value / step);
@@ -253,7 +257,6 @@ export function extractColorHistogram(
   // Each bucket's count and representative colour, by the bucket's number, with
   // no string or object made for a pixel: the watch reads every pixel of each
   // region it scans. `order` holds the buckets in the order their first pixel came.
-  const cells = levels * levels * levels;
   const counts = new Uint32Array(cells);
   const reds = new Float64Array(cells);
   const greens = new Float64Array(cells);
@@ -298,6 +301,39 @@ export function extractColorHistogram(
     .slice(0, buckets);
 
   return histogram;
+}
+
+/** Only the cells occupied by opaque pixels need storage on a wide grid. */
+function extractSparseHistogram(imageData: ImageData, buckets: number, step: number): ColorBucket[] {
+  const { data, width, height } = imageData;
+  const levelOf = new Float64Array(256);
+  for (let value = 0; value < levelOf.length; value++) levelOf[value] = Math.floor(value / step);
+
+  const occupied = new Map<string, { color: RGB; count: number }>();
+  for (let i = 0; i < data.length; i += 4) {
+    if (data[i + 3] < 128) continue;
+    const r = data[i];
+    const g = data[i + 1];
+    const b = data[i + 2];
+    // A tuple of levels stays distinct even when a grid index would exceed Number's integer precision.
+    const key = `${levelOf[r]}-${levelOf[g]}-${levelOf[b]}`;
+    const existing = occupied.get(key);
+    if (!existing) {
+      occupied.set(key, { color: { r, g, b }, count: 1 });
+      continue;
+    }
+    const { color, count } = existing;
+    existing.count += 1;
+    color.r = Math.round((color.r * count + r) / existing.count);
+    color.g = Math.round((color.g * count + g) / existing.count);
+    color.b = Math.round((color.b * count + b) / existing.count);
+  }
+
+  return Array.from(occupied.values(), ({ color, count }) => ({
+    color,
+    count,
+    percentage: (count / (width * height)) * 100,
+  })).sort((a, b) => b.count - a.count).slice(0, buckets);
 }
 
 /**
