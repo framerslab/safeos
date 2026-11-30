@@ -138,3 +138,26 @@ it('keeps a session when the saved address names its server with other letter ca
   expect(auth.getState()).toMatchObject({ sessionToken: 'saved-token', mode: 'full' });
   expect(calls.filter((call) => call.method === 'POST')).toEqual([]);
 });
+
+it('saves no new session when the read for a session of the saved server fails, as when the first read fails', async () => {
+  (await oldTab({ alerts: [], sessions: [{ ...session, serverUrl: OTHER }] })).close();
+  server({ create: () => sessionAnswer('new-token', elsewhere, 'new-session') });
+  jest.resetModules();
+  // The read of the sessions of the saved server fails; the first read answers.
+  jest.doMock('@/lib/client-db', () => {
+    const actual = jest.requireActual<typeof import('@/lib/client-db')>('@/lib/client-db');
+    return { ...actual, readLocalSession: async (id: string | null, usable?: unknown) => {
+      if (usable) throw new DOMException('The session store cannot be read', 'UnknownError');
+      return actual.readLocalSession(id);
+    } };
+  });
+  let auth!: (typeof import('@/stores/auth-store'))['useAuthStore'];
+  try {
+    auth = (await import('@/stores/auth-store')).useAuthStore;
+  } finally {
+    jest.dontMock('@/lib/client-db');
+  }
+  await auth.getState().initialize();
+  expect(auth.getState().sessionToken).toBe('new-token');
+  expect((await stored('local_session')).map((row) => row.id)).toEqual(['saved-session']);
+});
