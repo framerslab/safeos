@@ -400,9 +400,20 @@ const describe = (r: Read) =>
 // The walk
 // =============================================================================
 
+/** Two of the page's frames, then a tenth of a second. */
+async function nextFrames(page: Page): Promise<void> {
+  await page.evaluate(
+    () => new Promise<void>((done) => requestAnimationFrame(() => requestAnimationFrame(() => done()))),
+  );
+  await page.waitForTimeout(100);
+}
+
 /**
  * Waits for the fonts and for the page's words to settle (a client page fills
- * in after it starts; an old address forwards to its new page), then reads.
+ * in after it starts; an old address forwards to its new page), then reads
+ * until two reads a few frames apart agree, so a page caught in the middle of
+ * a change (an old address that forwards from a page built in the look to one
+ * that is not, read in the frame its shell changes) is read again at rest.
  */
 async function settledReads(page: Page): Promise<Read[]> {
   for (let attempt = 0; ; attempt += 1) {
@@ -416,7 +427,14 @@ async function settledReads(page: Page): Promise<Read[]> {
         last = now;
         await page.waitForTimeout(250);
       }
-      return await page.evaluate(readType);
+      let reads = await page.evaluate(readType);
+      for (let i = 0; i < 10; i += 1) {
+        await nextFrames(page);
+        const again = await page.evaluate(readType);
+        if (JSON.stringify(again) === JSON.stringify(reads)) return again;
+        reads = again;
+      }
+      return reads;
     } catch (error) {
       // A forward replaced the page while it was read: read the new one.
       if (attempt >= 3 || !/context was destroyed|navigat/i.test(String(error))) throw error;
