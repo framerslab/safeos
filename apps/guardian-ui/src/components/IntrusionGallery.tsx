@@ -369,13 +369,7 @@ interface IntrusionGalleryProps {
 
 export function IntrusionGallery({ className = '', limit }: IntrusionGalleryProps) {
   const [frames, setFrames] = useState<IntrusionFrameDB[]>([]);
-  const [stats, setStats] = useState<IntrusionStats>({
-    totalIntrusions: 0,
-    unacknowledged: 0,
-    last24Hours: 0,
-    last7Days: 0,
-    averagePersonCount: 0,
-  });
+  const [stats, setStats] = useState<IntrusionStats | null>(null);
   const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
   const [viewingFrame, setViewingFrame] = useState<IntrusionFrameDB | null>(null);
   const [isLoading, setIsLoading] = useState(true);
@@ -388,27 +382,31 @@ export function IntrusionGallery({ className = '', limit }: IntrusionGalleryProp
   const [problem, setProblem] = useState<string | null>(null);
   const [readFailed, setReadFailed] = useState(false);
   const [said, setSaid] = useState('');
+  const lastRead = useRef(0);
   const headingRef = useRef<HTMLHeadingElement>(null);
   const closeRef = useRef<HTMLButtonElement>(null);
   const askedFrom = useRef<HTMLElement | null>(null);
 
   // Load frames
   // A read the browser refuses is not an empty gallery: the pictures on screen stay, and a line says so.
-  const loadFrames = useCallback(async () => {
-    setIsLoading(true);
+  const loadFrames = useCallback(async (showLoading = true) => {
+    const read = ++lastRead.current;
+    if (showLoading) setIsLoading(true);
     try {
       const [loadedFrames, loadedStats] = await Promise.all([
         readAllIntrusionFrames(),
         getIntrusionStats(),
       ]);
+      if (read !== lastRead.current) return;
       setFrames(limit ? loadedFrames.slice(0, limit) : loadedFrames);
       setStats(loadedStats);
       setReadFailed(false);
     } catch (error) {
+      if (read !== lastRead.current) return;
       console.error('[IntrusionGallery] Failed to load frames:', error);
       setReadFailed(true);
     } finally {
-      setIsLoading(false);
+      if (read === lastRead.current) setIsLoading(false);
     }
   }, [limit]);
 
@@ -486,14 +484,21 @@ export function IntrusionGallery({ className = '', limit }: IntrusionGalleryProp
     setAsking(null);
     setDeletingCount(ids.length);
     const refused: string[] = [];
+    const deleted = new Set<string>();
     for (const id of ids) {
       if ((await deleteIntrusionFrame(id)) === 'failed') refused.push(id);
+      else deleted.add(id);
     }
     setDeletingCount(null);
     setSelectedIds(new Set(refused));
     setProblem(refused.length > 0 ? selectionRefused(refused.length) : null);
-    if (ids.length > refused.length) setSaid(deletedPicturesWords(ids.length - refused.length));
-    await loadFrames();
+    if (deleted.size > 0) {
+      setFrames((previous) => previous.filter((frame) => !deleted.has(frame.id)));
+      setViewingFrame((open) => open && deleted.has(open.id) ? null : open);
+      setStats(null);
+      setSaid(deletedPicturesWords(deleted.size));
+    }
+    await loadFrames(false);
     focusHeading();
   };
 
@@ -504,10 +509,13 @@ export function IntrusionGallery({ className = '', limit }: IntrusionGalleryProp
     setDeletingCount(null);
     setProblem(answer === 'failed' ? allRefused(count) : null);
     if (answer === 'deleted') {
+      setFrames([]);
+      setViewingFrame(null);
       setSelectedIds(new Set());
+      setStats(null);
       setSaid(deletedPicturesWords(count));
     }
-    await loadFrames();
+    await loadFrames(false);
     focusHeading();
   };
 
@@ -608,7 +616,7 @@ export function IntrusionGallery({ className = '', limit }: IntrusionGalleryProp
         </div>
 
         {/* Stats */}
-        <StatsBar stats={stats} />
+        {stats && <StatsBar stats={stats} />}
       </div>
 
       <p className="sr-only" role="status">{said}</p>
