@@ -23,7 +23,7 @@ import {
   ACCOUNT_CLEAR_MARKER_KEY, getLocalDataGeneration, isCurrentLocalData, readAccountClearMarker,
 } from '../lib/local-data-generation';
 import { getApiUrl } from '../lib/env';
-import { isServerToken, sameServer } from '../lib/session-address';
+import { isServerToken, sameServer, UNKNOWN_SERVER } from '../lib/session-address';
 
 // =============================================================================
 // Types
@@ -309,11 +309,12 @@ function apiUrlForSession(serverUrl: string | null | undefined, token: string | 
 
 /**
  * The server of a server session saved before SafeOS kept its server, while no server has answered
- * for it: the address saved now, the one an earlier release sent it to. Its token then goes to no
- * other address. The saved row is bound only when a server takes the token.
+ * for it: the address saved now, the one an earlier release sent it to, or UNKNOWN_SERVER when no
+ * address is saved. Its token then goes to no other address. The saved row is bound only when a
+ * server takes the token.
  */
 function unconfirmedServer(token: string): string | null {
-  return serverToken(token) ? getApiUrl() || null : null;
+  return serverToken(token) ? getApiUrl() || UNKNOWN_SERVER : null;
 }
 
 type StoredSession = Pick<AuthState, 'sessionId' | 'sessionServerUrl' | 'deviceId' | 'isGuest'> & { sessionToken: string };
@@ -414,7 +415,7 @@ async function restoreSaved(session: SessionState, localSession: LocalSession, w
     isGuest: true,
     sessionToken: localSession.token,
     // A session saved before SafeOS kept its server stays with the address its check went to.
-    sessionServerUrl: localSession.serverUrl ?? (serverToken(localSession.token) && asked ? asked : null),
+    sessionServerUrl: localSession.serverUrl ?? (serverToken(localSession.token) ? asked || UNKNOWN_SERVER : null),
     sessionId: localSession.id,
     profile: cachedProfile ? { ...localSession.profile, ...cachedProfile } : localSession.profile,
     expiresAt: localSession.expiresAt,
@@ -916,7 +917,7 @@ async function signOut(session: SessionState): Promise<void> {
     // The session ends at the server that issued it, whatever address is saved now. The server of a
     // session saved before its server was kept is not known, and nothing is sent.
     const issuer = session.get().sessionServerUrl;
-    if (issuer && serverToken(token)) {
+    if (issuer && issuer !== UNKNOWN_SERVER && serverToken(token)) {
       await limitedRequest(`${issuer}/api/auth/session`, {
         method: 'DELETE',
         headers: {
