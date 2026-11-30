@@ -1959,10 +1959,10 @@ export default function MonitorPage() {
                 type="button"
                 onClick={startCalibration}
                 disabled={calibrationRunning}
-                className={`flex-1 px-4 py-2 rounded-lg type-key transition-colors ${
+                className={`flex-1 px-4 py-2 rounded-lg transition-colors ${
                   calibrationRunning
-                    ? 'bg-gray-700 text-gray-400 cursor-not-allowed'
-                    : 'bg-emerald-600 hover:bg-emerald-500 text-white'
+                    ? 'type-key-rest bg-gray-700 text-gray-400 cursor-not-allowed'
+                    : 'type-key bg-emerald-600 hover:bg-emerald-500 text-white'
                 }`}
               >
                 {calibrationRunning ? 'Calibrating…' : 'Start Calibration'}
@@ -1980,10 +1980,10 @@ export default function MonitorPage() {
                   });
                   setCalibrationOpen(false);
                 }}
-                className={`flex-1 px-4 py-2 rounded-lg type-key transition-colors ${
+                className={`flex-1 px-4 py-2 rounded-lg transition-colors ${
                   !calibrationResult || calibrationRunning
-                    ? 'bg-gray-800 text-gray-500 cursor-not-allowed'
-                    : 'bg-blue-600 hover:bg-blue-500 text-white'
+                    ? 'type-key-rest bg-gray-800 text-gray-500 cursor-not-allowed'
+                    : 'type-key bg-blue-600 hover:bg-blue-500 text-white'
                 }`}
               >
                 Apply Suggestions

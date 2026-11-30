@@ -183,9 +183,9 @@ export default function EscalationSettingsPage() {
                                     <button
                                         onClick={() => testEscalationLevel(level)}
                                         disabled={testingLevel !== null}
-                                        className={`px-3 py-1.5 type-key rounded-lg transition-colors ${testingLevel === level.level
-                                                ? 'bg-emerald-500/20 text-emerald-400'
-                                                : 'bg-slate-700/50 text-slate-300 hover:bg-slate-700'
+                                        className={`px-3 py-1.5 rounded-lg transition-colors ${testingLevel === level.level
+                                                ? 'type-key-rest bg-emerald-500/20 text-emerald-400'
+                                                : 'type-key bg-slate-700/50 text-slate-300 hover:bg-slate-700'
                                             }`}
                                     >
                                         {testingLevel === level.level ? 'Playing...' : 'Test'}

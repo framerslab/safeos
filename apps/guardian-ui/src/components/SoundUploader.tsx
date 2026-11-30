@@ -461,10 +461,10 @@ export function SoundUploader({
             <div className="flex gap-2">
               <button
                 onClick={() => setMode('upload')}
-                className={`flex-1 py-3 px-4 rounded-lg type-key transition-colors ${
+                className={`flex-1 py-3 px-4 rounded-lg transition-colors ${
                   mode === 'upload'
-                    ? 'bg-blue-500/20 text-blue-400 border border-blue-500/50'
-                    : 'bg-slate-700/50 text-slate-400 border border-slate-600 hover:bg-slate-700'
+                    ? 'type-key bg-blue-500/20 text-blue-400 border border-blue-500/50'
+                    : 'type-key-rest bg-slate-700/50 text-slate-400 border border-slate-600 hover:bg-slate-700'
                 }`}
               >
                 <svg className="w-4 h-4 inline-block mr-1" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
@@ -474,10 +474,10 @@ export function SoundUploader({
               </button>
               <button
                 onClick={() => setMode('record')}
-                className={`flex-1 py-3 px-4 rounded-lg type-key transition-colors ${
+                className={`flex-1 py-3 px-4 rounded-lg transition-colors ${
                   mode === 'record'
-                    ? 'bg-red-500/20 text-red-400 border border-red-500/50'
-                    : 'bg-slate-700/50 text-slate-400 border border-slate-600 hover:bg-slate-700'
+                    ? 'type-key bg-red-500/20 text-red-400 border border-red-500/50'
+                    : 'type-key-rest bg-slate-700/50 text-slate-400 border border-slate-600 hover:bg-slate-700'
                 }`}
               >
                 <svg className="w-4 h-4 inline-block mr-1" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">

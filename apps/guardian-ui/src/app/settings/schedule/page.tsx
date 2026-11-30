@@ -241,10 +241,10 @@ export default function ScheduleSettingsPage() {
               <button
                 key={day.value}
                 onClick={() => toggleDay(day.value)}
-                className={`px-4 py-2.5 min-w-[52px] min-h-[44px] rounded-lg type-key transition-all ${
+                className={`px-4 py-2.5 min-w-[52px] min-h-[44px] rounded-lg transition-all ${
                   quietHoursSettings.days.includes(day.value)
-                    ? 'bg-emerald-500/20 text-emerald-400 border border-emerald-500/30'
-                    : 'bg-slate-700/50 text-slate-400 border border-slate-600/50 hover:bg-slate-700'
+                    ? 'type-key bg-emerald-500/20 text-emerald-400 border border-emerald-500/30'
+                    : 'type-key-rest bg-slate-700/50 text-slate-400 border border-slate-600/50 hover:bg-slate-700'
                 }`}
                 aria-pressed={quietHoursSettings.days.includes(day.value)}
                 aria-label={`${day.fullLabel} ${quietHoursSettings.days.includes(day.value) ? 'enabled' : 'disabled'}`}

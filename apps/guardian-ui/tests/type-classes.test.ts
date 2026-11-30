@@ -9,7 +9,9 @@
  * font-black, font-mono, font-sans, font-serif, font-display, font-[…]),
  * leading-*, tracking-*, case (uppercase, lowercase, capitalize,
  * normal-case) and slant (italic, not-italic), with any variant in front
- * (sm:, md:, hover:, […]:). Each
+ * (sm:, md:, hover:, […]:). It reads the strings that can hold classes
+ * (string literals, a JSX attribute's among them, and template literals),
+ * never the words between JSX tags or a comment, which a person reads. Each
  * failure names the file, the line and the class. The classes near type that
  * set no type stay allowed: truncate, line-clamp-*, break-words,
  * whitespace-*, text-left, text-center, text-right and colours.
@@ -36,12 +38,34 @@ const TYPE_CLASS = new RegExp(
   'g'
 );
 
-/** Each Tailwind type class in a file's text, as "line: class". */
-function typeClasses(text: string): string[] {
+/** Parses a file as TypeScript, with JSX where its name ends in .tsx. */
+function parse(text: string, name: string): ts.SourceFile {
+  return ts.createSourceFile(name, text, ts.ScriptTarget.Latest, true,
+    name.endsWith('.tsx') ? ts.ScriptKind.TSX : ts.ScriptKind.TS);
+}
+
+/**
+ * Each Tailwind type class in a file's code strings, as "line: class". Only
+ * the strings that can hold class names are read: string literals (a JSX
+ * attribute's among them) and the fixed parts of template literals. The
+ * words between JSX tags and the comments are what a person reads or a note
+ * on the code, never a class, so "with uppercase, lowercase, and a number"
+ * in a hint is no class.
+ */
+function typeClasses(text: string, name = 'case.tsx'): string[] {
+  const file = parse(text, name);
   const found: string[] = [];
-  text.split('\n').forEach((line, index) => {
-    for (const match of line.matchAll(TYPE_CLASS)) found.push(`${index + 1}: ${match[0]}`);
-  });
+  const visit = (node: ts.Node) => {
+    if (ts.isStringLiteral(node) || ts.isNoSubstitutionTemplateLiteral(node) || ts.isTemplateHead(node)
+      || ts.isTemplateMiddle(node) || ts.isTemplateTail(node)) {
+      const start = node.getStart(file);
+      for (const match of node.getText(file).matchAll(TYPE_CLASS)) {
+        found.push(`${file.getLineAndCharacterOfPosition(start + (match.index ?? 0)).line + 1}: ${match[0]}`);
+      }
+    }
+    ts.forEachChild(node, visit);
+  };
+  visit(file);
   return found;
 }
 
@@ -57,31 +81,32 @@ it('finds no Tailwind class that sets type in src', () => {
   const files = sourceFiles(SRC);
   expect(files.length).toBeGreaterThan(100);
   const found = files.flatMap((file) =>
-    typeClasses(fs.readFileSync(file, 'utf8')).map((hit) => `${path.relative(SRC, file)}:${hit}`)
+    typeClasses(fs.readFileSync(file, 'utf8'), file).map((hit) => `${path.relative(SRC, file)}:${hit}`)
   );
   expect(found).toEqual([]);
 });
 
 it.each([
-  ['a size', '<p className="text-sm text-slate-400">', 'text-sm'],
-  ['a size behind a variant', '<h2 className="type-part sm:text-3xl">', 'sm:text-3xl'],
-  ['a pixel size', '<span className="text-[10px]">', 'text-[10px]'],
+  ['a size', '<p className="text-sm text-slate-400" />', 'text-sm'],
+  ['a size behind a variant', '<h2 className="type-part sm:text-3xl" />', 'sm:text-3xl'],
+  ['a pixel size', '<span className="text-[10px]" />', 'text-[10px]'],
   ['a weight', "const key = 'px-3 font-semibold';", 'font-semibold'],
-  ['the monospaced face', '<code className={`font-mono ${tone}`}>', 'font-mono'],
-  ['an arbitrary face', '<h1 className="font-[family-name:var(--font-space-grotesk)]">', 'font-[family-name:var(--font-space-grotesk)]'],
-  ['a line height', '<p className="leading-relaxed">', 'leading-relaxed'],
-  ['letter spacing', '<p className="tracking-wider">', 'tracking-wider'],
-  ['capitals', '<p className="uppercase">', 'uppercase'],
-  ['a slant', '<p className="type-word italic">', 'italic'],
+  ['the monospaced face', '<code className={`font-mono ${tone}`} />', 'font-mono'],
+  ['an arbitrary face', '<h1 className="font-[family-name:var(--font-space-grotesk)]" />', 'font-[family-name:var(--font-space-grotesk)]'],
+  ['a line height', '<p className="leading-relaxed" />', 'leading-relaxed'],
+  ['letter spacing', '<p className="tracking-wider" />', 'tracking-wider'],
+  ['capitals', '<p className="uppercase" />', 'uppercase'],
+  ['a slant', '<p className="type-word italic" />', 'italic'],
+  ['a class in a template literal\'s branch', "<p className={`px-2 ${big ? 'text-lg' : 'type-word'}`} />", 'text-lg'],
   ['a size inside a nested selector', "'[&_h2]:text-[1.5rem] [&_h2]:mt-8'", '[&_h2]:text-[1.5rem]'],
 ])('finds %s', (_, line, cls) => {
   expect(typeClasses(line)).toEqual([`1: ${cls}`]);
 });
 
 it.each([
-  ['a role and a colour', '<p className="type-word text-slate-400">'],
-  ['alignment and overflow', '<p className="text-center truncate whitespace-nowrap break-words line-clamp-2">'],
-  ['an arbitrary colour', '<p className="text-[var(--color-steel-400)]">'],
+  ['a role and a colour', '<p className="type-word text-slate-400" />'],
+  ['alignment and overflow', '<p className="text-center truncate whitespace-nowrap break-words line-clamp-2" />'],
+  ['an arbitrary colour', '<p className="text-[var(--color-steel-400)]" />'],
   ['words a person reads that name a style', '<p className="mt-1 type-word">At least 8 characters with uppercase, lowercase, and a number</p>'],
   ['a comment that names a style', '// The heading was italic and in uppercase before the roles'],
 ])('passes %s', (_, line) => {
@@ -120,8 +145,7 @@ function picks(node: ts.Expression): boolean {
  * solid key, `type-key-rest` where it is at rest, waiting or inactive.
  */
 function keysWithFixedWeight(text: string, name = 'case.tsx'): string[] {
-  const file = ts.createSourceFile(name, text, ts.ScriptTarget.Latest, true,
-    name.endsWith('.tsx') ? ts.ScriptKind.TSX : ts.ScriptKind.TS);
+  const file = parse(text, name);
   const found: string[] = [];
   const visit = (node: ts.Node) => {
     if (ts.isTemplateExpression(node)) {

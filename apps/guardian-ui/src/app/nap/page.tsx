@@ -510,9 +510,9 @@ export default function NapModePage() {
                         <button
                             onClick={() => setStep('test')}
                             disabled={!acknowledged}
-                            className={`w-full py-4 rounded-xl type-key transition-all ${acknowledged
-                                ? 'bg-indigo-600 hover:bg-indigo-500 text-white'
-                                : 'bg-slate-700 text-slate-500 cursor-not-allowed'
+                            className={`w-full py-4 rounded-xl transition-all ${acknowledged
+                                ? 'type-key bg-indigo-600 hover:bg-indigo-500 text-white'
+                                : 'type-key-rest bg-slate-700 text-slate-500 cursor-not-allowed'
                                 }`}
                         >
                             Continue to Pre-Nap Test
@@ -623,9 +623,9 @@ export default function NapModePage() {
                             <button
                                 onClick={pressStartNap}
                                 disabled={!allTestsPassed}
-                                className={`flex-1 py-3 px-4 rounded-xl type-key transition-all ${allTestsPassed
-                                    ? 'bg-indigo-600 hover:bg-indigo-500 text-white'
-                                    : 'bg-slate-700 text-slate-500 cursor-not-allowed'
+                                className={`flex-1 py-3 px-4 rounded-xl transition-all ${allTestsPassed
+                                    ? 'type-key bg-indigo-600 hover:bg-indigo-500 text-white'
+                                    : 'type-key-rest bg-slate-700 text-slate-500 cursor-not-allowed'
                                     }`}
                             >
                                 {allTestsPassed ? 'Start Nap Mode' : 'Complete All Tests'}
@@ -685,9 +685,9 @@ function TestStep({ number, title, description, status, onStart, disabled }: Tes
                 <button
                     onClick={onStart}
                     disabled={disabled}
-                    className={`px-4 py-2 rounded-lg type-key transition-colors ${disabled
-                        ? 'bg-slate-700 text-slate-500 cursor-not-allowed'
-                        : 'bg-indigo-600 hover:bg-indigo-500 text-white'
+                    className={`px-4 py-2 rounded-lg transition-colors ${disabled
+                        ? 'type-key-rest bg-slate-700 text-slate-500 cursor-not-allowed'
+                        : 'type-key bg-indigo-600 hover:bg-indigo-500 text-white'
                         }`}
                 >
                     Start

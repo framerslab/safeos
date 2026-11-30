@@ -378,9 +378,9 @@ export function DetectionZoneEditor({
                     <div className="flex items-center gap-3">
                         <button
                             onClick={() => setIsDrawMode(!isDrawMode)}
-                            className={`flex items-center gap-2 px-4 py-2.5 min-h-[44px] min-w-[44px] rounded-lg type-key transition-colors active:scale-95 ${isDrawMode
-                                    ? 'bg-amber-500/20 text-amber-400 border border-amber-500/30'
-                                    : 'bg-slate-700/50 text-slate-300 hover:bg-slate-700 border border-slate-600'
+                            className={`flex items-center gap-2 px-4 py-2.5 min-h-[44px] min-w-[44px] rounded-lg transition-colors active:scale-95 ${isDrawMode
+                                    ? 'type-key bg-amber-500/20 text-amber-400 border border-amber-500/30'
+                                    : 'type-key-rest bg-slate-700/50 text-slate-300 hover:bg-slate-700 border border-slate-600'
                                 }`}
                         >
                             <PlusIcon className="w-4 h-4" />
@@ -393,9 +393,9 @@ export function DetectionZoneEditor({
                                     onClick={() => {
                                         updateDetectionZone(selectedZone.id, { enabled: !selectedZone.enabled });
                                     }}
-                                    className={`flex items-center gap-2 px-4 py-2.5 min-h-[44px] min-w-[44px] rounded-lg type-key transition-colors active:scale-95 ${selectedZone.enabled
-                                            ? 'bg-emerald-500/20 text-emerald-400 border border-emerald-500/30'
-                                            : 'bg-slate-700/50 text-slate-400 border border-slate-600'
+                                    className={`flex items-center gap-2 px-4 py-2.5 min-h-[44px] min-w-[44px] rounded-lg transition-colors active:scale-95 ${selectedZone.enabled
+                                            ? 'type-key bg-emerald-500/20 text-emerald-400 border border-emerald-500/30'
+                                            : 'type-key-rest bg-slate-700/50 text-slate-400 border border-slate-600'
                                         }`}
                                 >
                                     {selectedZone.enabled ? <EyeIcon className="w-4 h-4" /> : <EyeOffIcon className="w-4 h-4" />}

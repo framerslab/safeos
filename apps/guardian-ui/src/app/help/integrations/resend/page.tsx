@@ -95,7 +95,7 @@ export default function ResendHelpPage() {
 
           <div className="space-y-4">
             <div className="p-4 bg-slate-900/40 border border-slate-700 rounded-lg">
-              <div className="flex items-center gap-2 mb-2">
+              <div className="flex flex-wrap items-center gap-2 mb-2">
                 <span className="type-label px-2 py-0.5 rounded bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">
                   Recommended
                 </span>
@@ -125,7 +125,7 @@ SAFEOS_API_PUBLIC_URL=https://safeos-api.yourdomain.com`}
             </div>
 
             <div className="p-4 bg-slate-900/40 border border-slate-700 rounded-lg">
-              <div className="flex items-center gap-2 mb-2">
+              <div className="flex flex-wrap items-center gap-2 mb-2">
                 <span className="type-label px-2 py-0.5 rounded bg-blue-500/15 text-blue-300 border border-blue-500/30">
                   BYO key
                 </span>

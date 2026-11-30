@@ -665,10 +665,11 @@ export function CameraFeed({
         </div>
       )}
 
-      {/* Error overlay */}
+      {/* Error overlay. In a feed shorter than its words (a phone, Larger text) the
+          panel scrolls, and the words' auto margins let them start at its top. */}
       {error && (
-        <div className="absolute inset-0 flex items-center justify-center bg-slate-900/80">
-          <div className="text-center px-4">
+        <div className="absolute inset-0 flex overflow-y-auto bg-slate-900/80">
+          <div className="m-auto text-center px-4 py-3">
             <div className="w-12 h-12 rounded-full bg-red-500/20 flex items-center justify-center mx-auto">
               <span className="type-entry">📷</span>
             </div>

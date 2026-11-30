@@ -206,7 +206,7 @@ export function EmailAuthForm({ onSuccess, onCancel, initialMode = 'login' }: Em
             />
             {mode === 'signup' && (
               <p className="mt-1 type-word text-slate-500">
-                At least 8 characters with , , and a number
+                At least 8 characters with uppercase, lowercase, and a number
               </p>
             )}
           </div>

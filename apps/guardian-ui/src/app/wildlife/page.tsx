@@ -454,10 +454,10 @@ export default function WildlifePage() {
               <button
                 onClick={toggleMonitoring}
                 disabled={!isMonitoring && modelStatus !== 'ready'}
-                className={`px-4 py-2 rounded-lg type-key transition-colors ${
+                className={`px-4 py-2 rounded-lg transition-colors ${
                   isMonitoring
-                    ? 'bg-red-600 hover:bg-red-700 text-white'
-                    : 'bg-emerald-600 hover:bg-emerald-700 text-white'
+                    ? 'type-key bg-red-600 hover:bg-red-700 text-white'
+                    : 'type-key bg-emerald-600 hover:bg-emerald-700 text-white'
                 }`}
               >
                 {isMonitoring ? 'Stop' : 'Start'} Monitoring
@@ -616,10 +616,10 @@ export default function WildlifePage() {
                   <button
                     key={mode}
                     onClick={() => updateSettings({ alertMode: mode })}
-                    className={`p-3 rounded-lg type-key transition-colors ${
+                    className={`p-3 rounded-lg transition-colors ${
                       settings.alertMode === mode
-                        ? 'bg-emerald-500/20 text-emerald-400 border border-emerald-500'
-                        : 'bg-slate-800 text-slate-400 border border-slate-700 hover:bg-slate-700'
+                        ? 'type-key bg-emerald-500/20 text-emerald-400 border border-emerald-500'
+                        : 'type-key-rest bg-slate-800 text-slate-400 border border-slate-700 hover:bg-slate-700'
                     }`}
                   >
                     {mode === 'voice' && <IconVolume2 size={16} className="inline mr-1" />}

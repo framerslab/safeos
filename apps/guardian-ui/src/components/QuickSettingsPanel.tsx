@@ -378,7 +378,8 @@ function SensitivitySlider({ label, value, onChange }: SensitivitySliderProps) {
                    [&::-webkit-slider-thumb]:border-white/20"
         aria-label={`${label} sensitivity`}
       />
-      <span className="type-readout text-emerald-500 w-10 text-right">{value}%</span>
+      {/* 3.5 times its own size holds "100%" at every text size, so the sliders keep one length. */}
+      <span className="type-readout text-emerald-500 w-[3.5em] shrink-0 text-right">{value}%</span>
     </div>
   );
 }

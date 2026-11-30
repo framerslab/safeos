@@ -624,10 +624,10 @@ export default function DetectionSettingsPage() {
                         key={severity}
                         onClick={() => updateDetectionFeatureSettings({ inactivitySeverity: severity })}
                         aria-pressed={isSelected}
-                        className={`px-4 py-2 rounded-lg type-key transition-colors min-h-[44px] ${
+                        className={`px-4 py-2 rounded-lg transition-colors min-h-[44px] ${
                           isSelected
-                            ? `bg-${color}-500/20 text-${color}-400 border border-${color}-500/50`
-                            : 'bg-slate-800 text-slate-400 border border-slate-700 hover:bg-slate-700'
+                            ? `type-key bg-${color}-500/20 text-${color}-400 border border-${color}-500/50`
+                            : 'type-key-rest bg-slate-800 text-slate-400 border border-slate-700 hover:bg-slate-700'
                         }`}
                       >
                         {severity}

@@ -213,10 +213,10 @@ export function InlineSettingsPanel({ defaultExpanded = ['detection'], serverCon
             <button
               key={preset.id}
               onClick={() => setActivePreset(preset.id)}
-              className={`px-3 py-2 rounded-lg type-key border transition-all min-h-[44px] ${
+              className={`px-3 py-2 rounded-lg border transition-all min-h-[44px] ${
                 activePresetId === preset.id
-                  ? preset.color
-                  : 'bg-slate-700/50 text-slate-400 border-slate-600/50 hover:bg-slate-700'
+                  ? `type-key ${preset.color}`
+                  : 'type-key-rest bg-slate-700/50 text-slate-400 border-slate-600/50 hover:bg-slate-700'
               }`}
             >
               <span className="mr-1">{preset.icon}</span>
@@ -579,10 +579,10 @@ export function InlineSettingsPanel({ defaultExpanded = ['detection'], serverCon
                         : [...quietHoursSettings.days, i];
                       updateQuietHoursSettings({ days: newDays });
                     }}
-                    className={`w-9 h-9 rounded-lg type-key transition-colors ${
+                    className={`w-9 h-9 rounded-lg transition-colors ${
                       quietHoursSettings.days.includes(i)
-                        ? 'bg-emerald-500/20 text-emerald-400 border border-emerald-500/50'
-                        : 'bg-slate-700/50 text-slate-400 border border-slate-600'
+                        ? 'type-key bg-emerald-500/20 text-emerald-400 border border-emerald-500/50'
+                        : 'type-key-rest bg-slate-700/50 text-slate-400 border border-slate-600'
                     }`}
                   >
                     {day}
@@ -758,10 +758,10 @@ export function InlineSettingsPanel({ defaultExpanded = ['detection'], serverCon
                   <button
                     key={sev.value}
                     onClick={() => updateDetectionFeatureSettings({ inactivitySeverity: sev.value })}
-                    className={`px-3 py-2 rounded-lg type-key transition-colors min-h-[44px] ${
+                    className={`px-3 py-2 rounded-lg transition-colors min-h-[44px] ${
                       detectionFeatureSettings.inactivitySeverity === sev.value
-                        ? sev.color + ' border border-current'
-                        : 'bg-slate-700/50 text-slate-400 border border-slate-600'
+                        ? `type-key ${sev.color} border border-current`
+                        : 'type-key-rest bg-slate-700/50 text-slate-400 border border-slate-600'
                     }`}
                   >
                     {sev.label}
@@ -778,10 +778,10 @@ export function InlineSettingsPanel({ defaultExpanded = ['detection'], serverCon
         <div className="flex items-center gap-3">
           <button
             onClick={toggleGlobalMute}
-            className={`flex items-center gap-2 px-4 py-2 rounded-lg type-key transition-colors min-h-[44px] ${
+            className={`flex items-center gap-2 px-4 py-2 rounded-lg transition-colors min-h-[44px] ${
               globalMute
-                ? 'bg-red-500/20 text-red-400 border border-red-500/50'
-                : 'bg-slate-700/50 text-slate-400 border border-slate-600 hover:bg-slate-700'
+                ? 'type-key bg-red-500/20 text-red-400 border border-red-500/50'
+                : 'type-key-rest bg-slate-700/50 text-slate-400 border border-slate-600 hover:bg-slate-700'
             }`}
           >
             {globalMute ? (
