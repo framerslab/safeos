@@ -343,7 +343,6 @@ export default function HistoryPage() {
   useEffect(() => {
     if (activeServer.current === serverConnection) return;
     activeServer.current = serverConnection;
-    if (activeServer.current) return;
     setServerAlerts([]);
     setAnalysisResults([]);
     setServerError(null);
@@ -388,7 +387,7 @@ export default function HistoryPage() {
   const fetchServer = useCallback(async (mode: ViewMode) => {
     if (mode === 'local' || !serverIsCurrent()) return;
     const read = ++serverReads.current;
-    const deletes = serverDeletes.current.alerts + serverDeletes.current.analysis;
+    const deletes = serverDeletes.current[mode];
     const current = () => read === serverReads.current && serverIsCurrent();
     setServerLoading(true);
     setServerError(null);
@@ -401,7 +400,7 @@ export default function HistoryPage() {
       }
       if (!response.ok) throw new Error(String(response.status));
       const data = await response.json();
-      if (!current() || deletes !== serverDeletes.current.alerts + serverDeletes.current.analysis) return;
+      if (!current() || deletes !== serverDeletes.current[mode]) return;
       if (mode === 'alerts') setServerAlerts(data.alerts ?? data.data ?? []);
       else setAnalysisResults(data.results ?? data.data ?? []);
     } catch {

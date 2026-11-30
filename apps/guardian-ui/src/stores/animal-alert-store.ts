@@ -339,7 +339,8 @@ export const useAnimalAlertStore = create<AnimalAlertState>()<[['zustand/persist
         // The saved copy still holds them, and the next read would bring them back: they stay.
         if (lastWriteRefused(STORE_NAME)) {
           // Treat the restored list as already read: the next ordinary write still starts from storage.
-          set({ detectionHistory: before });
+          historyWritten = before;
+          setMemory({ detectionHistory: before });
           return false;
         }
         alertsChanged();

@@ -468,7 +468,7 @@ export function IntrusionGallery({ className = '', limit }: IntrusionGalleryProp
     const answer = await deleteIntrusionFrame(id);
     setDeletingCount(null);
     if (answer === 'failed') {
-      setRefusedIds(new Set([id]));
+      setRefusedIds((previous) => new Set(previous).add(id));
       // The question's Delete picture left with it: focus goes to the picture's Close key.
       requestAnimationFrame(() => { if (focusIsLost()) closeRef.current?.focus(); });
       return;
@@ -521,6 +521,8 @@ export function IntrusionGallery({ className = '', limit }: IntrusionGalleryProp
     setProblem(answer === 'failed' ? allRefused(count) : null);
     if (answer === 'deleted') {
       setRefusedIds(new Set());
+      setFrames([]);
+      setViewingFrame(null);
       setSelectedIds(new Set());
       setStats(null);
       setSaid(deletedPicturesWords(count));
