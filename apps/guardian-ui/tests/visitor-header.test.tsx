@@ -64,7 +64,7 @@ describe('the Menu', () => {
     expect(within(menu).getAllByRole('link').map((row) => `${row.textContent} ${path(row)}`)).toEqual([
       'Start setup /setup',
       'How it works /how-it-works',
-      'Uses /#uses',
+      'Uses /uses',
       'Guides /tutorials',
       'FAQ /faq',
       'Privacy /privacy',

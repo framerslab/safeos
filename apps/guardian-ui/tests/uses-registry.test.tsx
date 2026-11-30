@@ -36,9 +36,12 @@ const FILES = sources(SRC).map((file) => ({
   code: fs.readFileSync(file, 'utf8'),
 }));
 
+/** The page words, keyed by the registry's slugs. */
+const WORDS = 'lib/use-words.ts';
+
 /** The source files, other than the registry, in which a test finds something. */
-const writtenOutside = (found: (code: string) => boolean) =>
-  FILES.filter(({ name, code }) => name !== REGISTRY && found(code)).map(({ name }) => name);
+const writtenOutside = (found: (code: string, name: string) => boolean) =>
+  FILES.filter(({ name, code }) => name !== REGISTRY && found(code, name)).map(({ name }) => name);
 
 const NAMES = ['A baby’s nap', 'A pet while you are out', 'An elderly parent', 'A lost pet near home', 'Backyard wildlife'];
 const SETUP_KEYS = ['Set it up for a nap', 'Set it up for your pet', 'Set it up together', 'Set it up for a lost pet', 'Set it up for wildlife'];
@@ -60,10 +63,13 @@ describe('the app\'s source writes each use once, in src/lib/uses.ts', () => {
   it.each(SLUGS)('writes no address of the use "%s" outside the registry', (slug) => {
     // Its page under /uses/, the home card's old anchor, or the slug as a
     // quoted word (the Wildlife way's own id is the word "wildlife", so that
-    // one is checked as an address only).
+    // one is checked as an address only). The page words in lib/use-words are
+    // keyed by the registry's UseSlug type, so a slug the registry lacks fails
+    // the type check there; its keys are the one place a quoted slug stands.
     const address = new RegExp(`(?:/uses/|#|id=["'{]\\s*["']?)${slug}(?![\\w-])`);
     const quoted = new RegExp(`["'\`]${slug}["'\`]`);
-    const found = (code: string) => address.test(code) || (slug !== 'wildlife' && quoted.test(code));
+    const found = (code: string, name: string) =>
+      address.test(code) || (slug !== 'wildlife' && name !== WORDS && quoted.test(code));
     expect({ slug, outside: writtenOutside(found) }).toEqual({ slug, outside: [] });
   });
 });

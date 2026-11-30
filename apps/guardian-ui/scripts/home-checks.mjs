@@ -1650,7 +1650,7 @@ export async function checkHomePage(browser, baseUrl, outDir) {
     const slashless = (line) => line.replace(/(\/[a-z-]+)\/(?= |$)/g, '$1');
     same(seen.footer.map(slashless), [
       'Use it: Start setup /setup',
-      'Uses: A baby\'s nap /#baby-nap | A pet while you are out /#pet-out | An elderly parent /#elderly-parent | A lost pet near home /#lost-pet | Backyard wildlife /#wildlife',
+      'Uses: A baby\'s nap /uses/baby-nap | A pet while you are out /uses/pet-out | An elderly parent /uses/elderly-parent | A lost pet near home /uses/lost-pet | Backyard wildlife /uses/wildlife',
       'Learn: How it works /how-it-works | Guides /tutorials | FAQ /faq | Help /help | Blog /blog',
       `About: About SafeOS /about | ${GITHUB_NAME} https://github.com/framerslab/safeos | Discord https://wilds.ai/discord | team@frame.dev mailto:team@frame.dev`,
       'Legal: Privacy /privacy | Terms /terms | MIT License https://github.com/framerslab/safeos/blob/master/LICENSE | Security policy https://github.com/framerslab/safeos/blob/master/SECURITY.md',
@@ -1682,30 +1682,33 @@ export async function checkHomePage(browser, baseUrl, outDir) {
     expect(JSON.stringify(keys) === JSON.stringify(want), `returning use destinations: ${JSON.stringify(keys)}`);
   }, { setupDone: true });
 
-  // The header's and the footer's anchors land below the bar, not under it.
-  for (const [from, link, hash, target] of [
-    ['/', 'Uses', '#uses', '#uses-title'],
+  // The header's Uses opens /uses/, and each footer Uses link its use's page,
+  // with the page's h1 below the bar, not under it.
+  for (const [from, link, address] of [
+    ['/', 'Uses', '/uses/'],
     ...[
       ['A baby’s nap', 'baby-nap'],
       ['A pet while you are out', 'pet-out'],
       ['An elderly parent', 'elderly-parent'],
       ['A lost pet near home', 'lost-pet'],
       ['Backyard wildlife', 'wildlife'],
-    ].map(([link, id]) => ['/faq/', link, `#${id}`, `#${id}`]),
+    ].map(([name, slug]) => ['/faq/', name, `/uses/${slug}/`]),
   ]) {
-    await open({ name: 'anchors', width: 1280, height: 800, look: 'dark', reducedMotion: 'reduce' }, async (page) => {
+    await open({ name: 'use pages', width: 1280, height: 800, look: 'dark', reducedMotion: 'reduce' }, async (page) => {
       await visit(page, new URL(from, baseUrl).toString());
       const scope = from === '/' ? page.locator('nav[aria-label="Site"] .site-header__links') : page.locator('footer');
       await scope.getByRole('link', { name: link, exact: true }).click();
-      await page.waitForURL((url) => url.pathname === '/' && url.hash === hash, { timeout: 15_000 });
-      await page.locator(target).waitFor({ timeout: 15_000 });
+      await page.waitForURL((url) => url.pathname === address && url.hash === '', { timeout: 15_000 });
+      await page.locator('main h1').waitFor({ timeout: 15_000 });
       await page.waitForTimeout(800);
-      const seen = await page.evaluate((selector) => ({
-        top: document.querySelector(selector).getBoundingClientRect().top,
+      const seen = await page.evaluate(() => ({
+        top: document.querySelector('main h1').getBoundingClientRect().top,
         bar: document.querySelector('nav[aria-label="Site"]').getBoundingClientRect().bottom,
         screen: window.innerHeight,
-      }), target);
-      expect(seen.top >= seen.bar && seen.top < seen.screen, `the "${link}" link from ${from}: its heading sits at ${Math.round(seen.top)} px with the bar ending at ${Math.round(seen.bar)}`);
+        current: document.querySelector('nav[aria-label="Site"] .site-header__links [aria-current="page"]')?.textContent.trim() ?? null,
+      }));
+      expect(seen.top >= seen.bar && seen.top < seen.screen, `the "${link}" link from ${from}: the h1 of ${address} sits at ${Math.round(seen.top)} px with the bar ending at ${Math.round(seen.bar)}`);
+      expect(seen.current === 'Uses', `the "${link}" link from ${from}: the header marks ${seen.current} as the page being read on ${address}, expected Uses`);
     });
   }
 

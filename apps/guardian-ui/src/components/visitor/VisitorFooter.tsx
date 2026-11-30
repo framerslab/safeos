@@ -24,6 +24,7 @@ import { GitHubLink, GITHUB_URL, NewTabWords } from './GitHubLink';
 import { MakerMark, type Maker } from './MakerMark';
 import { FrameProfiles } from './FrameProfiles';
 import { starCount, starsSentence } from '@/lib/github-stars';
+import { USES, USES_TITLE } from '@/lib/uses';
 
 interface FooterLink {
   href: string;
@@ -43,16 +44,8 @@ interface FooterGroup {
 
 // The first group, "Use it", holds the start link and is rendered apart.
 export const FOOTER_GROUPS: FooterGroup[] = [
-  {
-    title: 'Uses',
-    links: [
-      { href: '/#baby-nap', label: 'A baby’s nap' },
-      { href: '/#pet-out', label: 'A pet while you are out' },
-      { href: '/#elderly-parent', label: 'An elderly parent' },
-      { href: '/#lost-pet', label: 'A lost pet near home' },
-      { href: '/#wildlife', label: 'Backyard wildlife' },
-    ],
-  },
+  // Each use's own page, from the uses registry.
+  { title: USES_TITLE, links: USES.map(({ path, name }) => ({ href: path, label: name })) },
   {
     title: 'Learn',
     links: [

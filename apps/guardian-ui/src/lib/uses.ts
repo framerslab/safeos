@@ -1,0 +1,58 @@
+/**
+ * The uses registry
+ *
+ * The five things people set SafeOS up for, each written here once: its
+ * name, its page's address under /uses/, the way to watch its setup opens,
+ * its setup key's words and the recorded run its page plays. The footer's
+ * Uses group, the home page's use cards, /uses/, the five use pages and the
+ * sitemap read this list, so they cannot disagree. Each page's own words are
+ * in lib/use-words, keyed by the slugs here.
+ *
+ * @module lib/uses
+ */
+
+import type { WayId } from './app-routes';
+import type { RunId } from './home-runs';
+
+export type UseSlug = 'baby-nap' | 'pet-out' | 'elderly-parent' | 'lost-pet' | 'wildlife';
+
+/** The line drawing beside a use's name. */
+export type UseGlyphKind = 'crib' | 'paw' | 'armchair' | 'pin' | 'bird';
+
+export interface Use {
+  slug: UseSlug;
+  /** The use's name in the footer, on its card and in its page's trail. */
+  name: string;
+  /** Its page, with the closing slash. */
+  path: string;
+  /** The way to watch its setup opens. */
+  way: WayId;
+  /** The setup key's words before setup is done on the device. */
+  setupLabel: string;
+  /** Setup, with the use's way chosen. */
+  setupHref: string;
+  glyph: UseGlyphKind;
+  /** The recorded run its page plays, or null when it shows a capture of the page. */
+  run: RunId | null;
+}
+
+/** The page that lists the uses, and its name in the header and the trails. */
+export const USES_PATH = '/uses/';
+export const USES_TITLE = 'Uses';
+
+function entry(slug: UseSlug, name: string, way: WayId, setupLabel: string, glyph: UseGlyphKind, run: RunId | null): Use {
+  return { slug, name, path: `${USES_PATH}${slug}/`, way, setupLabel, setupHref: `/setup/?next=${way}`, glyph, run };
+}
+
+export const USES: readonly Use[] = [
+  entry('baby-nap', 'A baby’s nap', 'monitor', 'Set it up for a nap', 'crib', 'watching'),
+  entry('pet-out', 'A pet while you are out', 'monitor', 'Set it up for your pet', 'paw', 'watching'),
+  entry('elderly-parent', 'An elderly parent', 'monitor', 'Set it up together', 'armchair', 'watching'),
+  entry('lost-pet', 'A lost pet near home', 'lost-found', 'Set it up for a lost pet', 'pin', 'lost-found'),
+  entry('wildlife', 'Backyard wildlife', 'wildlife', 'Set it up for wildlife', 'bird', null),
+];
+
+/** The use a slug names, or undefined. */
+export function findUse(slug: string): Use | undefined {
+  return USES.find((use) => use.slug === slug);
+}

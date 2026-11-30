@@ -2,14 +2,12 @@
 
 import Link from 'next/link';
 import { IconBell, IconLock, IconMail, IconServer } from '@/components/icons';
-import { NotAMedicalDevice } from '@/components/NotAMedicalDevice';
 import { StartLink } from '@/components/visitor/StartLink';
 import { shortCount, starCount, starWord } from '@/lib/github-stars';
 import { SETUP_CAMERA_STEP, SETUP_STEP_COUNT } from '@/lib/setup-steps';
-import { COCO_ANIMAL_CLASSES } from '@/lib/animal-kinds';
-import { Brand, HomeBirdGlyph } from './Brand';
-import { UseStartLink } from './UseStartLink';
-import { WayGlyph } from '@/components/icons/WayGlyph';
+import { Brand } from './Brand';
+import { UseCard } from '@/components/uses/UseCard';
+import { USES } from '@/lib/uses';
 import { Num } from '@/components/visitor/Num';
 
 function LaptopGlyph() {
@@ -62,21 +60,7 @@ export function HomeBenefits() {
 // What people set it up for
 // =============================================================================
 
-const useGlyphs = {
-  crib: 'M3 8v12m18-12v12M3 17h18M6 8v9m4-9v9m4-9v9m4-9v9M3 8h18',
-  armchair: 'M6 10V7a3 3 0 0 1 3-3h6a3 3 0 0 1 3 3v3m-12 4h12m-13 5v2m14-2v2M4 10a2 2 0 0 1 2 2v2h12v-2a2 2 0 0 1 4 0v5a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2Z',
-  pin: 'M20 10c0 5-8 11-8 11S4 15 4 10a8 8 0 1 1 16 0Z M15 10a3 3 0 1 1-6 0 3 3 0 0 1 6 0Z',
-};
-
-function UseGlyph({ kind }: { kind: keyof typeof useGlyphs }) {
-  return (
-    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor"
-      strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
-      <path d={useGlyphs[kind]} />
-    </svg>
-  );
-}
-
+/** The five uses, from the uses registry: each card's name opens the use's page. */
 export function HomeUses() {
   return (
     <section id="uses" className="home-part" aria-labelledby="uses-title">
@@ -85,65 +69,9 @@ export function HomeUses() {
           What people set it up for
         </h2>
         <ul className="home-uses">
-          <li className="home-use">
-            <h3 id="baby-nap" className="home-h3">
-              <span aria-hidden="true"><UseGlyph kind="crib" /></span>
-              A baby’s nap
-            </h3>
-            <p className="home-p">
-              Motion and loud-sound alerts for a short nap while you are close by. It reacts to movement and noise in
-              the room.
-            </p>
-            <NotAMedicalDevice className="home-use__medical" />
-            <UseStartLink wayId="monitor" setupLabel="Set it up for a nap" />
-          </li>
-          <li className="home-use">
-            <h3 id="pet-out" className="home-h3">
-              <span aria-hidden="true"><WayGlyph way="lost-found" /></span>
-              A pet while you are out
-            </h3>
-            <p className="home-p">
-              Leave it watching for a short while. It can play a sound you recorded when it sees motion, and History
-              lists each alert for when you are back.
-            </p>
-            <UseStartLink wayId="monitor" setupLabel="Set it up for your pet" />
-          </li>
-          <li className="home-use">
-            <h3 id="elderly-parent" className="home-h3">
-              <span aria-hidden="true"><UseGlyph kind="armchair" /></span>
-              An elderly parent
-            </h3>
-            <p className="home-p">
-              Set it up together, with their agreement. It alerts in the room on motion, a loud sound or a set time of
-              stillness. It cannot tell why nothing has moved or whether someone needs help. Reaching your own phone
-              takes a server you run.
-            </p>
-            <UseStartLink wayId="monitor" setupLabel="Set it up together" />
-          </li>
-          <li className="home-use">
-            <h3 id="lost-pet" className="home-h3">
-              <span aria-hidden="true"><UseGlyph kind="pin" /></span>
-              A lost pet near home
-            </h3>
-            <p className="home-p">
-              Point a camera at the yard or the porch. <Brand>SafeOS</Brand> compares what it sees with the colours and
-              shape in your pet’s photos and alerts on a possible sighting. It cannot tell your pet from a look-alike,
-              so post an alert on <a href="https://www.pawboost.com/" translate="no">PawBoost</a> or{' '}
-              <a href="https://lost.petcolove.org/" translate="no">Petco Love Lost</a> too.
-            </p>
-            <UseStartLink wayId="lost-found" setupLabel="Set it up for a lost pet" />
-          </li>
-          <li className="home-use">
-            <h3 id="wildlife" className="home-h3">
-              <span aria-hidden="true"><HomeBirdGlyph /></span>
-              Backyard wildlife
-            </h3>
-            <p className="home-p">
-              The Wildlife page uses an object-detection model to spot <Num>{COCO_ANIMAL_CLASSES.length}</Num> kinds of animal,
-              birds, cats and dogs among them. It saves a picture of each sighting in your browser.
-            </p>
-            <UseStartLink wayId="wildlife" setupLabel="Set it up for wildlife" />
-          </li>
+          {USES.map((use) => (
+            <UseCard key={use.slug} use={use} anchor />
+          ))}
         </ul>
       </div>
     </section>

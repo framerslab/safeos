@@ -1,5 +1,5 @@
-// Walks How it works, the six posts, the FAQ and the blog's index in a real
-// browser.
+// Walks How it works, the six posts, the FAQ, the blog's index, /uses/ and the
+// five use pages in a real browser.
 //
 //   node scripts/article-checks.mjs <base-url> <out-dir>
 //
@@ -51,6 +51,13 @@ const ARTICLE_PAGES = [
   { path: '/blog/playwright-fake-camera-ci/', type: 'BlogPosting' },
   { path: '/faq/', type: 'FAQPage' },
   { path: '/blog/', type: null },
+  // /uses/ and each use's page carry a trail and a BreadcrumbList.
+  { path: '/uses/', type: 'BreadcrumbList' },
+  { path: '/uses/baby-nap/', type: 'BreadcrumbList' },
+  { path: '/uses/pet-out/', type: 'BreadcrumbList' },
+  { path: '/uses/elderly-parent/', type: 'BreadcrumbList' },
+  { path: '/uses/lost-pet/', type: 'BreadcrumbList' },
+  { path: '/uses/wildlife/', type: 'BreadcrumbList' },
 ];
 
 const SIZES = [
@@ -236,8 +243,9 @@ function readWords() {
     const drawn = element.closest('svg');
     // A paragraph's or a list item's words are body text, a shut answer's
     // too; a heading's words are, except a mark the heading hides from
-    // screen readers.
-    const body = !glyph && !drawn && !element.closest('a, code, pre, figcaption, table, nav')
+    // screen readers. A step's numeral, a mark in the look's green that the
+    // list numbers for screen readers, is held as the other words are.
+    const body = !glyph && !drawn && !element.closest('a, code, pre, figcaption, table, nav, .home-step__numeral')
       && (!!element.closest('p, li') || (!!element.closest('h1, h2, h3') && !element.closest('[aria-hidden="true"]')));
     const least = glyph ? 4.5 : body ? 12 : 7;
     const smallest = glyph ? 0 : body ? 17.5 : 14.5;
