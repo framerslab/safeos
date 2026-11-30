@@ -9,7 +9,8 @@
 'use client';
 
 import { useEffect, useRef, useState, useCallback } from 'react';
-import { isStaticMode } from './env';
+import { getApiUrl, isStaticMode } from './env';
+import { sessionTokenFor } from './session-address';
 import { useAuthStore } from '../stores/auth-store';
 
 // =============================================================================
@@ -102,7 +103,8 @@ export function useWebSocket(url: string, options: UseWebSocketOptions = {}) {
     }
 
     // A retry must read the current session, never a captured credential.
-    const token = useAuthStore.getState().sessionToken;
+    // The session goes only to the server that issued it: the API address saved now must name it.
+    const token = sessionTokenFor(useAuthStore.getState(), getApiUrl());
     if (!url || !token || /^(local-|offline-)/.test(token) || refusedTokenRef.current === token) return;
     if (url.startsWith('ws://localhost') || url.startsWith('wss://localhost')) {
       if (typeof window !== 'undefined') {
@@ -305,7 +307,8 @@ export class WebSocketClient {
     if (this.ws?.readyState === WebSocket.OPEN || this.ws?.readyState === WebSocket.CONNECTING) return;
 
     // Don't attempt connection with empty URL
-    const token = useAuthStore.getState().sessionToken;
+    // The session goes only to the server that issued it: the API address saved now must name it.
+    const token = sessionTokenFor(useAuthStore.getState(), getApiUrl());
     if (!this.url || !token || /^(local-|offline-)/.test(token) || this.refusedToken === token) return;
     this.refusedToken = null;
 

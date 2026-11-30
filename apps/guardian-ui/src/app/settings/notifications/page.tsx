@@ -17,6 +17,7 @@ import { useSettingsStore } from '@/stores/settings-store';
 import { hydrateSavedSettings } from '@/lib/settings-hydration';
 import { ProfileSaveError, ProfileSaveRefused, useAuthStore } from '../../../stores/auth-store';
 import { useBackendStatus } from '@/contexts/BackendStatusContext';
+import { sessionTokenFor } from '@/lib/session-address';
 import {
   IconBell,
   IconMail,
@@ -139,9 +140,11 @@ function saveToStorage(settings: NotificationsSettings): void {
 // =============================================================================
 
 export default function NotificationsSettingsPage() {
-  const { profile, updateProfile, sessionToken } = useAuthStore();
+  const { profile, updateProfile, sessionToken: heldToken, sessionServerUrl } = useAuthStore();
   const { quietHoursSettings, updateQuietHoursSettings } = useSettingsStore();
   const { status: backendStatus, config: backendConfig } = useBackendStatus();
+  // A server session's token goes only to the server that issued it.
+  const sessionToken = sessionTokenFor({ sessionToken: heldToken, sessionServerUrl }, backendConfig.apiUrl);
 
   const [mounted, setMounted] = useState(false);
   const [settings, setSettings] = useState<NotificationsSettings>(DEFAULTS);

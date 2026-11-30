@@ -23,6 +23,7 @@ import {
   ACCOUNT_CLEAR_MARKER_KEY, getLocalDataGeneration, isCurrentLocalData, readAccountClearMarker,
 } from '../lib/local-data-generation';
 import { getApiUrl } from '../lib/env';
+import { isServerToken, sameServer } from '../lib/session-address';
 
 // =============================================================================
 // Types
@@ -285,8 +286,7 @@ function lastUsedSessionId(): string | null {
 // A session held while the database cannot be used
 // =============================================================================
 
-const serverToken = (token: unknown): token is string =>
-  typeof token === 'string' && token !== '' && !/^(local-|offline-)/.test(token);
+const serverToken = isServerToken;
 
 /** True for a session the server issued; a browser-only or offline session sends nothing to a server. */
 export const isServerSession = (token: unknown): boolean => serverToken(token);
@@ -297,9 +297,14 @@ const refusedTokens = new Set<string>();
 /** A held token: a server token that the server has not refused in this page load. */
 const heldToken = (token: unknown): token is string => serverToken(token) && !refusedTokens.has(token);
 
-function apiUrlForSession(serverUrl: string | null | undefined): string {
+/**
+ * Where a session's requests go: the address saved now, when it names the server that issued the
+ * session. '' for a session of another server, and for a server session whose server is not known.
+ */
+function apiUrlForSession(serverUrl: string | null | undefined, token: string | null | undefined): string {
   const apiUrl = getApiUrl();
-  return serverUrl && serverUrl !== apiUrl ? '' : apiUrl;
+  if (serverUrl) return sameServer(serverUrl, apiUrl) ? apiUrl : '';
+  return serverToken(token) ? '' : apiUrl;
 }
 
 type StoredSession = Pick<AuthState, 'sessionId' | 'sessionServerUrl' | 'deviceId' | 'isGuest'> & { sessionToken: string };
@@ -326,8 +331,8 @@ async function keepsHeldSession(session: SessionState): Promise<boolean> {
   return !available || getDatabaseNotice() !== null;
 }
 
-/** The server's OK answer to the check of the held token, with the token it was asked about. */
-let heldAnswer: { token: string; data: { isGuest: boolean; profile: any; expiresAt: string | null } } | null = null;
+/** The server's OK answer to the check of the held token, with the token it was asked about and the server that answered. */
+let heldAnswer: { token: string; serverUrl: string | null; data: { isGuest: boolean; profile: any; expiresAt: string | null } } | null = null;
 
 /** Ends set-up on the held token, taking it from local storage when memory has none. When the server
  *  answered OK for that same token in this page load, the tab is signed in with that answer, in memory. */
@@ -335,24 +340,27 @@ function keepHeldSession(session: SessionState, work: SessionWork): void {
   const inMemory = session.get().sessionToken;
   const stored = heldToken(inMemory) ? null : storedSession();
   const token = stored ? stored.sessionToken : inMemory;
-  const answer = heldAnswer !== null && heldAnswer.token === token ? heldAnswer.data : null;
+  const answer = heldAnswer !== null && heldAnswer.token === token ? heldAnswer : null;
   session.write(work, {
     ...(stored ? { sessionToken: stored.sessionToken, sessionServerUrl: stored.sessionServerUrl ?? null, sessionId: stored.sessionId,
       deviceId: stored.deviceId, isGuest: stored.isGuest } : {}),
-    ...(answer ? { isAuthenticated: true, isGuest: answer.isGuest, profile: answer.profile,
-      expiresAt: answer.expiresAt, mode: 'full' as const } : {}),
+    ...(answer ? { isAuthenticated: true, isGuest: answer.data.isGuest, profile: answer.data.profile,
+      expiresAt: answer.data.expiresAt, sessionServerUrl: answer.serverUrl, mode: 'full' as const } : {}),
     isInitialized: true, isLoading: false });
 }
 
 /**
- * Asks the server about the token this tab holds. Only a 401 marks it refused. An OK answer is kept.
- * Nothing is recorded from an answer that comes once set-up is void.
+ * Asks the server that issued the token this tab holds about it. Only a 401 marks it refused. An OK
+ * answer is kept. A token saved before its server was kept is asked about at the address saved now,
+ * and an OK answer binds it to that server. Nothing is recorded from an answer that comes once set-up
+ * is void.
  */
 async function checkHeldToken(session: SessionState, work: SessionWork): Promise<void> {
   const inMemory = session.get();
   const held = heldToken(inMemory.sessionToken) ? inMemory : storedSession();
   const token = held?.sessionToken;
-  const apiUrl = apiUrlForSession(held?.sessionServerUrl);
+  const issuer = held?.sessionServerUrl || null;
+  const apiUrl = issuer ? apiUrlForSession(issuer, token) : getApiUrl();
   if (!token || !apiUrl) return;
   try {
     const response = await fetch(`${apiUrl}/api/auth/session`, { headers: { 'X-Session-Token': token } });
@@ -360,7 +368,7 @@ async function checkHeldToken(session: SessionState, work: SessionWork): Promise
     if (response.status === 401) refusedTokens.add(token);
     else if (response.ok) {
       const { data } = await response.json();
-      if (!session.isVoid(work)) heldAnswer = { token, data };
+      if (!session.isVoid(work)) heldAnswer = { token, serverUrl: issuer ?? apiUrl, data };
     }
   } catch {
     // A network failure, a timeout or an unreadable body says nothing about the token: it stays held.
@@ -605,12 +613,25 @@ async function setUp(session: SessionState): Promise<void> {
     }
     if (session.isVoid(work)) return endVoid(session, work);
 
+    /**
+     * The last used session when another server issued it: set-up goes on with it, in this browser
+     * only, when no new session can be made. Its token goes nowhere while another address is saved.
+     * A saved session of the server at the address saved now comes first.
+     */
+    let otherServers: LocalSession | undefined;
+    const here = getApiUrl();
+    if (localSession?.serverUrl && !sameServer(localSession.serverUrl, here)) {
+      otherServers = localSession;
+      localSession = await readLocalSession(lastUsed, (row) => sameServer(row.serverUrl, here)).catch(() => null);
+      if (session.isVoid(work)) return endVoid(session, work);
+    }
+
     /** A browser-only session the server refused: set-up goes on with it when no new session is made. */
     let refusedBrowserOnly: LocalSession | undefined;
-    if (localSession && new Date(localSession.expiresAt) > new Date()
-      && (!localSession.serverUrl || apiUrlForSession(localSession.serverUrl))) {
-      // Validate with server if online
-      const apiUrl = apiUrlForSession(localSession.serverUrl);
+    if (localSession && new Date(localSession.expiresAt) > new Date()) {
+      // Validate with server if online. A session saved before its server was kept is asked about at
+      // the address saved now: the server that takes its token issued it, and it is bound to that server.
+      const apiUrl = localSession.serverUrl ? apiUrlForSession(localSession.serverUrl, localSession.token) : here;
       try {
         if (!apiUrl) {
           throw new Error('No monitoring server configured');
@@ -624,19 +645,25 @@ async function setUp(session: SessionState): Promise<void> {
 
         if (response.ok) {
           const { data } = await response.json();
+          // A browser-only session belongs to no server.
+          const issuer = localSession.serverUrl || (serverToken(localSession.token) ? apiUrl : null);
+          if (issuer && !localSession.serverUrl && !getDatabaseNotice() && !session.isVoid(work)) {
+            // A failed write leaves the row unbound: the next load asks the same way.
+            await saveLocalSession({ ...localSession, serverUrl: issuer }, () => !session.isVoid(work));
+          }
           const next = await afterWait(session, work);
           if (next === 'void') return endVoid(session, work);
           if (next === 'held') {
             // The OK answer counts for the token it was asked about, as checkHeldToken keeps it,
             // so a tab that holds that same token is signed in with it.
-            heldAnswer = { token: localSession.token, data };
+            heldAnswer = { token: localSession.token, serverUrl: issuer, data };
             return keepHeldSession(session, work);
           }
           session.write(work, {
             isAuthenticated: true,
             isGuest: data.isGuest,
             sessionToken: data.token,
-            sessionServerUrl: localSession.serverUrl ?? null,
+            sessionServerUrl: issuer,
             sessionId: data.sessionId,
             profile: data.profile,
             expiresAt: data.expiresAt,
@@ -678,8 +705,8 @@ async function setUp(session: SessionState): Promise<void> {
       }
     }
 
-    // No valid session - create guest session
-    await makeSession(session, undefined, work, refusedBrowserOnly);
+    // No valid session here: make one, or go on with the saved one when none can be made.
+    await makeSession(session, undefined, work, refusedBrowserOnly ?? otherServers);
   } catch (error) {
     console.error('[Auth] Initialization failed:', error);
     session.write(work, { isInitialized: true, isLoading: false });
@@ -693,7 +720,7 @@ async function refresh(session: SessionState): Promise<void> {
   const work = beginWork(token, null);
 
   try {
-    const apiUrl = apiUrlForSession(session.get().sessionServerUrl);
+    const apiUrl = apiUrlForSession(session.get().sessionServerUrl, token);
     if (!apiUrl) return;
 
     const response = await fetch(`${apiUrl}/api/auth/session`, {
@@ -761,10 +788,12 @@ async function saveProfile(session: SessionState, change: (settled: UserProfile)
 
   if (serverToken(token)) {
     // The profile lives on the server: its answer decides, whatever this browser can store.
-    const apiUrl = apiUrlForSession(session.get().sessionServerUrl);
+    const apiUrl = apiUrlForSession(session.get().sessionServerUrl, token);
     if (!apiUrl) {
       putBack();
-      throw new ProfileSaveError('server', 'No server address is set; the profile change was not saved.');
+      throw new ProfileSaveError('server', getApiUrl()
+        ? 'This session belongs to another server; the profile change was not saved.'
+        : 'No server address is set; the profile change was not saved.');
     }
     let response: Response;
     try {
@@ -833,9 +862,11 @@ async function signOut(session: SessionState): Promise<void> {
   const token = session.get().sessionToken;
 
   try {
-    const apiUrl = apiUrlForSession(session.get().sessionServerUrl);
-    if (apiUrl && serverToken(token)) {
-      await limitedRequest(`${apiUrl}/api/auth/session`, {
+    // The session ends at the server that issued it, whatever address is saved now. The server of a
+    // session saved before its server was kept is not known, and nothing is sent.
+    const issuer = session.get().sessionServerUrl;
+    if (issuer && serverToken(token)) {
+      await limitedRequest(`${issuer}/api/auth/session`, {
         method: 'DELETE',
         headers: {
           'X-Session-Token': token,

@@ -47,9 +47,17 @@ deleting." and acts on nothing, and a row's or the select bar's delete question 
 when the notice comes closes.
 
 Changing the saved server address clears the old server's History rows and
-cancels pending actions there. History sends its session token only to the
-address that issued it. If your saved session predates address binding, sign
-in again to use the server tabs.
+cancels pending actions there. A server session belongs to the server that
+issued it. History, Webhooks, Export, Notifications, Test alerts, Admin, the
+live connection and the session's own requests send its token only to that
+server; the address is compared by scheme, host (in any letter case, with or
+without its default port) and path. A session saved before SafeOS kept its
+server is bound, on the next load, to the server that takes its token. When the
+newly saved server cannot be reached, the session of the server used before
+stays on this device, its token goes nowhere, and saving that server's address
+again uses it once more. Sign out ends a session at the server that issued it.
+A History delete that answers after you move to the other server tab leaves
+focus and its words with the tab you are on.
 
 **Settings → Data on this device → Clear all data on this device** clears the records in both SafeOS
 databases, including microphone recordings and uploaded sounds. It resets local

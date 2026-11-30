@@ -17,6 +17,7 @@ import {
   cacheStream,
 } from './client-db';
 import { isStaticMode, getApiUrl } from './env';
+import { sessionTokenFor } from './session-address';
 
 // =============================================================================
 // Configuration
@@ -240,7 +241,8 @@ function getSessionToken(): string {
     const stored = localStorage.getItem('safeos-auth');
     if (stored) {
       const parsed = JSON.parse(stored);
-      return parsed.state?.sessionToken || '';
+      // A server session's token goes only to the server that issued it.
+      return (parsed.state ? sessionTokenFor(parsed.state, getApiUrl()) : null) || '';
     }
   } catch {
     // Ignore

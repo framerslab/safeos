@@ -21,6 +21,7 @@ import { useSoundManager, SoundType } from '../../../lib/sound-manager';
 import { useNotifications } from '../../../lib/notification-manager';
 import { BackButton } from '@/components/BackButton';
 import { useBackendStatus } from '@/contexts/BackendStatusContext';
+import { sessionTokenFor } from '@/lib/session-address';
 import {
   getPixelDetectionEngine,
   PixelDetectionResult,
@@ -54,7 +55,7 @@ export default function TestAlertsPage() {
   const [serverTestMessage, setServerTestMessage] = useState<{ type: 'success' | 'error' | 'info'; text: string } | null>(null);
   const [serverTestChannel, setServerTestChannel] = useState<null | 'webhook' | 'push' | 'sms' | 'telegram'>(null);
 
-  const { sessionToken } = useAuthStore();
+  const { sessionToken: heldToken, sessionServerUrl } = useAuthStore();
 
   // Stores and hooks
   const addAlert = useMonitoringStore((state) => state.addAlert);
@@ -62,6 +63,8 @@ export default function TestAlertsPage() {
   const alerts = useMonitoringStore((state) => state.alerts);
   const { globalSettings, emergencyModeActive, activateEmergencyMode, deactivateEmergencyMode, getEffectiveVolume } = useSettingsStore();
   const { status: backendStatus, config: backendConfig } = useBackendStatus();
+  // A server session's token goes only to the server that issued it.
+  const sessionToken = sessionTokenFor({ sessionToken: heldToken, sessionServerUrl }, backendConfig.apiUrl);
 
   const soundManager = useSoundManager();
   const notifications = useNotifications();

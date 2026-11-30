@@ -21,6 +21,7 @@ import React, { useMemo, useState, useEffect, useCallback, useRef, useSyncExtern
 import Link from 'next/link';
 import { getApiUrl, isStaticMode, onBackendConfigChanged } from '@/lib/env';
 import { isServerSession, useAuthStore } from '@/stores/auth-store';
+import { sameServer } from '@/lib/session-address';
 import { useMonitoringStore } from '@/stores/monitoring-store';
 import { useAnimalAlertStore } from '@/stores/animal-alert-store';
 import { cardTime } from '@/lib/alert-event';
@@ -145,7 +146,7 @@ interface ServerRow {
 const historyServerAddress = () => isStaticMode() ? null : getApiUrl();
 
 function historySessionToken(state: ReturnType<typeof useAuthStore.getState>, address: string | null): string | null {
-  return address !== null && state.sessionServerUrl === address && isServerSession(state.sessionToken)
+  return sameServer(state.sessionServerUrl, address) && isServerSession(state.sessionToken)
     ? state.sessionToken : null;
 }
 
@@ -225,7 +226,10 @@ export default function HistoryPage() {
     | null
   >(null);
   const [deleting, setDeleting] = useState<string[] | null>(null);
-  const deletingNow = useRef<{ server: boolean } | null>(null);
+  const deletingNow = useRef<{ server: boolean; view: ViewMode } | null>(null);
+  /** The tab on screen now, for a delete that settles after the person moved to another tab. */
+  const viewNow = useRef<ViewMode>(viewMode);
+  useEffect(() => { viewNow.current = viewMode; }, [viewMode]);
   const [clearing, setClearing] = useState(false);
   const [clearScope, setClearScope] = useState<ClearScope>('all');
   // What the device holds, read in full as the panel opens, and the time its age choices count at.
@@ -580,7 +584,7 @@ export default function HistoryPage() {
   // One delete at a time: while one is on its way every other deleting key is inactive.
   const startDeleting = (keys: string[]) => {
     if (deletingNow.current) return null;
-    const operation = { server: viewMode !== 'local' };
+    const operation = { server: viewMode !== 'local', view: viewMode };
     deletingNow.current = operation;
     setDeleting(keys);
     return operation;
@@ -616,6 +620,12 @@ export default function HistoryPage() {
         if (!row) return;
         const answer = await deleteOnServer(row);
         if (answer === 'cancelled' || !serverIsCurrent()) return;
+        // The person moved to another tab: a deleted row leaves its list quietly, and focus and the
+        // words stay with the tab on screen.
+        if (viewNow.current !== operation.view) {
+          if (answer === 'deleted') dropServerRows(viewMode, new Set([key]));
+          return;
+        }
         if (answer !== 'deleted') {
           setProblem({
             key,
@@ -665,6 +675,7 @@ export default function HistoryPage() {
           else { refused.push(row.key); reason = answer; }
         }
         dropServerRows(viewMode, gone);
+        if (viewNow.current !== operation.view) return;
         if (refused.length > 0) {
           setTicked(new Set(refused));
           setStatus(gone.size > 0 ? deletedAlerts(gone.size) : '');
