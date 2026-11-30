@@ -598,18 +598,26 @@ async function setUp(session: SessionState): Promise<void> {
     session.write(work, { deviceId });
 
     // Try to restore from IndexedDB
-    let localSession: LocalSession | null;
-    try {
-      localSession = await readLocalSession(lastUsed);
-    } catch {
+    /**
+     * The session store could not be read, which is not a browser without a session: a held server
+     * token is kept, and a session made now is never written to the database. `fallback` is a saved
+     * session set-up goes on with when no new session can be made.
+     */
+    const storeUnread = async (fallback?: LocalSession): Promise<void> => {
       // Void set-up keeps nothing of a store that could not be read.
       if (session.isVoid(work)) return endVoid(session, work);
-      // The session store could not be read, which is not a browser without a session.
       sessionStoreUnread = true;
       if (holdsServerToken(session)) await checkHeldToken(session, work);
       if (session.isVoid(work)) return endVoid(session, work);
       if (holdsServerToken(session)) return keepHeldSession(session, work);
-      return makeSession(session, undefined, work);
+      return makeSession(session, undefined, work, fallback);
+    };
+
+    let localSession: LocalSession | null;
+    try {
+      localSession = await readLocalSession(lastUsed);
+    } catch {
+      return storeUnread();
     }
     if (session.isVoid(work)) return endVoid(session, work);
 
@@ -622,7 +630,11 @@ async function setUp(session: SessionState): Promise<void> {
     const here = getApiUrl();
     if (localSession?.serverUrl && !sameServer(localSession.serverUrl, here)) {
       otherServers = localSession;
-      localSession = await readLocalSession(lastUsed, (row) => sameServer(row.serverUrl, here)).catch(() => null);
+      try {
+        localSession = await readLocalSession(lastUsed, (row) => sameServer(row.serverUrl, here));
+      } catch {
+        return storeUnread(otherServers);
+      }
       if (session.isVoid(work)) return endVoid(session, work);
     }
 
