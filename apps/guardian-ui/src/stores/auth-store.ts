@@ -351,7 +351,8 @@ let heldAnswer: { token: string; serverUrl: string | null; data: { isGuest: bool
 
 /** Ends set-up on the held token, taking it from local storage when memory has none. When the server
  *  answered OK for that same token in this page load, the tab is signed in with that answer, in memory.
- *  A token held with no server, saved before SafeOS kept its server, stays with the address saved now. */
+ *  A token held with no server, saved before SafeOS kept its server, stays with the address saved
+ *  when set-up began (set-up binds it there as it starts). */
 function keepHeldSession(session: SessionState, work: SessionWork): void {
   const inMemory = session.get();
   const stored = heldToken(inMemory.sessionToken) ? null : storedSession();
@@ -368,8 +369,8 @@ function keepHeldSession(session: SessionState, work: SessionWork): void {
 
 /**
  * Asks the server that issued the token this tab holds about it. Only a 401 marks it refused. An OK
- * answer is kept. A token saved before its server was kept is asked about at the address saved now,
- * and an OK answer binds it to that server. Nothing is recorded from an answer that comes once set-up
+ * answer is kept. A token saved before its server was kept is asked about at the address saved when
+ * set-up began, and an OK answer binds it to that server. Nothing is recorded from an answer that comes once set-up
  * is void.
  */
 async function checkHeldToken(session: SessionState, work: SessionWork): Promise<void> {
@@ -403,7 +404,7 @@ let sessionStoreUnread = false;
  * Restores a saved session without the server's answer. A profile change is saved to the profile
  * cache: that copy is used when it holds this profile, otherwise the row's.
  */
-async function restoreSaved(session: SessionState, localSession: LocalSession, work: SessionWork): Promise<void> {
+async function restoreSaved(session: SessionState, localSession: LocalSession, work: SessionWork, asked = ''): Promise<void> {
   const cachedProfile = localSession.profile?.id ? await getCachedProfile(localSession.profile.id) : null;
   const next = await afterWait(session, work);
   if (next === 'void') return endVoid(session, work);
@@ -412,7 +413,8 @@ async function restoreSaved(session: SessionState, localSession: LocalSession, w
     isAuthenticated: true,
     isGuest: true,
     sessionToken: localSession.token,
-    sessionServerUrl: localSession.serverUrl ?? unconfirmedServer(localSession.token),
+    // A session saved before SafeOS kept its server stays with the address its check went to.
+    sessionServerUrl: localSession.serverUrl ?? (serverToken(localSession.token) && asked ? asked : null),
     sessionId: localSession.id,
     profile: cachedProfile ? { ...localSession.profile, ...cachedProfile } : localSession.profile,
     expiresAt: localSession.expiresAt,
@@ -607,7 +609,11 @@ async function setUp(session: SessionState): Promise<void> {
 
   const work = beginWork(session.get().sessionToken, LEFT_SIGNED_OUT);
   const lastUsed = lastUsedSessionId();
-  session.write(work, { isLoading: true });
+  // A server token kept with no server, saved before SafeOS kept its server, is bound at once to the
+  // address saved at this load, so no address saved while set-up waits receives it.
+  const atLoad = session.get();
+  const loadServer = serverToken(atLoad.sessionToken) && !atLoad.sessionServerUrl ? unconfirmedServer(atLoad.sessionToken) : null;
+  session.write(work, { isLoading: true, ...(loadServer ? { sessionServerUrl: loadServer } : {}) });
 
   try {
     // Get device ID
@@ -745,7 +751,7 @@ async function setUp(session: SessionState): Promise<void> {
       } catch (error) {
         // Offline - use cached data
         console.log('[Auth] Offline, using cached session');
-        await restoreSaved(session, localSession, work);
+        await restoreSaved(session, localSession, work, apiUrl);
         return;
       }
     }

@@ -55,7 +55,8 @@ token only to that server; the address is compared by scheme, host (in any lette
 without its default port) and path. A session saved before SafeOS kept its
 server is bound, on the next load, to the server that takes its token; while no
 server answers for it, it stays with the address saved at that load, also on
-later loads and while the browser cannot read its saved sessions. When the
+later loads, while the browser cannot read its saved sessions, and when another
+address is saved while its check waits. When the
 newly saved server cannot be reached, the session of the server used before
 stays on this device, its token goes nowhere, and saving that server's address
 again uses it once more. Sign out ends a session at the server that issued it.
