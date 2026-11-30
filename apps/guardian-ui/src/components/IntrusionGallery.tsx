@@ -483,9 +483,11 @@ export function IntrusionGallery({ className = '', limit }: IntrusionGalleryProp
     // Focus that left with the deleted picture goes to the open picture's Close key, or, with the
     // viewer closed (after the last picture, or closed while the delete was on its way), to the
     // gallery heading.
-    requestAnimationFrame(() => { if (focusIsLost()) (closeRef.current ?? headingRef.current)?.focus(); });
+    const recover = () => requestAnimationFrame(() => { if (focusIsLost()) (closeRef.current ?? headingRef.current)?.focus(); });
+    recover();
     setStats(null);
-    void loadFrames(false);
+    // The read can swap the empty gallery's heading for the gallery's own, taking focus with it.
+    void loadFrames(false).then(recover);
   };
 
   const deleteSelected = async (ids: string[]) => {

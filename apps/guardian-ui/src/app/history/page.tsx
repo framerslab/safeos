@@ -536,9 +536,13 @@ export default function HistoryPage() {
     setProblem(null);
   };
 
-  /** Focus after a row left: the first control of the row that took its place, or the status line. */
-  const focusAfter = (index: number) => {
+  /**
+   * Focus after a row left: the first control of the row that took its place, or the status line.
+   * Nothing moves when the person has gone to another tab by the next frame.
+   */
+  const focusAfter = (index: number, view: ViewMode) => {
     requestAnimationFrame(() => {
+      if (viewNow.current !== view) return;
       const rows = document.querySelectorAll<HTMLElement>('[data-history-list] > [role="listitem"]');
       const row = rows[Math.min(index, rows.length - 1)];
       const control = row?.querySelector<HTMLElement>('button:not([disabled]):not([aria-disabled="true"]), a[href]');
@@ -575,8 +579,10 @@ export default function HistoryPage() {
     else setAnalysisResults((prev) => prev.filter((r) => !keys.has(`analysis:${r.id}`)));
   };
 
-  /** Focus back on the key that asked, where it stands; the status line when it left. */
-  const focusAsker = () => requestAnimationFrame(() => {
+  /** Focus back on the key that asked, where it stands; the status line when it left. Nothing moves
+   *  when the person has gone to another tab by the next frame. */
+  const focusAsker = (view: ViewMode = viewMode) => requestAnimationFrame(() => {
+    if (viewNow.current !== view) return;
     const from = askedFrom.current;
     (from?.isConnected ? from : statusRef.current)?.focus();
   });
@@ -638,7 +644,7 @@ export default function HistoryPage() {
         dropServerRows(viewMode, new Set([key]));
       }
       say(deletedAlerts(1));
-      focusAfter(index);
+      focusAfter(index, operation.view);
     } finally {
       doneDeleting(operation);
     }
@@ -686,7 +692,7 @@ export default function HistoryPage() {
       }
       setSelecting(false);
       setTicked(new Set());
-      requestAnimationFrame(() => statusRef.current?.focus());
+      requestAnimationFrame(() => { if (viewNow.current === operation.view) statusRef.current?.focus(); });
     } finally {
       doneDeleting(operation);
     }

@@ -150,7 +150,7 @@ export async function syncPendingActions(): Promise<{
           method: action.method,
           headers: {
             'Content-Type': 'application/json',
-            'X-Session-Token': getSessionToken(),
+            'X-Session-Token': getSessionToken(apiUrl),
           },
           body: action.body ? JSON.stringify(action.body) : undefined,
         });
@@ -234,7 +234,8 @@ async function handleSyncResponse(action: string, data: any): Promise<boolean> {
 // Helper Functions
 // =============================================================================
 
-function getSessionToken(): string {
+/** The session token for the server at `apiUrl`, the address this sync sends to. */
+function getSessionToken(apiUrl: string): string {
   if (typeof localStorage === 'undefined') return '';
   
   try {
@@ -242,7 +243,7 @@ function getSessionToken(): string {
     if (stored) {
       const parsed = JSON.parse(stored);
       // A server session's token goes only to the server that issued it.
-      return (parsed.state ? sessionTokenFor(parsed.state, getApiUrl()) : null) || '';
+      return (parsed.state ? sessionTokenFor(parsed.state, apiUrl) : null) || '';
     }
   } catch {
     // Ignore

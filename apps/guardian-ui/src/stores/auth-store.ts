@@ -307,6 +307,15 @@ function apiUrlForSession(serverUrl: string | null | undefined, token: string | 
   return serverToken(token) ? '' : apiUrl;
 }
 
+/**
+ * The server of a server session saved before SafeOS kept its server, while no server has answered
+ * for it: the address saved now, the one an earlier release sent it to. Its token then goes to no
+ * other address. The saved row is bound only when a server takes the token.
+ */
+function unconfirmedServer(token: string): string | null {
+  return serverToken(token) ? getApiUrl() || null : null;
+}
+
 type StoredSession = Pick<AuthState, 'sessionId' | 'sessionServerUrl' | 'deviceId' | 'isGuest'> & { sessionToken: string };
 
 /** The persisted session fields, when they hold a held token. Read afresh on every call. */
@@ -342,7 +351,7 @@ function keepHeldSession(session: SessionState, work: SessionWork): void {
   const token = stored ? stored.sessionToken : inMemory;
   const answer = heldAnswer !== null && heldAnswer.token === token ? heldAnswer : null;
   session.write(work, {
-    ...(stored ? { sessionToken: stored.sessionToken, sessionServerUrl: stored.sessionServerUrl ?? null, sessionId: stored.sessionId,
+    ...(stored ? { sessionToken: stored.sessionToken, sessionServerUrl: stored.sessionServerUrl ?? unconfirmedServer(stored.sessionToken), sessionId: stored.sessionId,
       deviceId: stored.deviceId, isGuest: stored.isGuest } : {}),
     ...(answer ? { isAuthenticated: true, isGuest: answer.data.isGuest, profile: answer.data.profile,
       expiresAt: answer.data.expiresAt, sessionServerUrl: answer.serverUrl, mode: 'full' as const } : {}),
@@ -395,7 +404,7 @@ async function restoreSaved(session: SessionState, localSession: LocalSession, w
     isAuthenticated: true,
     isGuest: true,
     sessionToken: localSession.token,
-    sessionServerUrl: localSession.serverUrl ?? null,
+    sessionServerUrl: localSession.serverUrl ?? unconfirmedServer(localSession.token),
     sessionId: localSession.id,
     profile: cachedProfile ? { ...localSession.profile, ...cachedProfile } : localSession.profile,
     expiresAt: localSession.expiresAt,
