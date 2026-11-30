@@ -9,8 +9,9 @@
  * hero's rules: muted, once a quarter of it is in view, with motion allowed
  * and no data saving; two passes, then its poster. Under reduced motion or on
  * a slow connection nothing plays by itself and the first press on Play loops
- * it. Its Play key stands inside the frame's upper-left corner, over the
- * camera's picture, so no key stands alone on a row under the frame.
+ * it. Its Play key stands under the frame on one row with the run's caption,
+ * so it covers none of the recorded screen's words and never stands alone on
+ * a row.
  *
  * @module components/uses/UseRun
  */
@@ -231,42 +232,42 @@ export function UseRun({ run, wide = true }: UseRunProps) {
         if (!event.currentTarget.contains(event.relatedTarget)) setFocus(false);
       }}
     >
-      <figure className={styles.figure}>
-        <div className={styles.frame} data-loading={(active && !playing) || undefined}>
-          {poster ? (
-            // eslint-disable-next-line @next/next/no-img-element
-            <img key={mediaPath(poster)} className={styles.poster} src={mediaPath(poster)} width={poster.width} height={poster.height}
-              alt={run.description} hidden={playing} />
-          ) : (
-            <picture className={styles.poster}>
-              {(wide ? (['wide', 'square'] as const) : (['square'] as const)).flatMap((size) =>
-                looks.map((look) => {
-                  const file = run.variants[size][look].poster.webp;
-                  const media = (size === 'wide' ? HOME_RUN_WIDE + ' and ' : wide ? '(width < 1280px) and ' : '')
-                    + `(prefers-color-scheme: ${look})`;
-                  return <source key={size + look} srcSet={mediaPath(file)} media={media} type="image/webp" />;
-                }))}
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src={mediaPath(fallback)} width={fallback.width} height={fallback.height} alt={run.description} />
-            </picture>
-          )}
-          <video ref={movie} muted playsInline preload="none" aria-label={run.description} aria-describedby={descriptionId}
-            hidden={!playing} src={attached ? videoUrl : undefined} loop={intent === 'loop'}
-            onPlaying={() => setPlaying(true)}
-            onEnded={ended}
-            onError={() => {
-              if (attached) setFailed(true);
-            }}
-          />
-          {failed && !playing && <Trouble />}
-          <button type="button" className={styles.play} disabled={!environment} onClick={toggle}
-            aria-label={active ? 'Pause the recording' : 'Play the recording'}>
-            {active ? 'Pause' : 'Play'}
-          </button>
-          <span className="corner-ticks" aria-hidden="true"><i /><i /><i /><i /></span>
-        </div>
-        <figcaption className={`home-run__caption ${styles.caption}`}>{run.description}</figcaption>
-      </figure>
+      <div className={styles.frame} data-loading={(active && !playing) || undefined}>
+        {poster ? (
+          // eslint-disable-next-line @next/next/no-img-element
+          <img key={mediaPath(poster)} className={styles.poster} src={mediaPath(poster)} width={poster.width} height={poster.height}
+            alt={run.description} hidden={playing} />
+        ) : (
+          <picture className={styles.poster}>
+            {(wide ? (['wide', 'square'] as const) : (['square'] as const)).flatMap((size) =>
+              looks.map((look) => {
+                const file = run.variants[size][look].poster.webp;
+                const media = (size === 'wide' ? HOME_RUN_WIDE + ' and ' : wide ? '(width < 1280px) and ' : '')
+                  + `(prefers-color-scheme: ${look})`;
+                return <source key={size + look} srcSet={mediaPath(file)} media={media} type="image/webp" />;
+              }))}
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src={mediaPath(fallback)} width={fallback.width} height={fallback.height} alt={run.description} />
+          </picture>
+        )}
+        <video ref={movie} muted playsInline preload="none" aria-label={run.description} aria-describedby={descriptionId}
+          hidden={!playing} src={attached ? videoUrl : undefined} loop={intent === 'loop'}
+          onPlaying={() => setPlaying(true)}
+          onEnded={ended}
+          onError={() => {
+            if (attached) setFailed(true);
+          }}
+        />
+        {failed && !playing && <Trouble />}
+        <span className="corner-ticks" aria-hidden="true"><i /><i /><i /><i /></span>
+      </div>
+      <div className={styles.foot}>
+        <button type="button" className={styles.play} disabled={!environment} onClick={toggle}
+          aria-label={active ? 'Pause the recording' : 'Play the recording'}>
+          {active ? 'Pause' : 'Play'}
+        </button>
+        <div className={`home-run__caption ${styles.footCaption}`}>{run.description}</div>
+      </div>
       <div className="home-run__status" role="status">
         {status && (
           <>

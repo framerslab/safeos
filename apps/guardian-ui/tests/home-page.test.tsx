@@ -534,7 +534,8 @@ describe('what people set it up for', () => {
   it('carries the not-a-medical-device sentence once, under the baby entry, with its NIH link in a new tab', () => {
     const sentence = 'SafeOS is not a medical device: it does not monitor breathing and cannot prevent SIDS.';
     expect(count(sentence)).toBe(1);
-    const link = entries[0].querySelector('a');
+    // The entry's first link is its name, to its page; the sentence's link follows.
+    const link = entries[0].querySelector('p a');
     expect(words(link)).toBe('Safe-sleep guidance (NIH)');
     expect(link?.getAttribute('href')).toBe('https://safetosleep.nichd.nih.gov/reduce-risk/reduce');
     expect(link?.getAttribute('target')).toBe('_blank');

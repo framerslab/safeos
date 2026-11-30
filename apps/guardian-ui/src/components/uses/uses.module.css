@@ -116,8 +116,9 @@
   align-items: start;
 }
 
-.h1 {
+.page .h1 {
   max-width: 18em;
+  text-align: left;
 }
 
 .limit,
@@ -195,8 +196,7 @@
    ============================================================================= */
 
 .run,
-.still,
-.figure {
+.still {
   min-width: 0;
   margin: 0;
 }
@@ -273,13 +273,23 @@
   animation: none;
 }
 
-/* Play and Pause, inside the frame's upper-left corner over the camera's
-   picture, on a solid ground in the page's colour with the key's edge. */
+/* Play and Pause, under the frame on one row with the run's caption, on a
+   solid ground in the page's colour with the key's edge. */
+.foot {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  margin-top: 12px;
+}
+
+.footCaption {
+  flex: 1 1 auto;
+  min-width: 0;
+  padding-top: 10px;
+}
+
 .play {
-  position: absolute;
-  z-index: 2;
-  top: 8px;
-  left: 8px;
+  flex: none;
   min-width: 58px;
   min-height: 44px;
   padding: 9px 12px;
@@ -304,6 +314,14 @@
 
 .caption {
   margin-top: 12px;
+}
+
+/* The caption stays in the column on the narrowest phones (the home hero's
+   caption reaches into the margins there). */
+.foot .footCaption,
+.still .caption {
+  margin-inline: 0;
+  text-align: left;
 }
 
 /* =============================================================================

@@ -694,8 +694,13 @@ describe('the public pages say what the software does', () => {
       home,
       ...PUBLIC_ROUTE_DIRS.flatMap((d) => listFiles(d, ['page.tsx'])),
     ];
-    // The home page's words are in the components it renders, so it is read with them.
-    const homeComponents = listFiles(component('home'), ['.tsx']);
+    // The home page's words are in the components it renders, so it is read
+    // with them: its use cards and their words among them.
+    const homeComponents = [
+      ...listFiles(component('home'), ['.tsx']),
+      ...listFiles(component('uses'), ['.tsx']),
+      app('src', 'lib', 'use-words.ts'),
+    ];
     // Setup's words are in its parts, so the setup page is read with them.
     const setupPage = app('src', 'app', 'setup', 'page.tsx');
     const setupParts = listFiles(component('setup'), ['.tsx', '.ts']);
