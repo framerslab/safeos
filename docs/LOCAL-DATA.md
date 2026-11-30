@@ -37,7 +37,8 @@ People's gallery removes the thumbnails for each confirmed deletion as it happen
 If the gallery cannot read the saved pictures again, it reports the read failure.
 A picture whose delete was refused keeps its retry message as you browse the open
 viewer. Close and Escape return keyboard focus to the picture's button, or to the
-gallery heading if that picture is gone.
+gallery heading if that picture is gone, including when its delete finishes after
+the viewer closed.
 A delete names the entries at the press, so an alert a running watch adds meanwhile
 stays. Clear history counts from a full read of the stores each time it opens, and its
 age choices count at the time of that read: Delete deletes what the panel counted. A
@@ -49,8 +50,8 @@ when the notice comes closes.
 Changing the saved server address clears the old server's History rows and
 cancels pending actions there. A server session belongs to the server that
 issued it. History, Webhooks, Export, Notifications, Test alerts, Admin, the
-live connection and the session's own requests send its token only to that
-server; the address is compared by scheme, host (in any letter case, with or
+live connection (on that server's host) and the session's own requests send its
+token only to that server; the address is compared by scheme, host (in any letter case, with or
 without its default port) and path. A session saved before SafeOS kept its
 server is bound, on the next load, to the server that takes its token. When the
 newly saved server cannot be reached, the session of the server used before

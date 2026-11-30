@@ -43,3 +43,28 @@ export function sessionTokenFor(
   if (isServerToken(token) && state.sessionServerUrl && !sameServer(state.sessionServerUrl, address)) return null;
   return token;
 }
+
+/** The host name of an address in lower case, or '' when it does not parse. */
+function hostOf(address: string): string {
+  try {
+    return new URL(address.trim()).hostname;
+  } catch {
+    return '';
+  }
+}
+
+/**
+ * The session token to offer a live connection at `socketUrl`, or null: the token `sessionTokenFor`
+ * gives for the API address saved now, and for a server session only while the socket is on the host
+ * of the server that issued it. The socket's scheme and port may differ from the API address.
+ */
+export function socketTokenFor(
+  state: { sessionToken: string | null; sessionServerUrl?: string | null },
+  apiAddress: string | null | undefined,
+  socketUrl: string,
+): string | null {
+  const token = sessionTokenFor(state, apiAddress);
+  if (!token || !isServerToken(token) || !state.sessionServerUrl) return token;
+  const host = hostOf(state.sessionServerUrl);
+  return host !== '' && hostOf(socketUrl) === host ? token : null;
+}

@@ -480,9 +480,10 @@ export function IntrusionGallery({ className = '', limit }: IntrusionGalleryProp
     setSaid(deletedPicturesWords(1));
     const next = rest[Math.min(index, rest.length - 1)] ?? null;
     setViewingFrame((open) => open?.id === id ? next : open);
-    if (!next) {
-      requestAnimationFrame(() => { if (focusIsLost()) headingRef.current?.focus(); });
-    }
+    // Focus that left with the deleted picture goes to the open picture's Close key, or, with the
+    // viewer closed (after the last picture, or closed while the delete was on its way), to the
+    // gallery heading.
+    requestAnimationFrame(() => { if (focusIsLost()) (closeRef.current ?? headingRef.current)?.focus(); });
     setStats(null);
     void loadFrames(false);
   };
