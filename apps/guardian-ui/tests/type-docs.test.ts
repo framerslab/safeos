@@ -141,3 +141,9 @@ it('finds a weight the table gives wrongly', () => {
   expect(wrong).not.toBe(docs);
   expect(mismatches(wrong, typeCss, designCss)).toEqual(['label: weight 600, the code sets 700']);
 });
+
+it('finds a weight the code sets wrongly for the second class in a row', () => {
+  const wrong = typeCss.replace('.type-key-rest {\n  font-weight: var(--weight-regular);', '.type-key-rest {\n  font-weight: var(--weight-bold);');
+  expect(wrong).not.toBe(typeCss);
+  expect(mismatches(docs, wrong, designCss)).toEqual(['key: weight 400 for .type-key-rest, the code sets 700']);
+});
