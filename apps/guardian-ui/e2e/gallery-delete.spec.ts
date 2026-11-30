@@ -242,3 +242,21 @@ for (const look of ['dark', 'light'] as const) {
     });
   });
 }
+
+for (const close of ['button', 'Escape'] as const) {
+  test(`People’s viewer returns focus to its opener after closing by ${close}`, async ({ page, context }) => {
+    await seedDevice(context, { pictures: { noticeAnswered: true } });
+    await seedPeople(page, 2);
+    await page.goto('/security/', { waitUntil: 'networkidle' });
+    await page.getByRole('button', { name: 'History', exact: true }).click();
+
+    const opener = page.getByRole('button', { name: /^Open the picture from / }).first();
+    await opener.press('Enter');
+    const closeButton = page.getByRole('dialog').getByRole('button', { name: 'Close', exact: true });
+    await expect(closeButton).toBeFocused();
+    if (close === 'button') await closeButton.click();
+    else await closeButton.press('Escape');
+    await expect(page.getByRole('dialog')).toHaveCount(0);
+    await expect(opener).toBeFocused();
+  });
+}

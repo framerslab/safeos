@@ -83,3 +83,26 @@ it('shows the server tabs and sends the list, Acknowledge and Delete alert to th
     { url: `${SERVER}/api/alerts/one`, method: 'DELETE', token: TOKEN },
   ]);
 });
+
+it('drops the old server rows and their open delete question when the saved address changes', async () => {
+  global.fetch = jest.fn(async (input: RequestInfo | URL) => {
+    if (String(input) === `${SERVER}/api/alerts?limit=100`) return answer(200, { alerts: ALERTS });
+    return answer(401, {});
+  }) as jest.Mock;
+  const { Providers } = await import('@/components/Providers');
+  const { default: History } = await import('@/app/history/page');
+  render(<Providers><History /></Providers>);
+
+  const first = (await screen.findByText(ALERTS[0].message)).closest('li') as HTMLElement;
+  fireEvent.click(within(first).getByRole('button', { name: /^Delete alert: Motion, / }));
+  expect(await screen.findByRole('alertdialog')).toBeTruthy();
+
+  const key = 'safeos_backend_config';
+  const newValue = JSON.stringify({ apiUrl: 'https://next.example' });
+  localStorage.setItem(key, newValue);
+  fireEvent(window, new StorageEvent('storage', { key, newValue, storageArea: localStorage }));
+
+  await waitFor(() => expect(screen.queryByRole('alertdialog')).toBeNull());
+  expect(screen.queryByText(ALERTS[0].message)).toBeNull();
+  expect(screen.queryByText(ALERTS[1].message)).toBeNull();
+});

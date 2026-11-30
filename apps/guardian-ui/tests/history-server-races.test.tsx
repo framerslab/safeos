@@ -214,3 +214,21 @@ it('the tabs take one Tab stop, the arrow keys, Home and End move between them, 
   expect(screen.getAllByRole('tab').map((tab) => tab.tabIndex)).toEqual([-1, -1, 0]);
   expect(screen.getByRole('tabpanel').getAttribute('aria-labelledby')).toBe(tabs[2].id);
 });
+
+it('keeps an analysis read that finishes after a server alert delete', async () => {
+  const { take } = heldServer();
+  await openHistory('alerts');
+  await act(async () => { (await take(isAlerts)).resolve(answer(200, { alerts: ALERTS })); });
+  expect(await screen.findByText(ALERTS[0].message)).toBeTruthy();
+
+  fireEvent.click(within(row(ALERTS[0].message)).getByRole('button', { name: /^Delete alert: Motion, / }));
+  fireEvent.click(within(await screen.findByRole('alertdialog')).getByRole('button', { name: 'Delete alert' }));
+  const deleting = await take((request) => request.method === 'DELETE');
+  fireEvent.click(screen.getByRole('tab', { name: 'Server analysis' }));
+  const reading = await take(isResults);
+
+  await act(async () => { deleting.resolve(answer(200, { deleted: 'one' })); });
+  await act(async () => { reading.resolve(answer(200, { results: RESULTS })); });
+  expect(screen.queryByText('Reading History…')).toBeNull();
+  expect(screen.getByText(RESULTS[0].description)).toBeTruthy();
+});
