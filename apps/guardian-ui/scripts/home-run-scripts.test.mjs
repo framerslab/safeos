@@ -2,15 +2,15 @@
 // Run with: node --test scripts/home-run-scripts.test.mjs (needs ffmpeg).
 import assert from 'node:assert/strict';
 import { execFileSync, spawnSync } from 'node:child_process';
-import { copyFileSync, cpSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { copyFileSync, cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { after, test } from 'node:test';
 import { fileURLToPath } from 'node:url';
 import { checkFlashFrames, spool } from './home-run-frames.mjs';
-import { checkHeldAlert } from './home-run-held.mjs';
+import { checkHeldAlert, checkHeldEntry } from './home-run-held.mjs';
 import { cssReferences, recordingInputs, verifyBundle } from './home-run-inputs.mjs';
-import { omittedRuns, recipes, recordAgainOnSlowStart, slowStartError } from './home-run-list.mjs';
+import { heldFrom, lateAnswerSeconds, omittedRuns, recipes, recordAgainOnSlowStart, slowStartError } from './home-run-list.mjs';
 import { barredWording } from './home-wording.cjs';
 
 const scripts = path.dirname(fileURLToPath(import.meta.url));
@@ -62,6 +62,22 @@ test('a DevTools frame sampled before a held-page screenshot keeps its place', a
 
 test('a DevTools frame more than 150 ms older than the last DevTools frame fails', async () => {
   await assert.rejects(record([100, 100.3, 100.1]), /Out-of-order DevTools timestamp/);
+});
+
+test('the frames between two moments come with their files written, when a frame arrives while they are read', async () => {
+  const view = { width: 8, height: 5, scale: 1, seconds: 7 };
+  const directory = mkdtempSync(path.join(scratch, 'spool-'));
+  const cdp = devTools(view.width, view.height);
+  const started = spool(cdp, directory, view);
+  cdp.frame(100);
+  const recording = await started;
+  cdp.frame(100.1);
+  await recording.framesBetween(100, 101);
+  // A frame sampled in the window comes in after the frames are asked for, before they are given.
+  const between = recording.framesBetween(100, 101);
+  cdp.frame(100.2);
+  for (const { file } of await between) assert.ok(existsSync(file) && readFileSync(file).length === 24, `${file} is not written`);
+  await recording.stop();
 });
 
 // Grey levels whose linear luminance is 0, 0.07 and 0.158.
@@ -116,10 +132,31 @@ test('an alert that gives way to the camera inside the last 2.5 seconds fails', 
     /does not hold the alert still/);
 });
 
+// The poster a recording keeps: its frame `at` seconds in, as a picture of its own.
+function posterOf(file, at, name) {
+  const poster = path.join(scratch, name + '.png');
+  execFileSync('ffmpeg', ['-nostdin', '-v', 'error', '-y', '-ss', at.toFixed(3), '-i', file, '-frames:v', '1', poster]);
+  return poster;
+}
+
+test('a Lost and Found poster that shows the held entry passes', () => {
+  const file = clip('entry', 'lt(t,3.5)');
+  assert.doesNotThrow(() => checkHeldEntry(file, posterOf(file, 3.6, 'entry-poster'), { pictureAt: 3.6, seconds: 7 }));
+});
+
+test('a Lost and Found poster that shows the camera from before the entry came in fails', () => {
+  const file = clip('camera-poster', 'lt(t,3.5)');
+  assert.throws(() => checkHeldEntry(file, posterOf(file, 3, 'camera-poster-poster'), { pictureAt: 3.6, seconds: 7 }),
+    /is not the entry/);
+});
+
 test('the held check runs from a folder whose name has a space', () => {
   const folder = path.join(scratch, 'a folder');
   mkdirSync(folder);
-  copyFileSync(path.join(scripts, 'home-run-held.mjs'), path.join(folder, 'home-run-held.mjs'));
+  // The check and the modules it reads its grey bound from.
+  for (const name of ['home-run-held.mjs', 'home-run-frames.mjs', 'home-wording.cjs']) {
+    copyFileSync(path.join(scripts, name), path.join(folder, name));
+  }
   const result = spawnSync(process.execPath, [path.join(folder, 'home-run-held.mjs'), path.join(scratch, 'no-public')],
     { encoding: 'utf8' });
   assert.notEqual(result.status, 0, 'A public folder without runs must fail the check, not skip it');
@@ -195,6 +232,29 @@ test('a variant whose camera starts slowly is recorded again, at most twice, and
 });
 
 // Start watching pressed 2.8 s into the run and the live picture at 3.6 s: the camera took 0.8 s.
+test('the held entry shows from the first frame of the last unbroken run of frames that show it', () => {
+  const recorded = [6.3, 6.4, 6.5, 6.6, 6.7].map((at) => ({ at }));
+  // The entry at 6.4 s, the camera again at 6.5 s, the entry from 6.6 s to the end.
+  const shows = ({ at }) => at !== 6.3 && at !== 6.5;
+  assert.equal(heldFrom(recorded, shows), 6.6);
+  assert.equal(heldFrom(recorded, ({ at }) => at !== 6.3), 6.4);
+});
+
+test('a late-answer delay is a number of seconds a timer can wait', () => {
+  assert.equal(lateAnswerSeconds(undefined), 0);
+  assert.equal(lateAnswerSeconds('0'), 0);
+  assert.equal(lateAnswerSeconds('0.25'), 0.25);
+  assert.equal(lateAnswerSeconds('0.001'), 0.001);
+  // 1.005 s is 1005 ms, though 1.005 * 1000 is 1004.9999999999999 in floating point.
+  assert.equal(lateAnswerSeconds('1.005'), 1.005);
+  assert.equal(lateAnswerSeconds('2147483.647'), 2147483.647);
+  // Node runs a timer of less than 1 ms or more than 2147483647 ms after 1 ms, and cuts a fraction
+  // of a millisecond off, so the run would not wait as it says.
+  for (const text of ['0.0001', '0.0015', '2147483.648', '1e309', '2147484', '-1', 'soon']) {
+    assert.throws(() => lateAnswerSeconds(text), /HOME_RUN_LATE_ANSWERS must be/, `${text} is taken`);
+  }
+});
+
 test('a slow start gives the camera’s time from the press of Start watching, and the press’s time in the run', () => {
   const start = 1_764_300_000.25;
   const error = slowStartError({ start, press: start + 2.8, live: start + 3.6 });

@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { checkCropWords, cropWords, greyPicture, pictureDifference, SAME_PICTURE } from './home-run-frames.mjs';
 import { recordingSettings as settings } from './home-run-seed.mjs';
 import { enrol } from './lost-found-walk.mjs';
 
@@ -60,6 +61,69 @@ export async function recordAgainOnSlowStart(record, log = console.log) {
 export function slowStartError({ start, press, live }) {
   return Object.assign(new Error(`The camera took ${((live ?? Infinity) - press).toFixed(2)} s to start`
     + ` (Start watching pressed at ${(press - start).toFixed(2)} s)`), { slowStart: true });
+}
+
+// The longest a Node timer waits, in milliseconds; Node runs a longer one after 1 ms.
+const LONGEST_TIMER_MS = 2 ** 31 - 1;
+
+// The seconds HOME_RUN_LATE_ANSWERS names, 0 when it is not set: a delay a timer waits as it is
+// given, whole milliseconds from 1 to 2147483647. Node runs a timer of less than 1 ms after 1 ms and
+// cuts a fraction of a millisecond off. A number of seconds times 1000 can miss its whole number of
+// milliseconds by a rounding error (1.005 * 1000 is 1004.9999999999999), so the milliseconds are
+// rounded, and answerLate waits the rounded milliseconds.
+export function lateAnswerSeconds(text) {
+  const seconds = Number(text ?? 0);
+  const milliseconds = Math.round(seconds * 1000);
+  const waits = seconds === 0 || (Math.abs(seconds * 1000 - milliseconds) < 1e-6
+    && milliseconds >= 1 && milliseconds <= LONGEST_TIMER_MS);
+  assert.ok(waits, 'HOME_RUN_LATE_ANSWERS must be 0 or whole milliseconds from 0.001 to'
+    + ` ${LONGEST_TIMER_MS / 1000} seconds: ${text}`);
+  return seconds === 0 ? 0 : milliseconds / 1000;
+}
+
+// The moment the held entry shows from, among recorded frames in their order: the first frame of
+// the last unbroken run of frames for which `shows` holds, so a frame that shows something else
+// inside the hold moves its start past that frame.
+export function heldFrom(recorded, shows) {
+  let first = recorded.length;
+  while (first > 0 && shows(recorded[first - 1])) first -= 1;
+  assert.ok(first < recorded.length, 'The last recorded frame does not show the held entry');
+  return recorded[first].at;
+}
+
+// The page as a slow runner's recorder meets it. From the moment the watch shows its live picture,
+// when the page starts to compare the camera's frames on its main thread, each answer the page
+// gives the recorder comes `seconds` late, as an answer waits there behind a comparison. Calls
+// that answer at once, as page.locator(), stay as they are, and so do the objects' own fields,
+// which Playwright compares (a locator's frame). Gives the page to record with.
+export async function answerLate(context, page, seconds) {
+  let late = false;
+  await context.exposeBinding('homeRunWatchLive', () => { late = true; });
+  await context.addInitScript(() => {
+    const observer = new MutationObserver(() => {
+      if (!document.querySelector('.watch-frame[data-phase="live"]')) return;
+      observer.disconnect();
+      window.homeRunWatchLive();
+    });
+    observer.observe(document, { subtree: true, childList: true, attributes: true, attributeFilter: ['data-phase'] });
+  });
+  const kinds = new Set(['Page', 'Frame', 'Locator', 'FrameLocator', 'ElementHandle', 'JSHandle', 'Mouse', 'Keyboard', 'Touchscreen']);
+  const wrap = (value) => (value && typeof value === 'object' && kinds.has(value.constructor?.name) ? slow(value) : value);
+  const slow = (target) => new Proxy(target, {
+    get(object, key) {
+      const value = Reflect.get(object, key, object);
+      if (typeof value !== 'function') return value;
+      return (...args) => {
+        const result = value.apply(object, args);
+        if (!result || typeof result.then !== 'function') return wrap(result);
+        return result.then(async (answer) => {
+          if (late) await new Promise((resolve) => setTimeout(resolve, Math.round(seconds * 1000)));
+          return wrap(answer);
+        });
+      };
+    },
+  });
+  return slow(page);
 }
 
 export const browserTime = (page) => page.evaluate(() => (performance.timeOrigin + performance.now()) / 1000);
@@ -167,79 +231,87 @@ function fits(box, { x, y, width, height }) {
 // Move a held page by the fewest CSS pixels so that no visible line of words
 // crosses the crop's top or bottom edge, keeping the named parts inside it.
 // The search runs in one task, so no in-between position is ever painted.
-async function settleEdges(page, crop, keep, { controls: whole = true } = {}) {
-  const settled = await page.evaluate(({ crop, keep, whole }) => {
-    const box = document.scrollingElement;
-    const from = box.scrollTop;
-    const top = crop.y;
-    const bottom = crop.y + crop.height;
-    const words = [];
-    const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
-    for (let node = walker.nextNode(); node; node = walker.nextNode()) {
-      const parent = node.parentElement;
-      if (!parent || parent.closest('script, style, [hidden], template, noscript, .sr-only')) continue;
-      const style = getComputedStyle(parent);
-      if (style.visibility !== 'visible' || style.opacity === '0') continue;
-      for (const word of node.textContent.matchAll(/\S+/g)) {
-        const range = document.createRange();
-        range.setStart(node, word.index);
-        range.setEnd(node, word.index + word[0].length);
-        words.push({ range, parent, word: word[0] });
+// settlePage is the search, in the page; it uses nothing outside itself, so a
+// longer task in the page can run it too.
+function settlePage({ crop, keep, whole = true }) {
+  const box = document.scrollingElement;
+  const from = box.scrollTop;
+  const top = crop.y;
+  const bottom = crop.y + crop.height;
+  const words = [];
+  const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+  for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+    const parent = node.parentElement;
+    if (!parent || parent.closest('script, style, [hidden], template, noscript, .sr-only')) continue;
+    const style = getComputedStyle(parent);
+    if (style.visibility !== 'visible' || style.opacity === '0') continue;
+    for (const word of node.textContent.matchAll(/\S+/g)) {
+      const range = document.createRange();
+      range.setStart(node, word.index);
+      range.setEnd(node, word.index + word[0].length);
+      words.push({ range, parent, word: word[0] });
+    }
+  }
+  // A key or a switch cut at the edge reads as broken as a cut word.
+  const controls = !whole ? [] : [...document.body.querySelectorAll(
+    'button, a[href], input, select, textarea, [role="switch"], [role="button"]',
+  )].filter((control) => getComputedStyle(control).visibility === 'visible');
+  const parts = keep.map((selector) => {
+    const part = document.querySelector(selector);
+    if (!part) throw Error(`Missing held part ${selector}`);
+    return part;
+  });
+  const crossing = () => {
+    for (const part of parts) {
+      const rect = part.getBoundingClientRect();
+      if (rect.top < top - 0.5 || rect.bottom > bottom + 0.5) return 'part';
+    }
+    for (const control of controls) {
+      const rect = control.getBoundingClientRect();
+      if (!rect.width || !rect.height || rect.right <= crop.x || rect.left >= crop.x + crop.width) continue;
+      for (const edge of [top, bottom]) {
+        if (rect.top >= edge - 0.5 || rect.bottom <= edge + 0.5) continue;
+        const y = edge === top ? (top + Math.min(bottom, rect.bottom)) / 2 : (Math.max(top, rect.top) + bottom) / 2;
+        const hit = document.elementFromPoint(Math.min(crop.x + crop.width - 0.1, Math.max(crop.x + 0.1, rect.left + rect.width / 2)), y);
+        if (hit && (control.contains(hit) || hit.contains(control))) return control.getAttribute('aria-label') || control.textContent.trim() || control.tagName;
       }
     }
-    // A key or a switch cut at the edge reads as broken as a cut word.
-    const controls = !whole ? [] : [...document.body.querySelectorAll(
-      'button, a[href], input, select, textarea, [role="switch"], [role="button"]',
-    )].filter((control) => getComputedStyle(control).visibility === 'visible');
-    const parts = keep.map((selector) => {
-      const part = document.querySelector(selector);
-      if (!part) throw Error(`Missing held part ${selector}`);
-      return part;
-    });
-    const crossing = () => {
-      for (const part of parts) {
-        const rect = part.getBoundingClientRect();
-        if (rect.top < top - 0.5 || rect.bottom > bottom + 0.5) return 'part';
-      }
-      for (const control of controls) {
-        const rect = control.getBoundingClientRect();
+    for (const { range, parent, word } of words) {
+      for (const rect of range.getClientRects()) {
         if (!rect.width || !rect.height || rect.right <= crop.x || rect.left >= crop.x + crop.width) continue;
         for (const edge of [top, bottom]) {
           if (rect.top >= edge - 0.5 || rect.bottom <= edge + 0.5) continue;
           const y = edge === top ? (top + Math.min(bottom, rect.bottom)) / 2 : (Math.max(top, rect.top) + bottom) / 2;
           const hit = document.elementFromPoint(Math.min(crop.x + crop.width - 0.1, Math.max(crop.x + 0.1, rect.left + rect.width / 2)), y);
-          if (hit && (control.contains(hit) || hit.contains(control))) return control.getAttribute('aria-label') || control.textContent.trim() || control.tagName;
+          if (hit && (parent.contains(hit) || hit.contains(parent))) return word;
         }
-      }
-      for (const { range, parent, word } of words) {
-        for (const rect of range.getClientRects()) {
-          if (!rect.width || !rect.height || rect.right <= crop.x || rect.left >= crop.x + crop.width) continue;
-          for (const edge of [top, bottom]) {
-            if (rect.top >= edge - 0.5 || rect.bottom <= edge + 0.5) continue;
-            const y = edge === top ? (top + Math.min(bottom, rect.bottom)) / 2 : (Math.max(top, rect.top) + bottom) / 2;
-            const hit = document.elementFromPoint(Math.min(crop.x + crop.width - 0.1, Math.max(crop.x + 0.1, rect.left + rect.width / 2)), y);
-            if (hit && (parent.contains(hit) || hit.contains(parent))) return word;
-          }
-        }
-      }
-      return null;
-    };
-    const max = box.scrollHeight - box.clientHeight;
-    for (let step = 0; step <= 160; step += 1) {
-      for (const to of step ? [from - step, from + step] : [from]) {
-        if (to < 0 || to > max) continue;
-        // The page asks for smooth scrolling; a held frame must not glide.
-        box.scrollTo({ top: to, behavior: 'instant' });
-        if (Math.abs(box.scrollTop - to) > 0.5) continue;
-        if (!crossing()) return { from, to };
       }
     }
-    box.scrollTo({ top: from, behavior: 'instant' });
-    return { from, to: null, word: crossing() };
-  }, { crop, keep, whole });
+    return null;
+  };
+  const max = box.scrollHeight - box.clientHeight;
+  for (let step = 0; step <= 160; step += 1) {
+    for (const to of step ? [from - step, from + step] : [from]) {
+      if (to < 0 || to > max) continue;
+      // The page asks for smooth scrolling; a held frame must not glide.
+      box.scrollTo({ top: to, behavior: 'instant' });
+      if (Math.abs(box.scrollTop - to) > 0.5) continue;
+      if (!crossing()) return { from, to };
+    }
+  }
+  box.scrollTo({ top: from, behavior: 'instant' });
+  return { from, to: null, word: crossing() };
+}
+
+function checkSettled(settled, keep) {
   assert.ok(settled.to !== null,
     `No position within 160 px keeps every word whole at the crop's edges: ${JSON.stringify({ ...settled, keep })}`);
   if (settled.to !== settled.from) console.log(`Held page settled: ${JSON.stringify(settled)}`);
+}
+
+async function settleEdges(page, crop, keep, { controls: whole = true } = {}) {
+  const settled = await page.evaluate(settlePage, { crop, keep, whole });
+  checkSettled(settled, keep);
   await page.evaluate(() => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve))));
   return settled;
 }
@@ -410,6 +482,51 @@ async function watching({ page, crop, view, sample, whole, nextFrameAfter, captu
   };
 }
 
+// The possible sighting's entry gets its pictures when the page's two JPEGs of the camera's frame
+// are encoded. On the page's main thread Chromium encodes a canvas's JPEG a few rows at a time in
+// the thread's idle time, and starts it at once only when no idle time has come in one second
+// (canvas_async_blob_creator.cc in Blink). On a slow runner the watch's comparison leaves the page
+// little idle time, and the pictures came back 2.2 s after the page asked for them (run
+// 46256620773), so the entry's first held frame came past 6.5 s. The recorder's browser must
+// encode them without waiting for idle time: on a page kept busy with no idle time, a JPEG the
+// size of the kept frame comes back before that one second.
+async function checkPromptEncode(page) {
+  const seconds = await page.evaluate(() => new Promise((resolve) => {
+    const canvas = document.createElement('canvas');
+    canvas.width = 640;
+    canvas.height = 480;
+    const context = canvas.getContext('2d');
+    const shade = context.createLinearGradient(0, 0, 640, 480);
+    shade.addColorStop(0, '#203040');
+    shade.addColorStop(1, '#c0a080');
+    context.fillStyle = shade;
+    context.fillRect(0, 0, 640, 480);
+    // One task always waits: each posts the next before it works for 2 ms.
+    const channel = new MessageChannel();
+    let busy = true;
+    channel.port1.onmessage = () => {
+      if (!busy) return;
+      channel.port2.postMessage(0);
+      const until = performance.now() + 2;
+      while (performance.now() < until);
+    };
+    const finish = (value) => {
+      busy = false;
+      resolve(value);
+    };
+    const asked = performance.now();
+    const timer = setTimeout(() => finish(null), 5 * 1000);
+    channel.port2.postMessage(0);
+    canvas.toBlob((blob) => {
+      clearTimeout(timer);
+      finish(blob ? (performance.now() - asked) / 1000 : -1);
+    }, 'image/jpeg', 0.85);
+  }));
+  assert.ok(seconds !== -1, 'The browser gave no JPEG of the canvas');
+  assert.ok(seconds !== null && seconds < 1,
+    `The browser waited for the page's idle time to encode a JPEG: on a page with no idle time it came back ${seconds === null ? 'after more than 5' : `after ${seconds.toFixed(2)}`} s`);
+}
+
 // The files the recorder gives the page come from the run's photos alone; the
 // run's entry in runs.json lists the files the page was given, by their place
 // under public/, with the SHA-256 of the bytes handed over.
@@ -459,11 +576,109 @@ async function prepareLostFound({ page, baseUrl, view, photos }) {
       .watch-list .alert-picture[data-kind='sighting'][data-form='large'] > .alert-picture__frame { grid-row: 1 / span 3; }
     ` });
   }
+  await checkPromptEncode(page);
   await trackWatchAlerts(page);
   return { enrolled };
 }
 
-async function lostFound({ page, crop, view, sample, whole, nextFrameAfter, captureFrame }) {
+// The parts of the held entry that must stay in the crop, after the entry's own selector.
+const LOST_FOUND_KEEP = {
+  wide: [' .alert-picture__frame img', ' .alert-picture__pair', ' .alert-picture__words'],
+  square: [' .alert-picture__pair', ' .alert-picture__lead'],
+};
+
+// In the page, from the possible sighting to the first held frame. The watch compares the
+// camera's frames on the page's main thread, and on a slow runner each call from the recorder
+// waits there behind a comparison, so these steps make none: the page notes the sighting, waits
+// for its entry's pictures and decodes them, then waits for five seconds. From then, in one
+// task, it stops keeping the pet's row, brings the entry into view in one jump, settles it and
+// reads its parts and its words, so the first frame drawn after that task shows what was read.
+// Times are seconds on the page's clock.
+async function holdSighting({ crop, sightingBy, holdAt, latest, savedName, wide, keep }) {
+  const now = () => (performance.timeOrigin + performance.now()) / 1000;
+  // What `ready` finds, as soon as a change to the page lets it find it, or null at `by`.
+  const when = (ready, by) => new Promise((resolve) => {
+    let observer = null;
+    let timer = null;
+    const finish = (value) => {
+      observer?.disconnect();
+      clearTimeout(timer);
+      resolve(value);
+    };
+    observer = new MutationObserver(() => {
+      const value = ready();
+      if (value) finish(value);
+    });
+    observer.observe(document.body, { subtree: true, childList: true, attributes: true });
+    timer = setTimeout(() => finish(ready() || null), Math.max(0, (by - now()) * 1000));
+    const value = ready();
+    if (value) finish(value);
+  });
+  const times = {};
+  const events = () => window.homeWatchEvents;
+  const arrival = await when(() => events().find(({ kind }) => kind === 'sighting'), sightingBy);
+  if (!arrival) return { events: events(), times };
+  times.sighting = arrival.observedAt;
+
+  // The close-up and the camera's picture come into the entry a moment after the sighting, from the
+  // alert's own copies; until then the pair holds the saved photo alone.
+  const card = `.watch-list__body [data-alert-card][data-kind="sighting"][data-alert-at="${arrival.at}"]`;
+  const shown = (image) => {
+    const box = image?.getBoundingClientRect();
+    return Boolean(box?.width && box.height && getComputedStyle(image).visibility === 'visible');
+  };
+  const entryPictures = () => {
+    const entry = document.querySelector(card);
+    const saved = entry && [...entry.querySelectorAll('img')].find((image) => image.alt === savedName);
+    const own = [entry?.querySelector('.alert-picture__pair img'), ...(wide ? [entry?.querySelector('.alert-picture__frame img')] : [])];
+    return { entry, saved, own };
+  };
+  // The first moment each of the entry's own pictures is in, for the run's times.
+  times.own = [];
+  const pictures = await when(() => {
+    const { saved, own } = entryPictures();
+    const ready = own.map((image) => shown(image) && Boolean(image.getAttribute('src')?.startsWith('blob:')));
+    ready.forEach((isIn, index) => {
+      if (isIn) times.own[index] ??= now();
+    });
+    return shown(saved) && ready.every(Boolean) ? [saved, ...own] : null;
+  }, latest);
+  if (!pictures) {
+    const { entry, saved, own } = entryPictures();
+    return {
+      events: events(), times, card,
+      missing: { entry: Boolean(entry), savedPhoto: shown(saved), own: own.map((image) => image ? { shown: shown(image), src: image.getAttribute('src')?.slice(0, 5) ?? null } : null) },
+    };
+  }
+  await Promise.all(pictures.map((image) => image.decode()));
+  times.pictures = now();
+
+  await new Promise((resolve) => setTimeout(resolve, Math.max(0, (holdAt - now()) * 1000)));
+  times.hold = now();
+  window.homeStopKeepingRow?.();
+  const subject = document.querySelector(wide ? card : `${card} .alert-picture__pair`);
+  if (!subject) throw Error(`Missing scroll destination ${wide ? card : `${card} .alert-picture__pair`}`);
+  const top = scrollY + subject.getBoundingClientRect().top - (crop.y + 6);
+  window.scrollTo({ top: Math.min(document.scrollingElement.scrollHeight - innerHeight, Math.max(0, top)), behavior: 'instant' });
+  const parts = keep.map((selector) => card + selector);
+  const settled = window.homeRunPage.settle({ crop, keep: parts });
+  const boxes = parts.map((selector) => {
+    const box = document.querySelector(selector)?.getBoundingClientRect();
+    return box ? { x: box.x, y: box.y, width: box.width, height: box.height } : null;
+  });
+  const read = window.homeRunPage.words(crop);
+  times.held = now();
+  // The next frame commits the jump. The frame after it may run before that commit's tree is
+  // drawn, but the third cannot: its commit waits for that tree. By the third, the page has drawn
+  // the jump.
+  await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(() => requestAnimationFrame(resolve))));
+  times.drawn = now();
+  return { events: events(), times, card, settled, boxes, read };
+}
+
+async function lostFound({ page, crop, view, whole, nextFrameAfter, captureFrame, framesBetween }) {
+  // The page's own copies of the settling search and the word read, for its longer tasks.
+  await page.evaluate(`void (window.homeRunPage = { settle: ${settlePage}, words: ${cropWords} })`);
   // 0–2 seconds: Watch for, Lost and Found chosen, with Toffee's one saved photo.
   // The wide crop cannot hold the heading with the whole Start watching key under the pet's row,
   // so it keeps the choice, Lost and Found, and the photo, with the heading above the crop.
@@ -505,6 +720,8 @@ async function lostFound({ page, crop, view, sample, whole, nextFrameAfter, capt
   await page.evaluate(() => {
     const now = () => (performance.timeOrigin + performance.now()) / 1000;
     window.homeStartTimes = { press: null, live: null };
+    let shown;
+    window.homeLive = new Promise((resolve) => { shown = resolve; });
     document.addEventListener('click', (event) => {
       if (event.target.closest('button')?.textContent.trim() === 'Start watching') window.homeStartTimes.press ??= now();
     }, { capture: true });
@@ -512,59 +729,64 @@ async function lostFound({ page, crop, view, sample, whole, nextFrameAfter, capt
       if (!document.querySelector('.watch-frame[data-phase="live"]')) return;
       window.homeStartTimes.live = now();
       observer.disconnect();
+      shown();
     });
     observer.observe(document.body, { subtree: true, childList: true, attributes: true, attributeFilter: ['data-phase'] });
   });
   await pose(page, 'Start watching').click({ force: true });
-  const live = await page.locator('.watch-frame[data-phase="live"]').waitFor({ timeout: 3 * SECOND }).then(() => true, () => false);
-  const { press: pressAt, live: liveAt } = await page.evaluate(() => window.homeStartTimes);
+  // One call, answered by the page when the live picture comes or at the latest moment it may.
+  const { press: pressAt, live: liveAt } = await page.evaluate((by) => Promise.race([
+    window.homeLive,
+    new Promise((resolve) => setTimeout(resolve, Math.max(0, by * 1000 - (performance.timeOrigin + performance.now())))),
+  ]).then(() => window.homeStartTimes), start + LOST_FOUND_START_AT + 1.5);
   assert.ok(pressAt, 'Start watching did not receive a click');
-  if (!live || !liveAt || liveAt - start > LOST_FOUND_START_AT + 1.5) throw slowStartError({ start, press: pressAt, live: liveAt });
+  if (!liveAt || liveAt - start > LOST_FOUND_START_AT + 1.5) throw slowStartError({ start, press: pressAt, live: liveAt });
   await whole('The watch’s live picture with the meters', { controls: false });
 
   // 2–5 seconds: the watch compares the clip with Toffee's photo; the possible sighting arrives.
-  const sightingBy = start + LOST_FOUND_HOLD_AT - 0.25;
-  await page.waitForFunction(() => window.homeWatchEvents.some(({ kind }) => kind === 'sighting'), null,
-    // A timeout of 0 would wait for ever: wait at least a millisecond.
-    { timeout: Math.max(1, Math.round((sightingBy - await browserTime(page)) * 1000)), polling: 50 }).catch(() => {});
-  const events = await page.evaluate(() => window.homeWatchEvents);
-  const arrival = events.find(({ kind }) => kind === 'sighting');
-  assert.ok(arrival && arrival.observedAt <= sightingBy,
-    `No possible sighting ${LOST_FOUND_HOLD_AT - LOST_FOUND_START_AT} s after Start watching: ` + JSON.stringify({ liveAt: liveAt - start, events }));
-  console.log(`Lost and Found: Start watching pressed at ${(pressAt - start).toFixed(2)} s, camera live at ${(liveAt - start).toFixed(2)} s, possible sighting at ${(arrival.observedAt - start).toFixed(2)} s, clip ${arrival.clipAt.toFixed(3)} s`);
-
-  // The entry's pictures are read before the hold, so the move into view is the hold's first step.
-  const card = `.watch-list__body [data-alert-card][data-kind="sighting"][data-alert-at="${arrival.at}"]`;
-  const entry = page.locator(card);
-  const petPhoto = entry.getByRole('img', { name: `${PET}’s saved photo`, exact: true });
-  await petPhoto.waitFor({ timeout: 2 * SECOND });
-  await petPhoto.evaluate((image) => image.decode());
-  // The close-up and the camera's picture come into the entry a moment after the sighting, from the
-  // alert's own copies; until then the pair holds the saved photo alone.
-  const kept = [`${card} .alert-picture__pair img`, ...(view.size === 'wide' ? [`${card} .alert-picture__frame img`] : [])];
-  await page.waitForFunction((selectors) => selectors.every((selector) => document.querySelector(selector)?.getAttribute('src')?.startsWith('blob:')),
-    kept, { timeout: 3 * SECOND, polling: 50 });
-  await readPicture(entry.locator('.alert-picture__pair img').first());
-  const keep = view.size === 'wide'
-    ? [`${card} .alert-picture__frame img`, `${card} .alert-picture__pair`, `${card} .alert-picture__words`]
-    : [`${card} .alert-picture__pair`, `${card} .alert-picture__lead`];
-  if (view.size === 'wide') await readPicture(entry.locator('.alert-picture__frame img').first());
-
   // 5–9 seconds: the possible sighting's entry, the camera's picture beside the saved photo.
-  await sleepUntil(page, start, LOST_FOUND_HOLD_AT);
-  await page.evaluate(() => window.homeStopKeepingRow?.());
-  await scrollSubject(page, view.size === 'wide' ? card : `${card} .alert-picture__pair`, crop.y + 6, 0);
-  await settleEdges(page, crop, keep);
+  const sightingBy = start + LOST_FOUND_HOLD_AT - 0.25;
+  const latest = end - ALERT_HOLD_SECONDS;
+  const held = await page.evaluate(holdSighting, {
+    crop, sightingBy, holdAt: start + LOST_FOUND_HOLD_AT, latest,
+    savedName: `${PET}’s saved photo`, wide: view.size === 'wide', keep: LOST_FOUND_KEEP[view.size],
+  });
+  const arrival = held.events.find(({ kind }) => kind === 'sighting');
+  assert.ok(arrival && arrival.observedAt <= sightingBy,
+    `No possible sighting ${LOST_FOUND_HOLD_AT - LOST_FOUND_START_AT} s after Start watching: ` + JSON.stringify({ liveAt: liveAt - start, events: held.events }));
+  const at = (time) => `${(time - start).toFixed(2)} s`;
+  const sighted = `Start watching pressed at ${at(pressAt)}, camera live at ${at(liveAt)}, possible sighting at ${at(arrival.observedAt)}`
+    + ` (clip ${arrival.clipAt.toFixed(3)} s)`;
+  const own = (view.size === 'wide' ? ['close-up', 'camera’s picture'] : ['close-up'])
+    .map((name, index) => `its ${name} ${held.times.own?.[index] ? `in at ${at(held.times.own[index])}` : 'not in'}`).join(', ');
+  assert.ok(held.times.pictures,
+    `The possible sighting's pictures were not all in by ${at(latest)}: ${sighted}, ${own}; ${JSON.stringify(held.missing)}`);
+  const keep = LOST_FOUND_KEEP[view.size].map((selector) => held.card + selector);
+  checkSettled(held.settled, keep);
+  assert.ok(held.boxes.every((box) => fits(box, crop)), 'The possible sighting left the frame: ' + JSON.stringify({ boxes: held.boxes, crop }));
+  const words = checkCropWords(held.read, { poster: true, controls: true, moment: 'The held possible sighting' });
+  // A page that stops changing sends no frame; its held state is then read by a screenshot, kept as
+  // the frame at that moment, so the hold has a frame from its start.
+  await nextFrameAfter(held.times.drawn) ?? await captureFrame(held.times.drawn);
   const checkEntry = async () => {
     const boxes = await Promise.all(keep.map((selector) => page.locator(selector).first().boundingBox()));
     assert.ok(boxes.every((box) => fits(box, crop)), 'The possible sighting left the frame: ' + JSON.stringify({ boxes, crop }));
     await whole('The held possible sighting');
   };
-  await checkEntry();
-  const words = await sample();
-  const pictureAt = await frameAfter(page, { nextFrameAfter, captureFrame }, await browserTime(page));
-  assert.ok(end - pictureAt >= ALERT_HOLD_SECONDS, 'The possible sighting did not stay in frame for 2.5 seconds');
   await holdThrough(page, end, checkEntry);
+  // The entry counts as shown from the first frame recorded after the task that brought it in that
+  // shows what the run's last frame shows. The camera's own frames are drawn apart from the page's,
+  // so a frame recorded after that task can still show the page from before it, with the camera
+  // where the entry comes; such a frame does not count.
+  const recorded = await framesBetween(held.times.held, end);
+  assert.ok(recorded.length, 'No frame was recorded after the possible sighting came into view');
+  const picture = (file) => greyPicture(file, { crop, scale: view.scale });
+  const last = picture(recorded.at(-1).file);
+  const pictureAt = heldFrom(recorded, ({ file }) => pictureDifference(picture(file), last) <= SAME_PICTURE);
+  const timeline = `${sighted}, ${own}, its pictures decoded at ${at(held.times.pictures)}, held from ${at(held.times.hold)},`
+    + ` read by ${at(held.times.held)}, drawn by ${at(held.times.drawn)}, first held frame at ${at(pictureAt)}`;
+  console.log(`Lost and Found ${view.size}-${view.look}: ${timeline}`);
+  assert.ok(end - pictureAt >= ALERT_HOLD_SECONDS, `The possible sighting did not stay in frame for 2.5 seconds: ${timeline}`);
   const seen = await page.evaluate(() => window.homeWatchEvents);
   assert.deepEqual(seen.map(({ kind }) => kind), ['sighting'], 'The Lost and Found recording must show one possible sighting and no other alert: ' + JSON.stringify(seen));
   const notices = await page.evaluate(() => window.homeRunNotifications);

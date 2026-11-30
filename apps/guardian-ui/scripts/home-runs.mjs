@@ -9,7 +9,7 @@ import {
   outputTime, readRecordingWords, sha256, spool, testPosterEncoders, wideView,
 } from './home-run-frames.mjs';
 import { recordingInputs } from './home-run-inputs.mjs';
-import { omittedRuns, placeSubject, recipes, recordAgainOnSlowStart } from './home-run-list.mjs';
+import { answerLate, lateAnswerSeconds, omittedRuns, placeSubject, recipes, recordAgainOnSlowStart } from './home-run-list.mjs';
 import { launchSampleDevice, recordingSettings, seededContext } from './home-run-seed.mjs';
 
 const [baseUrl, outDir, video, audio, gardenVideo, gardenAudio] = process.argv.slice(2);
@@ -19,6 +19,10 @@ const commit = process.env.CAPTURE_COMMIT;
 const run = process.env.CAPTURE_RUN;
 assert.match(commit ?? '', /^[0-9a-f]{40}$/, 'The producer must name its source commit');
 assert.match(run ?? '', /^https:\/\/github\.com\/framerslab\/safeos\/actions\/runs\/\d+$/, 'The producer must name its workflow run');
+// With HOME_RUN_LATE_ANSWERS set to a number of seconds, the producer records the Lost and Found
+// run's wide dark variant alone, with each answer the page gives the recorder from the live
+// picture on that many seconds late (answerLate), and writes no manifest.
+const lateAnswers = lateAnswerSeconds(process.env.HOME_RUN_LATE_ANSWERS);
 
 const looks = ['dark', 'light'];
 const scratch = process.env.RUNNER_TEMP ?? os.tmpdir();
@@ -64,11 +68,12 @@ async function recordVariant(browser, recipe, view, avif) {
     timezoneId: 'UTC',
     locale: 'en-US',
   }, recipe.settings ?? recordingSettings);
-  const page = await context.newPage();
+  const shown = await context.newPage();
+  const page = lateAnswers ? await answerLate(context, shown, lateAnswers) : shown;
   page.setDefaultTimeout(4000);
   try {
     await captureNotifications(context);
-    const cdp = await context.newCDPSession(page);
+    const cdp = await context.newCDPSession(shown);
     const prepared = await recipe.prepare({ page, baseUrl, view, photos: recipe.photos });
     const actualLook = await page.evaluate(() => document.documentElement.classList.contains('dark') ? 'dark' : 'light');
     assert.equal(actualLook, view.look, 'The site look differs from the browser');
@@ -84,6 +89,7 @@ async function recordVariant(browser, recipe, view, avif) {
     try {
       cut = await recipe.record({
         page, view, crop, nextFrameAfter: recording.nextFrameAfter, captureFrame: recording.capture,
+        framesBetween: recording.framesBetween,
         sample: () => readRecordingWords(page, crop, { poster: true }),
         whole: (moment, { controls = true } = {}) => readRecordingWords(page, crop, { whole: true, controls, moment }),
       });
@@ -199,10 +205,19 @@ function sampleInput(recipe) {
   return [camera, microphone];
 }
 
-try {
-  await mkdir(outDir, { recursive: true });
-  const avif = await testPosterEncoders(workspace);
-  console.log(`Poster formats: WebP${avif ? ' and AVIF' : ''}`);
+async function recordLate(avif) {
+  const recipe = recipes.find(({ id }) => id === 'lost-found');
+  const view = { ...wideView(recipe.id), size: 'wide', look: 'dark', seconds: recipe.seconds };
+  const browser = await launchSampleDevice(...sampleInput(recipe), 'chromium', view.scale);
+  try {
+    await recordAgainOnSlowStart(() => recordVariant(browser, recipe, view, avif));
+  } finally {
+    await browser.close();
+  }
+  console.log(`Lost and Found ${view.size}-${view.look} kept its times with each answer ${lateAnswers} s late from the live picture on`);
+}
+
+async function recordAll(avif) {
   const runs = [];
   let browserVersion;
   for (const recipe of recipes) {
@@ -237,6 +252,13 @@ try {
   };
   await writeFile(path.join(outDir, 'runs.json'), JSON.stringify(manifest, null, 2) + '\n');
   console.log(`Saved ${runs.length} runs, each in four variants, from ${commit}`);
+}
+
+try {
+  await mkdir(outDir, { recursive: true });
+  const avif = await testPosterEncoders(workspace);
+  console.log(`Poster formats: WebP${avif ? ' and AVIF' : ''}`);
+  await (lateAnswers ? recordLate(avif) : recordAll(avif));
 } finally {
   await rm(workspace, { recursive: true, force: true });
 }
