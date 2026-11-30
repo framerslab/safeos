@@ -353,6 +353,7 @@ jobs:
         run: npx playwright install chromium
 
       - name: Serve the site and run the test
+        id: walks
         env:
           PLAYWRIGHT_BASE_URL: http://127.0.0.1:4173
         run: |
@@ -371,9 +372,11 @@ jobs:
       # Every page's type against the roles (e2e/type-system.spec.ts): each
       # page at 320, 390, 768, 1280 and 1440 px in both looks, on a first visit and
       # set up, and at 390 px with Larger text. It runs after the walks above
-      # whether they pass or not, on the same build and server.
+      # whether they pass or not, on the same build and server, and not when
+      # the build or the browser's install failed.
       - name: Walk every page's type
-        if: ${{ !cancelled() }}
+        id: type-walk
+        if: ${{ success() || steps.walks.conclusion == 'failure' }}
         env:
           PLAYWRIGHT_BASE_URL: http://127.0.0.1:4173
         run: |
@@ -388,6 +391,15 @@ jobs:
           # test-results stay for the uploads below.
           npx playwright test e2e/type-system.spec.ts --project=chromium --retries=0 --workers=4 \
             --reporter=list --output="$RUNNER_TEMP/type-walk-results"
+
+      - name: Upload the type walk's findings
+        if: ${{ failure() && steps.type-walk.conclusion == 'failure' }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: type-walk-results
+          path: ${{ runner.temp }}/type-walk-results
+          if-no-files-found: ignore
+          retention-days: 14
 
       - name: Upload the test's report
         if: failure()

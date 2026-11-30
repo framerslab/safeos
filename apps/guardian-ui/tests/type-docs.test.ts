@@ -2,9 +2,10 @@
 /**
  * The Type table in docs/DEVELOPMENT.md says what the code sets
  *
- * Each row of the table under "Type" names a role's class, face, weight and
- * size/line at the four width steps. This reads src/styles/type.css for the
- * class's face, weight and the tokens it reads, and src/styles/design-system.css
+ * Each row of the table under "Type" names a role's classes, face, weight and
+ * size/line at the four width steps. This reads src/styles/type.css for each
+ * class's face, weight and the tokens it reads (a row of two classes gives
+ * their weights in order), and src/styles/design-system.css
  * (and type.css's own tokens) for each token's value at each step, and fails
  * a row whose words differ from the code, naming the role and both values.
  * The link's row gives no size of its own and is read for none.
@@ -98,24 +99,31 @@ function mismatches(docs: string, typeCss: string, designCss: string): string[] 
   const rules = rulesOf(typeCss).filter((r) => r.media === '');
   const problems: string[] = [];
   for (const [role, classes, face, weight, ...sizes] of rows) {
-    const cls = classes.match(/`(\.type-[a-z-]+)`/)![1];
-    const own: Declarations = {};
-    for (const rule of rules.filter((r) => r.selectors.includes(cls))) Object.assign(own, rule.declarations);
-    const codeFace = FACES[own['font-family']] ?? own['font-family'];
-    if (codeFace !== face) problems.push(`${role}: face ${face}, the code sets ${codeFace}`);
-    const codeWeight = WEIGHTS[own['font-weight']] ?? own['font-weight'];
-    if (!weight.startsWith(codeWeight ?? '?')) problems.push(`${role}: weight ${weight}, the code sets ${codeWeight}`);
-    const size = own['font-size']?.match(/^var\((--[\w-]+)\)$/)?.[1];
-    const line = own['line-height']?.match(/^var\((--[\w-]+)\)$/)?.[1];
-    if (!size || !line) {
-      problems.push(`${role}: ${cls} reads no size or line token`);
-      continue;
-    }
-    const sizeAt = token(size);
-    const lineAt = token(line);
-    sizes.forEach((said, step) => {
-      const set = `${sizeAt[step]}/${lineAt[step]}`;
-      if (said !== set) problems.push(`${role}: ${said} at step ${step + 1}, the code sets ${set}`);
+    // A row may name two classes ("700 over 400", "700, 400 at rest"): each is
+    // read, and the weights the row gives are taken in the classes' order.
+    const named = [...classes.matchAll(/`(\.type-[a-z-]+)`/g)].map((m) => m[1]);
+    const weights = weight.match(/\d{3}/g) ?? [];
+    named.forEach((cls, i) => {
+      const who = named.length > 1 ? ` for ${cls}` : '';
+      const own: Declarations = {};
+      for (const rule of rules.filter((r) => r.selectors.includes(cls))) Object.assign(own, rule.declarations);
+      const codeFace = FACES[own['font-family']] ?? own['font-family'];
+      if (codeFace !== face) problems.push(`${role}: face ${face}${who}, the code sets ${codeFace}`);
+      const codeWeight = WEIGHTS[own['font-weight']] ?? own['font-weight'];
+      const want = weights[i] ?? weights[0];
+      if (codeWeight !== want) problems.push(`${role}: weight ${want}${who}, the code sets ${codeWeight}`);
+      const size = own['font-size']?.match(/^var\((--[\w-]+)\)$/)?.[1];
+      const line = own['line-height']?.match(/^var\((--[\w-]+)\)$/)?.[1];
+      if (!size || !line) {
+        problems.push(`${role}: ${cls} reads no size or line token`);
+        return;
+      }
+      const sizeAt = token(size);
+      const lineAt = token(line);
+      sizes.forEach((said, step) => {
+        const set = `${sizeAt[step]}/${lineAt[step]}`;
+        if (said !== set) problems.push(`${role}: ${said} at step ${step + 1}${who}, the code sets ${set}`);
+      });
     });
   }
   if (rows.length < 13) problems.push(`the table holds ${rows.length} roles with a class, not 13`);
