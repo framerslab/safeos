@@ -536,13 +536,17 @@ export default function HistoryPage() {
     setProblem(null);
   };
 
+  /** True while the person is on `view` and, for a server tab, the server and session it showed are
+   *  still the ones saved: a frame that comes after another tab saved another address moves nothing. */
+  const stillOn = (view: ViewMode) => viewNow.current === view && (view === 'local' || serverIsCurrent());
+
   /**
    * Focus after a row left: the first control of the row that took its place, or the status line.
-   * Nothing moves when the person has gone to another tab by the next frame.
+   * Nothing moves when the person has gone to another tab, or another server, by the next frame.
    */
   const focusAfter = (index: number, view: ViewMode) => {
     requestAnimationFrame(() => {
-      if (viewNow.current !== view) return;
+      if (!stillOn(view)) return;
       const rows = document.querySelectorAll<HTMLElement>('[data-history-list] > [role="listitem"]');
       const row = rows[Math.min(index, rows.length - 1)];
       const control = row?.querySelector<HTMLElement>('button:not([disabled]):not([aria-disabled="true"]), a[href]');
@@ -580,9 +584,9 @@ export default function HistoryPage() {
   };
 
   /** Focus back on the key that asked, where it stands; the status line when it left. Nothing moves
-   *  when the person has gone to another tab by the next frame. */
+   *  when the person has gone to another tab, or another server, by the next frame. */
   const focusAsker = (view: ViewMode = viewMode) => requestAnimationFrame(() => {
-    if (viewNow.current !== view) return;
+    if (!stillOn(view)) return;
     const from = askedFrom.current;
     (from?.isConnected ? from : statusRef.current)?.focus();
   });
@@ -692,7 +696,7 @@ export default function HistoryPage() {
       }
       setSelecting(false);
       setTicked(new Set());
-      requestAnimationFrame(() => { if (viewNow.current === operation.view) statusRef.current?.focus(); });
+      requestAnimationFrame(() => { if (stillOn(operation.view)) statusRef.current?.focus(); });
     } finally {
       doneDeleting(operation);
     }
