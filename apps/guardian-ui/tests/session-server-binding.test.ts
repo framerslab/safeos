@@ -254,3 +254,21 @@ it.each(['held in memory while the session store cannot be read', 'restored from
     expect(sessionTokenFor(auth.getState(), API)).toBe('saved-token');
   },
 );
+
+it('a session saved before its server was kept, restored while no server address is saved, goes to no address saved later, on that load or the next', async () => {
+  (await oldTab({ alerts: [], sessions: [session] })).close();
+  // No server address is saved: set-up cannot ask about the session, and restores it.
+  const first = await tab();
+  await first.auth.getState().initialize();
+  expect(first.auth.getState().sessionToken).toBe('saved-token');
+
+  const calls: Calls = [];
+  otherServer(calls);
+  saveAddress(OTHER);
+  const { sessionTokenFor } = await import('@/lib/session-address');
+  expect(sessionTokenFor(first.auth.getState(), OTHER)).toBeNull();
+  await first.auth.getState().refreshSession();
+  const second = await tab();
+  await second.auth.getState().initialize();
+  expect(leaked(calls)).toEqual([]);
+});
