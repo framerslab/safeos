@@ -70,19 +70,19 @@ export function ProcessingBadge({ mode, size = 'md', showDescription = false }: 
   }[mode];
   
   const sizeClasses = size === 'sm' 
-    ? 'text-[10px] px-1.5 py-0.5' 
-    : 'text-xs px-2 py-1';
+    ? 'type-word px-1.5 py-0.5' 
+    : 'type-word px-2 py-1';
   
   return (
     <div className="inline-flex flex-col gap-1">
       <span 
-        className={`inline-flex items-center gap-1.5 ${sizeClasses} ${config.bgClass} ${config.textClass} border ${config.borderClass} rounded font-mono font-medium uppercase tracking-wider`}
+        className={`inline-flex items-center gap-1.5 ${sizeClasses} ${config.bgClass} ${config.textClass} border ${config.borderClass} rounded type-label `}
       >
         <span className={`w-1.5 h-1.5 rounded-full ${config.dotClass} animate-pulse`} />
         {config.label}
       </span>
       {showDescription && (
-        <span className="text-xs text-slate-500">{config.description}</span>
+        <span className="type-word text-slate-500">{config.description}</span>
       )}
     </div>
   );
@@ -105,7 +105,7 @@ export function QueueStatusIndicator({ compact = false }: QueueStatusIndicatorPr
     return (
       <div className="flex items-center gap-2">
         {activeCount > 0 && (
-          <span className="flex items-center gap-1 text-xs text-slate-400">
+          <span className="flex items-center gap-1 type-word text-slate-400">
             <IconClock size={12} />
             {activeCount} queued
           </span>
@@ -118,24 +118,24 @@ export function QueueStatusIndicator({ compact = false }: QueueStatusIndicatorPr
   return (
     <div className="p-3 bg-slate-800/50 rounded-lg border border-slate-700/50">
       <div className="flex items-center justify-between mb-2">
-        <span className="text-sm font-medium text-white">API Queue Status</span>
-        <span className={`text-xs px-2 py-0.5 rounded ${getLoadBadgeClasses(stats.currentLoad)}`}>
+        <span className="type-label text-white">API Queue Status</span>
+        <span className={`type-word px-2 py-0.5 rounded ${getLoadBadgeClasses(stats.currentLoad)}`}>
           {loadInfo.label}
         </span>
       </div>
       
-      <div className="grid grid-cols-2 gap-3 text-xs">
+      <div className="grid grid-cols-2 gap-3 type-word">
         <div>
           <span className="text-slate-500">Queued</span>
-          <p className="text-white font-medium">{stats.totalQueued}</p>
+          <p className="text-white type-label">{stats.totalQueued}</p>
         </div>
         <div>
           <span className="text-slate-500">Avg Wait</span>
-          <p className="text-white font-medium">{formatEstimatedTime(stats.averageWaitSeconds)}</p>
+          <p className="text-white type-label">{formatEstimatedTime(stats.averageWaitSeconds)}</p>
         </div>
       </div>
       
-      <p className="mt-2 text-xs text-slate-400">{loadInfo.description}</p>
+      <p className="mt-2 type-word text-slate-400">{loadInfo.description}</p>
     </div>
   );
 }
@@ -156,8 +156,8 @@ export function ActiveRequestsPanel() {
     return (
       <div className="p-4 bg-slate-800/30 rounded-lg border border-slate-700/30 text-center">
         <IconCheck size={24} className="mx-auto text-slate-500 mb-2" />
-        <p className="text-sm text-slate-400">No pending requests</p>
-        <p className="text-xs text-slate-500 mt-1">All processing is local and instant</p>
+        <p className="type-word text-slate-400">No pending requests</p>
+        <p className="type-word text-slate-500 mt-1">All processing is local and instant</p>
       </div>
     );
   }
@@ -177,7 +177,7 @@ export function ActiveRequestsPanel() {
       {requests.some(r => r.status === 'completed' || r.status === 'cancelled') && (
         <button
           onClick={clearCompleted}
-          className="w-full py-2 text-xs text-slate-400 hover:text-white transition-colors"
+          className="w-full py-2 type-word text-slate-400 hover:text-white transition-colors"
         >
           Clear completed
         </button>
@@ -204,7 +204,7 @@ function RequestCard({ request, onCancel }: RequestCardProps) {
       <div className="flex items-center justify-between mb-2">
         <div className="flex items-center gap-2">
           {getStatusIcon(request.status)}
-          <span className="text-sm font-medium text-white">{typeInfo.label}</span>
+          <span className="type-label text-white">{typeInfo.label}</span>
         </div>
         
         {request.status === 'queued' && (
@@ -218,7 +218,7 @@ function RequestCard({ request, onCancel }: RequestCardProps) {
         )}
       </div>
       
-      <div className="flex items-center gap-4 text-xs">
+      <div className="flex items-center gap-4 type-word">
         <span className="text-slate-400">
           Position: <span className="text-white">{request.position}</span>
         </span>
@@ -229,7 +229,7 @@ function RequestCard({ request, onCancel }: RequestCardProps) {
       
       {/* Resource Commitment */}
       {commitment.isCommitted && (
-        <div className="mt-2 flex items-center gap-1.5 text-xs text-emerald-400">
+        <div className="mt-2 flex items-center gap-1.5 type-word text-emerald-400">
           <IconCheck size={12} />
           <span>{commitment.message}</span>
         </div>
@@ -252,15 +252,15 @@ function RequestCard({ request, onCancel }: RequestCardProps) {
 export function ProcessingModeExplainer() {
   return (
     <div className="space-y-4 p-4 bg-slate-800/30 rounded-xl border border-slate-700/30">
-      <h3 className="text-sm font-semibold text-white">Processing Modes</h3>
+      <h3 className="type-label text-white">Processing Modes</h3>
       
       <div className="space-y-3">
         {/* Local */}
         <div className="flex items-start gap-3">
           <ProcessingBadge mode="local" size="sm" />
           <div className="flex-1">
-            <p className="text-xs text-slate-300">100% on-device processing</p>
-            <p className="text-xs text-slate-500">No internet required. Zero latency. Pixel detection, motion, basic audio.</p>
+            <p className="type-word text-slate-300">100% on-device processing</p>
+            <p className="type-word text-slate-500">No internet required. Zero latency. Pixel detection, motion, basic audio.</p>
           </div>
         </div>
         
@@ -268,8 +268,8 @@ export function ProcessingModeExplainer() {
         <div className="flex items-start gap-3">
           <ProcessingBadge mode="ai_enhanced" size="sm" />
           <div className="flex-1">
-            <p className="text-xs text-slate-300">Cloud AI analysis</p>
-            <p className="text-xs text-slate-500">Advanced pattern recognition, behavior prediction. May be queued.</p>
+            <p className="type-word text-slate-300">Cloud AI analysis</p>
+            <p className="type-word text-slate-500">Advanced pattern recognition, behavior prediction. May be queued.</p>
           </div>
         </div>
         
@@ -277,8 +277,8 @@ export function ProcessingModeExplainer() {
         <div className="flex items-start gap-3">
           <ProcessingBadge mode="hybrid" size="sm" />
           <div className="flex-1">
-            <p className="text-xs text-slate-300">Best of both</p>
-            <p className="text-xs text-slate-500">Instant local alerts + AI enhancement in background.</p>
+            <p className="type-word text-slate-300">Best of both</p>
+            <p className="type-word text-slate-500">Instant local alerts + AI enhancement in background.</p>
           </div>
         </div>
       </div>
@@ -287,9 +287,9 @@ export function ProcessingModeExplainer() {
       <div className="mt-4 p-2 bg-amber-500/10 border border-amber-500/20 rounded-lg">
         <div className="flex items-center gap-2 text-amber-400">
           <IconAlertTriangle size={14} />
-          <span className="text-xs font-medium">AI Features Coming Soon</span>
+          <span className="type-label">AI Features Coming Soon</span>
         </div>
-        <p className="mt-1 text-xs text-slate-400">
+        <p className="mt-1 type-word text-slate-400">
           AI-enhanced processing is in development. All current features use instant local processing.
         </p>
       </div>
@@ -313,8 +313,8 @@ export function ResourceCommitmentBanner({ show }: ResourceCommitmentBannerProps
       <div className="flex items-center gap-2">
         <IconCheck size={16} className="text-emerald-400" />
         <div>
-          <p className="text-sm font-medium text-emerald-400">Dedicated Resources Allocated</p>
-          <p className="text-xs text-slate-400">
+          <p className="type-label text-emerald-400">Dedicated Resources Allocated</p>
+          <p className="type-word text-slate-400">
             Your request is being prioritized. We&apos;ve committed dedicated server resources to reduce your wait time.
           </p>
         </div>

@@ -89,8 +89,8 @@ export function Header() {
               </svg>
             </div>
             <div className="hidden sm:block">
-              <h1 className="text-xl font-bold text-white">SafeOS</h1>
-              <p className="text-xs text-slate-400">Guardian</p>
+              <h1 className="type-entry text-white">SafeOS</h1>
+              <p className="type-word text-slate-400">Guardian</p>
             </div>
           </Link>
 
@@ -103,7 +103,7 @@ export function Header() {
                   key={item.href}
                   href={item.href}
                   className={`
-                    flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-medium transition-colors
+                    flex items-center gap-2 px-4 py-2 rounded-lg type-label transition-colors
                     ${isActive
                       ? 'bg-slate-700 text-white'
                       : 'text-slate-400 hover:text-white hover:bg-slate-800'
@@ -126,7 +126,7 @@ export function Header() {
                   <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
                   <span className="relative inline-flex rounded-full h-2 w-2 bg-emerald-500"></span>
                 </span>
-                <span className="text-xs text-emerald-400 font-medium">Live</span>
+                <span className="type-label text-emerald-400">Live</span>
               </div>
             )}
 
@@ -140,7 +140,7 @@ export function Header() {
                 <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
                   <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11a6.002 6.002 0 00-4-5.659V5a2 2 0 10-4 0v.341C7.67 6.165 6 8.388 6 11v3.159c0 .538-.214 1.055-.595 1.436L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9" />
                 </svg>
-                <span className="absolute -top-1 -right-1 flex items-center justify-center w-5 h-5 text-xs font-bold text-white bg-red-500 rounded-full" aria-hidden="true">
+                <span className="absolute -top-1 -right-1 flex items-center justify-center w-5 h-5 type-label text-white bg-red-500 rounded-full" aria-hidden="true">
                   {activeAlerts.length > 9 ? '9+' : activeAlerts.length}
                 </span>
               </Link>
@@ -162,7 +162,7 @@ export function Header() {
                 key={item.href}
                 href={item.href}
                 className={`
-                  flex flex-col items-center gap-1 px-3 py-2 rounded-lg text-xs
+                  flex flex-col items-center gap-1 px-3 py-2 rounded-lg type-word
                   ${isActive ? 'text-emerald-400' : 'text-slate-400'}
                 `}
               >

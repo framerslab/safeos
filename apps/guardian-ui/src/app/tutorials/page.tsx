@@ -396,8 +396,8 @@ function TutorialAccordion({ section, isOpen, onToggle }: AccordionProps) {
           {section.icon}
         </div>
         <div className="flex-1">
-          <h3 className="font-semibold text-white">{section.title}</h3>
-          <p className="text-sm text-slate-400">{section.description}</p>
+          <h3 className="type-entry text-white">{section.title}</h3>
+          <p className="type-word text-slate-400">{section.description}</p>
         </div>
         <IconChevronDown
           size={20}
@@ -409,20 +409,20 @@ function TutorialAccordion({ section, isOpen, onToggle }: AccordionProps) {
         <div className="p-4 space-y-6 bg-slate-900/50">
           {section.steps.map((step, index) => (
             <div key={index} className="flex gap-4">
-              <div className="flex-shrink-0 w-8 h-8 rounded-full bg-emerald-500/20 flex items-center justify-center text-emerald-400 text-sm font-bold">
+              <div className="flex-shrink-0 w-8 h-8 rounded-full bg-emerald-500/20 flex items-center justify-center text-emerald-400 type-label">
                 {index + 1}
               </div>
               <div>
-                <h4 className="font-medium text-white mb-2">{step.title}</h4>
-                <p className="text-sm text-slate-300 leading-relaxed mb-3">
+                <h4 className="type-entry text-white mb-2">{step.title}</h4>
+                <p className="type-body text-slate-300 mb-3">
                   {step.content}
                 </p>
                 {step.tips && (
                   <div className="bg-slate-800/50 rounded-lg p-3">
-                    <p className="text-xs text-emerald-400 font-medium mb-2">Tips:</p>
+                    <p className="type-label text-emerald-400 mb-2">Tips:</p>
                     <ul className="space-y-1">
                       {step.tips.map((tip, tipIndex) => (
-                        <li key={tipIndex} className="text-xs text-slate-400 flex items-start gap-2">
+                        <li key={tipIndex} className="type-word text-slate-400 flex items-start gap-2">
                           <span className="text-emerald-500 mt-1">•</span>
                           <span>{tip}</span>
                         </li>
@@ -467,14 +467,14 @@ export default function TutorialsPage() {
             <div className="flex items-center gap-4">
               <Link
                 href="/"
-                className="flex items-center gap-2 text-slate-400 hover:text-white"
+                className="type-key flex items-center gap-2 text-slate-400 hover:text-white"
               >
                 <IconChevronLeft size={20} />
                 <span className="hidden sm:inline">Back</span>
               </Link>
               <div className="flex items-center gap-2">
                 <IconBookOpen size={22} className="text-emerald-400" />
-                <h1 className="text-xl font-bold text-white">Tutorials &amp; Guides</h1>
+                <h1 className="type-headline text-white">Tutorials &amp; Guides</h1>
               </div>
             </div>
           </div>
@@ -489,7 +489,7 @@ export default function TutorialsPage() {
             Comprehensive guides to help you get the most out of SafeOS Guardian.
             Click on any section below to expand the detailed tutorials.
           </p>
-          <NotAMedicalDevice className="mt-3 text-sm text-slate-400 max-w-2xl mx-auto" />
+          <NotAMedicalDevice className="mt-3 type-word text-slate-400 max-w-2xl mx-auto" />
         </div>
 
         {/* Quick Links */}
@@ -501,7 +501,7 @@ export default function TutorialsPage() {
                 setOpenSections(new Set([section.id]));
                 document.getElementById(section.id)?.scrollIntoView({ behavior: 'smooth' });
               }}
-              className="px-3 py-1.5 rounded-full text-xs font-medium bg-slate-800 text-slate-300 hover:bg-slate-700 transition-colors"
+              className="px-3 py-1.5 rounded-full type-key bg-slate-800 text-slate-300 hover:bg-slate-700 transition-colors"
             >
               {section.title}
             </button>
@@ -523,29 +523,29 @@ export default function TutorialsPage() {
 
         {/* FAQ */}
         <div className="mt-12 p-6 bg-slate-900 border border-slate-700 rounded-xl">
-          <h2 className="text-lg font-semibold text-white mb-4">Frequently Asked Questions</h2>
+          <h2 className="type-part text-white mb-4">Frequently Asked Questions</h2>
           <div className="space-y-4">
             <div>
-              <h3 className="font-medium text-emerald-400 mb-1">Is my data private?</h3>
-              <p className="text-sm text-slate-400">
+              <h3 className="type-entry text-emerald-400 mb-1">Is my data private?</h3>
+              <p className="type-body text-slate-400">
                 Yes. Settings and saved frames stay in your browser. Nothing is uploaded unless you connect a server you run yourself.
               </p>
             </div>
             <div>
-              <h3 className="font-medium text-emerald-400 mb-1">Does it work offline?</h3>
-              <p className="text-sm text-slate-400">
+              <h3 className="type-entry text-emerald-400 mb-1">Does it work offline?</h3>
+              <p className="type-body text-slate-400">
                 Yes, once the app has installed while online. Security and Wildlife also need their detection model downloaded and saved first.
               </p>
             </div>
             <div>
-              <h3 className="font-medium text-emerald-400 mb-1">What browsers are supported?</h3>
-              <p className="text-sm text-slate-400">
+              <h3 className="type-entry text-emerald-400 mb-1">What browsers are supported?</h3>
+              <p className="type-word text-slate-400">
                 SafeOS needs camera access and IndexedDB: current Chrome, Edge, Firefox and Safari have both.
               </p>
             </div>
             <div>
-              <h3 className="font-medium text-emerald-400 mb-1">How do I report a bug?</h3>
-              <p className="text-sm text-slate-400">
+              <h3 className="type-entry text-emerald-400 mb-1">How do I report a bug?</h3>
+              <p className="type-body text-slate-400">
                 Visit our GitHub repository or contact us through the About page.
               </p>
             </div>
@@ -554,7 +554,7 @@ export default function TutorialsPage() {
 
         {/* Need Help */}
         <div className="mt-8 text-center">
-          <p className="text-slate-500 text-sm">
+          <p className="text-slate-500 type-word">
             Still need help?{' '}
             <Link href="/about" className="text-emerald-400 hover:text-emerald-300">
               Contact us

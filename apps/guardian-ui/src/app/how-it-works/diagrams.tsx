@@ -224,7 +224,7 @@ export function Flow({ spec }: { spec: FlowSpec }) {
       <Svg id={`${spec.id}-svg`} title={spec.title} summary={spec.summary} height={height}>
         {items}
       </Svg>
-      <figcaption className="mt-4 font-semibold text-white">{spec.title}</figcaption>
+      <figcaption className="mt-4 type-label text-white">{spec.title}</figcaption>
       <StepList spec={spec} />
     </figure>
   );
@@ -433,7 +433,7 @@ export function TwoFrames() {
         )}
         <rect x={box.x} y={box.y} width={box.w} height={box.h} fill="none" stroke={ACCENT} strokeWidth={3} />
       </Svg>
-      <figcaption className="mt-4 font-semibold text-white">Two frames, one comparison</figcaption>
+      <figcaption className="mt-4 type-label text-white">Two frames, one comparison</figcaption>
       <ol>
         {legend.map((line) => (
           <li key={line}>{line}</li>

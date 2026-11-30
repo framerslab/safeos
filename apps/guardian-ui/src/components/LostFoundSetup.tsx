@@ -211,10 +211,10 @@ export function LostFoundSetup({ onComplete, onCancel }: LostFoundSetupProps) {
         return (
           <div className="space-y-6">
             <div className="text-center">
-              <h2 className="text-xl font-semibold text-white mb-2">
+              <h2 className="type-entry text-white mb-2">
                 What are you looking for?
               </h2>
-              <p className="text-sm text-[var(--color-steel-400)]">
+              <p className="type-body text-[var(--color-steel-400)]">
                 Select the type of subject you want to watch for
               </p>
             </div>
@@ -247,7 +247,7 @@ export function LostFoundSetup({ onComplete, onCancel }: LostFoundSetupProps) {
               </button>
               <button
                 onClick={() => setStep('upload')}
-                className="px-6 py-2 bg-emerald-600 hover:bg-emerald-500 text-white rounded-lg transition-colors"
+                className="type-key px-6 py-2 bg-emerald-600 hover:bg-emerald-500 text-white rounded-lg transition-colors"
               >
                 Continue
               </button>
@@ -259,17 +259,17 @@ export function LostFoundSetup({ onComplete, onCancel }: LostFoundSetupProps) {
         return (
           <div className="space-y-6">
             <div className="text-center">
-              <h2 className="text-xl font-semibold text-white mb-2">
+              <h2 className="type-entry text-white mb-2">
                 Upload Reference Photos
               </h2>
-              <p className="text-sm text-[var(--color-steel-400)]">
+              <p className="type-word text-[var(--color-steel-400)]">
                 Add up to five photos, each cropped close: SafeOS reads the whole photo, background too.
               </p>
             </div>
             
             {/* Name input */}
             <div>
-              <label className="block text-sm font-medium text-[var(--color-steel-300)] mb-1">
+              <label className="block type-label text-[var(--color-steel-300)] mb-1">
                 Name *
               </label>
               <input
@@ -283,13 +283,13 @@ export function LostFoundSetup({ onComplete, onCancel }: LostFoundSetupProps) {
             
             {/* Description input */}
             <div>
-              <label className="block text-sm font-medium text-[var(--color-steel-300)] mb-1">
+              <label className="block type-label text-[var(--color-steel-300)] mb-1">
                 Description (optional)
               </label>
               <textarea
                 value={description}
                 onChange={(e) => setDescription(e.target.value)}
-                placeholder="Any distinguishing features..."
+                placeholder="Any distinguishing features…"
                 rows={2}
                 className="w-full px-3 py-2 bg-[var(--color-steel-800)] border border-[var(--color-steel-600)] rounded-lg text-white placeholder-[var(--color-steel-500)] focus:outline-none focus:border-emerald-500 resize-none"
               />
@@ -311,10 +311,10 @@ export function LostFoundSetup({ onComplete, onCancel }: LostFoundSetupProps) {
                 className="border-2 border-dashed border-[var(--color-steel-600)] rounded-xl p-8 text-center cursor-pointer hover:border-emerald-500 transition-colors"
               >
                 <IconUpload size={48} className="mx-auto text-[var(--color-steel-500)] mb-3" />
-                <p className="text-[var(--color-steel-300)] font-medium">
+                <p className="text-[var(--color-steel-300)] type-label">
                   Click to upload photos
                 </p>
-                <p className="text-sm text-[var(--color-steel-500)] mt-1">
+                <p className="type-word text-[var(--color-steel-500)] mt-1">
                   PNG, JPG up to {PET_PHOTO_MAX_MB}MB (max {MAX_PET_PHOTOS} images)
                 </p>
               </div>
@@ -342,7 +342,7 @@ export function LostFoundSetup({ onComplete, onCancel }: LostFoundSetupProps) {
             )}
             
             {error && (
-              <p className="text-red-400 text-sm text-center">{error}</p>
+              <p className="text-red-400 type-word text-center">{error}</p>
             )}
             
             <div className="flex justify-between pt-4">
@@ -355,7 +355,7 @@ export function LostFoundSetup({ onComplete, onCancel }: LostFoundSetupProps) {
               <button
                 onClick={() => setStep('configure')}
                 disabled={images.length < MIN_PET_PHOTOS || !name.trim()}
-                className="px-6 py-2 bg-emerald-600 hover:bg-emerald-500 disabled:bg-[var(--color-steel-700)] disabled:text-[var(--color-steel-500)] text-white rounded-lg transition-colors"
+                className="type-key px-6 py-2 bg-emerald-600 hover:bg-emerald-500 disabled:bg-[var(--color-steel-700)] disabled:text-[var(--color-steel-500)] text-white rounded-lg transition-colors"
               >
                 Continue
               </button>
@@ -367,10 +367,10 @@ export function LostFoundSetup({ onComplete, onCancel }: LostFoundSetupProps) {
         return (
           <div className="space-y-6">
             <div className="text-center">
-              <h2 className="text-xl font-semibold text-white mb-2">
+              <h2 className="type-entry text-white mb-2">
                 Configure Detection
               </h2>
-              <p className="text-sm text-[var(--color-steel-400)]">
+              <p className="type-word text-[var(--color-steel-400)]">
                 Adjust sensitivity and alert settings
               </p>
             </div>
@@ -378,10 +378,10 @@ export function LostFoundSetup({ onComplete, onCancel }: LostFoundSetupProps) {
             {/* Sensitivity slider */}
             <div>
               <div className="flex justify-between mb-2">
-                <label className="text-sm font-medium text-[var(--color-steel-300)]">
+                <label className="type-label text-[var(--color-steel-300)]">
                   Colour sensitivity
                 </label>
-                <span className="text-sm text-emerald-400">{settings.colorSensitivity}</span>
+                <span className="type-word text-emerald-400">{settings.colorSensitivity}</span>
               </div>
               <input
                 type="range"
@@ -391,7 +391,7 @@ export function LostFoundSetup({ onComplete, onCancel }: LostFoundSetupProps) {
                 onChange={(e) => updateSettings({ colorSensitivity: parseInt(e.target.value) })}
                 className="w-full accent-emerald-500"
               />
-              <div className="flex justify-between text-xs text-[var(--color-steel-500)] mt-1">
+              <div className="flex justify-between type-word text-[var(--color-steel-500)] mt-1">
                 <span>More alerts</span>
                 <span>Fewer, closer</span>
               </div>
@@ -400,10 +400,10 @@ export function LostFoundSetup({ onComplete, onCancel }: LostFoundSetupProps) {
             {/* The alert line */}
             <div>
               <div className="flex justify-between mb-2">
-                <label className="text-sm font-medium text-[var(--color-steel-300)]">
+                <label className="type-label text-[var(--color-steel-300)]">
                   Alert line
                 </label>
-                <span className="text-sm text-emerald-400">{settings.minConfidenceForAlert}</span>
+                <span className="type-word text-emerald-400">{settings.minConfidenceForAlert}</span>
               </div>
               <input
                 type="range"
@@ -413,14 +413,14 @@ export function LostFoundSetup({ onComplete, onCancel }: LostFoundSetupProps) {
                 onChange={(e) => updateSettings({ minConfidenceForAlert: parseInt(e.target.value) })}
                 className="w-full accent-emerald-500"
               />
-              <p className="text-xs text-[var(--color-steel-500)] mt-1">
+              <p className="type-body text-[var(--color-steel-500)] mt-1">
                 The watch alerts when its comparison reaches this line.
               </p>
             </div>
             
             {/* Alert options */}
             <div className="space-y-3">
-              <label className="text-sm font-medium text-[var(--color-steel-300)]">
+              <label className="type-label text-[var(--color-steel-300)]">
                 Alerts
               </label>
               <div className="space-y-2">
@@ -431,7 +431,7 @@ export function LostFoundSetup({ onComplete, onCancel }: LostFoundSetupProps) {
                     onChange={(e) => updateSettings({ alertSound: e.target.checked })}
                     className="w-4 h-4 rounded accent-emerald-500"
                   />
-                  <span className="text-sm text-[var(--color-steel-300)]">Sound alert</span>
+                  <span className="type-word text-[var(--color-steel-300)]">Sound alert</span>
                 </label>
                 <label className="flex items-center gap-3 cursor-pointer">
                   <input
@@ -440,7 +440,7 @@ export function LostFoundSetup({ onComplete, onCancel }: LostFoundSetupProps) {
                     onChange={(e) => updateSettings({ alertNotification: e.target.checked })}
                     className="w-4 h-4 rounded accent-emerald-500"
                   />
-                  <span className="text-sm text-[var(--color-steel-300)]">Browser notification</span>
+                  <span className="type-word text-[var(--color-steel-300)]">Browser notification</span>
                 </label>
               </div>
             </div>
@@ -449,10 +449,10 @@ export function LostFoundSetup({ onComplete, onCancel }: LostFoundSetupProps) {
             <div className="space-y-4 pt-4 border-t border-[var(--color-steel-700)]">
               <div className="flex items-center justify-between">
                 <div>
-                  <label className="text-sm font-medium text-[var(--color-steel-300)]">
+                  <label className="type-label text-[var(--color-steel-300)]">
                     Image Flash Overlay
                   </label>
-                  <p className="text-xs text-[var(--color-steel-500)] mt-0.5">
+                  <p className="type-body text-[var(--color-steel-500)] mt-0.5">
                     Shows your photos full screen when the watch alerts
                   </p>
                 </div>
@@ -472,10 +472,10 @@ export function LostFoundSetup({ onComplete, onCancel }: LostFoundSetupProps) {
                   {/* Display interval per image */}
                   <div>
                     <div className="flex justify-between mb-2">
-                      <label className="text-sm text-[var(--color-steel-300)]">
+                      <label className="type-body text-[var(--color-steel-300)]">
                         Time per image
                       </label>
-                      <span className="text-sm text-emerald-400">
+                      <span className="type-word text-emerald-400">
                         {formatDuration(settings.customMediaImageIntervalMs)}
                       </span>
                     </div>
@@ -488,7 +488,7 @@ export function LostFoundSetup({ onComplete, onCancel }: LostFoundSetupProps) {
                       onChange={(e) => updateSettings({ customMediaImageIntervalMs: parseInt(e.target.value) })}
                       className="w-full accent-emerald-500"
                     />
-                    <div className="flex justify-between text-xs text-[var(--color-steel-500)] mt-1">
+                    <div className="flex justify-between type-word text-[var(--color-steel-500)] mt-1">
                       <span>3 sec</span>
                       <span>5 min</span>
                     </div>
@@ -496,13 +496,13 @@ export function LostFoundSetup({ onComplete, onCancel }: LostFoundSetupProps) {
 
                   {/* Playback mode */}
                   <div>
-                    <label className="text-sm text-[var(--color-steel-300)] mb-2 block">
+                    <label className="type-body text-[var(--color-steel-300)] mb-2 block">
                       Playback mode
                     </label>
                     <div className="grid grid-cols-3 gap-2">
                       <button
                         onClick={() => updateSettings({ customMediaPlaybackMode: 'count' })}
-                        className={`px-3 py-2 text-xs rounded-lg border transition-colors ${
+                        className={`px-3 py-2 type-key-rest rounded-lg border transition-colors ${
                           settings.customMediaPlaybackMode === 'count'
                             ? 'border-emerald-500 bg-emerald-500/10 text-emerald-400'
                             : 'border-[var(--color-steel-600)] text-[var(--color-steel-400)] hover:border-[var(--color-steel-500)]'
@@ -512,7 +512,7 @@ export function LostFoundSetup({ onComplete, onCancel }: LostFoundSetupProps) {
                       </button>
                       <button
                         onClick={() => updateSettings({ customMediaPlaybackMode: 'timer' })}
-                        className={`px-3 py-2 text-xs rounded-lg border transition-colors ${
+                        className={`px-3 py-2 type-key-rest rounded-lg border transition-colors ${
                           settings.customMediaPlaybackMode === 'timer'
                             ? 'border-emerald-500 bg-emerald-500/10 text-emerald-400'
                             : 'border-[var(--color-steel-600)] text-[var(--color-steel-400)] hover:border-[var(--color-steel-500)]'
@@ -522,7 +522,7 @@ export function LostFoundSetup({ onComplete, onCancel }: LostFoundSetupProps) {
                       </button>
                       <button
                         onClick={() => updateSettings({ customMediaPlaybackMode: 'loop' })}
-                        className={`px-3 py-2 text-xs rounded-lg border transition-colors ${
+                        className={`px-3 py-2 type-key-rest rounded-lg border transition-colors ${
                           settings.customMediaPlaybackMode === 'loop'
                             ? 'border-emerald-500 bg-emerald-500/10 text-emerald-400'
                             : 'border-[var(--color-steel-600)] text-[var(--color-steel-400)] hover:border-[var(--color-steel-500)]'
@@ -537,10 +537,10 @@ export function LostFoundSetup({ onComplete, onCancel }: LostFoundSetupProps) {
                   {settings.customMediaPlaybackMode === 'count' && (
                     <div>
                       <div className="flex justify-between mb-2">
-                        <label className="text-sm text-[var(--color-steel-300)]">
+                        <label className="type-body text-[var(--color-steel-300)]">
                           Repeat count
                         </label>
-                        <span className="text-sm text-emerald-400">
+                        <span className="type-word text-emerald-400">
                           {settings.customMediaRepeatCount} {settings.customMediaRepeatCount === 1 ? 'time' : 'times'}
                         </span>
                       </div>
@@ -559,10 +559,10 @@ export function LostFoundSetup({ onComplete, onCancel }: LostFoundSetupProps) {
                   {settings.customMediaPlaybackMode === 'timer' && (
                     <div>
                       <div className="flex justify-between mb-2">
-                        <label className="text-sm text-[var(--color-steel-300)]">
+                        <label className="type-body text-[var(--color-steel-300)]">
                           Display duration
                         </label>
-                        <span className="text-sm text-emerald-400">
+                        <span className="type-word text-emerald-400">
                           {formatDuration(settings.customMediaTimerMs)}
                         </span>
                       </div>
@@ -575,7 +575,7 @@ export function LostFoundSetup({ onComplete, onCancel }: LostFoundSetupProps) {
                         onChange={(e) => updateSettings({ customMediaTimerMs: parseInt(e.target.value) })}
                         className="w-full accent-emerald-500"
                       />
-                      <div className="flex justify-between text-xs text-[var(--color-steel-500)] mt-1">
+                      <div className="flex justify-between type-word text-[var(--color-steel-500)] mt-1">
                         <span>3 sec</span>
                         <span>5 min</span>
                       </div>
@@ -590,7 +590,7 @@ export function LostFoundSetup({ onComplete, onCancel }: LostFoundSetupProps) {
                       onChange={(e) => updateSettings({ customMediaTTSEnabled: e.target.checked })}
                       className="w-4 h-4 rounded accent-emerald-500"
                     />
-                    <span className="text-sm text-[var(--color-steel-300)]">
+                    <span className="type-word text-[var(--color-steel-300)]">
                       Speak alert message
                     </span>
                   </label>
@@ -607,7 +607,7 @@ export function LostFoundSetup({ onComplete, onCancel }: LostFoundSetupProps) {
               </button>
               <button
                 onClick={processAndCreate}
-                className="px-6 py-2 bg-emerald-600 hover:bg-emerald-500 text-white rounded-lg transition-colors"
+                className="type-key px-6 py-2 bg-emerald-600 hover:bg-emerald-500 text-white rounded-lg transition-colors"
               >
                 Start Watching
               </button>
@@ -619,10 +619,10 @@ export function LostFoundSetup({ onComplete, onCancel }: LostFoundSetupProps) {
         return (
           <div className="text-center py-8">
             <div className="w-16 h-16 border-4 border-[var(--color-steel-600)] border-t-emerald-500 rounded-full animate-spin mx-auto" />
-            <h2 className="text-xl font-semibold text-white mt-6 mb-2">
+            <h2 className="type-entry text-white mt-6 mb-2">
               Analyzing Photos
             </h2>
-            <p className="text-sm text-[var(--color-steel-400)] mb-4">
+            <p className="type-word text-[var(--color-steel-400)] mb-4">
               Creating visual fingerprint...
             </p>
             <div className="w-48 h-2 bg-[var(--color-steel-700)] rounded-full mx-auto overflow-hidden">
@@ -631,7 +631,7 @@ export function LostFoundSetup({ onComplete, onCancel }: LostFoundSetupProps) {
                 style={{ width: `${processingProgress}%` }}
               />
             </div>
-            <p className="text-xs text-[var(--color-steel-500)] mt-2">
+            <p className="type-word text-[var(--color-steel-500)] mt-2">
               {processingProgress}%
             </p>
           </div>
@@ -690,10 +690,10 @@ function TypeCard({ icon, label, description, selected, onClick }: TypeCardProps
       <div className={`mb-2 ${selected ? 'text-emerald-400' : 'text-[var(--color-steel-400)]'}`}>
         {icon}
       </div>
-      <p className={`font-medium ${selected ? 'text-white' : 'text-[var(--color-steel-300)]'}`}>
+      <p className={`type-label ${selected ? 'text-white' : 'text-[var(--color-steel-300)]'}`}>
         {label}
       </p>
-      <p className="text-xs text-[var(--color-steel-500)] mt-1">
+      <p className="type-word text-[var(--color-steel-500)] mt-1">
         {description}
       </p>
     </button>

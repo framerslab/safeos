@@ -30,7 +30,7 @@ export default function ResendHelpPage() {
       <div className="max-w-3xl mx-auto px-4 py-6 sm:px-6 sm:py-8">
         <Link
           href="/help/integrations"
-          className="inline-flex items-center gap-1.5 text-sm text-slate-400 hover:text-white mb-4 transition-colors"
+          className="inline-flex items-center gap-1.5 type-word text-slate-400 hover:text-white mb-4 transition-colors"
         >
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
             <path d="M15 18l-6-6 6-6" />
@@ -43,9 +43,9 @@ export default function ResendHelpPage() {
             <span className="w-10 h-10 rounded-lg bg-emerald-500/15 flex items-center justify-center text-emerald-300">
               <IconMail size={20} />
             </span>
-            <h1 className="text-2xl sm:text-3xl font-bold text-white">Resend email setup</h1>
+            <h1 className="type-headline text-white">Resend email setup</h1>
           </div>
-          <p className="text-sm sm:text-base text-slate-300 leading-relaxed">
+          <p className="type-body text-slate-300">
             Resend sends severity-routed alert emails (medium / high / critical) to any address you
             configure. Free tier gives you 3,000 emails a month — plenty for personal monitoring.
           </p>
@@ -53,7 +53,7 @@ export default function ResendHelpPage() {
 
         {/* ─────── What you need ─────────────────────────────────────────── */}
         <Card title="What you need">
-          <ul className="list-disc list-inside text-sm text-slate-300 space-y-1.5 leading-relaxed">
+          <ul className="list-disc list-inside type-body text-slate-300 space-y-1.5">
             <li>A Resend account — free at <ExternalLink href="https://resend.com">resend.com</ExternalLink>.</li>
             <li>
               A domain you can add DNS records to (e.g. <code className="px-1 py-0.5 bg-slate-900 rounded">yourdomain.com</code>),
@@ -65,7 +65,7 @@ export default function ResendHelpPage() {
 
         {/* ─────── Step 1 ────────────────────────────────────────────────── */}
         <Card title="1. Verify a sending domain" stepNumber={1}>
-          <p className="text-sm text-slate-300 leading-relaxed mb-3">
+          <p className="type-body text-slate-300 mb-3">
             In the Resend dashboard, open <strong>Domains → Add Domain</strong> and follow the DNS
             instructions (SPF + DKIM TXT records). Resend usually verifies within a few minutes once
             DNS propagates.
@@ -79,7 +79,7 @@ export default function ResendHelpPage() {
 
         {/* ─────── Step 2 ────────────────────────────────────────────────── */}
         <Card title="2. Create an API key" stepNumber={2}>
-          <p className="text-sm text-slate-300 leading-relaxed mb-3">
+          <p className="type-body text-slate-300 mb-3">
             Open <ExternalLink href="https://resend.com/api-keys">resend.com/api-keys</ExternalLink>{' '}
             → <strong>Create API Key</strong>. Give it <strong>Sending access</strong> (the
             most-restrictive option). Copy the key — it starts with{' '}
@@ -89,49 +89,49 @@ export default function ResendHelpPage() {
 
         {/* ─────── Step 3 ────────────────────────────────────────────────── */}
         <Card title="3. Choose where the key lives" stepNumber={3}>
-          <p className="text-sm text-slate-300 leading-relaxed mb-4">
+          <p className="type-body text-slate-300 mb-4">
             SafeOS Guardian supports two patterns. Pick whichever fits your deployment.
           </p>
 
           <div className="space-y-4">
             <div className="p-4 bg-slate-900/40 border border-slate-700 rounded-lg">
-              <div className="flex items-center gap-2 mb-2">
-                <span className="text-[10px] uppercase tracking-wider font-semibold px-2 py-0.5 rounded bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">
+              <div className="flex flex-wrap items-center gap-2 mb-2">
+                <span className="type-label px-2 py-0.5 rounded bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">
                   Recommended
                 </span>
-                <h3 className="font-semibold text-white">Server-wide key (operator pays)</h3>
+                <h3 className="type-entry text-white">Server-wide key (operator pays)</h3>
               </div>
-              <p className="text-sm text-slate-300 leading-relaxed mb-3">
+              <p className="type-body text-slate-300 mb-3">
                 Set these four values in your API server&apos;s <code>.env</code> file. The server
                 sends alert email with this key only for the operator&apos;s own account (the profile
                 with the operator role). For any other account, alert email needs a personal key
                 saved in that profile&apos;s notification settings through the API
                 (<code>emailOverride</code>); the settings page does not save one.
               </p>
-              <pre className="text-xs bg-slate-950 border border-slate-800 rounded p-3 overflow-x-auto text-slate-300">
+              <pre className="type-code bg-slate-950 border border-slate-800 rounded p-3 overflow-x-auto text-slate-300">
 {`RESEND_API_KEY=re_xxxxxxxxxxxxxxxxxxxxxxxx
 EMAIL_FROM="SafeOS Guardian <alerts@yourdomain.com>"
 EMAIL_REPLY_TO="team@yourdomain.com"
 SAFEOS_API_PUBLIC_URL=https://safeos-api.yourdomain.com`}
               </pre>
-              <p className="text-xs text-slate-400 mt-2">
+              <p className="type-word text-slate-400 mt-2">
                 <code>SAFEOS_API_PUBLIC_URL</code> is the https address of your API server. Every
                 email&apos;s Unsubscribe link points there, so the server sends no email until it is
                 set (behind the bundled Caddy, <code>SAFEOS_DOMAIN</code> is enough).
               </p>
-              <p className="text-xs text-slate-400 mt-2">
+              <p className="type-body text-slate-400 mt-2">
                 Restart your API server after editing. The setting takes effect immediately.
               </p>
             </div>
 
             <div className="p-4 bg-slate-900/40 border border-slate-700 rounded-lg">
-              <div className="flex items-center gap-2 mb-2">
-                <span className="text-[10px] uppercase tracking-wider font-semibold px-2 py-0.5 rounded bg-blue-500/15 text-blue-300 border border-blue-500/30">
+              <div className="flex flex-wrap items-center gap-2 mb-2">
+                <span className="type-label px-2 py-0.5 rounded bg-blue-500/15 text-blue-300 border border-blue-500/30">
                   BYO key
                 </span>
-                <h3 className="font-semibold text-white">Your own key, for the test email</h3>
+                <h3 className="type-entry text-white">Your own key, for the test email</h3>
               </div>
-              <p className="text-sm text-slate-300 leading-relaxed mb-3">
+              <p className="type-body text-slate-300 mb-3">
                 Go to{' '}
                 <Link
                   href="/settings/notifications"
@@ -154,7 +154,7 @@ SAFEOS_API_PUBLIC_URL=https://safeos-api.yourdomain.com`}
 
         {/* ─────── Step 4 ────────────────────────────────────────────────── */}
         <Card title="4. Test the integration" stepNumber={4}>
-          <ol className="list-decimal list-inside text-sm text-slate-300 space-y-2 leading-relaxed mb-3">
+          <ol className="list-decimal list-inside type-body text-slate-300 space-y-2 mb-3">
             <li>
               Open{' '}
               <Link href="/settings/notifications" className="text-emerald-300 underline-offset-2 hover:underline">
@@ -178,7 +178,7 @@ SAFEOS_API_PUBLIC_URL=https://safeos-api.yourdomain.com`}
 
         {/* ─────── Unsubscribe ──────────────────────────────────────────── */}
         <Card title="The Unsubscribe link in every email">
-          <ul className="list-disc list-inside text-sm text-slate-300 space-y-1.5 leading-relaxed">
+          <ul className="list-disc list-inside type-body text-slate-300 space-y-1.5">
             <li>
               Every email the API server sends (alerts, the test message, account verification and
               password reset) ends with an <strong>Unsubscribe</strong> link and carries the{' '}
@@ -211,18 +211,18 @@ SAFEOS_API_PUBLIC_URL=https://safeos-api.yourdomain.com`}
 
         {/* ─────── Severity routing ─────────────────────────────────────── */}
         <Card title="Which alerts go to email?">
-          <p className="text-sm text-slate-300 leading-relaxed mb-3">
+          <p className="type-body text-slate-300 mb-3">
             SafeOS Guardian routes alerts by severity. The default policy:
           </p>
           <div className="overflow-x-auto">
-            <table className="w-full text-sm">
+            <table className="w-full type-word">
               <thead>
                 <tr className="border-b border-slate-700">
-                  <th className="text-left py-2 px-2 text-slate-400 font-medium">Severity</th>
-                  <th className="text-left py-2 px-2 text-slate-400 font-medium">Browser push</th>
-                  <th className="text-left py-2 px-2 text-slate-400 font-medium">Email</th>
-                  <th className="text-left py-2 px-2 text-slate-400 font-medium">SMS</th>
-                  <th className="text-left py-2 px-2 text-slate-400 font-medium">Telegram</th>
+                  <th className="text-left py-2 px-2 text-slate-400 type-label">Severity</th>
+                  <th className="text-left py-2 px-2 text-slate-400 type-label">Browser push</th>
+                  <th className="text-left py-2 px-2 text-slate-400 type-label">Email</th>
+                  <th className="text-left py-2 px-2 text-slate-400 type-label">SMS</th>
+                  <th className="text-left py-2 px-2 text-slate-400 type-label">Telegram</th>
                 </tr>
               </thead>
               <tbody className="text-slate-300">
@@ -234,14 +234,14 @@ SAFEOS_API_PUBLIC_URL=https://safeos-api.yourdomain.com`}
               </tbody>
             </table>
           </div>
-          <p className="text-xs text-slate-400 mt-3">
+          <p className="type-body text-slate-400 mt-3">
             Quiet hours skip delivery of low and medium alerts. High and critical alerts bypass quiet hours.
           </p>
         </Card>
 
         {/* ─────── Privacy ──────────────────────────────────────────────── */}
         <Card title="Where your data lives">
-          <ul className="list-disc list-inside text-sm text-slate-300 space-y-1.5 leading-relaxed">
+          <ul className="list-disc list-inside type-body text-slate-300 space-y-1.5">
             <li>
               A Resend API key you type on the settings page is sent with the test email and is
               not saved in this browser. Alerts are sent with the key set on the server.
@@ -267,7 +267,7 @@ SAFEOS_API_PUBLIC_URL=https://safeos-api.yourdomain.com`}
 
         {/* ─────── Troubleshooting ──────────────────────────────────────── */}
         <Card title="Troubleshooting">
-          <dl className="space-y-4 text-sm">
+          <dl className="space-y-4 type-word">
             <Trouble q="The test email button is disabled.">
               Check that (a) the toggle is on, (b) the recipient field is a valid email, and (c)
               either the server reports Resend as configured (badge on this page) or you&apos;ve
@@ -309,7 +309,7 @@ SAFEOS_API_PUBLIC_URL=https://safeos-api.yourdomain.com`}
           </dl>
         </Card>
 
-        <div className="mt-6 p-4 bg-slate-800/40 border border-slate-700/50 rounded-xl text-sm text-slate-300 leading-relaxed">
+        <div className="mt-6 p-4 bg-slate-800/40 border border-slate-700/50 rounded-xl type-body text-slate-300">
           Need more depth?{' '}
           <ExternalLink href="https://resend.com/docs">Resend&apos;s docs</ExternalLink> cover
           domains, deliverability, and rate limits in detail.
@@ -334,9 +334,9 @@ function Card({
 }) {
   return (
     <section className="mb-5 p-5 bg-slate-800/40 border border-slate-700/50 rounded-xl">
-      <h2 className="text-base sm:text-lg font-semibold text-white mb-3 flex items-center gap-2">
+      <h2 className="type-part text-white mb-3 flex items-center gap-2">
         {stepNumber !== undefined && (
-          <span className="w-7 h-7 rounded-full bg-emerald-500/15 border border-emerald-500/30 flex items-center justify-center text-xs font-bold text-emerald-300">
+          <span className="w-7 h-7 rounded-full bg-emerald-500/15 border border-emerald-500/30 flex items-center justify-center type-label text-emerald-300">
             {stepNumber}
           </span>
         )}
@@ -369,7 +369,7 @@ function Callout({ tone, children }: { tone: 'info' | 'warning' | 'success'; chi
   };
   const Icon = tone === 'warning' ? IconWarning : tone === 'success' ? IconCheck : IconShield;
   return (
-    <div className={`mt-2 p-3 border rounded-lg text-sm leading-relaxed ${toneCls[tone]}`}>
+    <div className={`mt-2 p-3 border rounded-lg type-body ${toneCls[tone]}`}>
       <Icon size={16} className="inline-block mr-1.5 -mt-0.5" />
       {children}
     </div>
@@ -394,7 +394,7 @@ function SeverityRow({
   );
   return (
     <tr className="border-b border-slate-800 last:border-0">
-      <td className="py-2 px-2 font-medium text-white capitalize">{severity}</td>
+      <td className="py-2 px-2 type-readout text-white">{severity}</td>
       <Cell on={push} />
       <Cell on={email} />
       <Cell on={sms} />
@@ -406,8 +406,8 @@ function SeverityRow({
 function Trouble({ q, children }: { q: string; children: React.ReactNode }) {
   return (
     <div>
-      <dt className="font-medium text-white mb-1">{q}</dt>
-      <dd className="text-slate-300 leading-relaxed">{children}</dd>
+      <dt className="type-label text-white mb-1">{q}</dt>
+      <dd className="text-slate-300 type-body">{children}</dd>
     </div>
   );
 }

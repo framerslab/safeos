@@ -12,7 +12,7 @@
  * @module e2e/lost-found-words.spec
  */
 
-import { test, expect, type BrowserContext, type Page } from '@playwright/test';
+import { test, expect, type BrowserContext, type Locator, type Page } from '@playwright/test';
 
 import { readable, wordsOn } from './helpers/alert-pictures';
 import { BARRED, readWords } from './helpers/lost-found-words';
@@ -322,6 +322,13 @@ for (const look of ['light', 'dark'] as const) {
     expect.soft(titleStyle.solid).toBe(true);
     expect.soft(titleStyle.size).toBeGreaterThanOrEqual(18);
     expect(await readable(dialog, { lead: 18, other: 18, floor: 18, leadRatio: 12, otherRatio: 7 })).toEqual([]);
+    // The question is an entry and the line under it body, the roles' sizes at 1280 px (docs/DEVELOPMENT.md, "Type").
+    const typeOf = (words: Locator) => words.evaluate((el) => {
+      const style = getComputedStyle(el);
+      return `${style.fontWeight} ${style.fontSize}/${style.lineHeight}`;
+    });
+    expect(await typeOf(title), 'the question reads as an entry').toBe('700 20px/26px');
+    expect(await typeOf(dialog.getByText(FIRST_LINE, { exact: true })), 'the line under it reads as body').toBe('400 18px/28px');
 
     // The pictures fill the window, and a window shorter than the photo keeps every key in it.
     for (const height of [1000, 600]) {

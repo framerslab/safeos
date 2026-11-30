@@ -60,7 +60,7 @@ export const post: PostEntry = {
         at lines 99&ndash;101:
       </p>
 
-      <div className="bg-slate-800/50 border border-slate-700 rounded-lg p-4 my-6 font-mono text-sm overflow-x-auto">
+      <div className="bg-slate-800/50 border border-slate-700 rounded-lg p-4 my-6 type-code overflow-x-auto">
         <div className="text-emerald-400">const FRAME_INTERVAL = 1000;<span className="text-slate-500">{' // Check every second'}</span></div>
         <div className="text-emerald-400">const MOTION_INTERVAL = 200;<span className="text-slate-500">{' // Motion detection every 200ms'}</span></div>
         <div className="text-emerald-400">const AUDIO_INTERVAL = 100;<span className="text-slate-500">{' // Audio level every 100ms'}</span></div>
@@ -81,7 +81,7 @@ export const post: PostEntry = {
         :
       </p>
 
-      <div className="bg-slate-800/50 border border-slate-700 rounded-lg p-4 my-6 font-mono text-sm overflow-x-auto">
+      <div className="bg-slate-800/50 border border-slate-700 rounded-lg p-4 my-6 type-code overflow-x-auto">
         <div className="text-slate-500">{`// lines 233-240: run detection when the motion level crosses its threshold`}</div>
         <div className="text-emerald-400">const motionTriggered = motionLevel &gt;= this.config.motionThreshold;</div>
         <div className="text-emerald-400">if (!motionTriggered) return null;</div>

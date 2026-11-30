@@ -107,10 +107,10 @@ export function SafeOSWordmark({ className = '' }: { className?: string }) {
     <div className={`flex items-center gap-3 ${className}`}>
       <SafeOSLogo size={32} className="text-[var(--color-accent-500)]" />
       <div>
-        <div className="font-mono text-sm font-semibold text-[var(--color-steel-100)] uppercase tracking-wider leading-tight">
+        <div className="type-wordmark text-[var(--color-steel-100)]">
           SafeOS
         </div>
-        <div className="font-mono text-[10px] text-[var(--color-steel-500)] uppercase tracking-widest">
+        <div className="type-wordmark-second text-[var(--color-steel-500)]">
           Guardian
         </div>
       </div>
@@ -183,7 +183,7 @@ export function FrameWordmark({ className = '' }: { className?: string }) {
   return (
     <div className={`flex items-center gap-2 ${className}`}>
       <FrameLogo size={24} />
-      <span className="text-base text-[var(--color-steel-50)]" style={{ fontFamily: 'var(--font-sans)' }} translate="no">
+      <span className="type-word text-[var(--color-steel-50)]" style={{ fontFamily: 'var(--font-sans)' }} translate="no">
         Frame
       </span>
     </div>
@@ -201,9 +201,9 @@ export function SafeOSFullLogo({ className = '' }: { className?: string }) {
     <div className={`flex flex-col gap-2 ${className}`}>
       <SafeOSWordmark />
       <div className="flex items-center gap-1.5 opacity-60">
-        <span className="text-[10px] text-[var(--color-steel-500)]">powered by</span>
+        <span className="type-word text-[var(--color-steel-500)]">powered by</span>
         <FrameLogo size={16} />
-        <span className="font-mono text-[10px] text-[var(--color-steel-500)]">Frame</span>
+        <span className="type-word text-[var(--color-steel-500)]">Frame</span>
       </div>
     </div>
   );
@@ -229,22 +229,10 @@ export function Logo({ size = 'md', showFrame = true, showSuperCloud, className 
     <div className={`flex items-center gap-2.5 ${className}`}>
       <SafeOSLogo size={logoSize} className="text-[var(--color-accent-500)]" />
       <div className="flex flex-col">
-        <span
-          className="font-mono font-semibold uppercase tracking-wider leading-tight"
-          style={{
-            fontSize: size === 'sm' ? '15px' : size === 'md' ? '15px' : '17px',
-            color: 'var(--color-steel-100)'
-          }}
-        >
+        <span className="type-wordmark" style={{ color: 'var(--color-steel-100)' }}>
           SafeOS
         </span>
-        <span
-          className="font-mono uppercase tracking-widest"
-          style={{
-            fontSize: size === 'sm' ? '13px' : size === 'md' ? '13px' : '14px',
-            color: 'var(--color-steel-500)'
-          }}
-        >
+        <span className="type-wordmark-second" style={{ color: 'var(--color-steel-500)' }}>
           Guardian
         </span>
       </div>

@@ -87,19 +87,11 @@
   --color-alert-low: #2563eb;
   --color-alert-info: #6b7280;
 
-  /* Typography Scale */
+  /* The faces: Inter (--font-sans), Space Grotesk (--font-display) and
+     JetBrains Mono for code alone (--font-mono). */
   --font-mono: var(--font-jetbrains-mono, 'JetBrains Mono'), 'SF Mono', 'Fira Code', 'Consolas', monospace;
   --font-sans: var(--font-inter, 'Inter'), -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
   --font-display: var(--font-space-grotesk, 'Space Grotesk'), var(--font-sans);
-
-  --text-xs: 0.6875rem;    /* 11px */
-  --text-sm: 0.75rem;      /* 12px */
-  --text-base: 0.875rem;   /* 14px */
-  --text-lg: 1rem;         /* 16px */
-  --text-xl: 1.125rem;     /* 18px */
-  --text-2xl: 1.5rem;      /* 24px */
-  --text-3xl: 2rem;        /* 32px */
-  --text-4xl: 2.5rem;      /* 40px */
 
   /* Spacing Scale */
   --space-1: 0.25rem;      /* 4px */
@@ -186,77 +178,24 @@
   box-sizing: border-box;
 }
 
+/* The root follows the browser's text size, so every role scales with it. */
 html {
-  font-size: 16px;
+  font-size: 100%;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
   text-rendering: optimizeLegibility;
 }
 
+/* Words with no role of their own read as body (styles/type.css). */
 body {
   font-family: var(--font-sans);
-  font-size: var(--text-base);
-  line-height: 1.5;
+  font-size: var(--type-body-size);
+  line-height: var(--type-body-line);
+  font-weight: var(--weight-regular);
   color: var(--color-steel-200);
   background-color: var(--color-steel-950);
   margin: 0;
   padding: 0;
-}
-
-/* =============================================================================
-   Typography Classes
-   ============================================================================= */
-
-.font-mono {
-  font-family: var(--font-mono);
-  letter-spacing: -0.02em;
-}
-
-.font-display {
-  font-family: var(--font-display);
-  letter-spacing: -0.025em;
-}
-
-.text-label {
-  font-family: var(--font-mono);
-  font-size: var(--text-xs);
-  font-weight: 500;
-  text-transform: uppercase;
-  letter-spacing: 0.1em;
-  color: var(--color-steel-500);
-}
-
-.text-data {
-  font-family: var(--font-mono);
-  font-size: var(--text-sm);
-  color: var(--color-steel-100);
-}
-
-.text-heading-lg {
-  font-family: var(--font-display);
-  font-size: var(--text-3xl);
-  font-weight: 600;
-  letter-spacing: -0.03em;
-  color: var(--color-steel-50);
-  line-height: 1.2;
-}
-
-.text-heading-md {
-  font-family: var(--font-display);
-  font-size: var(--text-xl);
-  font-weight: 600;
-  letter-spacing: -0.02em;
-  color: var(--color-steel-100);
-  line-height: 1.3;
-}
-
-.text-heading-sm {
-  font-family: var(--font-mono);
-  font-size: var(--text-sm);
-  font-weight: 500;
-  text-transform: uppercase;
-  letter-spacing: 0.08em;
-  color: var(--color-steel-400);
 }
 
 /* =============================================================================
@@ -301,11 +240,6 @@ body {
   align-items: center;
   justify-content: center;
   gap: var(--space-2);
-  font-family: var(--font-mono);
-  font-size: var(--text-sm);
-  font-weight: 500;
-  text-transform: uppercase;
-  letter-spacing: 0.05em;
   padding: var(--space-2) var(--space-4);
   border: 1px solid transparent;
   border-radius: var(--radius-md);
@@ -399,8 +333,6 @@ body {
 
 /* Input Fields */
 .input {
-  font-family: var(--font-sans);
-  font-size: var(--text-base);
   padding: var(--space-2) var(--space-3);
   background-color: var(--color-steel-850);
   border: 1px solid var(--color-steel-700);
@@ -444,11 +376,6 @@ body {
   display: inline-flex;
   align-items: center;
   gap: var(--space-1);
-  font-family: var(--font-mono);
-  font-size: var(--text-xs);
-  font-weight: 500;
-  text-transform: uppercase;
-  letter-spacing: 0.05em;
   padding: var(--space-1) var(--space-2);
   border-radius: var(--radius-sm);
 }
@@ -1375,7 +1302,6 @@ html.high-contrast .card {
 
 html.high-contrast .btn {
   border-width: 2px;
-  font-weight: 600;
 }
 
 html.high-contrast .input {
@@ -1400,24 +1326,7 @@ html.light.high-contrast {
    Accessibility - Large Text
    ============================================================================= */
 
-html.large-text {
-  /* Scale up typography */
-  --text-xs: 0.8125rem;    /* 13px (was 11px) */
-  --text-sm: 0.9375rem;    /* 15px (was 12px) */
-  --text-base: 1.0625rem;  /* 17px (was 14px) */
-  --text-lg: 1.1875rem;    /* 19px (was 16px) */
-  --text-xl: 1.375rem;     /* 22px (was 18px) */
-  --text-2xl: 1.75rem;     /* 28px (was 24px) */
-  --text-3xl: 2.25rem;     /* 36px (was 32px) */
-  --text-4xl: 2.875rem;    /* 46px (was 40px) */
-
-  /* Increase line height for readability */
-  line-height: 1.6;
-}
-
-html.large-text body {
-  font-size: var(--text-base);
-}
+/* The type steps up in styles/type.css; the boxes below grow with it. */
 
 html.large-text .btn {
   padding: var(--space-3) var(--space-5);

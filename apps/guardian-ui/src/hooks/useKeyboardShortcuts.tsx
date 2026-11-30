@@ -207,7 +207,7 @@ export function useShortcutsHelpTrigger(onShow: () => void) {
 
 export function ShortcutKey({ children }: { children: string }) {
   return (
-    <kbd className="px-2 py-1 text-xs font-mono bg-slate-700 border border-slate-600 rounded text-slate-300">
+    <kbd className="px-2 py-1 type-label bg-slate-700 border border-slate-600 rounded text-slate-300">
       {children}
     </kbd>
   );
@@ -219,7 +219,7 @@ export function ShortcutList() {
   return (
     <div className="space-y-2">
       {shortcuts.map((shortcut, index) => (
-        <div key={index} className="flex items-center justify-between text-sm">
+        <div key={index} className="flex items-center justify-between type-word">
           <span className="text-slate-300">{shortcut.description}</span>
           <ShortcutKey>{shortcut.key}</ShortcutKey>
         </div>

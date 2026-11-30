@@ -84,15 +84,15 @@ function DetectionCard({ detection, onAcknowledge }: DetectionCardProps) {
     >
       {/* A badge that leaves no room for the name stands under it, so neither breaks inside a word. */}
       <div className="flex flex-wrap items-center gap-3">
-        <span className="text-2xl">{getSizeIcon(detection.sizeCategory)}</span>
+        <span className="type-label">{getSizeIcon(detection.sizeCategory)}</span>
         <div className="min-w-0 flex-[1_1_10ch]">
-          <div className="font-semibold text-white">{detection.displayName}</div>
-          <div className="text-xs text-slate-400">
+          <div className="type-label text-white">{detection.displayName}</div>
+          <div className="type-word text-slate-400">
             {timeWords(detection.timestamp)}
           </div>
         </div>
         <div
-          className="px-2 py-1 rounded text-base font-bold"
+          className="px-2 py-1 rounded type-label"
           style={getDangerBadgeColors(detection.dangerLevel)}
         >
           {getDangerLabel(detection.dangerLevel)}
@@ -101,7 +101,7 @@ function DetectionCard({ detection, onAcknowledge }: DetectionCardProps) {
       {onAcknowledge && (
         <button
           onClick={onAcknowledge}
-          className="mt-2 w-full py-1 text-xs text-slate-400 hover:text-white border border-slate-700 rounded"
+          className="mt-2 w-full py-1 type-key-rest text-slate-400 hover:text-white border border-slate-700 rounded"
         >
           Acknowledge
         </button>
@@ -122,9 +122,9 @@ function StatsCard({ label, value, color, icon }: StatsCardProps) {
     <div className={`p-4 rounded-lg border bg-slate-800/50`} style={{ borderColor: color }}>
       <div className="flex items-center gap-2 mb-1">
         {icon}
-        <span className="text-xs text-slate-400 uppercase">{label}</span>
+        <span className="type-label text-slate-400">{label}</span>
       </div>
-      <div className="text-2xl font-bold" style={{ color }}>{value}</div>
+      <div className="type-numeral" style={{ color }}>{value}</div>
     </div>
   );
 }
@@ -156,8 +156,8 @@ function AlertToggle({ label, description, enabled, onChange, icon, color }: Ale
           {icon}
         </div>
         <div className="min-w-0 flex-[1_1_10ch]">
-          <div className="font-medium text-white">{label}</div>
-          <div className="text-xs text-slate-400">{description}</div>
+          <div className="type-label text-white">{label}</div>
+          <div className="type-word text-slate-400">{description}</div>
         </div>
         <div
           className={`ml-auto w-12 h-6 shrink-0 rounded-full p-1 transition-colors ${
@@ -419,14 +419,14 @@ export default function WildlifePage() {
               <DashboardBackLink />
               <div className="flex items-center gap-2">
                 <IconWildlife size={22} className="text-emerald-400" />
-                <h1 className="text-xl font-bold text-white">Wildlife</h1>
+                <h1 className="type-headline text-white">Wildlife</h1>
               </div>
             </div>
 
             <KeyRow>
               {/* Model Status */}
               <div
-                className={`px-2 py-1 rounded text-xs font-medium ${
+                className={`px-2 py-1 rounded type-label ${
                   modelStatus === 'ready'
                     ? 'bg-emerald-500/20 text-emerald-400'
                     : modelStatus === 'loading'
@@ -440,7 +440,7 @@ export default function WildlifePage() {
               {/* Settings Toggle */}
               <button
                 onClick={() => setShowSettings(!showSettings)}
-                className={`px-3 py-1.5 rounded-lg text-sm flex items-center gap-2 ${
+                className={`px-3 py-1.5 rounded-lg type-key-rest flex items-center gap-2 ${
                   showSettings
                     ? 'bg-emerald-500/20 text-emerald-400'
                     : 'bg-slate-700 text-slate-300 hover:bg-slate-600'
@@ -454,10 +454,10 @@ export default function WildlifePage() {
               <button
                 onClick={toggleMonitoring}
                 disabled={!isMonitoring && modelStatus !== 'ready'}
-                className={`px-4 py-2 rounded-lg font-medium transition-colors ${
+                className={`px-4 py-2 rounded-lg transition-colors ${
                   isMonitoring
-                    ? 'bg-red-600 hover:bg-red-700 text-white'
-                    : 'bg-emerald-600 hover:bg-emerald-700 text-white'
+                    ? 'type-key bg-red-600 hover:bg-red-700 text-white'
+                    : 'type-key bg-emerald-600 hover:bg-emerald-700 text-white'
                 }`}
               >
                 {isMonitoring ? 'Stop' : 'Start'} Monitoring
@@ -475,19 +475,19 @@ export default function WildlifePage() {
           <div className="lg:col-span-2 space-y-4">
             <div className="bg-slate-900 border border-slate-700 rounded-xl overflow-hidden">
               <div className="p-4 border-b border-slate-700 flex items-center justify-between">
-                <h2 className="font-semibold text-white flex items-center gap-2">
+                <h2 className="type-entry text-white flex items-center gap-2">
                   <IconCamera size={18} />
                   Camera Feed
                 </h2>
                 {isMonitoring && (
-                  <span className="flex items-center gap-2 text-emerald-400 text-sm">
+                  <span className="flex items-center gap-2 text-emerald-400 type-word">
                     <span className="w-2 h-2 bg-emerald-400 rounded-full animate-pulse" />
                     Monitoring Active
                   </span>
                 )}
               </div>
               {detectorFailed && (
-                <p role="alert" className="p-4 text-sm text-amber-200 border-b border-slate-700">
+                <p role="alert" className="p-4 type-body text-amber-200 border-b border-slate-700">
                   Wildlife could not start its animal check in this browser. Reload the page to try again.
                 </p>
               )}
@@ -562,7 +562,7 @@ export default function WildlifePage() {
             {/* Sightings kept until Clear All or the watch's end */}
             {currentDetections.length > 0 && (
               <div className="bg-slate-900 border border-red-500/50 rounded-xl p-4">
-                <h3 className="font-semibold text-red-400 mb-3 flex items-center gap-2">
+                <h3 className="type-entry text-red-400 mb-3 flex items-center gap-2">
                   <IconAlertTriangle size={18} />
                   Sightings to clear
                 </h3>
@@ -573,7 +573,7 @@ export default function WildlifePage() {
                 </div>
                 <button
                   onClick={clearCurrentDetections}
-                  className="mt-3 w-full py-2 text-sm text-slate-400 hover:text-white border border-slate-700 rounded-lg"
+                  className="mt-3 w-full py-2 type-key-rest text-slate-400 hover:text-white border border-slate-700 rounded-lg"
                 >
                   Clear All
                 </button>
@@ -582,9 +582,9 @@ export default function WildlifePage() {
 
             {/* Recent History */}
             <div className="bg-slate-900 border border-slate-700 rounded-xl p-4">
-              <h3 className="font-semibold text-white mb-3">Recent sightings</h3>
+              <h3 className="type-entry text-white mb-3">Recent sightings</h3>
               {recentDetections.length === 0 ? (
-                <p className="text-sm text-slate-500 text-center py-4">
+                <p className="type-word text-slate-500 text-center py-4">
                   Sightings show here while this device watches.
                 </p>
               ) : (
@@ -601,7 +601,7 @@ export default function WildlifePage() {
               {detectionHistory.length > 5 && (
                 <Link
                   href="/history/"
-                  className="block mt-3 text-center text-sm text-emerald-400 hover:text-emerald-300"
+                  className="block mt-3 text-center type-word text-emerald-400 hover:text-emerald-300"
                 >
                   View All ({detectionHistory.length})
                 </Link>
@@ -610,16 +610,16 @@ export default function WildlifePage() {
 
             {/* Voice/Sound Controls */}
             <div className="bg-slate-900 border border-slate-700 rounded-xl p-4">
-              <h3 className="font-semibold text-white mb-3">Alert Mode</h3>
+              <h3 className="type-entry text-white mb-3">Alert Mode</h3>
               <div className="grid grid-cols-2 gap-2">
                 {(['voice', 'sound', 'both', 'silent'] as const).map((mode) => (
                   <button
                     key={mode}
                     onClick={() => updateSettings({ alertMode: mode })}
-                    className={`p-3 rounded-lg text-sm font-medium capitalize transition-colors ${
+                    className={`p-3 rounded-lg transition-colors ${
                       settings.alertMode === mode
-                        ? 'bg-emerald-500/20 text-emerald-400 border border-emerald-500'
-                        : 'bg-slate-800 text-slate-400 border border-slate-700 hover:bg-slate-700'
+                        ? 'type-key bg-emerald-500/20 text-emerald-400 border border-emerald-500'
+                        : 'type-key-rest bg-slate-800 text-slate-400 border border-slate-700 hover:bg-slate-700'
                     }`}
                   >
                     {mode === 'voice' && <IconVolume2 size={16} className="inline mr-1" />}
@@ -645,7 +645,7 @@ export default function WildlifePage() {
             onClick={(e) => e.stopPropagation()}
           >
             <div className="p-4 border-b border-slate-700 flex items-center justify-between">
-              <h2 className="text-lg font-semibold text-white">Wildlife Settings</h2>
+              <h2 className="type-entry text-white">Wildlife Settings</h2>
               <button
                 onClick={() => setShowSettings(false)}
                 className="p-2 text-slate-400 hover:text-white"
@@ -656,10 +656,10 @@ export default function WildlifePage() {
             <div className="p-4 space-y-6">
               {/* Detection Settings */}
               <div>
-                <h3 className="font-medium text-white mb-3">Detection</h3>
+                <h3 className="type-entry text-white mb-3">Detection</h3>
                 <div className="space-y-4">
                   <div>
-                    <label htmlFor="wildlife-alert-line" className="text-sm text-slate-400">Alert line</label>
+                    <label htmlFor="wildlife-alert-line" className="type-body text-slate-400">Alert line</label>
                     <input
                       type="range"
                       id="wildlife-alert-line"
@@ -671,15 +671,15 @@ export default function WildlifePage() {
                       })}
                       className="w-full mt-1"
                     />
-                    <div className="text-right text-xs text-slate-500">
+                    <div className="text-right type-word text-slate-500">
                       {Math.round(settings.confidenceThreshold * 100)}
                     </div>
                   </div>
                   <div>
-                    <label htmlFor="wildlife-movement" className="text-sm text-slate-300">Movement to start the check</label>
+                    <label htmlFor="wildlife-movement" className="type-body text-slate-300">Movement to start the check</label>
                     <p
                       id="wildlife-movement-help"
-                      className="text-[length:var(--type-word-size)] leading-[var(--type-word-line)] text-[var(--color-steel-200)]"
+                      className="text-[var(--color-steel-200)]"
                     >
                       The check reads a grid. It starts when the average change in any one part of the picture reaches this line.
                     </p>
@@ -695,7 +695,7 @@ export default function WildlifePage() {
                       })}
                       className="w-full mt-1"
                     />
-                    <div className="text-right text-xs text-slate-500">
+                    <div className="text-right type-word text-slate-500">
                       {settings.motionThreshold}
                     </div>
                   </div>
@@ -704,7 +704,7 @@ export default function WildlifePage() {
 
               {/* Alert Volume */}
               <div>
-                <h3 className="font-medium text-white mb-3">Alert Volume</h3>
+                <h3 className="type-entry text-white mb-3">Alert Volume</h3>
                 <input
                   type="range"
                   min={0}
@@ -715,14 +715,14 @@ export default function WildlifePage() {
                   })}
                   className="w-full"
                 />
-                <div className="text-right text-xs text-slate-500">
+                <div className="text-right type-word text-slate-500">
                   {settings.alertVolume}%
                 </div>
               </div>
 
               {/* Danger Alerts */}
               <div>
-                <h3 className="font-medium text-white mb-3">Danger Level Alerts</h3>
+                <h3 className="type-entry text-white mb-3">Danger Level Alerts</h3>
                 <label className="flex items-center gap-3 mb-2">
                   <input
                     type="checkbox"
@@ -730,7 +730,7 @@ export default function WildlifePage() {
                     onChange={(e) => updateSettings({ dangerAlertEnabled: e.target.checked })}
                     className="w-4 h-4 rounded"
                   />
-                  <span className="text-sm text-slate-300">High/Extreme Danger</span>
+                  <span className="type-word text-slate-300">High/Extreme Danger</span>
                 </label>
                 <label className="flex items-center gap-3">
                   <input
@@ -739,13 +739,13 @@ export default function WildlifePage() {
                     onChange={(e) => updateSettings({ cautionAlertEnabled: e.target.checked })}
                     className="w-4 h-4 rounded"
                   />
-                  <span className="text-sm text-slate-300">Medium (Caution)</span>
+                  <span className="type-word text-slate-300">Medium (Caution)</span>
                 </label>
               </div>
 
               {/* Notifications */}
               <div>
-                <h3 className="font-medium text-white mb-3">Notifications</h3>
+                <h3 className="type-entry text-white mb-3">Notifications</h3>
                 <label className="flex items-center gap-3 mb-2">
                   <input
                     type="checkbox"
@@ -753,7 +753,7 @@ export default function WildlifePage() {
                     onChange={(e) => updateSettings({ browserNotifications: e.target.checked })}
                     className="w-4 h-4 rounded"
                   />
-                  <span className="text-sm text-slate-300">Browser Notifications</span>
+                  <span className="type-word text-slate-300">Browser Notifications</span>
                 </label>
                 <label className="flex items-center gap-3">
                   <input
@@ -762,7 +762,7 @@ export default function WildlifePage() {
                     onChange={(e) => updateSettings({ flashScreen: e.target.checked })}
                     className="w-4 h-4 rounded"
                   />
-                  <span className="text-sm text-slate-300">Flash Screen</span>
+                  <span className="type-word text-slate-300">Flash Screen</span>
                 </label>
               </div>
             </div>
