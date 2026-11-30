@@ -688,9 +688,10 @@ comparison itself held the main thread for 3.7 of the 5.1 seconds from the
 press to the hold, 3.2 seconds of it in two colour reads, the colour histogram,
 which made a string key for each pixel, and the dominant colours, which made an
 object for each; the entry's pictures are saved in steps that each wait behind
-a comparison, and they were not in by 6.5 seconds. Both reads count into typed
-arrays and make no string or object for a pixel, and the clustering stops at
-the round that leaves its centroids as they were.
+a comparison, and they were not in by 6.5 seconds. The watch's grids count into typed arrays and make no string or object for a
+pixel, and the clustering stops at the round that leaves its centroids as
+they were. Histogram requests above 4,096 grid cells store only the buckets
+the image uses. Their channel lookups preserve level numbers above 255.
 `tests/colour-reads-same.test.ts` holds their answers to those of the
 per-pixel reads they replaced, kept in the test as they were, and holds a
 320 by 240 frame's reads to at most a quarter of those reads' time. The entry's pictures are two
