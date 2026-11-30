@@ -232,3 +232,25 @@ it('keeps an analysis read that finishes after a server alert delete', async () 
   expect(screen.queryByText('Reading History…')).toBeNull();
   expect(screen.getByText(RESULTS[0].description)).toBeTruthy();
 });
+
+it('a server alert delete that answers after the person moved to Server analysis leaves focus and words on that tab', async () => {
+  const { take } = heldServer();
+  await openHistory('alerts');
+  await act(async () => { (await take(isAlerts)).resolve(answer(200, { alerts: ALERTS })); });
+  expect(await screen.findByText(ALERTS[0].message)).toBeTruthy();
+
+  fireEvent.click(within(row(ALERTS[0].message)).getByRole('button', { name: /^Delete alert: Motion, / }));
+  fireEvent.click(within(await screen.findByRole('alertdialog')).getByRole('button', { name: 'Delete alert' }));
+  const deleting = await take((request) => request.method === 'DELETE');
+  const analysis = screen.getByRole('tab', { name: 'Server analysis' });
+  analysis.focus();
+  fireEvent.click(analysis);
+  await act(async () => { (await take(isResults)).resolve(answer(200, { results: RESULTS })); });
+  expect(await screen.findByText(RESULTS[0].description)).toBeTruthy();
+
+  await act(async () => { deleting.resolve(answer(200, { deleted: 'one' })); });
+  await act(async () => { await new Promise((resolve) => setTimeout(resolve, 100)); });
+  expect(document.activeElement).toBe(analysis);
+  expect(screen.queryByText('Deleted 1 alert.')).toBeNull();
+  expect(screen.getByText(RESULTS[0].description)).toBeTruthy();
+});

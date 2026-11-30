@@ -6,7 +6,8 @@ import { act, cleanup, renderHook, waitFor } from '@testing-library/react';
 import { useWebSocket, WebSocketClient } from '../src/lib/websocket';
 import { useAuthStore } from '../src/stores/auth-store';
 
-jest.mock('../src/lib/env', () => ({ isStaticMode: () => false }));
+let mockApiAddress = '';
+jest.mock('../src/lib/env', () => ({ isStaticMode: () => false, getApiUrl: () => mockApiAddress }));
 jest.mock('../src/stores/auth-store', () => {
   const { create } = jest.requireActual('zustand');
   const store = create((set: (value: unknown) => void) => ({
@@ -40,8 +41,9 @@ const originalWebSocket = global.WebSocket;
 beforeEach(async () => {
   tokens = [];
   received = [];
+  mockApiAddress = '';
   clients.length = 0;
-  useAuthStore.setState({ sessionToken: null, isInitialized: false, isLoading: false });
+  useAuthStore.setState({ sessionToken: null, sessionServerUrl: null, isInitialized: false, isLoading: false });
   jest.mocked(useAuthStore.getState().initialize).mockClear();
   global.WebSocket = ObservedWebSocket as unknown as typeof WebSocket;
   server = new WebSocketServer({ port: 0, host: '127.0.0.1' });
@@ -104,6 +106,20 @@ it('ignores a late close from the previous session after the new socket connects
   await waitFor(() => expect(result.current.isConnected).toBe(true));
   act(() => oldClose.call(oldSocket, new CloseEvent('close')));
   expect(result.current.isConnected).toBe(true);
+});
+
+it('does not offer the session to the socket once the saved server address is not the one that issued it', async () => {
+  mockApiAddress = 'https://next.example';
+  useAuthStore.setState({ sessionToken: 'live-session', sessionServerUrl: 'https://home.example', isInitialized: true });
+  renderHook(() => useWebSocket(url, options));
+  await act(async () => { await new Promise(resolve => setTimeout(resolve, 100)); });
+  expect(tokens).toEqual([]);
+  mockApiAddress = 'https://home.example';
+  const client = new WebSocketClient(url, options);
+  classClients.push(client);
+  client.connect();
+  await waitFor(() => expect(client.isConnected()).toBe(true));
+  expect(tokens).toEqual(['live-session']);
 });
 
 it('answers the server heartbeat so the server keeps the socket open', async () => {

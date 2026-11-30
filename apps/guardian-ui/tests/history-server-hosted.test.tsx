@@ -125,3 +125,25 @@ it('drops the old server rows and their open delete question when the saved addr
   expect(newReads).toHaveLength(1);
   expect(new Headers(newReads[0].headers).has('X-Session-Token')).toBe(false);
 });
+
+it('sends the session token when the saved address names the issuing server with other letter case and its default port', async () => {
+  const { useAuthStore } = await import('@/stores/auth-store');
+  useAuthStore.setState({ isInitialized: true, sessionToken: TOKEN, sessionServerUrl: 'https://home.example' });
+  localStorage.setItem('safeos_backend_config', JSON.stringify({ apiUrl: 'https://Home.Example:443' }));
+  const tokens: Array<string | undefined> = [];
+  global.fetch = jest.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+    const url = new URL(String(input)).href;
+    const token = ((init?.headers ?? {}) as Record<string, string>)['X-Session-Token'];
+    if (url === 'https://home.example/api/alerts?limit=100') {
+      tokens.push(token);
+      return token === TOKEN ? answer(200, { alerts: ALERTS }) : answer(401, {});
+    }
+    throw new TypeError('Offline');
+  }) as jest.Mock;
+  const { Providers } = await import('@/components/Providers');
+  const { default: History } = await import('@/app/history/page');
+  render(<Providers><History /></Providers>);
+
+  expect(await screen.findByText(ALERTS[0].message, undefined, { timeout: 5000 })).toBeTruthy();
+  expect(tokens[0]).toBe(TOKEN);
+});
