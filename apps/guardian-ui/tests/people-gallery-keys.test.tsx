@@ -206,3 +206,25 @@ it('a delete that finishes after the viewer closed gives focus to the gallery he
   await waitFor(() => expect(opener.isConnected).toBe(false));
   await waitFor(() => expect(document.activeElement?.tagName).toMatch(/^H[23]$/));
 });
+
+it('gives focus back to the gallery heading when the read after the last picture’s delete fails', async () => {
+  let call = 0;
+  const read = async () => {
+    if (call++ === 0) return [frame('one', 1)];
+    // The read after the delete fails once the empty gallery has shown.
+    await new Promise((resolve) => setTimeout(resolve, 150));
+    throw new DOMException('The pictures cannot be read', 'UnknownError');
+  };
+  jest.mocked(readAllIntrusionFrames).mockImplementation(read as any);
+  jest.mocked(getAllIntrusionFrames).mockImplementation((async () => { try { return await read(); } catch { return []; } }) as any);
+  jest.mocked(getIntrusionStats).mockResolvedValue({ totalIntrusions: 1, unacknowledged: 1, last24Hours: 1, last7Days: 1, averagePersonCount: 1 });
+  jest.mocked(deleteIntrusionFrame).mockResolvedValue('deleted');
+  render(<IntrusionGallery />);
+  fireEvent.click(await screen.findByAltText(`1 person in view at ${timeWords(AT)}`));
+  const viewer = within(screen.getByRole('dialog'));
+  fireEvent.click(viewer.getByRole('button', { name: 'Delete picture' }));
+  fireEvent.click(within(screen.getByRole('alertdialog')).getByRole('button', { name: 'Delete picture' }));
+  await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+  await new Promise((resolve) => setTimeout(resolve, 400));
+  await waitFor(() => expect(document.activeElement?.tagName).toBe('H2'));
+});

@@ -161,3 +161,16 @@ it('saves no new session when the read for a session of the saved server fails, 
   expect(auth.getState().sessionToken).toBe('new-token');
   expect((await stored('local_session')).map((row) => row.id)).toEqual(['saved-session']);
 });
+
+it('a session saved before its server was kept, restored while its server does not answer, goes to no other address', async () => {
+  (await oldTab({ alerts: [], sessions: [session] })).close();
+  // The server does not answer the check: set-up restores the saved session.
+  server({ check: () => { throw new TypeError('Failed to fetch'); } });
+  const { auth } = await tab();
+  await auth.getState().initialize();
+  expect(auth.getState()).toMatchObject({ sessionToken: 'saved-token', mode: 'local-only' });
+  const { sessionTokenFor } = await import('@/lib/session-address');
+  expect(sessionTokenFor(auth.getState(), API)).toBe('saved-token');
+  saveAddress(OTHER);
+  expect(sessionTokenFor(auth.getState(), OTHER)).toBeNull();
+});
