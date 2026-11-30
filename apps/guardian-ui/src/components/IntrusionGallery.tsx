@@ -379,8 +379,7 @@ export function IntrusionGallery({ className = '', limit }: IntrusionGalleryProp
   // Deleting: the question asked, the count being deleted, what was refused.
   const [asking, setAsking] = useState<{ kind: 'one'; id: string } | { kind: 'selected'; ids: string[] } | { kind: 'all'; count: number } | null>(null);
   const [deletingCount, setDeletingCount] = useState<number | null>(null);
-  // The open picture whose delete was refused: its line shows on that picture only.
-  const [refusedId, setRefusedId] = useState<string | null>(null);
+  const [refusedIds, setRefusedIds] = useState<Set<string>>(() => new Set());
   const [problem, setProblem] = useState<string | null>(null);
   const [readFailed, setReadFailed] = useState(false);
   const [said, setSaid] = useState('');
@@ -469,12 +468,12 @@ export function IntrusionGallery({ className = '', limit }: IntrusionGalleryProp
     const answer = await deleteIntrusionFrame(id);
     setDeletingCount(null);
     if (answer === 'failed') {
-      setRefusedId(id);
+      setRefusedIds((previous) => new Set(previous).add(id));
       // The question's Delete picture left with it: focus goes to the picture's Close key.
       requestAnimationFrame(() => { if (focusIsLost()) closeRef.current?.focus(); });
       return;
     }
-    setRefusedId(null);
+    setRefusedIds((previous) => new Set([...previous].filter((refused) => refused !== id)));
     const rest = frames.filter((f) => f.id !== id);
     setFrames(rest);
     setSelectedIds((prev) => { const next = new Set(prev); next.delete(id); return next; });
@@ -501,6 +500,7 @@ export function IntrusionGallery({ className = '', limit }: IntrusionGalleryProp
     setSelectedIds(new Set(refused));
     setProblem(refused.length > 0 ? selectionRefused(refused.length) : null);
     if (deleted.size > 0) {
+      setRefusedIds((previous) => new Set([...previous].filter((id) => !deleted.has(id))));
       setFrames((previous) => previous.filter((frame) => !deleted.has(frame.id)));
       setViewingFrame((open) => open && deleted.has(open.id) ? null : open);
       setStats(null);
@@ -517,6 +517,7 @@ export function IntrusionGallery({ className = '', limit }: IntrusionGalleryProp
     setDeletingCount(null);
     setProblem(answer === 'failed' ? allRefused(count) : null);
     if (answer === 'deleted') {
+      setRefusedIds(new Set());
       setFrames([]);
       setViewingFrame(null);
       setSelectedIds(new Set());
@@ -685,7 +686,7 @@ export function IntrusionGallery({ className = '', limit }: IntrusionGalleryProp
               onSelect={() => toggleSelection(frame.id)}
               onView={(opener) => {
                 viewerOpenedFrom.current = opener;
-                setRefusedId(null);
+                setRefusedIds(new Set());
                 setViewingFrame(frame);
               }}
             />
@@ -700,7 +701,7 @@ export function IntrusionGallery({ className = '', limit }: IntrusionGalleryProp
           onAcknowledge={() => void handleAcknowledge(viewingFrame.id)}
           onDelete={() => ask({ kind: 'one', id: viewingFrame.id })}
           deleting={deletingCount !== null}
-          failed={refusedId === viewingFrame.id}
+          failed={refusedIds.has(viewingFrame.id)}
           closeRef={closeRef}
           onClose={closeViewer}
           onPrevious={handlePreviousFrame}
