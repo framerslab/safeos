@@ -1,0 +1,133 @@
+/** @jest-environment node */
+/**
+ * The uses are written once, in the uses registry
+ *
+ * Each use's name, its page's address, its setup key's words and its setup
+ * address are written in src/lib/uses.ts and nowhere else in the app's
+ * source. The footer's Uses group, the home page's use cards and the sitemap
+ * read them from there, so none of them can name a use, an address or a
+ * setup key the others lack.
+ */
+
+import fs from 'fs';
+import path from 'path';
+import React from 'react';
+import { renderToStaticMarkup } from 'react-dom/server';
+import { bare, served, words } from './helpers/served-html';
+
+jest.mock('next/navigation', () => ({
+  usePathname: () => '/',
+  useRouter: () => ({ push: jest.fn(), replace: jest.fn() }),
+}));
+
+const SRC = path.resolve(__dirname, '..', 'src');
+const REGISTRY = 'lib/uses.ts';
+
+function sources(directory: string): string[] {
+  return fs.readdirSync(directory, { withFileTypes: true }).flatMap((entry) => {
+    const name = path.join(directory, entry.name);
+    if (entry.isDirectory()) return sources(name);
+    return /\.(?:ts|tsx|js|jsx|mjs|cjs|json)$/.test(entry.name) ? [name] : [];
+  });
+}
+
+const FILES = sources(SRC).map((file) => ({
+  name: path.relative(SRC, file).split(path.sep).join('/'),
+  code: fs.readFileSync(file, 'utf8'),
+}));
+
+/** The source files, other than the registry, in which a test finds something. */
+const writtenOutside = (found: (code: string) => boolean) =>
+  FILES.filter(({ name, code }) => name !== REGISTRY && found(code)).map(({ name }) => name);
+
+const NAMES = ['A baby’s nap', 'A pet while you are out', 'An elderly parent', 'A lost pet near home', 'Backyard wildlife'];
+const SETUP_KEYS = ['Set it up for a nap', 'Set it up for your pet', 'Set it up together', 'Set it up for a lost pet', 'Set it up for wildlife'];
+const SLUGS = ['baby-nap', 'pet-out', 'elderly-parent', 'lost-pet', 'wildlife'];
+
+/** A name as words() reads it: a curly apostrophe is a straight one. */
+const said = (name: string) => name.replace(/\u2019/g, "'");
+
+describe('the app\'s source writes each use once, in src/lib/uses.ts', () => {
+  it.each(NAMES)('writes the name "%s" in the registry alone', (name) => {
+    const plain = name.replace(/’/g, "'");
+    expect({ name, outside: writtenOutside((code) => code.includes(name) || code.includes(plain)) }).toEqual({ name, outside: [] });
+  });
+
+  it.each(SETUP_KEYS)('writes the setup key "%s" in the registry alone', (key) => {
+    expect({ key, outside: writtenOutside((code) => code.includes(key)) }).toEqual({ key, outside: [] });
+  });
+
+  it.each(SLUGS)('writes no address of the use "%s" outside the registry', (slug) => {
+    // Its page under /uses/, the home card's old anchor, or the slug as a
+    // quoted word (the Wildlife way's own id is the word "wildlife", so that
+    // one is checked as an address only).
+    const address = new RegExp(`(?:/uses/|#|id=["'{]\\s*["']?)${slug}(?![\\w-])`);
+    const quoted = new RegExp(`["'\`]${slug}["'\`]`);
+    const found = (code: string) => address.test(code) || (slug !== 'wildlife' && quoted.test(code));
+    expect({ slug, outside: writtenOutside(found) }).toEqual({ slug, outside: [] });
+  });
+});
+
+interface UseEntry {
+  slug: string;
+  name: string;
+  path: string;
+  setupLabel: string;
+  setupHref: string;
+}
+
+/** The registry, read when a test runs, so a missing one fails that test alone. */
+function registry(): { USES: readonly UseEntry[]; USES_PATH: string } {
+  expect({ registry: fs.existsSync(path.join(SRC, REGISTRY)) }).toEqual({ registry: true });
+  // eslint-disable-next-line @typescript-eslint/no-var-requires
+  return require('@/lib/uses');
+}
+
+describe('the registry', () => {
+  it('holds the five uses in order, each with its page under /uses/ and its way into setup', () => {
+    const { USES, USES_PATH } = registry();
+    expect(USES_PATH).toBe('/uses/');
+    expect(USES.map(({ slug, name, path: address, setupLabel, setupHref }) => ({ slug, name, address, setupLabel, setupHref }))).toEqual([
+      { slug: 'baby-nap', name: NAMES[0], address: '/uses/baby-nap/', setupLabel: SETUP_KEYS[0], setupHref: '/setup/?next=monitor' },
+      { slug: 'pet-out', name: NAMES[1], address: '/uses/pet-out/', setupLabel: SETUP_KEYS[1], setupHref: '/setup/?next=monitor' },
+      { slug: 'elderly-parent', name: NAMES[2], address: '/uses/elderly-parent/', setupLabel: SETUP_KEYS[2], setupHref: '/setup/?next=monitor' },
+      { slug: 'lost-pet', name: NAMES[3], address: '/uses/lost-pet/', setupLabel: SETUP_KEYS[3], setupHref: '/setup/?next=lost-found' },
+      { slug: 'wildlife', name: NAMES[4], address: '/uses/wildlife/', setupLabel: SETUP_KEYS[4], setupHref: '/setup/?next=wildlife' },
+    ]);
+  });
+
+  it('feeds the footer\'s Uses group: the names, in order, each linking its page', () => {
+    const { USES } = registry();
+    // eslint-disable-next-line @typescript-eslint/no-var-requires
+    const { VisitorFooter } = require('@/components/visitor/VisitorFooter');
+    const page = served(renderToStaticMarkup(<VisitorFooter />));
+    const group = Array.from(page.querySelectorAll('nav > div')).find((each) => words(each.querySelector('h2')) === 'Uses');
+    const links = Array.from(group?.querySelectorAll('a') ?? []).map((link) => [words(link), bare(link.getAttribute('href'))]);
+    expect(links).toEqual(USES.map((use) => [said(use.name), bare(use.path)]));
+  });
+
+  it('feeds the home page\'s use cards: each heading links its page and each key opens setup with its way', () => {
+    const { USES } = registry();
+    // eslint-disable-next-line @typescript-eslint/no-var-requires
+    const { HomeUses } = require('@/components/home/HomeSections');
+    const page = served(renderToStaticMarkup(<HomeUses />));
+    const cards = Array.from(page.querySelectorAll('#uses .home-use'));
+    expect(cards.map((card) => [card.querySelector('h3')?.id, words(card.querySelector('h3 a')), bare(card.querySelector('h3 a')?.getAttribute('href'))]))
+      .toEqual(USES.map((use) => [use.slug, said(use.name), bare(use.path)]));
+    expect(cards.map((card) => [words(card.querySelector('.home-use__key')), bare(card.querySelector('.home-use__key')?.getAttribute('href'))]))
+      .toEqual(USES.map((use) => [use.setupLabel, bare(use.setupHref)]));
+  });
+
+  it('feeds the sitemap: /uses/ and each use page, each with its day', () => {
+    const { USES } = registry();
+    // eslint-disable-next-line @typescript-eslint/no-var-requires
+    const sitemap = require('@/app/sitemap').default as () => Array<{ url: string; lastModified?: string | Date }>;
+    // eslint-disable-next-line @typescript-eslint/no-var-requires
+    const { PAGE_LAST_CHANGED } = require('@/lib/page-last-changed') as { PAGE_LAST_CHANGED: Record<string, string> };
+    const listed = sitemap().map(({ url }) => new URL(url).pathname);
+    for (const address of ['/uses/', ...USES.map((use) => use.path)]) {
+      expect({ address, listed: listed.includes(address) }).toEqual({ address, listed: true });
+      expect({ address, day: PAGE_LAST_CHANGED[address.replace(/\/$/, '')] }).toEqual({ address, day: expect.stringMatching(/^\d{4}-\d{2}-\d{2}$/) });
+    }
+  });
+});

@@ -416,8 +416,9 @@ jobs:
           if-no-files-found: warn
           retention-days: 14
 
-  # The header's site link, History's deletes and the galleries' deletes, on a
-  # build of their own, each test run once: a failure is read on its first run.
+  # The header's site link, History's deletes, the galleries' deletes and the
+  # use pages the footer and the home cards open, on a build of their own, each
+  # test run once: a failure is read on its first run.
   web-history:
     name: Web app History and gallery browser test
     runs-on: ubuntu-24.04
@@ -459,7 +460,7 @@ jobs:
             sleep 1
           done
           npx playwright test e2e/site-link.spec.ts e2e/history-delete.spec.ts e2e/gallery-delete.spec.ts \
-            --project=chromium --retries=0 --reporter=list
+            e2e/use-pages.spec.ts --project=chromium --retries=0 --reporter=list
 
       - name: Upload the test's report
         if: failure()
