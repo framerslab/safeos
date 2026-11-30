@@ -7,7 +7,20 @@ import { useWebSocket, WebSocketClient } from '../src/lib/websocket';
 import { useAuthStore } from '../src/stores/auth-store';
 
 let mockApiAddress = '';
-jest.mock('../src/lib/env', () => ({ isStaticMode: () => false, getApiUrl: () => mockApiAddress }));
+const mockAddressListeners = new Set<() => void>();
+jest.mock('../src/lib/env', () => ({
+  isStaticMode: () => false,
+  getApiUrl: () => mockApiAddress,
+  onBackendConfigChanged: (listener: () => void) => {
+    mockAddressListeners.add(listener);
+    return () => { mockAddressListeners.delete(listener); };
+  },
+}));
+/** Saves another API address, as Settings, Server does in this tab or another. */
+const saveApiAddress = (address: string) => {
+  mockApiAddress = address;
+  for (const listener of Array.from(mockAddressListeners)) listener();
+};
 jest.mock('../src/stores/auth-store', () => {
   const { create } = jest.requireActual('zustand');
   const store = create((set: (value: unknown) => void) => ({
@@ -120,6 +133,26 @@ it('does not offer the session to the socket once the saved server address is no
   client.connect();
   await waitFor(() => expect(client.isConnected()).toBe(true));
   expect(tokens).toEqual(['live-session']);
+});
+
+it('connects again once the saved API address names the server that issued the session again', async () => {
+  const issuer = 'http://127.0.0.1:3001';
+  mockApiAddress = issuer;
+  useAuthStore.setState({ sessionToken: 'live-session', sessionServerUrl: issuer, isInitialized: true });
+  const { result } = renderHook(() => useWebSocket(url, options));
+  await waitFor(() => expect(result.current.isConnected).toBe(true));
+
+  // The API address moves to another server and the socket closes: no retry offers the session.
+  saveApiAddress('https://next.example');
+  for (const peer of server.clients) peer.close(1001, 'Going away');
+  await waitFor(() => expect(result.current.isConnected).toBe(false));
+  await act(async () => { await new Promise(resolve => setTimeout(resolve, 200)); });
+  expect(tokens).toEqual(['live-session']);
+
+  // Back at the issuing server, the page connects without a reload.
+  act(() => saveApiAddress(issuer));
+  await waitFor(() => expect(result.current.isConnected).toBe(true));
+  expect(tokens).toEqual(['live-session', 'live-session']);
 });
 
 it('does not offer the session to a socket on another host than the server that issued it', async () => {

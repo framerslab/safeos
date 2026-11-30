@@ -272,3 +272,37 @@ it('a session saved before its server was kept, restored while no server address
   await second.auth.getState().initialize();
   expect(leaked(calls)).toEqual([]);
 });
+
+it('a session saved before its server was kept, in its row only, is asked about at the address saved as set-up starts, not one saved while the row is read', async () => {
+  (await oldTab({ alerts: [], sessions: [session] })).close();
+  const { calls } = server({ check: unreachable });
+  otherServer(calls);
+  jest.resetModules();
+  let release!: () => void;
+  const reading = new Promise<void>((resolve) => { release = resolve; });
+  let started!: () => void;
+  const readStarted = new Promise<void>((resolve) => { started = resolve; });
+  jest.doMock('@/lib/client-db', () => {
+    const actual = jest.requireActual<typeof import('@/lib/client-db')>('@/lib/client-db');
+    return { ...actual, readLocalSession: async (...args: Parameters<typeof actual.readLocalSession>) => {
+      started();
+      await reading;
+      return actual.readLocalSession(...args);
+    } };
+  });
+  let auth!: (typeof import('@/stores/auth-store'))['useAuthStore'];
+  try {
+    auth = (await import('@/stores/auth-store')).useAuthStore;
+  } finally {
+    jest.dontMock('@/lib/client-db');
+  }
+  const setUp = auth.getState().initialize();
+  await readStarted;
+  // Another tab saves another server's address while set-up reads the saved session.
+  saveAddress(OTHER);
+  release();
+  await setUp;
+  expect(leaked(calls)).toEqual([]);
+  const { sessionTokenFor } = await import('@/lib/session-address');
+  expect(sessionTokenFor(auth.getState(), OTHER)).toBeNull();
+});
