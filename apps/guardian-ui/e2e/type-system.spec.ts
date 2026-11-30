@@ -42,10 +42,16 @@
  *   - at 320 px the page is no wider than its viewport; a page that is names
  *     the elements that run past its edge.
  *
+ * Two checks at 320 px read inside a page, where a row can run past its card
+ * while the page stays inside its viewport: the Resend guide's rows of a
+ * badge and a heading, with Larger text and without, and the sensitivity
+ * readout of QuickSettingsPanel with Larger text, which no page draws, so its
+ * classes are read from its source and set on a served page.
+ *
  * @module e2e/type-system.spec
  */
 
-import { readdirSync, statSync } from 'node:fs';
+import { readFileSync, readdirSync, statSync } from 'node:fs';
 import path from 'node:path';
 import { test, expect, type Browser, type Page } from '@playwright/test';
 import { setUpDevice } from './helpers/seeded-device';
@@ -543,3 +549,88 @@ for (const route of routes()) {
     expect(findings.length, `${route}: words outside the roles\n${shown.join('\n')}${more}`).toBe(0);
   });
 }
+
+// =============================================================================
+// Larger text at 320 px: rows and boxes inside a page
+// =============================================================================
+
+/** A 320 px phone in the dark look, with Larger text on or off. */
+async function narrowPhone(browser: Browser, larger: boolean): Promise<Page> {
+  const context = await browser.newContext({
+    viewport: { width: 320, height: 640 },
+    isMobile: true,
+    hasTouch: true,
+    colorScheme: 'dark',
+    reducedMotion: 'reduce',
+  });
+  await context.addInitScript((on: boolean) => {
+    localStorage.setItem('safeos-notification-prompt-dismissed', String(Date.now()));
+    localStorage.setItem('safeos-pwa-prompt-dismissed', String(Date.now()));
+    if (on) {
+      localStorage.setItem('guardian-theme', JSON.stringify({
+        state: { themeMode: 'system', accessibility: { largeText: true } }, version: 0,
+      }));
+    }
+  }, larger);
+  return context.newPage();
+}
+
+async function openAtRest(page: Page, route: string, larger: boolean): Promise<void> {
+  await page.goto(route, { waitUntil: 'load', timeout: 60_000 });
+  await page.evaluate(() => document.fonts.ready.then(() => undefined));
+  await expect
+    .poll(() => page.evaluate(() => document.documentElement.classList.contains('large-text')), { timeout: 10_000 })
+    .toBe(larger);
+  await nextFrames(page);
+}
+
+test('the Resend guide keeps each badge and its heading inside their row at 320 px, with Larger text and without', async ({ browser }) => {
+  for (const larger of [false, true]) {
+    const page = await narrowPhone(browser, larger);
+    try {
+      await openAtRest(page, '/help/integrations/resend/', larger);
+      // A row that holds a badge and a heading: its words past its right edge run out of its card.
+      const rows = await page.evaluate(() => Array.from(document.querySelectorAll('h3'))
+        .map((heading) => heading.parentElement!)
+        .filter((row) => getComputedStyle(row).display === 'flex')
+        .map((row) => ({
+          words: (row.textContent ?? '').replace(/\s+/g, ' ').trim(),
+          over: Math.round(row.scrollWidth - row.clientWidth),
+        })));
+      expect(rows.length, 'the guide holds its two rows of a badge and a heading').toBeGreaterThanOrEqual(2);
+      expect(rows.filter((row) => row.over > 1), `${larger ? 'Larger text' : 'default text'}: rows whose words run past their edge`).toEqual([]);
+    } finally {
+      await page.context().close();
+    }
+  }
+});
+
+test('QuickSettingsPanel’s sensitivity readout holds "100%" inside its box with Larger text', async ({ browser }) => {
+  // No page draws the panel (nothing imports it), so its readout's own classes are read from its
+  // source and set on a slider's row on a served page, with the site's stylesheets and Larger text.
+  const source = readFileSync(path.join(process.cwd(), 'src', 'components', 'QuickSettingsPanel.tsx'), 'utf8');
+  const classes = /<span className="([^"]*\btype-readout\b[^"]*)">\{value\}%<\/span>/.exec(source)?.[1];
+  expect(classes, 'the sensitivity readout in QuickSettingsPanel.tsx').toBeTruthy();
+  const page = await narrowPhone(browser, true);
+  try {
+    await openAtRest(page, '/settings/', true);
+    const box = await page.evaluate((readoutClasses: string) => {
+      const row = document.createElement('div');
+      row.className = 'flex items-center gap-2';
+      row.style.width = '288px';
+      const slider = document.createElement('input');
+      slider.type = 'range';
+      slider.className = 'flex-1';
+      const readout = document.createElement('span');
+      readout.className = readoutClasses;
+      readout.textContent = '100%';
+      row.append(slider, readout);
+      document.body.prepend(row);
+      return { size: getComputedStyle(readout).fontSize, need: readout.scrollWidth, room: readout.clientWidth };
+    }, classes!);
+    expect(box.size, 'Larger text sets the readout at 18 px').toBe('18px');
+    expect(box.need, `"100%" needs ${box.need} px in a box ${box.room} px wide`).toBeLessThanOrEqual(box.room);
+  } finally {
+    await page.context().close();
+  }
+});
