@@ -185,3 +185,24 @@ it('keeps a picture’s refusal when another picture’s delete is refused and l
   await viewer.findByRole('heading', { name: '2 people in view' });
   expect(viewer.queryByText(refused)).not.toBeNull();
 });
+
+it('a delete that finishes after the viewer closed gives focus to the gallery heading when the opener leaves', async () => {
+  reads([frame('two', 2), frame('one', 1)], [frame('one', 1)]);
+  let finish!: (answer: 'deleted') => void;
+  jest.mocked(deleteIntrusionFrame).mockImplementation(() => new Promise((resolve) => { finish = resolve; }) as never);
+  render(<IntrusionGallery />);
+  await screen.findByAltText(`2 people in view at ${timeWords(AT)}`);
+  const opener = screen.getAllByRole('button', { name: `Open the picture from ${timeWords(AT)}` })[0];
+  opener.focus();
+  fireEvent.click(opener);
+  const viewer = within(await screen.findByRole('dialog'));
+  fireEvent.click(viewer.getByRole('button', { name: 'Delete picture' }));
+  fireEvent.click(within(screen.getByRole('alertdialog')).getByRole('button', { name: 'Delete picture' }));
+  await waitFor(() => expect(deleteIntrusionFrame).toHaveBeenCalledWith('two'));
+
+  fireEvent.click(viewer.getByRole('button', { name: 'Close' }));
+  await waitFor(() => expect(document.activeElement).toBe(opener));
+  finish('deleted');
+  await waitFor(() => expect(opener.isConnected).toBe(false));
+  await waitFor(() => expect(document.activeElement?.tagName).toMatch(/^H[23]$/));
+});

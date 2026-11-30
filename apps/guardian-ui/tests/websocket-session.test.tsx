@@ -110,16 +110,27 @@ it('ignores a late close from the previous session after the new socket connects
 
 it('does not offer the session to the socket once the saved server address is not the one that issued it', async () => {
   mockApiAddress = 'https://next.example';
-  useAuthStore.setState({ sessionToken: 'live-session', sessionServerUrl: 'https://home.example', isInitialized: true });
+  useAuthStore.setState({ sessionToken: 'live-session', sessionServerUrl: 'http://127.0.0.1:3001', isInitialized: true });
   renderHook(() => useWebSocket(url, options));
   await act(async () => { await new Promise(resolve => setTimeout(resolve, 100)); });
   expect(tokens).toEqual([]);
-  mockApiAddress = 'https://home.example';
+  mockApiAddress = 'http://127.0.0.1:3001';
   const client = new WebSocketClient(url, options);
   classClients.push(client);
   client.connect();
   await waitFor(() => expect(client.isConnected()).toBe(true));
   expect(tokens).toEqual(['live-session']);
+});
+
+it('does not offer the session to a socket on another host than the server that issued it', async () => {
+  mockApiAddress = 'https://home.example';
+  useAuthStore.setState({ sessionToken: 'live-session', sessionServerUrl: 'https://home.example', isInitialized: true });
+  renderHook(() => useWebSocket(url, options));
+  const client = new WebSocketClient(url, options);
+  classClients.push(client);
+  client.connect();
+  await act(async () => { await new Promise(resolve => setTimeout(resolve, 100)); });
+  expect(tokens).toEqual([]);
 });
 
 it('answers the server heartbeat so the server keeps the socket open', async () => {
