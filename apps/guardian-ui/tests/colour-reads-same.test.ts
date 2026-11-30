@@ -208,6 +208,30 @@ describe('the colour reads give the answers of the per-pixel reads they replaced
     expectSameReads(blocks(48, 36, colours, 3));
   });
 
+  it('reads one pixel without allocating a full 256-level grid', () => {
+    const picture = blocks(1, 1, [{ r: 23, g: 45, b: 67 }], 1);
+    const buckets = 256 ** 3;
+    const original = globalThis.Uint32Array;
+    globalThis.Uint32Array = new Proxy(original, {
+      construct(target, args) {
+        if (typeof args[0] === 'number' && args[0] >= buckets) {
+          throw new Error('Allocated a full 256-level histogram grid for one pixel');
+        }
+        return Reflect.construct(target, args);
+      },
+    });
+    try {
+      expectSameReads(picture, [buckets], []);
+    } finally {
+      globalThis.Uint32Array = original;
+    }
+  });
+
+  it('keeps black and pure red separate when the red level is 256', () => {
+    const picture = blocks(2, 1, [{ r: 0, g: 0, b: 0 }, { r: 255, g: 0, b: 0 }], 1);
+    expectSameReads(picture, [258 ** 3], []);
+  });
+
   it('on buckets of equal size, which keep the order their first pixel came in', () => {
     const colours = [{ r: 250, g: 10, b: 10 }, { r: 10, g: 250, b: 10 }, { r: 10, g: 10, b: 250 }, { r: 120, g: 120, b: 120 }];
     expectSameReads(blocks(16, 16, colours, 4));
