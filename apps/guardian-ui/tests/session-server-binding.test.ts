@@ -217,3 +217,40 @@ it('a session saved before its server was kept, restored while its server did no
   expect(leaked(calls)).toEqual([]);
   expect(second.auth.getState().sessionToken).not.toBe('saved-token');
 });
+
+it.each(['held in memory while the session store cannot be read', 'restored from its row'])(
+  'a session saved before its server was kept, %s, goes to no address saved while its check waits, before or after set-up ends',
+  async (path) => {
+    if (path === 'restored from its row') (await oldTab({ alerts: [], sessions: [session] })).close();
+    else {
+      (await oldTab()).close();
+      holdToken('saved-token');
+    }
+    let fail!: (error: Error) => void;
+    const { checks } = server({ check: () => new Promise((_answer, failed) => { fail = failed; }) });
+    jest.resetModules();
+    if (path !== 'restored from its row') {
+      jest.doMock('@/lib/client-db', () => {
+        const actual = jest.requireActual<typeof import('@/lib/client-db')>('@/lib/client-db');
+        return { ...actual, readLocalSession: async () => { throw new DOMException('The session store cannot be read', 'UnknownError'); } };
+      });
+    }
+    let auth!: (typeof import('@/stores/auth-store'))['useAuthStore'];
+    try {
+      auth = (await import('@/stores/auth-store')).useAuthStore;
+    } finally {
+      jest.dontMock('@/lib/client-db');
+    }
+    const { sessionTokenFor } = await import('@/lib/session-address');
+    const setUp = auth.getState().initialize();
+    await waitFor(() => expect(checks()).toHaveLength(1));
+    // Another tab saves another server's address while the check waits.
+    saveAddress(OTHER);
+    expect(sessionTokenFor(auth.getState(), OTHER)).toBeNull();
+    fail(new TypeError('Failed to fetch'));
+    await setUp;
+    expect(auth.getState().sessionToken).toBe('saved-token');
+    expect(sessionTokenFor(auth.getState(), OTHER)).toBeNull();
+    expect(sessionTokenFor(auth.getState(), API)).toBe('saved-token');
+  },
+);
