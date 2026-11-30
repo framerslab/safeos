@@ -201,7 +201,15 @@ export function HomeRuns({ runs }: { runs: HomeRun[] }) {
         + parseFloat(stripStyle.paddingLeft) + parseFloat(stripStyle.paddingRight);
       const room = row.getBoundingClientRect().width - toggle.getBoundingClientRect().width
         - (parseFloat(getComputedStyle(row).columnGap) || 0);
-      setArrows(needed > room + 0.5);
+      const show = needed > room + 0.5;
+      // An arrow that leaves the row while it has focus hands focus to the run
+      // key in view, so focus stays in the row and never falls to the page.
+      const held = document.activeElement;
+      if (!show && held instanceof HTMLElement && row.contains(held)
+        && held.matches('.home-run__control:not(.home-run__toggle)')) {
+        list.querySelector<HTMLElement>('button[aria-current="step"]')?.focus();
+      }
+      setArrows(show);
     };
     const resize = new ResizeObserver(measure);
     for (const element of [row, toggle, ...keys]) resize.observe(element);

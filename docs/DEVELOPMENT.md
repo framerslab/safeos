@@ -703,7 +703,8 @@ margins and its run keys narrow their padding, so both stand whole beside
 Play at 320 px. With the text at 200 per cent on a 390 px screen the run keys
 cannot both stand beside Play: the strip scrolls inside its row behind its
 fade, the Previous run and Next run keys join the row, each inactive at its
-end of the runs, and they leave again at the usual text size.
+end of the runs, and they leave again at the usual text size. An arrow key
+that has focus as it leaves hands focus to the run key in view.
 
 Under the caption the player holds two links on one row, "Find your lost pet"
 and "Start watching", then the sentence "To get an alert when someone comes
