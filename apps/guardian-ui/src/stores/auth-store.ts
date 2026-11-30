@@ -93,6 +93,7 @@ interface AuthState {
   isLoggedIn: boolean; // Alias for isAuthenticated
   isGuest: boolean;
   sessionToken: string | null;
+  sessionServerUrl: string | null;
   sessionId: string | null;
   deviceId: string | null;
   profile: UserProfile | null;
@@ -214,7 +215,7 @@ const clearedSince = (work: SessionWork): boolean =>
  * storage.
  */
 const LEFT_SIGNED_OUT: Change = {
-  isLoading: false, isInitialized: true, isAuthenticated: false, sessionToken: null, sessionId: null, profile: null,
+  isLoading: false, isInitialized: true, isAuthenticated: false, sessionToken: null, sessionServerUrl: null, sessionId: null, profile: null,
 };
 
 /** What a sign-out leaves, and a clear of all local data in another tab: no session, no profile, no device id. */
@@ -225,6 +226,7 @@ const SIGNED_OUT: Change = {
   deviceId: null,
   isGuest: true,
   sessionToken: null,
+  sessionServerUrl: null,
   sessionId: null,
   profile: null,
   expiresAt: null,
@@ -295,8 +297,15 @@ const refusedTokens = new Set<string>();
 /** A held token: a server token that the server has not refused in this page load. */
 const heldToken = (token: unknown): token is string => serverToken(token) && !refusedTokens.has(token);
 
-/** The four fields the persist step keeps in local storage, when they hold a held token. Read afresh on every call. */
-function storedSession(): { sessionToken: string; sessionId: string | null; deviceId: string | null; isGuest: boolean } | null {
+function apiUrlForSession(serverUrl: string | null | undefined): string {
+  const apiUrl = getApiUrl();
+  return serverUrl && serverUrl !== apiUrl ? '' : apiUrl;
+}
+
+type StoredSession = Pick<AuthState, 'sessionId' | 'sessionServerUrl' | 'deviceId' | 'isGuest'> & { sessionToken: string };
+
+/** The persisted session fields, when they hold a held token. Read afresh on every call. */
+function storedSession(): StoredSession | null {
   try {
     const state = JSON.parse(localStorage.getItem('safeos-auth') || 'null')?.state;
     return state && heldToken(state.sessionToken) ? state : null;
@@ -328,7 +337,7 @@ function keepHeldSession(session: SessionState, work: SessionWork): void {
   const token = stored ? stored.sessionToken : inMemory;
   const answer = heldAnswer !== null && heldAnswer.token === token ? heldAnswer.data : null;
   session.write(work, {
-    ...(stored ? { sessionToken: stored.sessionToken, sessionId: stored.sessionId,
+    ...(stored ? { sessionToken: stored.sessionToken, sessionServerUrl: stored.sessionServerUrl ?? null, sessionId: stored.sessionId,
       deviceId: stored.deviceId, isGuest: stored.isGuest } : {}),
     ...(answer ? { isAuthenticated: true, isGuest: answer.isGuest, profile: answer.profile,
       expiresAt: answer.expiresAt, mode: 'full' as const } : {}),
@@ -340,9 +349,10 @@ function keepHeldSession(session: SessionState, work: SessionWork): void {
  * Nothing is recorded from an answer that comes once set-up is void.
  */
 async function checkHeldToken(session: SessionState, work: SessionWork): Promise<void> {
-  const inMemory = session.get().sessionToken;
-  const token = heldToken(inMemory) ? inMemory : storedSession()?.sessionToken;
-  const apiUrl = getApiUrl();
+  const inMemory = session.get();
+  const held = heldToken(inMemory.sessionToken) ? inMemory : storedSession();
+  const token = held?.sessionToken;
+  const apiUrl = apiUrlForSession(held?.sessionServerUrl);
   if (!token || !apiUrl) return;
   try {
     const response = await fetch(`${apiUrl}/api/auth/session`, { headers: { 'X-Session-Token': token } });
@@ -377,6 +387,7 @@ async function restoreSaved(session: SessionState, localSession: LocalSession, w
     isAuthenticated: true,
     isGuest: true,
     sessionToken: localSession.token,
+    sessionServerUrl: localSession.serverUrl ?? null,
     sessionId: localSession.id,
     profile: cachedProfile ? { ...localSession.profile, ...cachedProfile } : localSession.profile,
     expiresAt: localSession.expiresAt,
@@ -428,6 +439,7 @@ async function makeSession(session: SessionState, displayName: string | undefine
 
     const response = await fetch(`${apiUrl}/api/auth/session`, {
       method: 'POST',
+      redirect: 'error',
       headers: {
         'Content-Type': 'application/json',
       },
@@ -453,6 +465,7 @@ async function makeSession(session: SessionState, displayName: string | undefine
       await saveLocalSession({
         id: data.sessionId,
         token: data.token,
+        serverUrl: apiUrl,
         deviceId,
         profile: data.profile,
         createdAt: new Date().toISOString(),
@@ -473,6 +486,7 @@ async function makeSession(session: SessionState, displayName: string | undefine
       isAuthenticated: true,
       isGuest: data.isGuest,
       sessionToken: data.token,
+      sessionServerUrl: apiUrl,
       sessionId: data.sessionId,
       deviceId,
       profile: data.profile,
@@ -544,6 +558,7 @@ async function makeSession(session: SessionState, displayName: string | undefine
       isAuthenticated: true,
       isGuest: true,
       sessionToken: localToken,
+      sessionServerUrl: null,
       sessionId: guestId,
       profile: guestProfile,
       expiresAt,
@@ -592,9 +607,10 @@ async function setUp(session: SessionState): Promise<void> {
 
     /** A browser-only session the server refused: set-up goes on with it when no new session is made. */
     let refusedBrowserOnly: LocalSession | undefined;
-    if (localSession && new Date(localSession.expiresAt) > new Date()) {
+    if (localSession && new Date(localSession.expiresAt) > new Date()
+      && (!localSession.serverUrl || apiUrlForSession(localSession.serverUrl))) {
       // Validate with server if online
-      const apiUrl = getApiUrl();
+      const apiUrl = apiUrlForSession(localSession.serverUrl);
       try {
         if (!apiUrl) {
           throw new Error('No monitoring server configured');
@@ -620,6 +636,7 @@ async function setUp(session: SessionState): Promise<void> {
             isAuthenticated: true,
             isGuest: data.isGuest,
             sessionToken: data.token,
+            sessionServerUrl: localSession.serverUrl ?? null,
             sessionId: data.sessionId,
             profile: data.profile,
             expiresAt: data.expiresAt,
@@ -676,7 +693,7 @@ async function refresh(session: SessionState): Promise<void> {
   const work = beginWork(token, null);
 
   try {
-    const apiUrl = getApiUrl();
+    const apiUrl = apiUrlForSession(session.get().sessionServerUrl);
     if (!apiUrl) return;
 
     const response = await fetch(`${apiUrl}/api/auth/session`, {
@@ -744,7 +761,7 @@ async function saveProfile(session: SessionState, change: (settled: UserProfile)
 
   if (serverToken(token)) {
     // The profile lives on the server: its answer decides, whatever this browser can store.
-    const apiUrl = getApiUrl();
+    const apiUrl = apiUrlForSession(session.get().sessionServerUrl);
     if (!apiUrl) {
       putBack();
       throw new ProfileSaveError('server', 'No server address is set; the profile change was not saved.');
@@ -816,7 +833,7 @@ async function signOut(session: SessionState): Promise<void> {
   const token = session.get().sessionToken;
 
   try {
-    const apiUrl = getApiUrl();
+    const apiUrl = apiUrlForSession(session.get().sessionServerUrl);
     if (apiUrl && serverToken(token)) {
       await limitedRequest(`${apiUrl}/api/auth/session`, {
         method: 'DELETE',
@@ -900,6 +917,7 @@ export const useAuthStore = create<AuthState>()(
       isLoggedIn: false,
       isGuest: true,
       sessionToken: null,
+      sessionServerUrl: null,
       sessionId: null,
       deviceId: null,
       profile: null,
@@ -1001,6 +1019,7 @@ export const useAuthStore = create<AuthState>()(
       storage: createJSONStorage(() => localStorage),
       partialize: (state) => ({
         sessionToken: state.sessionToken,
+        sessionServerUrl: state.sessionServerUrl,
         sessionId: state.sessionId,
         deviceId: state.deviceId,
         isGuest: state.isGuest,

@@ -46,6 +46,11 @@ stands (another tab updated SafeOS), every deleting key says "Reload this page b
 deleting." and acts on nothing, and a row's or the select bar's delete question open
 when the notice comes closes.
 
+Changing the saved server address clears the old server's History rows and
+cancels pending actions there. History sends its session token only to the
+address that issued it. If your saved session predates address binding, sign
+in again to use the server tabs.
+
 **Settings → Data on this device → Clear all data on this device** clears the records in both SafeOS
 databases, including microphone recordings and uploaded sounds. It resets local
 monitoring state, schedules and appearance preferences and removes the SafeOS

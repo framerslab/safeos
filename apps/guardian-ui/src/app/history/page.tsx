@@ -17,10 +17,10 @@
 
 'use client';
 
-import React, { useMemo, useState, useEffect, useCallback, useRef } from 'react';
+import React, { useMemo, useState, useEffect, useCallback, useRef, useSyncExternalStore } from 'react';
 import Link from 'next/link';
-import { getApiUrl, isStaticMode } from '@/lib/env';
-import { useAuthStore } from '@/stores/auth-store';
+import { getApiUrl, isStaticMode, onBackendConfigChanged } from '@/lib/env';
+import { isServerSession, useAuthStore } from '@/stores/auth-store';
 import { useMonitoringStore } from '@/stores/monitoring-store';
 import { useAnimalAlertStore } from '@/stores/animal-alert-store';
 import { cardTime } from '@/lib/alert-event';
@@ -142,16 +142,12 @@ interface ServerRow {
   timestamp: number;
 }
 
-/**
- * One of History's requests to the person's own server: at the address saved in Settings, Server
- * (or the page's own host when none is saved), with the session token the person signed in with.
- * A static site with no server saved sends none (isStaticMode).
- */
-const serverFetch = (path: string, init: RequestInit = {}) =>
-  fetch(`${getApiUrl()}${path}`, {
-    ...init,
-    headers: { ...(init.headers as Record<string, string> | undefined), 'X-Session-Token': useAuthStore.getState().sessionToken || '' },
-  });
+const historyServerAddress = () => isStaticMode() ? null : getApiUrl();
+
+function historySessionToken(state: ReturnType<typeof useAuthStore.getState>, address: string | null): string | null {
+  return address !== null && state.sessionServerUrl === address && isServerSession(state.sessionToken)
+    ? state.sessionToken : null;
+}
 
 /** The tabs' order, for the arrow keys. */
 const VIEW_TABS = [['local', 'On this device'], ['alerts', 'Server alerts'], ['analysis', 'Server analysis']] as const;
@@ -186,7 +182,12 @@ export default function HistoryPage() {
   }, []);
 
   const [viewMode, setViewMode] = useState<ViewMode>('local');
-  const [hasServer, setHasServer] = useState(false);
+  const serverAddress = useSyncExternalStore(onBackendConfigChanged, historyServerAddress, () => null);
+  const serverToken = useAuthStore((state) => historySessionToken(state, serverAddress));
+  const serverConnection = useMemo(() => ({ address: serverAddress, token: serverToken }), [serverAddress, serverToken]);
+  const activeServer = useRef(serverConnection);
+  const serverAbort = useRef<AbortController | null>(null);
+  const hasServer = serverAddress !== null;
   const [serverShow, setServerShow] = useState<ServerShow>('all');
   const [serverAlerts, setServerAlerts] = useState<ServerAlert[]>([]);
   const [analysisResults, setAnalysisResults] = useState<AnalysisResult[]>([]);
@@ -224,6 +225,7 @@ export default function HistoryPage() {
     | null
   >(null);
   const [deleting, setDeleting] = useState<string[] | null>(null);
+  const deletingNow = useRef<{ server: boolean } | null>(null);
   const [clearing, setClearing] = useState(false);
   const [clearScope, setClearScope] = useState<ClearScope>('all');
   // What the device holds, read in full as the panel opens, and the time its age choices count at.
@@ -322,13 +324,56 @@ export default function HistoryPage() {
     void markSeen(opening).then(() => readAgain());
   }, [alertsStatus, newAlerts, readAgain, viewMode, localReady]);
 
-  // A server of the person's own: its tabs show; a static site has none.
   useEffect(() => {
-    const server = !isStaticMode();
-    setHasServer(server);
     const view = new URLSearchParams(window.location.search).get('view');
-    if (server && (view === 'alerts' || view === 'analysis')) setViewMode(view);
+    if (historyServerAddress() !== null && (view === 'alerts' || view === 'analysis')) setViewMode(view);
   }, []);
+
+  useEffect(() => {
+    const controller = new AbortController();
+    serverAbort.current = controller;
+    return () => controller.abort();
+  }, [serverConnection]);
+
+  // Drop the previous server's rows and actions when the address or signed-in session changes.
+  useEffect(() => {
+    if (activeServer.current === serverConnection) return;
+    activeServer.current = serverConnection;
+    setServerAlerts([]);
+    setAnalysisResults([]);
+    setServerError(null);
+    setServerLoading(false);
+    if (deletingNow.current?.server) {
+      deletingNow.current = null;
+      setDeleting(null);
+    }
+    if (viewMode !== 'local') {
+      setAsking(null);
+      setSelecting(false);
+      setTicked(new Set());
+      setProblem(null);
+      setStatus('');
+      askedFrom.current = null;
+      if (!hasServer) setViewMode('local');
+    }
+  }, [serverConnection, hasServer, viewMode]);
+
+  // Read shared settings again before each request or response, even if the tab has yet to hear
+  // the change. Every request uses the destination and session captured together for these rows.
+  const serverIsCurrent = useCallback(() => activeServer.current === serverConnection
+    && historyServerAddress() === serverAddress
+    && historySessionToken(useAuthStore.getState(), serverAddress) === serverToken
+    && serverAbort.current?.signal.aborted === false, [serverConnection, serverAddress, serverToken]);
+
+  const serverFetch = useCallback((path: string, method = 'GET') => {
+    if (serverAddress === null || !serverIsCurrent()) return;
+    return fetch(`${serverAddress}${path}`, {
+      method,
+      redirect: 'error',
+      signal: serverAbort.current?.signal,
+      ...(serverToken ? { headers: { 'X-Session-Token': serverToken } } : {}),
+    });
+  }, [serverAddress, serverToken, serverIsCurrent]);
 
   // Each read of a server tab is numbered: only the newest is shown, so a read for a tab the person
   // left never puts its rows or its error over the tab they are on. A row the server deleted moves
@@ -336,15 +381,15 @@ export default function HistoryPage() {
   const serverReads = useRef(0);
   const serverDeletes = useRef<Record<ServerView, number>>({ alerts: 0, analysis: 0 });
   const fetchServer = useCallback(async (mode: ViewMode) => {
-    if (mode === 'local' || isStaticMode()) return;
+    if (mode === 'local' || !serverIsCurrent()) return;
     const read = ++serverReads.current;
     const deletes = serverDeletes.current[mode];
-    const current = () => read === serverReads.current;
+    const current = () => read === serverReads.current && serverIsCurrent();
     setServerLoading(true);
     setServerError(null);
     try {
       const response = await serverFetch(mode === 'alerts' ? '/api/alerts?limit=100' : '/api/analysis?limit=100');
-      if (!current()) return;
+      if (!current() || !response) return;
       if (response.status === 401) {
         setServerError('Sign in to the server to see its alerts.');
         return;
@@ -362,11 +407,13 @@ export default function HistoryPage() {
     } finally {
       if (current()) setServerLoading(false);
     }
-  }, []);
+  }, [serverFetch, serverIsCurrent]);
 
   useEffect(() => {
-    if (viewMode === 'local') void loadLocalData();
-    else void fetchServer(viewMode);
+    if (viewMode === 'local') {
+      serverReads.current += 1;
+      void loadLocalData();
+    } else void fetchServer(viewMode);
   }, [viewMode, loadLocalData, fetchServer]);
 
   const subjectNameById = useMemo(() => new Map(subjects.map((s) => [s.id, s.name])), [subjects]);
@@ -506,13 +553,14 @@ export default function HistoryPage() {
   };
 
   /** One server row, deleted on the server: answers deleted, refused, sign-in or offline. */
-  const deleteOnServer = async (row: ServerRow): Promise<'deleted' | 'failed' | 'sign-in' | 'offline'> => {
+  const deleteOnServer = async (row: ServerRow): Promise<'deleted' | 'failed' | 'sign-in' | 'offline' | 'cancelled'> => {
     try {
-      const response = await serverFetch(`/api/${viewMode === 'alerts' ? 'alerts' : 'analysis'}/${encodeURIComponent(row.id)}`, { method: 'DELETE' });
+      const response = await serverFetch(`/api/${viewMode === 'alerts' ? 'alerts' : 'analysis'}/${encodeURIComponent(row.id)}`, 'DELETE');
+      if (!response || !serverIsCurrent()) return 'cancelled';
       if (response.status === 401) return 'sign-in';
       return response.ok ? 'deleted' : 'failed';
     } catch {
-      return 'offline';
+      return serverIsCurrent() ? 'offline' : 'cancelled';
     }
   };
 
@@ -530,15 +578,16 @@ export default function HistoryPage() {
   });
 
   // One delete at a time: while one is on its way every other deleting key is inactive.
-  const deletingNow = useRef(false);
-  const startDeleting = (keys: string[]): boolean => {
-    if (deletingNow.current) return false;
-    deletingNow.current = true;
+  const startDeleting = (keys: string[]) => {
+    if (deletingNow.current) return null;
+    const operation = { server: viewMode !== 'local' };
+    deletingNow.current = operation;
     setDeleting(keys);
-    return true;
+    return operation;
   };
-  const doneDeleting = () => {
-    deletingNow.current = false;
+  const doneDeleting = (operation: NonNullable<typeof deletingNow.current>) => {
+    if (deletingNow.current !== operation) return;
+    deletingNow.current = null;
     setDeleting(null);
   };
 
@@ -550,7 +599,8 @@ export default function HistoryPage() {
       return;
     }
     const index = shownKeys.indexOf(key);
-    if (!startDeleting([key])) return;
+    const operation = startDeleting([key]);
+    if (!operation) return;
     try {
       if (viewMode === 'local') {
         const entry = allLocal.find((e) => e.key === key);
@@ -565,6 +615,7 @@ export default function HistoryPage() {
         const row = serverRows.find((r) => r.key === key);
         if (!row) return;
         const answer = await deleteOnServer(row);
+        if (answer === 'cancelled' || !serverIsCurrent()) return;
         if (answer !== 'deleted') {
           setProblem({
             key,
@@ -579,7 +630,7 @@ export default function HistoryPage() {
       say(deletedAlerts(1));
       focusAfter(index);
     } finally {
-      doneDeleting();
+      doneDeleting(operation);
     }
   };
 
@@ -590,7 +641,8 @@ export default function HistoryPage() {
       focusAsker();
       return;
     }
-    if (!startDeleting(keys)) return;
+    const operation = startDeleting(keys);
+    if (!operation) return;
     try {
       if (viewMode === 'local') {
         const entries = allLocal.filter((e) => keys.includes(e.key));
@@ -608,6 +660,7 @@ export default function HistoryPage() {
         let reason: 'failed' | 'sign-in' | 'offline' = 'failed';
         for (const row of rows) {
           const answer = await deleteOnServer(row);
+          if (answer === 'cancelled' || !serverIsCurrent()) return;
           if (answer === 'deleted') gone.add(row.key);
           else { refused.push(row.key); reason = answer; }
         }
@@ -624,7 +677,7 @@ export default function HistoryPage() {
       setTicked(new Set());
       requestAnimationFrame(() => statusRef.current?.focus());
     } finally {
-      doneDeleting();
+      doneDeleting(operation);
     }
   };
 
@@ -679,7 +732,8 @@ export default function HistoryPage() {
     if (!counted || blocked || deleting) return;
     const entries = entriesFor<HistoryEntryRef>(clearScope, counted.entries, shownLocal, counted.at);
     if (entries.length === 0) return;
-    if (!startDeleting(entries.map(keyOf))) return;
+    const operation = startDeleting(entries.map(keyOf));
+    if (!operation) return;
     try {
       const answer = await deleteLocal(entries);
       setClearing(false);
@@ -690,7 +744,7 @@ export default function HistoryPage() {
       }
       requestAnimationFrame(() => statusRef.current?.focus());
     } finally {
-      doneDeleting();
+      doneDeleting(operation);
     }
   };
 
@@ -933,10 +987,12 @@ export default function HistoryPage() {
     const described = [row.kind, level, timeWords(row.timestamp)].filter(Boolean).join(', ');
     const acknowledge = async () => {
       try {
-        const response = await serverFetch(`/api/alerts/${encodeURIComponent(row.id)}/acknowledge`, { method: 'POST' });
+        const response = await serverFetch(`/api/alerts/${encodeURIComponent(row.id)}/acknowledge`, 'POST');
+        if (!response || !serverIsCurrent()) return;
         if (!response.ok) throw new Error(String(response.status));
         setServerAlerts((prev) => prev.map((a) => (a.id === row.id ? { ...a, acknowledged: true, acknowledged_at: new Date().toISOString() } : a)));
       } catch {
+        if (!serverIsCurrent()) return;
         setProblem({ key: row.key, words: 'This alert could not be marked as acknowledged on the server. Press Acknowledge to try again.' });
       }
     };

@@ -145,6 +145,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - The bell and its panel; the dashboard's second setup wizard, its number tiles, its streams and system panels, its own header strip and its own footer; the header's menu, its GitHub key and its "?" key (the keyboard's ? key opens the list of keys as before); and the floating "Enable notifications" and "Install SafeOS" cards. The browser's own install entry stays.
 
 ### Fixed
+- Changing the saved server address clears the old server’s History rows and actions. History uses a session only at the address that issued it.
 - History keeps Server analysis reads independent of Server alerts deletes. A refused Wildlife delete restores the on-screen list and leaves newer saved sightings alone.
 - Deleting an analysis result also deletes its queued job in the same transaction. A worker whose job was deleted cannot put the result back.
 - People removes confirmed deletions from the gallery even if the next read fails. The picture viewer returns focus to its opener or the gallery heading and keeps each picture's retry message while you browse.

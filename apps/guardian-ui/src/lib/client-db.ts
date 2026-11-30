@@ -626,6 +626,7 @@ export async function cleanupCaches(): Promise<void> {
 export interface LocalSession {
   id: string;
   token: string;
+  serverUrl?: string;
   deviceId: string | null;
   profile: any;
   createdAt: string;
