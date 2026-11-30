@@ -10,11 +10,13 @@
  * ends the session at the server that issued it. A new server that cannot be
  * reached leaves the old session in place, so going back to the old server
  * finds it again. The same server written with other letter case or with its
- * default port is the same server.
+ * default port is the same server. A session saved before the store kept its
+ * server stays with the address saved when no server answered for it, held in
+ * memory or restored from its row, also on a later load.
  */
 import { waitFor } from '@testing-library/react';
 import { IDBFactory } from 'fake-indexeddb';
-import { API, oldTab, profile, server, session, sessionAnswer, stored } from './helpers/saved-history';
+import { API, holdToken, oldTab, profile, server, session, sessionAnswer, stored, unreachable } from './helpers/saved-history';
 require('fake-indexeddb/auto');
 jest.setTimeout(60000);
 Object.defineProperty(global, 'structuredClone', { configurable: true, value: (value: unknown) =>
@@ -173,4 +175,45 @@ it('a session saved before its server was kept, restored while its server does n
   expect(sessionTokenFor(auth.getState(), API)).toBe('saved-token');
   saveAddress(OTHER);
   expect(sessionTokenFor(auth.getState(), OTHER)).toBeNull();
+});
+
+it('a session saved before its server was kept, held while the session store cannot be read and its server does not answer, goes to no other address', async () => {
+  (await oldTab()).close();
+  // The earlier release kept the token with no server address.
+  holdToken('saved-token');
+  server({ check: unreachable });
+  jest.resetModules();
+  jest.doMock('@/lib/client-db', () => {
+    const actual = jest.requireActual<typeof import('@/lib/client-db')>('@/lib/client-db');
+    return { ...actual, readLocalSession: async () => { throw new DOMException('The session store cannot be read', 'UnknownError'); } };
+  });
+  let auth!: (typeof import('@/stores/auth-store'))['useAuthStore'];
+  try {
+    auth = (await import('@/stores/auth-store')).useAuthStore;
+  } finally {
+    jest.dontMock('@/lib/client-db');
+  }
+  await auth.getState().initialize();
+  expect(auth.getState().sessionToken).toBe('saved-token');
+  const { sessionTokenFor } = await import('@/lib/session-address');
+  expect(sessionTokenFor(auth.getState(), API)).toBe('saved-token');
+  saveAddress(OTHER);
+  expect(sessionTokenFor(auth.getState(), OTHER)).toBeNull();
+});
+
+it('a session saved before its server was kept, restored while its server did not answer, is not asked about at an address saved before the next load', async () => {
+  (await oldTab({ alerts: [], sessions: [session] })).close();
+  // Load 1: the server at the address saved then does not answer, and set-up restores the saved session.
+  const { calls } = server({ check: unreachable });
+  const first = await tab();
+  await first.auth.getState().initialize();
+  expect(first.auth.getState()).toMatchObject({ sessionToken: 'saved-token', sessionServerUrl: API });
+
+  // The person saves another server and loads again.
+  otherServer(calls);
+  saveAddress(OTHER);
+  const second = await tab();
+  await second.auth.getState().initialize();
+  expect(leaked(calls)).toEqual([]);
+  expect(second.auth.getState().sessionToken).not.toBe('saved-token');
 });

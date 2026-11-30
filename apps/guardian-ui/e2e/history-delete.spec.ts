@@ -6,7 +6,11 @@
  * a week (or everything) from Clear history, and every alert picture from the
  * line that counts them. Each delete asks once, says what goes, how many, and
  * that it cannot be undone; the alerts and their pictures leave every store
- * the app keeps them in, and a reload shows them gone.
+ * the app keeps them in, and a reload shows them gone. A Wildlife delete the
+ * browser refuses keeps its row and leaves another tab's newer saved list
+ * alone. On a server the person saved, another saved address drops the old
+ * server's rows and its open question, and a Server analysis read that ends
+ * after a Server alerts delete is kept.
  *
  * @module e2e/history-delete.spec
  */
@@ -653,4 +657,173 @@ test.describe('on a desktop', () => {
     await page.mouse.wheel(0, 300);
     await expect.poll(() => page.evaluate(() => window.scrollY)).toBeGreaterThan(before);
   });
+});
+
+// =============================================================================
+// Wildlife's refused delete, and the server tabs of a server the person saved
+// =============================================================================
+
+const WILDLIFE_KEY = 'safeos-animal-alerts';
+
+/** A Wildlife sighting as the Wildlife store saves it, `age` before now. */
+const sighting = (id: string, age: number) => ({
+  id, type: 'deer', displayName: 'Deer', sizeCategory: 'large', dangerLevel: 'low', confidence: 0.9,
+  bbox: [0, 0, 10, 10], timestamp: Date.now() - age, acknowledged: true, notes: '', exported: false,
+});
+
+/** The ids of the Wildlife sightings saved in local storage, in their saved order. */
+const savedSightings = (page: Page) => page.evaluate((key) =>
+  (JSON.parse(localStorage.getItem(key) || 'null')?.state?.detectionHistory ?? []).map((entry: { id: string }) => entry.id), WILDLIFE_KEY);
+
+test('A Wildlife delete the browser refuses keeps its row and leaves the list another tab saved since alone', async ({ page }) => {
+  await page.goto('/history/', { waitUntil: 'networkidle' });
+  await page.evaluate(({ key, entries }) => localStorage.setItem(key, JSON.stringify({
+    state: { detectionHistory: entries, totalDetections: entries.length, historyClearedAt: 0 }, version: 0,
+  })), { key: WILDLIFE_KEY, entries: [sighting('wildlife-seen', HOUR)] });
+  await openHistory(page);
+  const key = page.getByRole('button', { name: /^Delete alert: Wildlife, / });
+  await expect(key).toHaveCount(1);
+
+  // Another tab saves a newer sighting; then the browser refuses this tab's next write of the list once.
+  await page.evaluate(({ key, newer }) => {
+    const saved = JSON.parse(localStorage.getItem(key) as string);
+    saved.state.detectionHistory = [newer, ...saved.state.detectionHistory];
+    localStorage.setItem(key, JSON.stringify(saved));
+    const write = Storage.prototype.setItem;
+    let refused = false;
+    Storage.prototype.setItem = function (this: Storage, name: string, value: string) {
+      if (name === key && !refused) {
+        refused = true;
+        throw new DOMException('The quota has been exceeded.', 'QuotaExceededError');
+      }
+      return write.call(this, name, value);
+    };
+  }, { key: WILDLIFE_KEY, newer: sighting('wildlife-from-other-tab', HOUR / 2) });
+  expect(await savedSightings(page)).toEqual(['wildlife-from-other-tab', 'wildlife-seen']);
+
+  await key.click();
+  await page.getByRole('alertdialog').getByRole('button', { name: 'Delete alert', exact: true }).click();
+  await expect(page.getByText('This alert could not be deleted on this device. Press Delete alert to try again.')).toBeVisible();
+  await expect(key).toHaveCount(1);
+  expect(await savedSightings(page)).toEqual(['wildlife-from-other-tab', 'wildlife-seen']);
+});
+
+const SERVER = 'http://127.0.0.1:4174';
+const NEXT_SERVER = 'http://127.0.0.1:4175';
+const CORS = {
+  'access-control-allow-origin': '*',
+  'access-control-allow-headers': 'Content-Type, X-Session-Token',
+  'access-control-allow-methods': 'GET, POST, PATCH, DELETE, OPTIONS',
+};
+const SERVER_ALERTS = [
+  { id: 'server-one', message: 'The first alert on the server', at: HOUR },
+  { id: 'server-two', message: 'The second alert on the server', at: 2 * HOUR },
+].map(({ id, message, at }) => {
+  const created = new Date(Date.now() - at).toISOString();
+  return { id, stream_id: 'camera', alert_type: 'motion', severity: 'high', message, acknowledged: true, acknowledged_at: created, created_at: created };
+});
+const SERVER_RESULTS = [{
+  id: 'result-one', stream_id: 'camera', concern_level: 'low', description: 'The first result on the server',
+  created_at: new Date(Date.now() - HOUR).toISOString(),
+}];
+
+/** A promise the walk settles, with a second one that settles when the server is asked. */
+function gate() {
+  let open!: () => void;
+  let asked!: () => void;
+  const opened = new Promise<void>((resolve) => { open = resolve; });
+  const reached = new Promise<void>((resolve) => { asked = resolve; });
+  return { open, opened, asked, reached };
+}
+
+/**
+ * The person's own server at SERVER: it gives the page a session and answers History's list, its
+ * analysis and a delete, each when its gate opens. NEXT_SERVER answers every request with 401.
+ */
+async function ownServer(page: Page, gates: { remove?: ReturnType<typeof gate>; analysis?: ReturnType<typeof gate> } = {}) {
+  const context = page.context();
+  await context.addInitScript((address) => {
+    if (!localStorage.getItem('safeos_backend_config')) {
+      localStorage.setItem('safeos_backend_config', JSON.stringify({ apiUrl: address, wsUrl: '', ollamaUrl: '', configured: true }));
+    }
+  }, SERVER);
+  await context.route(`${SERVER}/**`, async (route) => {
+    const request = route.request();
+    const { pathname } = new URL(request.url());
+    const method = request.method();
+    if (method === 'OPTIONS') return route.fulfill({ status: 204, headers: CORS });
+    if (pathname === '/api/auth/session') {
+      return route.fulfill({ headers: CORS, json: { success: true, data: {
+        sessionId: 'walk-session', token: 'walk-token', isGuest: true, profile: null, expiresAt: new Date(Date.now() + DAY).toISOString(),
+      } } });
+    }
+    if (method === 'GET' && pathname === '/api/alerts') return route.fulfill({ headers: CORS, json: { alerts: SERVER_ALERTS } });
+    if (method === 'GET' && pathname === '/api/analysis') {
+      gates.analysis?.asked();
+      await gates.analysis?.opened;
+      return route.fulfill({ headers: CORS, json: { results: SERVER_RESULTS } });
+    }
+    if (method === 'DELETE' && pathname.startsWith('/api/alerts/')) {
+      gates.remove?.asked();
+      await gates.remove?.opened;
+      return route.fulfill({ headers: CORS, json: { deleted: pathname.split('/').pop() } });
+    }
+    return route.fulfill({ headers: CORS, json: { success: true, data: null } });
+  });
+  await context.route(`${NEXT_SERVER}/**`, (route) => route.request().method() === 'OPTIONS'
+    ? route.fulfill({ status: 204, headers: CORS })
+    : route.fulfill({ status: 401, headers: CORS, json: { success: false } }));
+}
+
+async function openServerAlerts(page: Page) {
+  await page.goto('/history/?view=alerts', { waitUntil: 'networkidle' });
+  await expect(page.getByRole('tab', { name: 'Server alerts' })).toHaveAttribute('aria-selected', 'true');
+  await expect(page.getByText(SERVER_ALERTS[0].message)).toBeVisible();
+}
+
+const serverDeleteKey = (page: Page, message: string) =>
+  page.locator('[data-history-list] > [role="listitem"]', { hasText: message }).getByRole('button', { name: /^Delete alert: Motion, / });
+
+test('Saving another server address in another tab drops the old server\'s rows and its open delete question', async ({ page }) => {
+  await ownServer(page);
+  await openServerAlerts(page);
+  await serverDeleteKey(page, SERVER_ALERTS[0].message).click();
+  const question = page.getByRole('alertdialog');
+  await expect(question).toBeVisible();
+
+  // Another tab saves another server's address.
+  const other = await page.context().newPage();
+  await other.goto('/manifest.json');
+  await other.evaluate((address) => localStorage.setItem('safeos_backend_config', JSON.stringify({
+    apiUrl: address, wsUrl: '', ollamaUrl: '', configured: true,
+  })), NEXT_SERVER);
+  await other.close();
+
+  await expect(question).toHaveCount(0);
+  await expect(page.getByText(SERVER_ALERTS[0].message)).toHaveCount(0);
+  await expect(page.getByText(SERVER_ALERTS[1].message)).toHaveCount(0);
+  await expect(page.getByText('Sign in to the server to see its alerts.')).toBeVisible();
+});
+
+test('A Server analysis read that finishes after a Server alerts delete answered is kept', async ({ page }) => {
+  const remove = gate();
+  const analysis = gate();
+  await ownServer(page, { remove, analysis });
+  await openServerAlerts(page);
+  await serverDeleteKey(page, SERVER_ALERTS[0].message).click();
+  await page.getByRole('alertdialog').getByRole('button', { name: 'Delete alert', exact: true }).click();
+  await remove.reached;
+
+  // The person moves to Server analysis while the delete is on its way; its read waits.
+  await page.getByRole('tab', { name: 'Server analysis' }).click();
+  await analysis.reached;
+  const deleted = page.waitForResponse((response) => response.request().method() === 'DELETE');
+  remove.open();
+  await deleted;
+  // The page takes the delete's answer before the analysis read answers.
+  await page.waitForTimeout(500);
+  analysis.open();
+
+  await expect(page.getByText(SERVER_RESULTS[0].description)).toBeVisible();
+  await expect(page.getByText('Reading History…')).toHaveCount(0);
 });
