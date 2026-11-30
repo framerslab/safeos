@@ -1,5 +1,6 @@
 'use client';
 
+import Link from 'next/link';
 import { useEffect, useRef, useState, type CSSProperties } from 'react';
 import { HOME_RUN_WIDE, mediaPath, type HomeRun, type RunLook, type RunSize } from '@/lib/home-runs';
 import styles from './HomeRuns.module.css';
@@ -116,8 +117,10 @@ export function HomeRuns({ runs }: { runs: HomeRun[] }) {
   const [playTriedOffline, setPlayTriedOffline] = useState(false);
   const [message, setMessage] = useState('');
   const [edges, setEdges] = useState({ start: false, end: false });
+  const [arrows, setArrows] = useState(false);
   const environment = useRunEnvironment();
   const region = useRef<HTMLElement>(null);
+  const controls = useRef<HTMLDivElement>(null);
   const strip = useRef<HTMLDivElement>(null);
   const movie = useRef<HTMLVideoElement>(null);
   const passes = useRef(0);
@@ -179,6 +182,39 @@ export function HomeRuns({ runs }: { runs: HomeRun[] }) {
       list.removeEventListener('scroll', read);
       cancelAnimationFrame(scrolling.current);
     };
+  }, []);
+
+  // The previous and next arrows join the row only while the run keys cannot
+  // all stand whole beside Play, as at a large text size. The measure is the
+  // keys' own widths against the row less Play, so showing the arrows, which
+  // narrows the strip, never changes its answer.
+  useEffect(() => {
+    const row = controls.current;
+    const list = strip.current;
+    const toggle = row?.querySelector<HTMLElement>('.home-run__toggle');
+    if (!row || !list || !toggle) return;
+    const keys = Array.from(list.querySelectorAll<HTMLElement>('button[data-run]'));
+    if (!keys.length) return;
+    const measure = () => {
+      const stripStyle = getComputedStyle(list);
+      const needed = keys[keys.length - 1].getBoundingClientRect().right - keys[0].getBoundingClientRect().left
+        + parseFloat(stripStyle.paddingLeft) + parseFloat(stripStyle.paddingRight);
+      const room = row.getBoundingClientRect().width - toggle.getBoundingClientRect().width
+        - (parseFloat(getComputedStyle(row).columnGap) || 0);
+      const show = needed > room + 0.5;
+      // An arrow that leaves the row while it has focus hands focus to the run
+      // key in view, so focus stays in the row and never falls to the page.
+      const held = document.activeElement;
+      if (!show && held instanceof HTMLElement && row.contains(held)
+        && held.matches('.home-run__control:not(.home-run__toggle)')) {
+        list.querySelector<HTMLElement>('button[aria-current="step"]')?.focus();
+      }
+      setArrows(show);
+    };
+    const resize = new ResizeObserver(measure);
+    for (const element of [row, toggle, ...keys]) resize.observe(element);
+    measure();
+    return () => resize.disconnect();
   }, []);
 
   useEffect(() => {
@@ -365,13 +401,15 @@ export function HomeRuns({ runs }: { runs: HomeRun[] }) {
         {posterFailed && !showFrame && <Trouble />}
         <span className="corner-ticks" aria-hidden="true"><i /><i /><i /><i /></span>
       </div>
-      <div className={`home-run__controls ${styles.controls}`}>
+      <div className={`home-run__controls ${styles.controls}`} ref={controls} data-arrows={arrows || undefined}>
         <button type="button" className="home-run__control home-run__toggle" disabled={!environment}
           onClick={toggle} aria-label={toggleActive ? 'Pause the recordings' : 'Play the recordings'}>
           {toggleActive ? 'Pause' : 'Play'}
         </button>
-        <button type="button" className="home-run__control" aria-label="Previous run"
-          disabled={!environment || index === 0} onClick={() => choose(index - 1)}><Arrow backward /></button>
+        {arrows && (
+          <button type="button" className="home-run__control" aria-label="Previous run"
+            disabled={!environment || index === 0} onClick={() => choose(index - 1)}><Arrow backward /></button>
+        )}
         <div className="home-run__strip-wrap" data-more-before={edges.start || undefined} data-more-after={edges.end || undefined}>
           <div className="home-run__strip" ref={strip}>
             {runs.map(({ id, key }, step) => (
@@ -383,14 +421,26 @@ export function HomeRuns({ runs }: { runs: HomeRun[] }) {
             ))}
           </div>
         </div>
-        <button type="button" className="home-run__control" aria-label="Next run"
-          disabled={!environment || index === runs.length - 1} onClick={() => choose(index + 1)}><Arrow /></button>
+        {arrows && (
+          <button type="button" className="home-run__control" aria-label="Next run"
+            disabled={!environment || index === runs.length - 1} onClick={() => choose(index + 1)}><Arrow /></button>
+        )}
       </div>
       <p className={`home-run__caption ${styles.caption}`} data-run-caption>{run.description}</p>
       <div className="home-run__status" role="status">
         {status && <>{failed && <Trouble />}<span>{status}</span></>}
       </div>
       <p className="sr-only" aria-live="polite">{message}</p>
+      {/* One call for each run, in the runs' order, then what People does. The
+          addresses are setup's own: it opens with the way named, and sends a
+          device whose setup is done straight on to that way's page. */}
+      <div className="home-run__calls">
+        <Link href="/setup/?next=lost-found" className="home-run__call">Find your lost pet</Link>
+        <Link href="/setup/?next=monitor" className="home-run__call">Start watching</Link>
+      </div>
+      <p className="home-run__people" data-run-note>
+        To get an alert when someone comes into view, <Link href="/setup/?next=security">set up People</Link>.
+      </p>
       <noscript>
         <ul>
           {runs.slice(1).map((entry) => <li key={entry.id}>{entry.key}. {entry.description}</li>)}

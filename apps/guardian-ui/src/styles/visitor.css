@@ -1542,12 +1542,18 @@ html.reduce-motion .home-run__frame[data-loading='true']::after {
 
 .home-run__controls {
   display: grid;
-  grid-template-columns: auto auto minmax(0, 1fr) auto;
+  grid-template-columns: auto minmax(0, 1fr);
   align-items: center;
   gap: 4px;
   margin-top: 6px;
   font-size: var(--type-word-size);
   line-height: var(--type-word-line);
+}
+
+/* The previous and next arrows join the row only while the run keys cannot
+   all stand whole beside Play, as at a large text size. */
+.home-run__controls[data-arrows] {
+  grid-template-columns: auto auto minmax(0, 1fr) auto;
 }
 
 .home-run__controls button {
@@ -1602,9 +1608,11 @@ html.reduce-motion .home-run__frame[data-loading='true']::after {
   scroll-padding-inline: 8px;
 }
 
+/* Each run key hugs its words, so the bar under the current one is as wide as
+   its words at every width. */
 .home-run__strip button {
   position: relative;
-  flex: 1 0 auto;
+  flex: 0 0 auto;
   white-space: nowrap;
 }
 
@@ -1671,6 +1679,64 @@ html.reduce-motion .home-run__frame[data-loading='true']::after {
 
 .home-run__status:empty {
   margin: 0;
+}
+
+/* The calls under the recorded runs: one row of two links, one for each run,
+   in the ink at the bold weight with a 2 px underline in the look's green.
+   Each column is as wide as its words; when the row runs short, as at a large
+   text size, the two share it and each link's words wrap inside its own. */
+.home-run__calls {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, max-content));
+  justify-content: start;
+  column-gap: 24px;
+  margin-top: 4px;
+}
+
+.home-run__call {
+  display: flex;
+  align-items: center;
+  min-width: 0;
+  min-height: 44px;
+  color: var(--color-steel-50);
+  font-size: var(--type-word-size);
+  line-height: var(--type-word-line);
+  font-weight: var(--weight-bold);
+  text-decoration-line: underline;
+  text-decoration-color: var(--look-accent);
+  text-decoration-thickness: 2px;
+  text-underline-offset: 4px;
+}
+
+.home-run__call:hover {
+  text-decoration-thickness: 3px;
+}
+
+@media (max-width: 22em) {
+  .home-run__calls {
+    column-gap: 16px;
+  }
+}
+
+/* What People does, in the caption's quiet tone, with its link in the ink. */
+.home-run__people {
+  margin: 0;
+  color: var(--color-steel-200);
+  font-size: var(--type-word-size);
+  line-height: var(--type-word-line);
+}
+
+.home-run__people a {
+  color: var(--color-steel-50);
+  font-weight: var(--weight-bold);
+  text-decoration-line: underline;
+  text-decoration-color: var(--look-accent);
+  text-decoration-thickness: 2px;
+  text-underline-offset: 4px;
+}
+
+.home-run__people a:hover {
+  text-decoration-thickness: 3px;
 }
 
 .home-run__problem {
@@ -2196,7 +2262,8 @@ html.reduce-motion .home-run__frame[data-loading='true']::after {
 }
 
 .home-use p a,
-.home-free__words p a {
+.home-free__words p a,
+.home-run__people a {
   /* Give every line fragment a touch target without changing the paragraph's leading. */
   --inline-link-padding: max(0px, calc((44px - 1em) / 2));
   display: inline;

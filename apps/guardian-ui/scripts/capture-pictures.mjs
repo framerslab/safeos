@@ -527,7 +527,7 @@ async function captureHomeFirst(browser, baseUrl, outDir, homeChecks, runs) {
         const home = new URL('/', baseUrl).href;
         const release = new Map();
         // The runs with a poster and a playing frame of their own, where the build has them.
-        const pictured = ['watching', 'dashboard', 'lost-found'].filter((id) => runs?.some((run) => run.id === id));
+        const pictured = ['lost-found', 'watching'].filter((id) => runs?.some((run) => run.id === id));
         if (runs) {
           for (const id of pictured) {
             const held = new Promise((resolve) => release.set(id, resolve));

@@ -4,7 +4,8 @@ import { homeRunPreloadScript } from '@/lib/capture-preload';
 import type { HomeRun } from '@/lib/home-runs';
 import recording from '../public/home/runs/runs.json';
 
-const script = homeRunPreloadScript(recording.runs.find(({ id }) => id === 'dashboard') as unknown as HomeRun);
+// The run the home page opens on.
+const script = homeRunPreloadScript(recording.runs.find(({ id }) => id === 'lost-found') as unknown as HomeRun);
 const original = window.matchMedia;
 
 afterEach(() => {
@@ -35,13 +36,13 @@ it.each<[number, boolean, string, string]>([
   [1440, false, 'dark', 'wide-dark'],
 ])('preloads one poster at %d px with OS dark=%s and site look %s', (width, dark, look, variant) => {
   document.documentElement.className = look;
-  expect(asked(width, dark)).toEqual([['/home/runs/dashboard-' + variant + '.webp', 'image/webp', 'high']]);
+  expect(asked(width, dark)).toEqual([['/home/runs/lost-found-' + variant + '.webp', 'image/webp', 'high']]);
   expect(document.documentElement.dataset.homePoster).toBe('true');
 });
 
 it('preloads the square of the selected look offline at desktop width', () => {
   jest.spyOn(window.navigator, 'onLine', 'get').mockReturnValue(false);
   document.documentElement.className = 'light';
-  expect(asked(1440, true)).toEqual([['/home/runs/dashboard-square-light.webp', 'image/webp', 'high']]);
+  expect(asked(1440, true)).toEqual([['/home/runs/lost-found-square-light.webp', 'image/webp', 'high']]);
   expect(document.documentElement.dataset.homeOffline).toBe('true');
 });
