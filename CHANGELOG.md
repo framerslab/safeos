@@ -149,6 +149,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - History keeps Server analysis reads independent of Server alerts deletes. A refused Wildlife delete restores the on-screen list and leaves newer saved sightings alone.
 - Deleting an analysis result also deletes its queued job in the same transaction. A worker whose job was deleted cannot put the result back.
 - People removes confirmed deletions from the gallery even if the next read fails. The picture viewer returns focus to its opener or the gallery heading and keeps each picture's retry message while you browse.
+- Wide colour histograms store only occupied buckets and keep distinct colours separate when a channel level exceeds 255.
 - History's Show list draws its edge in the light look's #495057 and its search field's placeholder at 7:1 or more, where the app-wide light rules drew them at 1.17:1 and 2.56:1.
 - History's tick boxes, Download a copy's boxes and the People and Lost and Found galleries' tick boxes draw in the look: an unticked box's edge #4b5563 on white or #9ca3af on #1f2937, a ticked box filled #14532d with a white tick or #4ade80 with a near-black tick. Clear history's choices draw their edge at 7:1 or more on their panel: #adb5bd on #101a24 (8.47:1) in the dark look and #495057 on #f1f3f4 (7.35:1) in the light look.
 - When the device refuses every alert a selection ticks, History says how many stay ticked and names Delete {n} alerts, the key on screen, where it named Clear history.
