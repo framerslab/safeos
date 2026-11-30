@@ -1,7 +1,7 @@
 # Every page takes the home page's type
 
-Paired captures from CI. [Pictures run 46387908541](https://github.com/framerslab/safeos/actions/runs/46387908541)
-The before build uses `5328a93f`, the base on master. The after build is for the pull request at `156b94e5adcc14caf065e07b690b51a375f05e5a`; the commits after it change only the home page's recordings and these pictures.
+Paired captures from CI. [Pictures run 46404793140](https://github.com/framerslab/safeos/actions/runs/46404793140)
+The before build uses `5888e27d`, the base on master. The after build is for the pull request at `6fcf44b17e54894640dc97ee856e2733dfd73ea3`; the commits after it change only the home page's recordings and these pictures.
 Each picture is the whole page at that width, on a first visit.
 
 | View | Before | After |
