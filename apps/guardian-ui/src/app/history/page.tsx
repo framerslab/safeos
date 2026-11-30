@@ -89,7 +89,8 @@ interface AnalysisResult {
   created_at: string;
 }
 
-type ViewMode = 'local' | 'alerts' | 'analysis';
+type ServerView = 'alerts' | 'analysis';
+type ViewMode = 'local' | ServerView;
 type Severity = 'info' | 'low' | 'medium' | 'high' | 'critical';
 
 /** What Show lists on "On this device"; kept in the address as ?show=. */
@@ -333,11 +334,11 @@ export default function HistoryPage() {
   // left never puts its rows or its error over the tab they are on. A row the server deleted moves
   // the deletes' count on: a read that began before it may still hold the row, and is set aside.
   const serverReads = useRef(0);
-  const serverDeletes = useRef(0);
+  const serverDeletes = useRef<Record<ServerView, number>>({ alerts: 0, analysis: 0 });
   const fetchServer = useCallback(async (mode: ViewMode) => {
     if (mode === 'local' || isStaticMode()) return;
     const read = ++serverReads.current;
-    const deletes = serverDeletes.current;
+    const deletes = serverDeletes.current[mode];
     const current = () => read === serverReads.current;
     setServerLoading(true);
     setServerError(null);
@@ -350,7 +351,7 @@ export default function HistoryPage() {
       }
       if (!response.ok) throw new Error(String(response.status));
       const data = await response.json();
-      if (!current() || deletes !== serverDeletes.current) return;
+      if (!current() || deletes !== serverDeletes.current[mode]) return;
       if (mode === 'alerts') setServerAlerts(data.alerts ?? data.data ?? []);
       else setAnalysisResults(data.results ?? data.data ?? []);
     } catch {
@@ -515,10 +516,10 @@ export default function HistoryPage() {
     }
   };
 
-  const dropServerRows = (keys: Set<string>) => {
+  const dropServerRows = (mode: ServerView, keys: Set<string>) => {
     if (keys.size === 0) return;
-    serverDeletes.current += 1;
-    if (viewMode === 'alerts') setServerAlerts((prev) => prev.filter((a) => !keys.has(`server:${a.id}`)));
+    serverDeletes.current[mode] += 1;
+    if (mode === 'alerts') setServerAlerts((prev) => prev.filter((a) => !keys.has(`server:${a.id}`)));
     else setAnalysisResults((prev) => prev.filter((r) => !keys.has(`analysis:${r.id}`)));
   };
 
@@ -573,7 +574,7 @@ export default function HistoryPage() {
           focusAsker();
           return;
         }
-        dropServerRows(new Set([key]));
+        dropServerRows(viewMode, new Set([key]));
       }
       say(deletedAlerts(1));
       focusAfter(index);
@@ -610,7 +611,7 @@ export default function HistoryPage() {
           if (answer === 'deleted') gone.add(row.key);
           else { refused.push(row.key); reason = answer; }
         }
-        dropServerRows(gone);
+        dropServerRows(viewMode, gone);
         if (refused.length > 0) {
           setTicked(new Set(refused));
           setStatus(gone.size > 0 ? deletedAlerts(gone.size) : '');
