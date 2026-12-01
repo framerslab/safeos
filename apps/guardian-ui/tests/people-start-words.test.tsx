@@ -157,7 +157,8 @@ it('keeps focus on the start key when the wait runs out', () => {
   const start = screen.getByRole('button', { name: 'Start watching' });
   start.focus();
   fireEvent.click(start);
-  act(() => { jest.advanceTimersByTime(10_000); });
+  // The wait counts down a second at a time, each second its own render.
+  for (let second = 0; second < 10; second++) act(() => { jest.advanceTimersByTime(1_000); });
   expect(useSecurityStore.getState().armingState).toBe('armed');
   expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Stop' }));
 });

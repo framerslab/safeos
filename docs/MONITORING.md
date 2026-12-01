@@ -493,7 +493,10 @@ waits its turn behind an earlier one of its event, it sends that notification wi
 
 People shows the camera's live picture as soon as the page opens after setup,
 before the watch starts, with a box on each person once the person model is
-ready. This picture sounds no alert and keeps nothing. Before the model is
+ready. This picture sounds no alert and keeps nothing. It opens with no press
+when setup turned the camera on or the browser allows the camera; after a setup
+that went on without the camera, while another tab watches, or once another tab
+took over this page's watch, it opens with **Start watching**. Before the model is
 downloaded the picture shows, and one line under the start key says the person
 model must download before watching can start. **Start watching** starts a
 short wait so you can step out of view: 10 seconds, or 0, 30 or 60 as set under

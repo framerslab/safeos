@@ -31,8 +31,9 @@ import { mapLiveBox } from '../../lib/alert-pictures/rules';
 import { startSecurityAlert, stopSecurityAlert } from '../../lib/tts-alerts';
 import { deleteIntrusionFrame, saveIntrusionFrame, type IntrusionFrameDB } from '../../lib/client-db';
 import { keepWatchTimes, rememberWay, watchEnded, watchStarted } from '../../lib/watch-session';
-import { announceWatch } from '../../lib/tab-channel';
-import { dropStart, startHeld, takeStart, type StartRequest } from '../../lib/camera-handoff';
+import { announceWatch, useOtherTabWatch } from '../../lib/tab-channel';
+import { dropStart, releaseClaim, startHeld, takeStart, type StartRequest } from '../../lib/camera-handoff';
+import { useOnboardingStore } from '../../stores/onboarding-store';
 import { useStartGuard } from '../../lib/start-guard';
 import { PEOPLE_ALERT_RECHECK_MS, SHORTEST_INTERVAL_MS } from '../../lib/watch-numbers';
 
@@ -136,6 +137,33 @@ function SirenPlayer({ isActive, volume }: SirenPlayerProps) {
   }, [isActive, volume]);
 
   return null;
+}
+
+// =============================================================================
+// The camera allowed for the live picture
+// =============================================================================
+
+/**
+ * True when the live picture may open with no press: setup turned the camera
+ * on, or the browser says the camera is allowed. After a setup that went on
+ * without the camera it opens with the start key's press.
+ */
+function useCameraAllowed(): boolean {
+  const setupTurnedItOn = useOnboardingStore((s) => s.cameraPermissionGranted);
+  const [browserAllows, setBrowserAllows] = useState(false);
+  useEffect(() => {
+    if (setupTurnedItOn) return;
+    const permissions = typeof navigator === 'undefined' ? undefined : navigator.permissions;
+    if (!permissions?.query) return;
+    let live = true;
+    permissions.query({ name: 'camera' as PermissionName }).then(
+      (status) => { if (live) setBrowserAllows(status.state === 'granted'); },
+      // A browser that cannot say leaves it to setup's answer.
+      () => {},
+    );
+    return () => { live = false; };
+  }, [setupTurnedItOn]);
+  return setupTurnedItOn || browserAllows;
 }
 
 // =============================================================================
@@ -450,10 +478,12 @@ export default function SecurityPage() {
   // A start whose model is not downloaded starts nothing: the feed takes its
   // camera for the live picture, and the start key waits for the download.
   const modelMissing = modelStatus === 'idle' || modelStatus === 'error';
+  // No watch takes over the dashboard's claim then, so the page lets go of it.
   useEffect(() => {
     if (!startAsked || !modelMissing || !opened) return;
     setStartAsked(null);
-    if (!startHeld(startAsked)) setTakenOver(true);
+    if (startHeld(startAsked)) releaseClaim();
+    else setTakenOver(true);
   }, [startAsked, modelMissing, opened]);
 
   // The watch runs from the press that starts it until it stops, and the
@@ -466,7 +496,12 @@ export default function SecurityPage() {
     rememberWay('security');
     watchStarted();
     const endTimes = keepWatchTimes();
-    const endAnnounce = announceWatch('security', () => useSecurityStore.getState().disarm());
+    // Another tab took over: its watch has the camera now, so the live
+    // picture here stays closed until the start key is pressed.
+    const endAnnounce = announceWatch('security', () => {
+      setTakenOver(true);
+      useSecurityStore.getState().disarm();
+    });
     return () => {
       endTimes();
       watchEnded();
@@ -490,12 +525,16 @@ export default function SecurityPage() {
   // The live picture is on from the page's opening after setup, before the
   // watch starts, and stays on when the watch stops; leaving the page closes
   // it. A start from the dashboard turns it on as its wait starts, with the
-  // camera the dashboard opened; a start another tab took over keeps it off
-  // until the start key is pressed.
+  // camera the dashboard opened. It stays off, until the start key is
+  // pressed, after a setup that went on without the camera, while another tab
+  // watches, and once another tab took over this page's start or watch.
   useEffect(() => {
     if (watchOn) setTakenOver(false);
   }, [watchOn]);
-  const cameraOn = opened && (watchOn || (!startAsked && !takenOver && download.setupComplete));
+  const cameraAllowed = useCameraAllowed();
+  const otherTabWatches = useOtherTabWatch();
+  const previewOn = download.setupComplete && cameraAllowed && !otherTabWatches && !takenOver;
+  const cameraOn = opened && (watchOn || (!startAsked && previewOn));
   const [peopleBoxes, setPeopleBoxes] = useState<PersonBox[]>([]);
   useEffect(() => {
     if (!cameraOn || modelStatus !== 'ready') setPeopleBoxes([]);
@@ -517,7 +556,7 @@ export default function SecurityPage() {
 
       detectionLoopBusyRef.current = true;
       try {
-        const result = await detectorRef.current.forceDetection(video);
+        const result = await detectorRef.current.forceDetection(video, { keepFrame: false });
         if (cancelled || !result) return;
         setPeopleBoxes(result.detections.map((d) => d.bbox));
         setCurrentPersonCount(result.personCount);
@@ -686,6 +725,12 @@ export default function SecurityPage() {
                     audioEnabled={false}
                     onVideoReady={(video) => {
                       videoRef.current = video;
+                      // A lost or paused picture shows no boxes and, before
+                      // the watch, no count, until a check reads it again.
+                      if (!video) {
+                        setPeopleBoxes([]);
+                        if (!isArmed) setCurrentPersonCount(0);
+                      }
                     }}
                     className="aspect-video"
                   />

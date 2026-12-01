@@ -27,6 +27,7 @@ import { useLostFoundStore, type SubjectProfile } from '@/stores/lost-found-stor
 import { DEFAULT_SECURITY_SETTINGS, useSecurityStore } from '@/stores/security-store';
 import { DEFAULT_ANIMAL_SETTINGS, shouldAlert, useAnimalAlertStore } from '@/stores/animal-alert-store';
 import { useSettingsStore } from '@/stores/settings-store';
+import { useOnboardingStore } from '@/stores/onboarding-store';
 import { installCameraBrowser } from './helpers/camera-browser';
 
 jest.mock('next/navigation', () => ({
@@ -154,6 +155,7 @@ beforeEach(() => {
   localStorage.clear();
   jest.clearAllMocks();
   mockFeedProps.length = 0;
+  useOnboardingStore.setState({ cameraPermissionGranted: false });
   for (const detector of [personDetector(), animalDetector()]) {
     detector.processFrame.mockReset().mockResolvedValue(null);
     detector.forceDetection.mockReset().mockResolvedValue(null);
@@ -198,6 +200,8 @@ it("leaving People's page disarms it and ends its spoken alert", async () => {
 });
 
 it("opening People's page after it was left starts no watch, only its live picture", async () => {
+  // Setup turned the camera on, so the live picture opens with no press.
+  useOnboardingStore.setState({ cameraPermissionGranted: true });
   useSecurityStore.setState({ armingState: 'triggered' });
   const view = render(<SecurityPage />);
   await act(async () => {});

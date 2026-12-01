@@ -241,6 +241,8 @@ export async function captureWatchPages(browser, baseUrl, outDir, routes, openCo
     for (const width of [390, 1280]) {
       await capture('/security/', look, width, async (context, page, address) => {
         await supplyModel(context, [1, 1]);
+        // The camera allowed, as after a setup that turned it on.
+        await context.grantPermissions(['camera'], { origin: new URL(baseUrl).origin });
         await context.addInitScript(standInPeopleLive);
         await page.goto(address);
         const suffix = `${width}-${look}.png`;

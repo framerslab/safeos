@@ -138,45 +138,29 @@ function ArmButton({ armingState, armingTimeRemaining, onArm, onDisarm, onArmNow
   const reasonId = useId();
   const waitLineId = useId();
 
-  if (isArming) {
-    return (
-      <div>
-        <div className="flex items-stretch gap-2">
-          <button
-            onClick={onDisarm}
-            aria-label={`Starting in ${armingTimeRemaining} s, press to stop`}
-            aria-describedby={waitLineId}
-            className="flex-1 min-w-0 min-h-[44px] py-3 px-3 rounded-xl type-key bg-yellow-600 hover:bg-yellow-700 text-black transition-colors"
-          >
-            Starting in {armingTimeRemaining} s
-          </button>
-          <button
-            onClick={onArmNow}
-            className="shrink-0 min-h-[44px] py-3 px-4 rounded-xl type-key whitespace-nowrap bg-emerald-600 hover:bg-emerald-700 text-white transition-colors"
-          >
-            Start now
-          </button>
-        </div>
-        <p id={waitLineId} className="mt-2 type-body text-slate-300">{START_WAIT_LINE}</p>
-      </div>
-    );
-  }
+  // One key through every state, so the focus stays on it as it changes from
+  // Start watching to the wait key and then to Stop.
+  const mainRef = useRef<HTMLButtonElement>(null);
 
   const getButtonStyle = () => {
     switch (armingState) {
       case 'disarmed':
-        return 'bg-emerald-600 hover:bg-emerald-700 text-white';
+        return 'py-6 px-8 type-start bg-emerald-600 hover:bg-emerald-700 text-white';
+      case 'arming':
+        return 'py-3 px-3 type-key bg-yellow-600 hover:bg-yellow-700 text-black';
       case 'armed':
-        return 'bg-red-600 hover:bg-red-700 text-white';
+        return 'py-6 px-8 type-start bg-red-600 hover:bg-red-700 text-white';
       case 'triggered':
-        return 'bg-red-600 text-white animate-pulse ring-4 ring-red-400';
+        return 'py-6 px-8 type-start bg-red-600 text-white animate-pulse ring-4 ring-red-400';
       default:
-        return 'bg-slate-600 text-white';
+        return 'py-6 px-8 type-start bg-slate-600 text-white';
     }
   };
 
   const getButtonText = () => {
     switch (armingState) {
+      case 'arming':
+        return `Starting in ${armingTimeRemaining} s`;
       case 'armed':
         return 'Stop';
       case 'triggered':
@@ -187,36 +171,59 @@ function ArmButton({ armingState, armingTimeRemaining, onArm, onDisarm, onArmNow
   };
 
   const handleClick = (event: MouseEvent<HTMLButtonElement>) => {
-    if (isArmed) {
+    if (isArmed || isArming) {
       onDisarm();
     } else if (!armBlocked) {
       onArm(event.currentTarget);
     }
   };
 
+  // Start now goes away as the watch starts: the focus moves to the key, which reads Stop.
+  const startNow = () => {
+    onArmNow();
+    mainRef.current?.focus();
+  };
+
   return (
-    <>
-    <button
-      onClick={handleClick}
-      disabled={armBlocked}
-      aria-describedby={armBlocked ? reasonId : undefined}
-      className={`w-full min-h-[44px] py-6 px-8 rounded-xl type-start transition-all disabled:cursor-not-allowed disabled:opacity-50 ${getButtonStyle()}`}
-    >
-      <div className="flex items-center justify-center gap-3">
-        {armingState === 'triggered' ? (
-          <IconAlertTriangle size={28} className="animate-bounce" />
-        ) : isArmed ? (
-          <IconShieldCheck size={28} />
-        ) : (
-          <IconShield size={28} />
+    <div>
+      <div className="flex items-stretch gap-2">
+        <button
+          ref={mainRef}
+          onClick={handleClick}
+          disabled={armBlocked}
+          aria-label={isArming ? `Starting in ${armingTimeRemaining} s, press to stop` : undefined}
+          aria-describedby={isArming ? waitLineId : armBlocked ? reasonId : undefined}
+          className={`flex-1 min-w-0 min-h-[44px] rounded-xl transition-all disabled:cursor-not-allowed disabled:opacity-50 ${getButtonStyle()}`}
+        >
+          {isArming ? (
+            getButtonText()
+          ) : (
+            <div className="flex items-center justify-center gap-3">
+              {armingState === 'triggered' ? (
+                <IconAlertTriangle size={28} className="animate-bounce" />
+              ) : isArmed ? (
+                <IconShieldCheck size={28} />
+              ) : (
+                <IconShield size={28} />
+              )}
+              {getButtonText()}
+            </div>
+          )}
+        </button>
+        {isArming && (
+          <button
+            onClick={startNow}
+            className="shrink-0 min-h-[44px] py-3 px-4 rounded-xl type-key whitespace-nowrap bg-emerald-600 hover:bg-emerald-700 text-white transition-colors"
+          >
+            Start now
+          </button>
         )}
-        {getButtonText()}
       </div>
-    </button>
-    {armBlocked && (
-      <p id={reasonId} className="mt-2 type-word text-amber-300">{armBlockedReason}</p>
-    )}
-    </>
+      {isArming && <p id={waitLineId} className="mt-2 type-body text-slate-300">{START_WAIT_LINE}</p>}
+      {armBlocked && (
+        <p id={reasonId} className="mt-2 type-word text-amber-300">{armBlockedReason}</p>
+      )}
+    </div>
   );
 }
 
@@ -226,9 +233,14 @@ interface StartWaitChoiceProps {
   disabled?: boolean;
 }
 
-/** People's setting for the wait before watching starts: 0, 10, 30 or 60 seconds, in one row. */
+/**
+ * People's setting for the wait before watching starts: 0, 10, 30 or 60
+ * seconds, in one row. Native radios, so the arrow keys move between them.
+ */
 function StartWaitChoice({ value, onChange, disabled }: StartWaitChoiceProps) {
   const labelId = useId();
+  // Each panel's group has a name of its own (the page and its settings sheet each show one).
+  const name = useId();
   return (
     <div className="space-y-3">
       <span id={labelId} className="type-label text-slate-300">Wait before watching starts</span>
@@ -236,21 +248,25 @@ function StartWaitChoice({ value, onChange, disabled }: StartWaitChoiceProps) {
         {START_WAIT_CHOICES.map((seconds) => {
           const chosen = value === seconds;
           return (
-            <button
+            <label
               key={seconds}
-              type="button"
-              role="radio"
-              aria-checked={chosen}
-              onClick={() => onChange(seconds)}
-              disabled={disabled}
-              className={`min-h-[44px] px-1 rounded-lg border-2 whitespace-nowrap transition-colors ${
+              className={`relative flex items-center justify-center min-h-[44px] px-1 rounded-lg border-2 whitespace-nowrap transition-colors focus-within:ring-2 focus-within:ring-emerald-400 focus-within:ring-offset-2 focus-within:ring-offset-slate-900 ${
                 chosen
                   ? 'border-emerald-500 bg-emerald-500/20 text-emerald-300 type-key'
                   : 'border-slate-700 bg-slate-800/50 text-slate-300 hover:border-slate-600 type-key-rest'
-              } ${disabled ? 'opacity-50 cursor-not-allowed' : ''}`}
+              } ${disabled ? 'opacity-50 cursor-not-allowed' : 'cursor-pointer'}`}
             >
-              {seconds} s
-            </button>
+              <input
+                type="radio"
+                name={name}
+                value={seconds}
+                checked={chosen}
+                onChange={() => onChange(seconds)}
+                disabled={disabled}
+                className="sr-only"
+              />
+              <span>{seconds} s</span>
+            </label>
           );
         })}
       </div>
