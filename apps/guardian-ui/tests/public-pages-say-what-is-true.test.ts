@@ -855,7 +855,16 @@ describe('the public pages say what the software does', () => {
       'Custom domain',
       'workflow_dispatch',
     ]) expect([step, steps.includes(step)]).toEqual([step, true]);
-    expect(steps).toMatch(/commercial software as a service/);
+    // GitHub's commercial-use rule for Pages, quoted whole, not only its SaaS clause.
+    expect(steps).toContain('"as a free web-hosting service to run your online business, e-commerce site, or any other website that is primarily directed at either facilitating commercial transactions or providing commercial software as a service (SaaS)"');
+    // A copy publishes the legal pages as they stand, so the steps say to make them its own before it goes live.
+    const yours = steps.indexOf('Make the copy yours.');
+    expect(yours).toBeGreaterThan(-1);
+    expect(yours).toBeLessThan(steps.indexOf('Push to master'));
+    const yoursStep = steps.slice(yours, steps.indexOf('\n', yours));
+    for (const part of ['Privacy, Terms, About and Help', 'operator', 'contact addresses', 'not run by Frame']) {
+      expect([part, yoursStep.includes(part)]).toEqual([part, true]);
+    }
     expect(steps).not.toMatch(/GitHub Pages (?:serves|hosts)[^.]{0,60}model/i);
 
     const item = (question: string) => FAQ_ITEMS.find((entry) => entry.question === question);

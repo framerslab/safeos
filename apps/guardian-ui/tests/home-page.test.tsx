@@ -840,7 +840,7 @@ describe('the browser checks and what stays on this device', () => {
   });
 });
 
-const WHY_FREE = 'SafeOS can be free because safeos.sh is a static site, built from its open-source code, and GitHub Pages hosts it at no charge. '
+const WHY_FREE = 'SafeOS can be free because safeos.sh is a static site, built from its open-source code, and GitHub Pages hosts it at no charge, as it does for public repositories. '
   + 'The checks run in the browser of the device that holds the camera, and so does the deep-learning model People and Wildlife use.';
 
 describe('free and open source', () => {
