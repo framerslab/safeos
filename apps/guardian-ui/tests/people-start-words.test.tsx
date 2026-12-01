@@ -38,6 +38,10 @@ afterEach(() => {
   jest.useRealTimers();
 });
 
+function checked(name: string): boolean {
+  return (screen.getByRole('radio', { name }) as HTMLInputElement).checked === true;
+}
+
 function panelWords(container: HTMLElement): string {
   return container.textContent ?? '';
 }
@@ -100,9 +104,11 @@ it('the state reads Not watching, Starting, Watching or Alert', () => {
 it("People's settings set the wait to 0, 10, 30 or 60 seconds, and 0 starts watching at once", () => {
   render(<SecurityPanel />);
   const group = screen.getByRole('radiogroup', { name: 'Wait before watching starts' });
-  const choices = Array.from(group.querySelectorAll('[role="radio"]')).map((el) => el.textContent);
-  expect(choices).toEqual(['0 s', '10 s', '30 s', '60 s']);
-  expect(screen.getByRole('radio', { name: '10 s' }).getAttribute('aria-checked')).toBe('true');
+  // Native radios, so the arrow keys move between the waits as in any radio group.
+  const radios = Array.from(group.querySelectorAll('input[type="radio"]')) as HTMLInputElement[];
+  expect(radios.map((el) => el.closest('label')?.textContent)).toEqual(['0 s', '10 s', '30 s', '60 s']);
+  expect(new Set(radios.map((el) => el.name)).size).toBe(1);
+  expect(checked('10 s')).toBe(true);
 
   fireEvent.click(screen.getByRole('radio', { name: '60 s' }));
   expect(useSecurityStore.getState().settings.armingCountdown).toBe(60);
@@ -120,7 +126,38 @@ it("People's settings set the wait to 0, 10, 30 or 60 seconds, and 0 starts watc
 it('shows a saved wait of 30 seconds as chosen', () => {
   useSecurityStore.setState({ settings: { ...DEFAULT_SECURITY_SETTINGS, armingCountdown: 30 } });
   render(<SecurityPanel />);
-  expect(screen.getByRole('radio', { name: '30 s' }).getAttribute('aria-checked')).toBe('true');
+  expect(checked('30 s')).toBe(true);
   fireEvent.click(screen.getByRole('button', { name: 'Start watching' }));
   expect(screen.getByRole('button', { name: /^Starting in 30 s/ })).toBeTruthy();
+});
+
+it('the wait radios of two panels on one page keep apart', () => {
+  render(<><SecurityPanel /><SecurityPanel /></>);
+  const groups = screen.getAllByRole('radiogroup', { name: 'Wait before watching starts' });
+  const names = groups.map((group) => (group.querySelector('input[type="radio"]') as HTMLInputElement).name);
+  expect(names[0]).not.toBe(names[1]);
+});
+
+it('keeps focus on the start key through the wait, and Start now leaves it on Stop', () => {
+  render(<SecurityPanel />);
+  const start = screen.getByRole('button', { name: 'Start watching' });
+  start.focus();
+  fireEvent.click(start);
+  const wait = screen.getByRole('button', { name: /^Starting in 10 s/ });
+  expect(document.activeElement).toBe(wait);
+
+  const now = screen.getByRole('button', { name: 'Start now' });
+  now.focus();
+  fireEvent.click(now);
+  expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Stop' }));
+});
+
+it('keeps focus on the start key when the wait runs out', () => {
+  render(<SecurityPanel />);
+  const start = screen.getByRole('button', { name: 'Start watching' });
+  start.focus();
+  fireEvent.click(start);
+  act(() => { jest.advanceTimersByTime(10_000); });
+  expect(useSecurityStore.getState().armingState).toBe('armed');
+  expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Stop' }));
 });

@@ -20,7 +20,7 @@ import { cameraConstraints } from '@/lib/camera-constraints';
 import { getSubjectProfile, saveSubjectProfile, type SubjectProfileDB } from '@/lib/client-db';
 import { getPersonDetector } from '@/lib/person-detection';
 import { getAnimalDetector } from '@/lib/animal-detection';
-import { askOtherTabs, takeOverWatch } from '@/lib/tab-channel';
+import { announceWatch, askOtherTabs, takeOverWatch, useOtherTabWatch } from '@/lib/tab-channel';
 import { readLastWay } from '@/lib/watch-session';
 import {
   calculateAverageColor,
@@ -88,11 +88,17 @@ jest.mock('@/lib/tts-alerts', () => {
     stopSecurityAlert: jest.fn(),
   };
 });
-jest.mock('@/lib/tab-channel', () => ({
-  ...jest.requireActual('@/lib/tab-channel'),
-  askOtherTabs: jest.fn(),
-  takeOverWatch: jest.fn(),
-}));
+jest.mock('@/lib/tab-channel', () => {
+  const actual = jest.requireActual('@/lib/tab-channel');
+  return {
+    ...actual,
+    askOtherTabs: jest.fn(),
+    takeOverWatch: jest.fn(),
+    // Kept as it is, so a test can call the stop another tab's takeover calls.
+    announceWatch: jest.fn(actual.announceWatch),
+    useOtherTabWatch: jest.fn(() => false),
+  };
+});
 // The pet's read, so a test can hold it while the page's keys are pressed.
 jest.mock('@/lib/client-db', () => {
   const actual = jest.requireActual('@/lib/client-db');
@@ -163,7 +169,9 @@ beforeEach(() => {
   useSettingsStore.setState({ globalMute: true });
   useSettingsStore.getState().updateGlobalSettings({ processingMode: 'local', analysisInterval: 1 });
   useSettingsStore.setState({ scenarioOverrides: {} });
-  useOnboardingStore.setState({ selectedScenario: null });
+  // Setup turned the camera on.
+  useOnboardingStore.setState({ selectedScenario: null, cameraPermissionGranted: true });
+  jest.mocked(useOtherTabWatch).mockReset().mockReturnValue(false);
   useSecurityStore.setState({
     armingState: 'disarmed',
     armingTimeRemaining: 0,
@@ -367,6 +375,100 @@ it('People opened after setup shows its live picture before the watch starts', a
   expect(screen.getByText('LIVE')).toBeTruthy();
   expect(browser.getUserMedia).toHaveBeenCalledTimes(1);
   expect(screen.getByRole('button', { name: 'Start watching' })).toBeTruthy();
+});
+
+it('People after a setup that went on without the camera asks for no camera until its start key is pressed', async () => {
+  useOnboardingStore.setState({ cameraPermissionGranted: false });
+  render(<SecurityPage />);
+  await act(async () => {});
+  await act(async () => {});
+  expect(browser.getUserMedia).not.toHaveBeenCalled();
+  expect(screen.queryByText('LIVE')).toBeNull();
+  fireEvent.click(screen.getByRole('button', { name: 'Start watching' }));
+  await act(async () => {});
+  await act(async () => {});
+  expect(useSecurityStore.getState().armingState).toBe('arming');
+  expect(browser.getUserMedia).toHaveBeenCalledTimes(1);
+});
+
+it('People asks for no camera for its live picture while another tab watches', async () => {
+  jest.mocked(useOtherTabWatch).mockReturnValue(true);
+  render(<SecurityPage />);
+  await act(async () => {});
+  await act(async () => {});
+  expect(browser.getUserMedia).not.toHaveBeenCalled();
+  expect(screen.queryByText('LIVE')).toBeNull();
+});
+
+it("People whose running watch another tab took over closes its camera and keeps it closed", async () => {
+  render(<SecurityPage />);
+  await act(async () => {});
+  await act(async () => {});
+  expect(screen.getByText('LIVE')).toBeTruthy();
+  act(() => useSecurityStore.getState().arm());
+  await act(async () => {});
+  const calls = jest.mocked(announceWatch).mock.calls;
+  const stop = calls[calls.length - 1][1];
+  // The stop another tab's takeover calls.
+  act(() => stop());
+  await act(async () => {});
+  await act(async () => {});
+  expect(useSecurityStore.getState().armingState).toBe('disarmed');
+  expect(browser.video.stop).toHaveBeenCalled();
+  expect(screen.queryByText('LIVE')).toBeNull();
+  expect(browser.getUserMedia).toHaveBeenCalledTimes(1);
+});
+
+it('People whose model cannot load lets go of the start the dashboard claimed and keeps the held camera for its live picture', async () => {
+  mockModel.status = 'error';
+  const release = jest.fn();
+  holdStart({ way: 'security' }, browser.stream, release);
+  render(<SecurityPage />);
+  await act(async () => {});
+  await act(async () => {});
+  expect(useSecurityStore.getState().armingState).toBe('disarmed');
+  expect(release).toHaveBeenCalledTimes(1);
+  expect(browser.video.stop).not.toHaveBeenCalled();
+  expect(screen.getByText('LIVE')).toBeTruthy();
+  expect(browser.getUserMedia).not.toHaveBeenCalled();
+});
+
+describe("People's live picture before the watch", () => {
+  beforeEach(() => {
+    jest.spyOn(HTMLMediaElement.prototype, 'readyState', 'get').mockReturnValue(4);
+    (getPersonDetector() as unknown as Detector).forceDetection.mockResolvedValue({
+      personCount: 2,
+      detections: [
+        { bbox: [10, 20, 60, 120], confidence: 0.9, class: 'person' },
+        { bbox: [180, 20, 60, 120], confidence: 0.9, class: 'person' },
+      ],
+      processingTimeMs: 1,
+      timestamp: Date.now(),
+      motionTriggered: false,
+    });
+  });
+
+  it('checks the picture without keeping a frame', async () => {
+    render(<SecurityPage />);
+    await act(async () => {});
+    await act(async () => {});
+    await act(async () => { jest.advanceTimersByTime(1_000); });
+    const detector = getPersonDetector() as unknown as Detector;
+    expect(detector.forceDetection).toHaveBeenCalled();
+    for (const call of detector.forceDetection.mock.calls) expect(call[1]).toEqual({ keepFrame: false });
+  });
+
+  it('shows no people in view once the camera pauses', async () => {
+    render(<SecurityPage />);
+    await act(async () => {});
+    await act(async () => {});
+    await act(async () => { jest.advanceTimersByTime(1_000); });
+    await act(async () => {});
+    expect(useSecurityStore.getState().currentPersonCount).toBe(2);
+    act(() => browser.video.mute());
+    await act(async () => {});
+    expect(useSecurityStore.getState().currentPersonCount).toBe(0);
+  });
 });
 
 it("each way's own start key asks first while another tab watches", async () => {

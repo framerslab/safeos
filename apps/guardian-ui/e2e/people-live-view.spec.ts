@@ -161,3 +161,28 @@ test.describe("People's wait keys at 320 px", () => {
     expect(now!.x + now!.width).toBeLessThanOrEqual(320);
   });
 });
+
+test.describe("People's wait setting by keyboard", () => {
+  test.use({ viewport: { width: 1280, height: 900 }, colorScheme: 'light' });
+
+  test('the arrow keys move between the waits, each at least 44 px tall, and the key keeps focus through the wait', async ({ page, context }) => {
+    await openPeople(context, page);
+    const ten = page.getByRole('radio', { name: '10 s', exact: true }).first();
+    await expect(ten).toBeChecked({ timeout: 30_000 });
+    await ten.focus();
+    await page.keyboard.press('ArrowRight');
+    await expect(page.getByRole('radio', { name: '30 s', exact: true }).first()).toBeChecked();
+    await expect(page.getByRole('radio', { name: '30 s', exact: true }).first()).toBeFocused();
+    for (const name of ['0 s', '10 s', '30 s', '60 s']) {
+      const box = await page.getByRole('radio', { name, exact: true }).first().locator('xpath=ancestor-or-self::label[1]').boundingBox();
+      expect(box?.height ?? 0).toBeGreaterThanOrEqual(44);
+    }
+
+    // The start key pressed from the keyboard keeps the focus as it becomes the wait key.
+    const start = page.getByRole('button', { name: 'Start watching', exact: true }).first();
+    await expect(start).toBeEnabled({ timeout: 30_000 });
+    await start.focus();
+    await page.keyboard.press('Enter');
+    await expect(page.getByRole('button', { name: /^Starting in 30 s/ }).first()).toBeFocused();
+  });
+});
