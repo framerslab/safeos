@@ -18,19 +18,28 @@
  * job lists the changed addresses (scripts/indexnow-urls.mjs) and hands them
  * over in INDEXNOW_URLS as a JSON list.
  *
- * It waits up to two minutes for the live site to serve the key, then posts
- * once. An empty list sends nothing. A refusal or a network error prints a
- * warning and exits 0: a failed ping never fails the deploy.
+ * It waits up to two minutes for the live site to serve the key, each
+ * request and its body inside that wait, then posts once, with 30 seconds for
+ * the answer. An empty list sends nothing. A refusal, a network error or a
+ * key the site never serves prints a warning and exits 0: a failed ping never
+ * fails the deploy.
+ *
+ * INDEXNOW_SITE, INDEXNOW_ENDPOINT, INDEXNOW_WAIT_MS and INDEXNOW_POLL_MS
+ * change the site, the endpoint, the wait and the time between tries, for
+ * the tests.
  */
 
 import { readdirSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-const HOST = 'safeos.sh';
-const ENDPOINT = 'https://api.indexnow.org/indexnow';
+const SITE = (process.env.INDEXNOW_SITE || 'https://safeos.sh').replace(/\/+$/, '');
+const HOST = new URL(SITE).hostname;
+const ENDPOINT = process.env.INDEXNOW_ENDPOINT || 'https://api.indexnow.org/indexnow';
 const PUBLIC = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', 'public');
-const WAIT_MS = 2 * 60 * 1000;
+const WAIT_MS = Number(process.env.INDEXNOW_WAIT_MS) || 2 * 60 * 1000;
+const POLL_MS = Number(process.env.INDEXNOW_POLL_MS) || 10_000;
+const POST_MS = 30_000;
 
 const warn = (message) => console.log(`::warning::IndexNow: ${message}`);
 
@@ -46,14 +55,17 @@ function readKey() {
 async function servedKey(keyLocation, key) {
   const until = Date.now() + WAIT_MS;
   for (;;) {
+    const left = until - Date.now();
+    if (left <= 0) return false;
     try {
-      const answer = await fetch(keyLocation, { headers: { 'cache-control': 'no-cache' } });
-      if (answer.ok && (await answer.text()) === key) return true;
+      // The request and its body share what is left of the wait.
+      const answer = await fetch(keyLocation, { headers: { 'cache-control': 'no-cache' }, signal: AbortSignal.timeout(left) });
+      if (answer.ok && (await answer.text()) === key && Date.now() <= until) return true;
     } catch {
-      // The site may be between deploys; try again.
+      // The site may be between deploys, or the wait ran out; try again or stop.
     }
-    if (Date.now() >= until) return false;
-    await new Promise((resolve) => setTimeout(resolve, 10_000));
+    if (Date.now() + POLL_MS >= until) return false;
+    await new Promise((resolve) => setTimeout(resolve, POLL_MS));
   }
 }
 
@@ -64,15 +76,16 @@ async function main() {
     return;
   }
   const key = readKey();
-  const keyLocation = `https://${HOST}/${key}.txt`;
+  const keyLocation = `${SITE}/${key}.txt`;
   if (!(await servedKey(keyLocation, key))) {
-    warn(`${keyLocation} did not serve the key within two minutes; nothing sent`);
+    warn(`${keyLocation} did not serve the key within ${Math.round(WAIT_MS / 1000)} seconds; nothing sent`);
     return;
   }
   const answer = await fetch(ENDPOINT, {
     method: 'POST',
     headers: { 'content-type': 'application/json; charset=utf-8' },
     body: JSON.stringify({ host: HOST, key, keyLocation, urlList }),
+    signal: AbortSignal.timeout(POST_MS),
   });
   const body = (await answer.text()).slice(0, 500);
   if (answer.status === 200 || answer.status === 202) {

@@ -15,16 +15,24 @@
  *   node scripts/indexnow-urls.mjs out/sitemap.xml
  *
  * It reads https://safeos.sh/sitemap.xml and writes urls=<JSON list> to
- * $GITHUB_OUTPUT (or to standard output outside Actions). When the live
- * sitemap cannot be read it warns and gives an empty list, so nothing is
- * sent on a guess.
+ * $GITHUB_OUTPUT (or to standard output outside Actions). Each read, the
+ * answer's body included, has 30 seconds; a failed read is tried again twice,
+ * ten seconds apart. When the live sitemap cannot be read it warns and gives
+ * an empty list, so nothing is sent on a guess: the pages then reach search
+ * engines through the sitemap alone.
+ *
+ * INDEXNOW_LIVE_SITEMAP, INDEXNOW_READ_MS and INDEXNOW_RETRY_MS change the
+ * address, the time a read has and the wait between reads, for the tests.
  */
 
 import { appendFileSync, readFileSync } from 'node:fs';
 import { pathToFileURL } from 'node:url';
 
 export const HOST = 'safeos.sh';
-const SITEMAP_URL = `https://${HOST}/sitemap.xml`;
+const SITEMAP_URL = process.env.INDEXNOW_LIVE_SITEMAP || `https://${HOST}/sitemap.xml`;
+const READ_MS = Number(process.env.INDEXNOW_READ_MS) || 30_000;
+const RETRY_MS = Number(process.env.INDEXNOW_RETRY_MS) || 10_000;
+const READS = 3;
 
 /** Each <url> entry of a sitemap: its address and its <lastmod>, or null. */
 export function sitemapEntries(xml) {
@@ -58,13 +66,19 @@ async function main() {
   const file = process.argv[2] || 'out/sitemap.xml';
   const built = readFileSync(file, 'utf8');
   let live = null;
-  try {
-    const answer = await fetch(SITEMAP_URL, { headers: { 'cache-control': 'no-cache' } });
-    if (answer.ok) live = await answer.text();
-    else console.log(`::warning::${SITEMAP_URL} answered ${answer.status}; IndexNow is sent nothing this deploy`);
-  } catch (error) {
-    console.log(`::warning::${SITEMAP_URL} could not be read (${error.message}); IndexNow is sent nothing this deploy`);
+  let last = '';
+  for (let read = 1; read <= READS && live === null; read += 1) {
+    if (read > 1) await new Promise((resolve) => setTimeout(resolve, RETRY_MS));
+    try {
+      // One deadline for the request and its body.
+      const answer = await fetch(SITEMAP_URL, { headers: { 'cache-control': 'no-cache' }, signal: AbortSignal.timeout(READ_MS) });
+      if (answer.ok) live = await answer.text();
+      else last = `answered ${answer.status}`;
+    } catch (error) {
+      last = `could not be read (${error.message})`;
+    }
   }
+  if (live === null) console.log(`::warning::${SITEMAP_URL} ${last} ${READS} times; IndexNow is sent nothing this deploy`);
   const urls = live === null ? [] : changedUrls(live, built);
   console.log(`IndexNow: ${urls.length} changed address${urls.length === 1 ? '' : 'es'}${urls.length ? `: ${urls.join(' ')}` : ''}`);
   const line = `urls=${JSON.stringify(urls)}\n`;

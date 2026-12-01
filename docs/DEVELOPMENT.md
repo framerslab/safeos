@@ -494,8 +494,13 @@ registry, so a new entry there is in the sitemap at the next build. Each
 address gives the day `apps/guardian-ui/src/lib/page-last-changed.ts` holds for
 it as its `<lastmod>`: the use pages share `USES_LAST_CHANGED`. Change that day
 in the commit that changes a use page's words, its registry entry or its route,
-to that commit's UTC day; `tests/sitemap-articles.test.ts` fails when the day
-and the history disagree. A new use also needs its card
+to that commit's UTC day. The home page shows the use cards, so a change to
+`use-words.ts` or `uses.ts` moves the home page's day (`'/'`) too; a change
+inside `src/app/uses/` alone does not. `tests/sitemap-articles.test.ts` fails
+when a day and the history disagree. It reads the author day of the last
+commit that changed the files, merge commits left out, so a merge or a rebase
+on a later day keeps the day; a squash merge would make a new commit on the
+day of the merge, so these pull requests merge with a merge commit. A new use also needs its card
 (`public/uses/<slug>-card.jpg`, from the Pictures workflow's `use-cards`
 artifact) and its searched phrase in `tests/export/use-pages-export.test.ts`.
 
@@ -517,6 +522,17 @@ serve the key file, then posts that one list to
 site's crawl quota, so an unchanged page is never sent. The key is the
 32-character file `apps/guardian-ui/public/<key>.txt`, whose text is its own
 name; it is public by design, since a search engine reads it from the site.
+
+What IndexNow does not hear, and why:
+- A page changed twice in one UTC day keeps its sitemap day, so the second
+  deploy that day lists nothing new for it. The list follows the sitemap.
+- When the live sitemap cannot be read (three tries, 30 seconds each, ten
+  seconds apart), the build lists nothing and warns. Sending every address
+  on a guess would spend the site's crawl quota.
+- When the published home's check fails, the ping does not run: a deploy that
+  failed its check is not announced. The next deploy compares with the sitemap
+  that deploy published, so those addresses reach search engines through the
+  sitemap alone.
 
 ### Pictures
 

@@ -12,6 +12,7 @@
 
 import { N, listOf } from '@/app/how-it-works/numbers';
 import { CORD_SAFETY_URL, SAFE_SLEEP_URL } from '@/components/NotAMedicalDevice';
+import { DEFAULT_DELETE_AFTER_DAYS } from './alert-pictures/rules';
 import { SETUP_CAMERA_STEP, SETUP_STEPS, SETUP_STEP_COUNT } from './setup-steps';
 import { USES, type Use, type UseSlug } from './uses';
 
@@ -105,6 +106,8 @@ const MOTION_AND_SOUND: WordLink = { text: 'How the motion and sound checks work
 /** Where a watch runs, said once on each page that needs it. */
 const OPEN_IN_FRONT = 'It watches only while the page is open in front and the screen is on.';
 const ASK_ADULTS = 'Laws on recording sound differ by place.';
+/** How long an alert's picture stays: the app deletes it after this many days unless the person chooses another time. */
+const PICTURE_KEPT: Words = [' kept for ', DEFAULT_DELETE_AFTER_DAYS, ' days unless you choose another time in Settings'];
 const OFFLINE_ANSWER: Words = ['Yes, once safeos.sh has been opened online on that device. Motion and sound alerts then run in its browser with no connection.'];
 
 /** The picture of a shared link to a page whose run is Watching: its poster's camera picture. */
@@ -176,7 +179,7 @@ function pageWords(slug: UseSlug): UsePageWords {
         questions: [
           {
             question: 'Where does the alert go?',
-            answer: ['To the device that watches: an alert sound, a notification if the browser allows it, and a History entry, with a picture of the moment unless you turn pictures off.'],
+            answer: ['To the device that watches: an alert sound, a notification if the browser allows it, and a History entry with a picture of the moment,', ...PICTURE_KEPT, '.'],
           },
           {
             question: 'Can I use two phones, one by the baby and one with me?',
@@ -211,10 +214,10 @@ function pageWords(slug: UseSlug): UsePageWords {
       return {
         title: 'Old phone as a pet camera while you are out',
         description:
-          'Use an old phone, tablet or laptop as a pet camera while you are out: History keeps each alert, with its time and a picture, for when you get back.',
+          `Use an old phone, tablet or laptop as a pet camera while you are out: History keeps each alert with its time, and its picture for ${DEFAULT_DELETE_AFTER_DAYS} days.`,
         h1: 'Leave an old phone watching your pet while you are out',
         lead: [
-          'SafeOS turns an old phone, tablet or laptop into a pet camera that keeps each alert in History, with its time and a picture unless you turn pictures off, for when you get back.',
+          'SafeOS turns an old phone, tablet or laptop into a pet camera that keeps each alert in History for when you get back, with its time and a picture', ...PICTURE_KEPT, '.',
         ],
         limit: ['The alerts stay on that device. It is for a short time out, never for leaving a pet alone for long.'],
         stepsTitle: 'How to set up an old phone as a pet camera',
@@ -240,11 +243,11 @@ function pageWords(slug: UseSlug): UsePageWords {
         questions: [
           {
             question: 'Can I watch my pet live from work?',
-            answer: ['No. The alerts stay on the device at home, and History shows each one with its time and its picture, unless you turn pictures off, when you are back.'],
+            answer: ['No. The alerts stay on the device at home, and History shows each one when you are back, with its time and its picture,', ...PICTURE_KEPT, '.'],
           },
           {
             question: 'Will I know if my dog barked while I was out?',
-            answer: ['History lists each time a sound stayed loud, with its time and a picture unless you turn pictures off. It measures how loud the sound was, whatever made it.'],
+            answer: ['History lists each time a sound stayed loud, with its time and a picture', ...PICTURE_KEPT, '. It measures how loud the sound was, whatever made it.'],
           },
           {
             question: 'Can it play my voice?',
