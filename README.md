@@ -324,7 +324,7 @@ pm2 start npm --name safeos-api -- run start:api
 
 ## Run your own copy
 
-safeos.sh is a static site. GitHub builds it from this repository with [`.github/workflows/deploy-pages.yml`](.github/workflows/deploy-pages.yml), and GitHub Pages hosts it at no charge, as it does for public repositories. The checks run in the visitor's browser, and so does the object-detection model People and Wildlife use, whose files the browser downloads from Google's storage ([`detection-model-facts.ts`](apps/guardian-ui/src/lib/detection-model-facts.ts)). A copy of your own on GitHub Pages takes six steps:
+safeos.sh is a static site. GitHub builds it from this repository with [`.github/workflows/deploy-pages.yml`](.github/workflows/deploy-pages.yml), and GitHub Pages hosts it at no charge, as it does for public repositories. The checks run in the visitor's browser, and so does the object-detection model People and Wildlife use, whose files the browser downloads from Google's storage ([`detection-model-facts.ts`](apps/guardian-ui/src/lib/detection-model-facts.ts)). A copy of your own on GitHub Pages takes these steps:
 
 1. Fork the repository, or push this code to a public repository of your own. If GitHub asks, turn on the copy's workflows in its Actions tab.
 2. In the copy's Settings → Pages, under **Build and deployment**, set **Source** to **GitHub Actions**.
