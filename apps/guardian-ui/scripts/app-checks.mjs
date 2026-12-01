@@ -4666,8 +4666,16 @@ export async function checkApp(browser, baseUrl, outDir) {
     check(pathOf(page) === '/security', `the press opened ${pathOf(page)}, not /security`);
     const offered = await page.getByRole('button', { name: 'Download detection model', exact: true }).waitFor({ timeout: 20_000 }).then(() => true, () => false);
     check(offered, '/security/ shows no button "Download detection model"');
+    // The live picture shows before the model is downloaded, with one camera;
+    // nothing starts watching, and one line says why.
+    const said = await page.getByText('The person model must download before watching can start.', { exact: true }).first()
+      .waitFor({ timeout: 20_000 }).then(() => true, () => false);
+    check(said, '/security/ does not say the person model must download before watching can start');
+    await page.waitForFunction(() => window.__camera.requests >= 1, null, { timeout: 20_000 }).catch(() => {});
     const asked = await cameraRequests(page);
-    check(asked === 0, `the camera was asked for ${asked} times`);
+    check(asked === 1, `the camera was asked for ${asked} times, not once for the live picture`);
+    const stops = await page.getByRole('button', { name: /^Stop/ }).count();
+    check(stops === 0, `/security/ shows ${stops} Stop keys before the model is downloaded`);
   }, { script: FAKE_CAMERA });
 
   await open({ name: 'the last watch', width: 390, look: 'light' }, async (page, context, check) => {

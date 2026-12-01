@@ -27,9 +27,11 @@ import {
   selectIsTriggered,
   selectPersonExcess,
   selectHasExcess,
+  START_WAIT_CHOICES,
   type SecurityState,
   type IntrusionFrame,
 } from '../src/stores/security-store';
+import { mergeFrameSettings } from '../src/stores/merge-frame-settings';
 
 // =============================================================================
 // Helper Functions
@@ -80,6 +82,18 @@ describe('Security Store', () => {
       expect(DEFAULT_SECURITY_SETTINGS.alerts.tts.enabled).toBe(true);
     });
 
+    it('waits 10 seconds before watching starts, from a choice of 0, 10, 30 or 60', () => {
+      expect(DEFAULT_SECURITY_SETTINGS.armingCountdown).toBe(10);
+      expect(START_WAIT_CHOICES).toEqual([0, 10, 30, 60]);
+    });
+
+    it("keeps a person's saved wait of 30 seconds: only the default changed", () => {
+      const current = { settings: { ...DEFAULT_SECURITY_SETTINGS } };
+      const merged = mergeFrameSettings({ settings: { ...DEFAULT_SECURITY_SETTINGS, armingCountdown: 30 } }, current);
+      expect(merged.settings.armingCountdown).toBe(30);
+      expect(mergeFrameSettings({ settings: { allowedPersons: 2 } }, current).settings.armingCountdown).toBe(10);
+    });
+
     it('should have alert settings', () => {
       expect(DEFAULT_SECURITY_SETTINGS.alerts.sirenVolume).toBeGreaterThan(0);
       expect(DEFAULT_SECURITY_SETTINGS.alerts.flashEnabled).toBe(true);
@@ -121,6 +135,27 @@ describe('Security Store', () => {
     it('should set arming state directly', () => {
       useSecurityStore.getState().setArmingState('armed');
       expect(useSecurityStore.getState().armingState).toBe('armed');
+    });
+
+    it('starts watching at once when the wait is 0 seconds', () => {
+      useSecurityStore.getState().updateSettings({ armingCountdown: 0 });
+      useSecurityStore.getState().arm();
+      expect(useSecurityStore.getState()).toMatchObject({ armingState: 'armed', armingTimeRemaining: 0 });
+    });
+
+    it('Start now ends the wait and starts watching at once', () => {
+      useSecurityStore.getState().arm();
+      expect(useSecurityStore.getState()).toMatchObject({ armingState: 'arming', armingTimeRemaining: 10 });
+      useSecurityStore.getState().armNow();
+      expect(useSecurityStore.getState()).toMatchObject({ armingState: 'armed', armingTimeRemaining: 0 });
+    });
+
+    it('Start now does nothing when no wait runs', () => {
+      useSecurityStore.getState().armNow();
+      expect(useSecurityStore.getState().armingState).toBe('disarmed');
+      useSecurityStore.setState({ armingState: 'triggered' });
+      useSecurityStore.getState().armNow();
+      expect(useSecurityStore.getState().armingState).toBe('triggered');
     });
 
     it('should transition to armed when countdown completes', () => {
@@ -412,9 +447,9 @@ describe('Helper Functions', () => {
 
   describe('getArmingStateLabel', () => {
     it('should return correct labels', () => {
-      expect(getArmingStateLabel('disarmed')).toBe('Disarmed');
-      expect(getArmingStateLabel('arming')).toBe('Arming...');
-      expect(getArmingStateLabel('armed')).toBe('Armed');
+      expect(getArmingStateLabel('disarmed')).toBe('Not watching');
+      expect(getArmingStateLabel('arming')).toBe('Starting');
+      expect(getArmingStateLabel('armed')).toBe('Watching');
       expect(getArmingStateLabel('triggered')).toBe('Alert');
     });
   });

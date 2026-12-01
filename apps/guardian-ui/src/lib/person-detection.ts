@@ -283,9 +283,10 @@ export class PersonDetector {
   }
 
   /**
-   * Force a detection without motion threshold
+   * Force a detection without motion threshold. `keepFrame: false` skips the
+   * frame's picture, for a check whose frame nobody keeps.
    */
-  async forceDetection(video: HTMLVideoElement): Promise<PersonDetectionResult | null> {
+  async forceDetection(video: HTMLVideoElement, { keepFrame = true }: { keepFrame?: boolean } = {}): Promise<PersonDetectionResult | null> {
     if (!this.canvas || !this.ctx) {
       return null;
     }
@@ -331,7 +332,7 @@ export class PersonDetector {
         personCount: personDetections.length,
         detections: personDetections,
         processingTimeMs: performance.now() - startTime,
-        frameData: this.captureFrame(),
+        frameData: keepFrame ? this.captureFrame() : undefined,
         timestamp: now,
         motionTriggered: false,
       };

@@ -18,22 +18,23 @@ it.each(['security', 'wildlife'])('%s waits for setup and explicit model agreeme
   expect(network.mock.calls.filter(([url]) => String(url) === MODEL_URL)).toHaveLength(0);
 });
 
-it('security cannot be armed until the detection model is ready', async () => {
+it('People cannot start watching until the detection model is ready', async () => {
   prepareBrowser();
   finishSetup();
   const store = require('@/stores/security-store').useSecurityStore;
   const Page = require('@/app/security/page').default;
   render(<Page />);
   await act(async () => {});
-  // Armed with no model would show an armed system that watches nothing.
-  // The arm key asks the other tabs first, so each press is given its answer.
-  fireEvent.click(screen.getByRole('button', { name: /arm system/i }));
+  // Watching with no model would show a watch that checks nothing.
+  // The start key asks the other tabs first, so each press is given its answer.
+  expect(screen.getByText('The person model must download before watching can start.')).toBeTruthy();
+  fireEvent.click(screen.getByRole('button', { name: 'Start watching' }));
   await act(async () => {});
   expect(store.getState().armingState).toBe('disarmed');
 
   await agreeIfOffered();
   await waitFor(() => expect(screen.getByText('AI: Ready')).toBeTruthy());
-  fireEvent.click(screen.getByRole('button', { name: /arm system/i }));
+  fireEvent.click(screen.getByRole('button', { name: 'Start watching' }));
   await act(async () => {});
   expect(store.getState().armingState).not.toBe('disarmed');
 });
