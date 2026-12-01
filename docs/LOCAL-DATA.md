@@ -60,7 +60,8 @@ later loads, while the browser cannot read its saved sessions, and when another
 address is saved while set-up reads or checks it. Restored while no address is saved, it
 goes to no server, and a server saved later gives this browser a new session. Kept by
 the browser, it is bound to the address saved as a page loads, so pages that start no set-up
-(History, Webhooks, Export, Admin) send it to no address saved later. When the
+(History, Webhooks, Export, Admin) send it to no address saved later; when storage refuses
+to keep that binding, a sync sends it nowhere. When the
 newly saved server cannot be reached, the session of the server used before
 stays on this device, its token goes nowhere, and saving that server's address
 again uses it once more. Sign out ends a session at the server that issued it.

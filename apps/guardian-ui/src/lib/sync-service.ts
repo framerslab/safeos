@@ -17,7 +17,7 @@ import {
   cacheStream,
 } from './client-db';
 import { isStaticMode, getApiUrl } from './env';
-import { sessionTokenFor } from './session-address';
+import { isServerToken, sessionTokenFor } from './session-address';
 
 // =============================================================================
 // Configuration
@@ -242,8 +242,13 @@ function getSessionToken(apiUrl: string): string {
     const stored = localStorage.getItem('safeos-auth');
     if (stored) {
       const parsed = JSON.parse(stored);
+      const state = parsed.state;
+      if (!state) return '';
+      // A server token kept here with no server is one whose binding storage refused to keep (the page
+      // binds it as it loads): it goes to no address.
+      if (isServerToken(state.sessionToken) && !state.sessionServerUrl) return '';
       // A server session's token goes only to the server that issued it.
-      return (parsed.state ? sessionTokenFor(parsed.state, apiUrl) : null) || '';
+      return sessionTokenFor(state, apiUrl) || '';
     }
   } catch {
     // Ignore
