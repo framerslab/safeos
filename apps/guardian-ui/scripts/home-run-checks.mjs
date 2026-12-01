@@ -448,8 +448,10 @@ export async function checkRunPolicies(browser, baseUrl, runs) {
   // Watching's "Alerts" from its alert on, words at both feet), and the
   // recorder keeps the words of the held moment alone, so the key is read
   // against the recording's whole box: a key outside it covers no word of any
-  // frame.
-  for (const width of [320, 360, 390, 430, 480, 768, 1024, 1280, 1440, 1920]) {
+  // frame. Each title and each call stands on one line: its words are at most
+  // 1.6 times its line-height tall. The words are measured, not the box, as
+  // the call's box is 44 px tall at any line count.
+  for (const width of [320, 360, 390, 430, 480, 768, 820, 1024, 1280, 1440, 1920]) {
     await inContext('both players at ' + width + ' px', {
       viewport: { width, height: width < 768 ? 844 : 900 }, isMobile: width < 768, hasTouch: width < 768,
       reducedMotion: 'reduce', serviceWorkers: 'block',
@@ -460,6 +462,12 @@ export async function checkRunPolicies(browser, baseUrl, runs) {
         const box = (element) => {
           const rect = element.getBoundingClientRect();
           return { left: rect.left, right: rect.right, top: rect.top, bottom: rect.bottom, width: rect.width, height: rect.height };
+        };
+        const words = (element) => {
+          const range = document.createRange();
+          range.selectNodeContents(element);
+          const { height } = range.getBoundingClientRect();
+          return { words: element.textContent.trim(), height, line: parseFloat(getComputedStyle(element).lineHeight) };
         };
         const small = [];
         const walker = document.createTreeWalker(section, NodeFilter.SHOW_TEXT);
@@ -477,6 +485,7 @@ export async function checkRunPolicies(browser, baseUrl, runs) {
             key: box(player.querySelector('.home-run__toggle')),
             title: box(player.querySelector('.home-run__title')),
             call: box(player.querySelector('.home-run__call')),
+            lines: [words(player.querySelector('.home-run__title')), words(player.querySelector('.home-run__call'))],
           })),
           small,
           page: document.documentElement.scrollWidth,
@@ -492,7 +501,11 @@ export async function checkRunPolicies(browser, baseUrl, runs) {
         assert.ok(left.frame.bottom <= right.frame.top && Math.abs(left.frame.left - right.frame.left) < 1,
           'The players are not stacked at ' + width + ' px: ' + JSON.stringify([left.frame, right.frame]));
       }
-      for (const { id, frame, recording, key, title, call } of seen.players) {
+      for (const { id, frame, recording, key, title, call, lines } of seen.players) {
+        for (const line of lines) {
+          assert.ok(line.line > 0 && line.height > 0 && line.height <= line.line * 1.6,
+            id + ': "' + line.words + '" is not one line at ' + width + ' px: ' + JSON.stringify(line));
+        }
         assert.ok(key.left >= frame.left && key.right <= frame.right && key.top >= frame.top && key.bottom <= frame.bottom
           && key.width >= 43.5 && key.height >= 43.5, id + "'s key is not a 44 px key inside its frame at " + width + ' px: ' + JSON.stringify(key));
         assert.ok(key.bottom <= recording.top + 0.5 || key.top >= recording.bottom - 0.5
