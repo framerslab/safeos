@@ -773,11 +773,12 @@ describe('the browser checks and what stays on this device', () => {
       one('h1'),
       one('.home-lead'),
     ];
-    expect(blocks.every(Boolean)).toBe(true);
     const texts = blocks.flatMap((block) => (block ? homeWordingInputs(block) : []));
     const sightings = homeWordingInputs(page.body).flatMap((text) => text.split(/(?<=[.?!])\s+/)).filter((sentence) => /sighting/i.test(sentence));
-    expect(sightings.length).toBeGreaterThan(3);
     for (const text of [...texts, ...sightings]) expect([text, text.match(banned)?.[0]]).toEqual([text, undefined]);
+    // Every block it reads is on the page, and the page names a sighting in more than three sentences.
+    expect(blocks.every(Boolean)).toBe(true);
+    expect(sightings.length).toBeGreaterThan(3);
   });
 
   it('reads the stillness range from the setting’s own bounds', () => {

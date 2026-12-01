@@ -294,7 +294,8 @@ const UNBACKED_CLAIMS: Phrase[] = [
   { pattern: /\bViT\b|transformers\.js/i, why: 'the ViT analyzer is not wired into the app' },
   { pattern: /night vision/i, why: 'nothing implements night vision' },
   { pattern: /unusual (activity|stillness)/i, why: 'nothing detects unusual activity' },
-  { pattern: /\bbark(s|ing)?\b|\bmeow/i, why: 'the sound alert is a loudness threshold; it recognises no animal sound' },
+  // The one sentence that names a bark says the alert cannot tell it from another loud sound.
+  { pattern: /(?<!cannot tell a )\bbark(s|ing)?\b|\bmeow/i, why: 'the sound alert is a loudness threshold; it recognises no animal sound' },
   { pattern: /cry (recognition|detection)|distress (detection|calls?)|distinguish between normal sleep sounds/i, why: 'a crying pattern only shows in the overlay; the alert is a loudness threshold' },
   { pattern: /escape attempt|\bescaping\b|\bescaped\b|escape artist/i, why: 'nothing detects an escape; the monitor compares frames' },
   { pattern: /theft prevention|intruder detection/i, why: 'Security counts people in view; it prevents nothing' },

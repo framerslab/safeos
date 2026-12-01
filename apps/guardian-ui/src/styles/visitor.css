@@ -1022,44 +1022,6 @@ html.light .maker-mark__image--light {
   list-style: none;
 }
 
-.home-benefits {
-  display: grid;
-  gap: 16px;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
-.home-benefit {
-  min-width: 0;
-  padding: 24px;
-  border-radius: 12px;
-  background: var(--color-steel-900);
-  color: var(--visitor-panel-ink);
-}
-
-.home-benefit .home-h3 {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  margin-bottom: 8px;
-}
-
-.home-benefit .home-h3 span {
-  flex: none;
-  color: var(--look-accent);
-}
-
-.home-benefit :is(.home-h3, .home-p) {
-  color: inherit;
-}
-
-@media (min-width: 48em) {
-  .home-benefits {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-  }
-}
-
 .home-detection .home-h2,
 .home-detection__lead {
   text-align: center;
@@ -1068,6 +1030,11 @@ html.light .maker-mark__image--light {
 .home-detection__lead {
   max-width: 48ch;
   margin-inline: auto;
+}
+
+/* The one-device block's first line, between its heading and its steps. */
+.home-how__lead {
+  margin-bottom: 24px;
 }
 
 .home-detection > .home-wrap {
@@ -1410,6 +1377,7 @@ html.light .maker-mark__image--light {
 }
 
 .home-start__done,
+.home-lead,
 .home-statement,
 .home-needs-script {
   margin: 16px 0 0;
@@ -1486,9 +1454,18 @@ html[data-app-started='true'] .home-needs-script {
   min-width: 0;
 }
 
+/* A player's frame: its key on top, then the recording, square, under it. */
 .home-run__frame {
   --run-poster: var(--run-dark);
   position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+}
+
+.home-run__screen {
+  position: relative;
+  align-self: stretch;
   aspect-ratio: 1;
   background: var(--color-steel-900);
 }
@@ -1561,13 +1538,12 @@ html.reduce-motion .home-run__frame[data-loading='true']::after {
 }
 
 /* Each player's own Play or Pause key, inside its frame at the top left,
-   44 px or more, solid so its words read over any frame. No recorded poster
-   holds words there; the words at its foot would sit under a key there. */
+   44 px or more, above the recording and never over it: every corner of both
+   recordings holds words in some frame (Lost and Found's "Watch for" and
+   "Mute alerts" in its first two seconds, Watching's "Alerts" from its alert
+   on, words at both feet). */
 .home-run__toggle {
-  position: absolute;
-  z-index: 2;
-  top: 8px;
-  left: 8px;
+  margin: 8px;
   display: inline-grid;
   place-items: center;
   min-width: 44px;
@@ -1724,6 +1700,7 @@ html.reduce-motion .home-run__frame[data-loading='true']::after {
   }
 
   .home-headline,
+  .home-lead,
   .home-statement {
     text-align: center;
   }
@@ -2062,10 +2039,6 @@ html.reduce-motion .home-run__frame[data-loading='true']::after {
   margin-top: 0;
 }
 
-.home-free__stars {
-  color: var(--color-steel-200);
-}
-
 .home-free__links {
   margin-top: 8px;
 }
@@ -2131,10 +2104,6 @@ html.reduce-motion .home-run__frame[data-loading='true']::after {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   row-gap: 16px;
-}
-
-.home-closing .home-h2 {
-  margin-bottom: 0;
 }
 
 .home-closing__words {
