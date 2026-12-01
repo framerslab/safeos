@@ -8,7 +8,8 @@
  *   enough to show whole; one description short enough to show whole; one
  *   h1; a canonical address on https://safeos.sh; a breadcrumb trail a parser
  *   reads; the page in the sitemap with its day; and links to it from the
- *   footer, the home page's card and /uses/;
+ *   footer, the home page's card and /uses/; and a shared-link card of its
+ *   own under /uses/, never the home page's card, which carries words;
  * - the first paragraph after the h1 is the page's lead, it names the phrase
  *   people search, and it does not open on "It" or "Point it", so a snippet
  *   or a summary can quote it alone;
@@ -143,6 +144,25 @@ describe.each(PAGES)('$address as search engines read it', ({ address, key, titl
     expect({ address, lastmod: entry?.match(/<lastmod>(\d{4}-\d{2}-\d{2})/)?.[1] ?? null })
       .toEqual({ address, lastmod: expect.stringMatching(/^\d{4}-\d{2}-\d{2}$/) });
   });
+
+  it('shares a card of its own, never the home page\'s card with its words', () => {
+    const doc = page();
+    const content = (selector: string) => doc.querySelector(selector)?.getAttribute('content') ?? null;
+    const card = content('meta[property="og:image"]');
+    const x = content('meta[name="twitter:image"]');
+    const cardPath = card ? new URL(card, `${SITE}/`).pathname : null;
+    expect({ address, card: cardPath, x: x ? new URL(x, `${SITE}/`).pathname : null })
+      .toEqual({ address, card: expect.stringMatching(/^\/uses\/[a-z-]+-card\.jpg$/), x: cardPath });
+    expect({ address, exported: !!cardPath && fs.existsSync(path.join(OUT, cardPath)) }).toEqual({ address, exported: true });
+  });
+});
+
+it('gives each of the six pages a card address of its own', () => {
+  const cards = PAGES.map(({ address }) => {
+    const card = read(address).querySelector('meta[property="og:image"]')?.getAttribute('content');
+    return card ? new URL(card, `${SITE}/`).pathname : null;
+  });
+  expect(new Set(cards).size).toEqual(PAGES.length);
 });
 
 describe('the internal links to each use page', () => {

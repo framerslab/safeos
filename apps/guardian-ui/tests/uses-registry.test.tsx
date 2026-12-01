@@ -226,6 +226,29 @@ describe('each use page answers what people search, and shares a card of its own
     const bytes = fs.readFileSync(file);
     expect({ slug, size: pictureSize(bytes), whole: jpegIsWhole(bytes) }).toEqual({ slug, size: { width: 1200, height: 630 }, whole: true });
   });
+
+  it('/uses/ shares its own card: a committed 1200 by 630 JPEG, never the home page\'s or a use page\'s', () => {
+    // The home card carries the site's words; Google asks for no generic image and no text in og:image
+    // (https://developers.google.com/search/docs/appearance/google-images).
+    // eslint-disable-next-line @typescript-eslint/no-var-requires
+    const { metadata } = require('@/app/uses/page') as {
+      metadata: {
+        openGraph?: { images?: { url: string; width: number; height: number; alt: string; type: string }[] };
+        twitter?: { images?: { url: string; alt: string }[] };
+      };
+    };
+    const card = metadata.openGraph?.images?.[0];
+    const shared = metadata.twitter?.images?.[0];
+    const own = '/uses/uses-card.jpg';
+    expect({ card: card?.url, x: shared?.url }).toEqual({ card: own, x: own });
+    expect({ width: card?.width, height: card?.height, type: card?.type }).toEqual({ width: 1200, height: 630, type: 'image/jpeg' });
+    expect({ alt: shared?.alt }).toEqual({ alt: card?.alt });
+    expect({ alt: card?.alt }).toEqual({ alt: expect.stringMatching(/\S/) });
+    const file = path.resolve(__dirname, '..', 'public', own.slice(1));
+    expect({ committed: fs.existsSync(file) }).toEqual({ committed: true });
+    const bytes = fs.readFileSync(file);
+    expect({ size: pictureSize(bytes), whole: jpegIsWhole(bytes) }).toEqual({ size: { width: 1200, height: 630 }, whole: true });
+  });
 });
 
 describe('the use pages\' steps give their outside facts with their sources, and Nap Mode\'s checks', () => {
