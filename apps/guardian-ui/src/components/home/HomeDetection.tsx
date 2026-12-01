@@ -61,7 +61,7 @@ const cards: DetectionCard[] = [
     title: 'Lost and Found',
     tags: ['COCO-SSD boxes, then colour and outline', <>{modelSize}, after you agree</>],
     glyph: <WayGlyph way="lost-found" />,
-    summary: <>Add <Num>{MIN_PET_PHOTOS}</Num> to <Num>{MAX_PET_PHOTOS}</Num> photos of your pet and say whether it is a dog, a cat or another animal. Once you agree to its download, the object-detection model leaves out every part where it boxes a person and, for a dog or a cat, cuts each photo and the camera’s picture down to the dogs or cats it boxes. The browser compares those parts by their colours, <Num>5</Num> main colours, outline on an <Num>8</Num> by <Num>8</Num> grid and size, up to twice a second, fewer on a slow device.</>,
+    summary: <>Add <Num>{MIN_PET_PHOTOS}</Num> to <Num>{MAX_PET_PHOTOS}</Num> photos of your pet. Setup asks whether it is a dog, a cat or another animal. Once you agree to its download, the object-detection model leaves out every part where it boxes a person and, for a dog or a cat, cuts each photo and the camera’s picture down to the dogs or cats it boxes. The browser compares those parts by their colours, <Num>5</Num> main colours, outline on an <Num>8</Num> by <Num>8</Num> grid and size, up to twice a second, fewer on a slow device.</>,
     details: [
       'It alerts when a part of the picture has colours and shape like your pet’s photos, so you can look and compare.',
       'Another cat or dog of similar colours can raise it too, a part where the model misses a person is compared like the rest, and a pet the model does not box, far away, at night or half hidden, is missed.',
