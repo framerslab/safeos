@@ -38,8 +38,9 @@ export const isServerToken = (token: unknown): token is string =>
 
 /**
  * The session token to send to the server at `address`, or null. A server session's token goes only
- * to the server that issued it. A session saved before this browser kept its server goes to the
- * address saved now; set-up binds it to the server that takes its token.
+ * to the server that issued it. A session saved before this browser kept its server is bound to the
+ * address saved as the page loads, and set-up binds it to the server that takes its token; one held
+ * with no server goes to the address saved now.
  */
 export function sessionTokenFor(
   state: { sessionToken: string | null; sessionServerUrl?: string | null },
@@ -51,10 +52,20 @@ export function sessionTokenFor(
   return token;
 }
 
-/** The host name of an address in lower case, or '' when it does not parse. */
-function hostOf(address: string): string {
+/** The scheme a socket address shares a default port with: ws with http, wss with https. */
+const SOCKET_SCHEMES: Record<string, string> = { 'ws:': 'http:', 'wss:': 'https:' };
+const DEFAULT_PORTS: Record<string, string> = { 'http:': '80', 'https:': '443' };
+
+/**
+ * The host name in lower case and the port of an address, the default port of its scheme when it
+ * names none (ws as http, wss as https), or '' when it does not parse.
+ */
+function hostAndPort(address: string): string {
   try {
-    return new URL(address.trim()).hostname;
+    const url = new URL(address.trim());
+    const scheme = SOCKET_SCHEMES[url.protocol] ?? url.protocol;
+    const port = url.port || DEFAULT_PORTS[scheme] || '';
+    return `${url.hostname}:${port}`;
   } catch {
     return '';
   }
@@ -63,7 +74,8 @@ function hostOf(address: string): string {
 /**
  * The session token to offer a live connection at `socketUrl`, or null: the token `sessionTokenFor`
  * gives for the API address saved now, and for a server session only while the socket is on the host
- * of the server that issued it. The socket's scheme and port may differ from the API address.
+ * and port of the server that issued it, which serves its live connection on its own port. The
+ * socket's scheme and path may differ from the API address.
  */
 export function socketTokenFor(
   state: { sessionToken: string | null; sessionServerUrl?: string | null },
@@ -72,6 +84,6 @@ export function socketTokenFor(
 ): string | null {
   const token = sessionTokenFor(state, apiAddress);
   if (!token || !isServerToken(token) || !state.sessionServerUrl) return token;
-  const host = hostOf(state.sessionServerUrl);
-  return host !== '' && hostOf(socketUrl) === host ? token : null;
+  const server = hostAndPort(state.sessionServerUrl);
+  return server !== '' && hostAndPort(socketUrl) === server ? token : null;
 }

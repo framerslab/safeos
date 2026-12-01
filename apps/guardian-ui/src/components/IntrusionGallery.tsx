@@ -453,7 +453,10 @@ export function IntrusionGallery({ className = '', limit }: IntrusionGalleryProp
     const from = askedFrom.current;
     requestAnimationFrame(() => from?.focus());
   };
-  const focusHeading = () => requestAnimationFrame(() => headingRef.current?.focus());
+  // After a bulk delete and its read, focus that left (with the question, or with a heading the read
+  // replaced) goes to an open picture's Close key or the gallery heading; focus a person has moved,
+  // as into a picture opened while the read waited, stays.
+  const focusHeading = () => requestAnimationFrame(() => { if (focusIsLost()) (closeRef.current ?? headingRef.current)?.focus(); });
   const closeViewer = () => {
     setViewingFrame(null);
     const opener = viewerOpenedFrom.current;

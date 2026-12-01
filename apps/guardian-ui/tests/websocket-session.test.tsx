@@ -123,11 +123,13 @@ it('ignores a late close from the previous session after the new socket connects
 
 it('does not offer the session to the socket once the saved server address is not the one that issued it', async () => {
   mockApiAddress = 'https://next.example';
-  useAuthStore.setState({ sessionToken: 'live-session', sessionServerUrl: 'http://127.0.0.1:3001', isInitialized: true });
+  // The server that issued the session serves its live connection on its own port.
+  const issuer = url.replace(/^ws:/, 'http:');
+  useAuthStore.setState({ sessionToken: 'live-session', sessionServerUrl: issuer, isInitialized: true });
   renderHook(() => useWebSocket(url, options));
   await act(async () => { await new Promise(resolve => setTimeout(resolve, 100)); });
   expect(tokens).toEqual([]);
-  mockApiAddress = 'http://127.0.0.1:3001';
+  mockApiAddress = issuer;
   const client = new WebSocketClient(url, options);
   classClients.push(client);
   client.connect();
@@ -136,7 +138,7 @@ it('does not offer the session to the socket once the saved server address is no
 });
 
 it('connects again once the saved API address names the server that issued the session again', async () => {
-  const issuer = 'http://127.0.0.1:3001';
+  const issuer = url.replace(/^ws:/, 'http:');
   mockApiAddress = issuer;
   useAuthStore.setState({ sessionToken: 'live-session', sessionServerUrl: issuer, isInitialized: true });
   const { result } = renderHook(() => useWebSocket(url, options));

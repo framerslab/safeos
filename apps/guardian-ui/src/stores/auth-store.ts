@@ -940,6 +940,27 @@ async function signOut(session: SessionState): Promise<void> {
   session.write(work, SIGNED_OUT);
 }
 
+/**
+ * A server token the browser kept with no server, saved before SafeOS kept its server, is bound as the
+ * page loads to the address saved then (UNKNOWN_SERVER while none is saved). Pages that start no
+ * set-up, as History, Webhooks, Export and Admin, then send it to no address saved later, and the
+ * binding is kept for later loads.
+ */
+function bindKeptSession(persisted: unknown): Partial<AuthState> {
+  const state = (persisted ?? {}) as Partial<AuthState>;
+  if (!serverToken(state.sessionToken) || state.sessionServerUrl) return state;
+  const sessionServerUrl = unconfirmedServer(state.sessionToken);
+  try {
+    const kept = JSON.parse(localStorage.getItem('safeos-auth') || 'null');
+    if (kept?.state?.sessionToken === state.sessionToken && !kept.state.sessionServerUrl) {
+      localStorage.setItem('safeos-auth', JSON.stringify({ ...kept, state: { ...kept.state, sessionServerUrl } }));
+    }
+  } catch {
+    // A failed write leaves the binding for this load only.
+  }
+  return { ...state, sessionServerUrl };
+}
+
 // =============================================================================
 // Store
 // =============================================================================
@@ -1102,6 +1123,7 @@ export const useAuthStore = create<AuthState>()(
     {
       name: 'safeos-auth',
       storage: createJSONStorage(() => localStorage),
+      merge: (persisted, current) => ({ ...current, ...bindKeptSession(persisted) }),
       partialize: (state) => ({
         sessionToken: state.sessionToken,
         sessionServerUrl: state.sessionServerUrl,
