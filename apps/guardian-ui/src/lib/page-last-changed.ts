@@ -9,8 +9,17 @@
  * @module lib/page-last-changed
  */
 
+import { USES, USES_PATH } from './uses';
+
+/**
+ * The day /uses/ or any use's page last changed. The use pages are listed
+ * from the uses registry, so they share one day: change it with any of them.
+ */
+export const USES_LAST_CHANGED = '2026-11-30';
+
 export const PAGE_LAST_CHANGED: Record<string, string> = {
-  '/': '2026-11-29',
+  ...Object.fromEntries([USES_PATH, ...USES.map(({ path }) => path)].map((path) => [path.replace(/\/$/, ''), USES_LAST_CHANGED])),
+  '/': '2026-11-30',
   '/how-it-works': '2026-11-28',
   '/about': '2026-11-28',
   '/faq': '2026-11-28',

@@ -55,6 +55,7 @@ import { readFileSync, readdirSync, statSync } from 'node:fs';
 import path from 'node:path';
 import { test, expect, type Browser, type Page } from '@playwright/test';
 import { setUpDevice } from './helpers/seeded-device';
+import { USES } from '../src/lib/uses';
 
 test.skip(({ browserName }) => browserName !== 'chromium', 'One browser reads the computed type');
 
@@ -116,7 +117,7 @@ const stepOf = (width: number): number => (width >= 1440 ? 3 : width >= 1024 ? 2
 // The walk runs from apps/guardian-ui, as CI runs it.
 const APP_DIR = path.join(process.cwd(), 'src', 'app');
 
-/** Every page.tsx under src/app as its address; each post of the blog by its slug. */
+/** Every page.tsx under src/app as its address; each post of the blog and each use's page by its slug. */
 function routes(): string[] {
   const found: string[] = [];
   const walk = (dir: string, parts: string[]) => {
@@ -130,6 +131,10 @@ function routes(): string[] {
               .filter((f) => f.endsWith('.tsx') && f !== 'parts.tsx')
               .map((f) => f.replace(/\.tsx$/, ''));
             for (const slug of posts) found.push(`/blog/${slug}/`);
+          }
+          // Each use's page, from the uses registry that builds them.
+          if (name === '[slug]' && parts.join('/') === 'uses') {
+            for (const use of USES) found.push(use.path);
           }
           continue;
         }

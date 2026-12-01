@@ -1,7 +1,7 @@
 /**
  * Dynamic sitemap.xml generation
  *
- * Every public page and every post the blog builds, each with the day the
+ * Every public page, the use pages among them, and every post the blog builds, each with the day the
  * page-dates record (lib/page-last-changed) holds for its last change. A page
  * with no entry there has no day to give, and the sitemap's test fails.
  *
@@ -11,10 +11,12 @@
 import { MetadataRoute } from 'next';
 import { POSTS } from './blog/posts';
 import { PAGE_LAST_CHANGED } from '@/lib/page-last-changed';
+import { USES, USES_PATH } from '@/lib/uses';
 
 export default function sitemap(): MetadataRoute.Sitemap {
   const siteUrl = (process.env.NEXT_PUBLIC_SITE_URL || 'https://safeos.sh').replace(/\/+$/, '');
-  const lastChanged = (path: string) => new Date(`${PAGE_LAST_CHANGED[path]}T00:00:00Z`);
+  // The page-dates record names a page without its closing slash.
+  const lastChanged = (path: string) => new Date(`${PAGE_LAST_CHANGED[path === '/' ? path : path.replace(/\/+$/, '')]}T00:00:00Z`);
 
   const url = (path: string) => {
     const pathname = path.startsWith('/') ? path : `/${path}`;
@@ -29,6 +31,9 @@ export default function sitemap(): MetadataRoute.Sitemap {
   }> = [
     { path: '/', changeFrequency: 'weekly', priority: 1 },
     { path: '/how-it-works', changeFrequency: 'monthly', priority: 0.8 },
+    // The uses page and each use's page, from the uses registry.
+    { path: USES_PATH, changeFrequency: 'monthly', priority: 0.7 },
+    ...USES.map(({ path }) => ({ path, changeFrequency: 'monthly' as const, priority: 0.7 })),
     { path: '/about', changeFrequency: 'monthly', priority: 0.7 },
     { path: '/faq', changeFrequency: 'monthly', priority: 0.7 },
     { path: '/help', changeFrequency: 'monthly', priority: 0.6 },

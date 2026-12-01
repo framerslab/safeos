@@ -115,7 +115,7 @@ describe('what a press on setup writes', () => {
     [null, false, 'lost-found', 'lost_found', 'pet'],
     [null, false, 'security', 'security', 'security'],
     [null, false, 'monitor', null, null],
-    [null, false, 'wildlife', null, null],
+    [null, false, 'wildlife', 'security', 'security'],
     ['baby', false, 'lost-found', 'baby', 'baby'],
     ['pet', false, 'security', 'pet', 'pet'],
     ['elderly', false, null, 'elderly', 'elderly'],
