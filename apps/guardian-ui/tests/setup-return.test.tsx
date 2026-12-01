@@ -139,7 +139,8 @@ it("chooses A lost pet for Lost and Found's row and An empty place for People's 
   cleanup();
 
   await opened('/setup/?next=wildlife');
-  expect(checkedNames()).toEqual(['An empty place']);
+  expect(checked('An empty place')).toBe(true);
+  expect(checkedNames()).toHaveLength(1);
   expect(words(lastKey())).toBe('Open Wildlife');
   expect(useOnboardingStore.getState().selectedScenario).toBeNull();
   cleanup();
