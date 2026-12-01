@@ -440,9 +440,15 @@ export async function checkRunPolicies(browser, baseUrl, runs) {
   });
 
   // At every width each player's title and call share one row under its
-  // frame, the key in each frame is 44 px or more, nothing is under 14 px and
-  // the page does not scroll sideways. From 768 px the players stand side by
-  // side; under it they stack, Lost and Found first.
+  // frame, the key in each frame is 44 px or more and covers no part of the
+  // recording, nothing is under 14 px and the page does not scroll sideways.
+  // From 768 px the players stand side by side; under it they stack, Lost and
+  // Found first. Every corner of both recordings holds words in some frame
+  // (Lost and Found's "Watch for" and "Mute alerts" in its first two seconds,
+  // Watching's "Alerts" from its alert on, words at both feet), and the
+  // recorder keeps the words of the held moment alone, so the key is read
+  // against the recording's whole box: a key outside it covers no word of any
+  // frame.
   for (const width of [320, 360, 390, 430, 480, 768, 1024, 1280, 1440, 1920]) {
     await inContext('both players at ' + width + ' px', {
       viewport: { width, height: width < 768 ? 844 : 900 }, isMobile: width < 768, hasTouch: width < 768,
@@ -467,6 +473,7 @@ export async function checkRunPolicies(browser, baseUrl, runs) {
           players: [...section.querySelectorAll('[data-player]')].map((player) => ({
             id: player.dataset.player,
             frame: box(player.querySelector('.home-run__frame')),
+            recording: box(player.querySelector('.home-run__screen') ?? player.querySelector('.home-run__frame')),
             key: box(player.querySelector('.home-run__toggle')),
             title: box(player.querySelector('.home-run__title')),
             call: box(player.querySelector('.home-run__call')),
@@ -485,9 +492,14 @@ export async function checkRunPolicies(browser, baseUrl, runs) {
         assert.ok(left.frame.bottom <= right.frame.top && Math.abs(left.frame.left - right.frame.left) < 1,
           'The players are not stacked at ' + width + ' px: ' + JSON.stringify([left.frame, right.frame]));
       }
-      for (const { id, frame, key, title, call } of seen.players) {
+      for (const { id, frame, recording, key, title, call } of seen.players) {
         assert.ok(key.left >= frame.left && key.right <= frame.right && key.top >= frame.top && key.bottom <= frame.bottom
           && key.width >= 43.5 && key.height >= 43.5, id + "'s key is not a 44 px key inside its frame at " + width + ' px: ' + JSON.stringify(key));
+        assert.ok(key.bottom <= recording.top + 0.5 || key.top >= recording.bottom - 0.5
+          || key.right <= recording.left + 0.5 || key.left >= recording.right - 0.5,
+        id + "'s key covers its recording at " + width + ' px: ' + JSON.stringify({ key, recording }));
+        assert.ok(Math.abs(recording.width - recording.height) < 1 && Math.abs(recording.width - frame.width) < 1,
+          id + "'s recording is not a square as wide as its frame at " + width + ' px: ' + JSON.stringify({ recording, frame }));
         assert.ok(call.top < title.bottom && title.top < call.bottom && title.right <= call.left + 0.5,
           id + "'s call does not share its title's row at " + width + ' px: ' + JSON.stringify([title, call]));
         assert.ok(title.top >= frame.bottom - 0.5, id + "'s title is not under its frame at " + width + ' px');
@@ -523,7 +535,7 @@ export async function checkRunPolicies(browser, baseUrl, runs) {
     await toggle(page, opening.id).and(page.locator(':enabled')).waitFor();
     await toggle(page, opening.id).focus();
     const stops = [];
-    for (let step = 0; step < 5; step += 1) {
+    for (let step = 0; step < 6; step += 1) {
       if (step) await page.keyboard.press('Tab');
       stops.push(await page.evaluate(() => {
         const element = document.activeElement;
@@ -537,6 +549,7 @@ export async function checkRunPolicies(browser, baseUrl, runs) {
     }
     assert.deepEqual(stops.map(({ words, player }) => words + ' ' + player), [
       'Play ' + opening.id, 'Find your lost pet ' + opening.id, 'Play ' + following.id, 'Start watching ' + following.id, 'set up People null',
+      'Wildlife null',
     ], 'The Tab stops: ' + JSON.stringify(stops));
     // The first stop takes focus from the script; the ring is read on the stops Tab reaches.
     for (const [index, stop] of stops.entries()) {
