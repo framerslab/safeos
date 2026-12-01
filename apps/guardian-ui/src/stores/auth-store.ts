@@ -23,6 +23,7 @@ import {
   ACCOUNT_CLEAR_MARKER_KEY, getLocalDataGeneration, isCurrentLocalData, readAccountClearMarker,
 } from '../lib/local-data-generation';
 import { getApiUrl } from '../lib/env';
+import { isServerToken, sameServer, UNKNOWN_SERVER } from '../lib/session-address';
 
 // =============================================================================
 // Types
@@ -93,6 +94,7 @@ interface AuthState {
   isLoggedIn: boolean; // Alias for isAuthenticated
   isGuest: boolean;
   sessionToken: string | null;
+  sessionServerUrl: string | null;
   sessionId: string | null;
   deviceId: string | null;
   profile: UserProfile | null;
@@ -214,7 +216,7 @@ const clearedSince = (work: SessionWork): boolean =>
  * storage.
  */
 const LEFT_SIGNED_OUT: Change = {
-  isLoading: false, isInitialized: true, isAuthenticated: false, sessionToken: null, sessionId: null, profile: null,
+  isLoading: false, isInitialized: true, isAuthenticated: false, sessionToken: null, sessionServerUrl: null, sessionId: null, profile: null,
 };
 
 /** What a sign-out leaves, and a clear of all local data in another tab: no session, no profile, no device id. */
@@ -225,6 +227,7 @@ const SIGNED_OUT: Change = {
   deviceId: null,
   isGuest: true,
   sessionToken: null,
+  sessionServerUrl: null,
   sessionId: null,
   profile: null,
   expiresAt: null,
@@ -283,8 +286,7 @@ function lastUsedSessionId(): string | null {
 // A session held while the database cannot be used
 // =============================================================================
 
-const serverToken = (token: unknown): token is string =>
-  typeof token === 'string' && token !== '' && !/^(local-|offline-)/.test(token);
+const serverToken = isServerToken;
 
 /** True for a session the server issued; a browser-only or offline session sends nothing to a server. */
 export const isServerSession = (token: unknown): boolean => serverToken(token);
@@ -295,14 +297,42 @@ const refusedTokens = new Set<string>();
 /** A held token: a server token that the server has not refused in this page load. */
 const heldToken = (token: unknown): token is string => serverToken(token) && !refusedTokens.has(token);
 
-/** The four fields the persist step keeps in local storage, when they hold a held token. Read afresh on every call. */
-function storedSession(): { sessionToken: string; sessionId: string | null; deviceId: string | null; isGuest: boolean } | null {
+/**
+ * Where a session's requests go: the address saved now, when it names the server that issued the
+ * session. '' for a session of another server, and for a server session whose server is not known.
+ */
+function apiUrlForSession(serverUrl: string | null | undefined, token: string | null | undefined): string {
+  const apiUrl = getApiUrl();
+  if (serverUrl) return sameServer(serverUrl, apiUrl) ? apiUrl : '';
+  return serverToken(token) ? '' : apiUrl;
+}
+
+/**
+ * The server of a server session saved before SafeOS kept its server, while no server has answered
+ * for it: the address saved now, the one an earlier release sent it to, or UNKNOWN_SERVER when no
+ * address is saved. Its token then goes to no other address. The saved row is bound only when a
+ * server takes the token.
+ */
+function unconfirmedServer(token: string): string | null {
+  return serverToken(token) ? getApiUrl() || UNKNOWN_SERVER : null;
+}
+
+type StoredSession = Pick<AuthState, 'sessionId' | 'sessionServerUrl' | 'deviceId' | 'isGuest'> & { sessionToken: string };
+
+/** The persisted session fields, when they hold a held token. Read afresh on every call. */
+function storedSession(): StoredSession | null {
   try {
     const state = JSON.parse(localStorage.getItem('safeos-auth') || 'null')?.state;
     return state && heldToken(state.sessionToken) ? state : null;
   } catch {
     return null;
   }
+}
+
+/** The server the persisted session fields bind `token` to, when they hold that server token. */
+function earlierServerOf(token: string): string | null {
+  const stored = storedSession();
+  return stored !== null && stored.sessionToken === token && serverToken(token) ? stored.sessionServerUrl || null : null;
 }
 
 function holdsServerToken(session: SessionState): boolean {
@@ -317,32 +347,39 @@ async function keepsHeldSession(session: SessionState): Promise<boolean> {
   return !available || getDatabaseNotice() !== null;
 }
 
-/** The server's OK answer to the check of the held token, with the token it was asked about. */
-let heldAnswer: { token: string; data: { isGuest: boolean; profile: any; expiresAt: string | null } } | null = null;
+/** The server's OK answer to the check of the held token, with the token it was asked about and the server that answered. */
+let heldAnswer: { token: string; serverUrl: string | null; data: { isGuest: boolean; profile: any; expiresAt: string | null } } | null = null;
 
 /** Ends set-up on the held token, taking it from local storage when memory has none. When the server
- *  answered OK for that same token in this page load, the tab is signed in with that answer, in memory. */
+ *  answered OK for that same token in this page load, the tab is signed in with that answer, in memory.
+ *  A token held with no server, saved before SafeOS kept its server, stays with the address saved
+ *  when set-up began (set-up binds it there as it starts). */
 function keepHeldSession(session: SessionState, work: SessionWork): void {
-  const inMemory = session.get().sessionToken;
-  const stored = heldToken(inMemory) ? null : storedSession();
-  const token = stored ? stored.sessionToken : inMemory;
-  const answer = heldAnswer !== null && heldAnswer.token === token ? heldAnswer.data : null;
+  const inMemory = session.get();
+  const stored = heldToken(inMemory.sessionToken) ? null : storedSession();
+  const token = stored ? stored.sessionToken : inMemory.sessionToken;
+  const answer = heldAnswer !== null && heldAnswer.token === token ? heldAnswer : null;
   session.write(work, {
-    ...(stored ? { sessionToken: stored.sessionToken, sessionId: stored.sessionId,
-      deviceId: stored.deviceId, isGuest: stored.isGuest } : {}),
-    ...(answer ? { isAuthenticated: true, isGuest: answer.isGuest, profile: answer.profile,
-      expiresAt: answer.expiresAt, mode: 'full' as const } : {}),
+    ...(stored ? { sessionToken: stored.sessionToken, sessionServerUrl: stored.sessionServerUrl ?? unconfirmedServer(stored.sessionToken), sessionId: stored.sessionId,
+      deviceId: stored.deviceId, isGuest: stored.isGuest }
+      : token ? { sessionServerUrl: inMemory.sessionServerUrl ?? unconfirmedServer(token) } : {}),
+    ...(answer ? { isAuthenticated: true, isGuest: answer.data.isGuest, profile: answer.data.profile,
+      expiresAt: answer.data.expiresAt, sessionServerUrl: answer.serverUrl, mode: 'full' as const } : {}),
     isInitialized: true, isLoading: false });
 }
 
 /**
- * Asks the server about the token this tab holds. Only a 401 marks it refused. An OK answer is kept.
- * Nothing is recorded from an answer that comes once set-up is void.
+ * Asks the server that issued the token this tab holds about it. Only a 401 marks it refused. An OK
+ * answer is kept. A token saved before its server was kept is asked about at the address saved when
+ * set-up began, and an OK answer binds it to that server. Nothing is recorded from an answer that comes once set-up
+ * is void.
  */
 async function checkHeldToken(session: SessionState, work: SessionWork): Promise<void> {
-  const inMemory = session.get().sessionToken;
-  const token = heldToken(inMemory) ? inMemory : storedSession()?.sessionToken;
-  const apiUrl = getApiUrl();
+  const inMemory = session.get();
+  const held = heldToken(inMemory.sessionToken) ? inMemory : storedSession();
+  const token = held?.sessionToken;
+  const issuer = held?.sessionServerUrl || null;
+  const apiUrl = issuer ? apiUrlForSession(issuer, token) : getApiUrl();
   if (!token || !apiUrl) return;
   try {
     const response = await fetch(`${apiUrl}/api/auth/session`, { headers: { 'X-Session-Token': token } });
@@ -350,7 +387,7 @@ async function checkHeldToken(session: SessionState, work: SessionWork): Promise
     if (response.status === 401) refusedTokens.add(token);
     else if (response.ok) {
       const { data } = await response.json();
-      if (!session.isVoid(work)) heldAnswer = { token, data };
+      if (!session.isVoid(work)) heldAnswer = { token, serverUrl: issuer ?? apiUrl, data };
     }
   } catch {
     // A network failure, a timeout or an unreadable body says nothing about the token: it stays held.
@@ -368,7 +405,7 @@ let sessionStoreUnread = false;
  * Restores a saved session without the server's answer. A profile change is saved to the profile
  * cache: that copy is used when it holds this profile, otherwise the row's.
  */
-async function restoreSaved(session: SessionState, localSession: LocalSession, work: SessionWork): Promise<void> {
+async function restoreSaved(session: SessionState, localSession: LocalSession, work: SessionWork, asked = ''): Promise<void> {
   const cachedProfile = localSession.profile?.id ? await getCachedProfile(localSession.profile.id) : null;
   const next = await afterWait(session, work);
   if (next === 'void') return endVoid(session, work);
@@ -377,6 +414,8 @@ async function restoreSaved(session: SessionState, localSession: LocalSession, w
     isAuthenticated: true,
     isGuest: true,
     sessionToken: localSession.token,
+    // A session saved before SafeOS kept its server stays with the address its check went to.
+    sessionServerUrl: localSession.serverUrl ?? (serverToken(localSession.token) ? asked || UNKNOWN_SERVER : null),
     sessionId: localSession.id,
     profile: cachedProfile ? { ...localSession.profile, ...cachedProfile } : localSession.profile,
     expiresAt: localSession.expiresAt,
@@ -428,6 +467,7 @@ async function makeSession(session: SessionState, displayName: string | undefine
 
     const response = await fetch(`${apiUrl}/api/auth/session`, {
       method: 'POST',
+      redirect: 'error',
       headers: {
         'Content-Type': 'application/json',
       },
@@ -453,6 +493,7 @@ async function makeSession(session: SessionState, displayName: string | undefine
       await saveLocalSession({
         id: data.sessionId,
         token: data.token,
+        serverUrl: apiUrl,
         deviceId,
         profile: data.profile,
         createdAt: new Date().toISOString(),
@@ -473,6 +514,7 @@ async function makeSession(session: SessionState, displayName: string | undefine
       isAuthenticated: true,
       isGuest: data.isGuest,
       sessionToken: data.token,
+      sessionServerUrl: apiUrl,
       sessionId: data.sessionId,
       deviceId,
       profile: data.profile,
@@ -544,6 +586,7 @@ async function makeSession(session: SessionState, displayName: string | undefine
       isAuthenticated: true,
       isGuest: true,
       sessionToken: localToken,
+      sessionServerUrl: null,
       sessionId: guestId,
       profile: guestProfile,
       expiresAt,
@@ -567,7 +610,14 @@ async function setUp(session: SessionState): Promise<void> {
 
   const work = beginWork(session.get().sessionToken, LEFT_SIGNED_OUT);
   const lastUsed = lastUsedSessionId();
-  session.write(work, { isLoading: true });
+  // A server token kept with no server, saved before SafeOS kept its server, is bound at once to the
+  // address saved at this load, so no address saved while set-up waits receives it.
+  const atLoad = session.get();
+  // The address saved as set-up starts: a saved session whose server is not known is asked about
+  // there, not at an address saved while set-up reads the session store.
+  const here = getApiUrl();
+  const loadServer = serverToken(atLoad.sessionToken) && !atLoad.sessionServerUrl ? unconfirmedServer(atLoad.sessionToken) : null;
+  session.write(work, { isLoading: true, ...(loadServer ? { sessionServerUrl: loadServer } : {}) });
 
   try {
     // Get device ID
@@ -575,26 +625,67 @@ async function setUp(session: SessionState): Promise<void> {
     session.write(work, { deviceId });
 
     // Try to restore from IndexedDB
-    let localSession: LocalSession | null;
-    try {
-      localSession = await readLocalSession(lastUsed);
-    } catch {
+    /**
+     * The session store could not be read, which is not a browser without a session: a held server
+     * token is kept, and a session made now is never written to the database. `fallback` is a saved
+     * session set-up goes on with when no new session can be made.
+     */
+    const storeUnread = async (fallback?: LocalSession): Promise<void> => {
       // Void set-up keeps nothing of a store that could not be read.
       if (session.isVoid(work)) return endVoid(session, work);
-      // The session store could not be read, which is not a browser without a session.
       sessionStoreUnread = true;
       if (holdsServerToken(session)) await checkHeldToken(session, work);
       if (session.isVoid(work)) return endVoid(session, work);
       if (holdsServerToken(session)) return keepHeldSession(session, work);
-      return makeSession(session, undefined, work);
+      return makeSession(session, undefined, work, fallback);
+    };
+
+    let localSession: LocalSession | null;
+    try {
+      localSession = await readLocalSession(lastUsed);
+    } catch {
+      return storeUnread();
     }
     if (session.isVoid(work)) return endVoid(session, work);
+
+    /**
+     * A saved session whose row names no server, saved before SafeOS kept its server, keeps the
+     * server an earlier load bound it to while no server answered for it, in the session fields
+     * this tab keeps: it is asked about there and nowhere else. The row is bound when that server
+     * takes its token.
+     */
+    let rowUnbound = false;
+    if (localSession && !localSession.serverUrl) {
+      const earlier = earlierServerOf(localSession.token);
+      if (earlier) {
+        localSession = { ...localSession, serverUrl: earlier };
+        rowUnbound = true;
+      }
+    }
+
+    /**
+     * The last used session when another server issued it: set-up goes on with it, in this browser
+     * only, when no new session can be made. Its token goes nowhere while another address is saved.
+     * A saved session of the server at the address saved now comes first.
+     */
+    let otherServers: LocalSession | undefined;
+    if (localSession?.serverUrl && !sameServer(localSession.serverUrl, here)) {
+      otherServers = localSession;
+      try {
+        localSession = await readLocalSession(lastUsed, (row) => sameServer(row.serverUrl, here));
+      } catch {
+        return storeUnread(otherServers);
+      }
+      if (session.isVoid(work)) return endVoid(session, work);
+      rowUnbound = false;
+    }
 
     /** A browser-only session the server refused: set-up goes on with it when no new session is made. */
     let refusedBrowserOnly: LocalSession | undefined;
     if (localSession && new Date(localSession.expiresAt) > new Date()) {
-      // Validate with server if online
-      const apiUrl = getApiUrl();
+      // Validate with server if online. A session saved before its server was kept is asked about at
+      // the address saved now: the server that takes its token issued it, and it is bound to that server.
+      const apiUrl = localSession.serverUrl ? apiUrlForSession(localSession.serverUrl, localSession.token) : here;
       try {
         if (!apiUrl) {
           throw new Error('No monitoring server configured');
@@ -608,18 +699,25 @@ async function setUp(session: SessionState): Promise<void> {
 
         if (response.ok) {
           const { data } = await response.json();
+          // A browser-only session belongs to no server.
+          const issuer = localSession.serverUrl || (serverToken(localSession.token) ? apiUrl : null);
+          if (issuer && (rowUnbound || !localSession.serverUrl) && !getDatabaseNotice() && !session.isVoid(work)) {
+            // A failed write leaves the row unbound: the next load asks the same way.
+            await saveLocalSession({ ...localSession, serverUrl: issuer }, () => !session.isVoid(work));
+          }
           const next = await afterWait(session, work);
           if (next === 'void') return endVoid(session, work);
           if (next === 'held') {
             // The OK answer counts for the token it was asked about, as checkHeldToken keeps it,
             // so a tab that holds that same token is signed in with it.
-            heldAnswer = { token: localSession.token, data };
+            heldAnswer = { token: localSession.token, serverUrl: issuer, data };
             return keepHeldSession(session, work);
           }
           session.write(work, {
             isAuthenticated: true,
             isGuest: data.isGuest,
             sessionToken: data.token,
+            sessionServerUrl: issuer,
             sessionId: data.sessionId,
             profile: data.profile,
             expiresAt: data.expiresAt,
@@ -656,13 +754,13 @@ async function setUp(session: SessionState): Promise<void> {
       } catch (error) {
         // Offline - use cached data
         console.log('[Auth] Offline, using cached session');
-        await restoreSaved(session, localSession, work);
+        await restoreSaved(session, localSession, work, apiUrl);
         return;
       }
     }
 
-    // No valid session - create guest session
-    await makeSession(session, undefined, work, refusedBrowserOnly);
+    // No valid session here: make one, or go on with the saved one when none can be made.
+    await makeSession(session, undefined, work, refusedBrowserOnly ?? otherServers);
   } catch (error) {
     console.error('[Auth] Initialization failed:', error);
     session.write(work, { isInitialized: true, isLoading: false });
@@ -676,7 +774,7 @@ async function refresh(session: SessionState): Promise<void> {
   const work = beginWork(token, null);
 
   try {
-    const apiUrl = getApiUrl();
+    const apiUrl = apiUrlForSession(session.get().sessionServerUrl, token);
     if (!apiUrl) return;
 
     const response = await fetch(`${apiUrl}/api/auth/session`, {
@@ -744,10 +842,12 @@ async function saveProfile(session: SessionState, change: (settled: UserProfile)
 
   if (serverToken(token)) {
     // The profile lives on the server: its answer decides, whatever this browser can store.
-    const apiUrl = getApiUrl();
+    const apiUrl = apiUrlForSession(session.get().sessionServerUrl, token);
     if (!apiUrl) {
       putBack();
-      throw new ProfileSaveError('server', 'No server address is set; the profile change was not saved.');
+      throw new ProfileSaveError('server', getApiUrl()
+        ? 'This session belongs to another server; the profile change was not saved.'
+        : 'No server address is set; the profile change was not saved.');
     }
     let response: Response;
     try {
@@ -816,9 +916,11 @@ async function signOut(session: SessionState): Promise<void> {
   const token = session.get().sessionToken;
 
   try {
-    const apiUrl = getApiUrl();
-    if (apiUrl && serverToken(token)) {
-      await limitedRequest(`${apiUrl}/api/auth/session`, {
+    // The session ends at the server that issued it, whatever address is saved now. The server of a
+    // session saved before its server was kept is not known, and nothing is sent.
+    const issuer = session.get().sessionServerUrl;
+    if (issuer && issuer !== UNKNOWN_SERVER && serverToken(token)) {
+      await limitedRequest(`${issuer}/api/auth/session`, {
         method: 'DELETE',
         headers: {
           'X-Session-Token': token,
@@ -836,6 +938,27 @@ async function signOut(session: SessionState): Promise<void> {
   const work = beginWork(session.get().sessionToken, SIGNED_OUT);
   await clearLocalData({ preserveBackendConfig: true });
   session.write(work, SIGNED_OUT);
+}
+
+/**
+ * A server token the browser kept with no server, saved before SafeOS kept its server, is bound as the
+ * page loads to the address saved then (UNKNOWN_SERVER while none is saved). Pages that start no
+ * set-up, as History, Webhooks, Export and Admin, then send it to no address saved later, and the
+ * binding is kept for later loads.
+ */
+function bindKeptSession(persisted: unknown): Partial<AuthState> {
+  const state = (persisted ?? {}) as Partial<AuthState>;
+  if (!serverToken(state.sessionToken) || state.sessionServerUrl) return state;
+  const sessionServerUrl = unconfirmedServer(state.sessionToken);
+  try {
+    const kept = JSON.parse(localStorage.getItem('safeos-auth') || 'null');
+    if (kept?.state?.sessionToken === state.sessionToken && !kept.state.sessionServerUrl) {
+      localStorage.setItem('safeos-auth', JSON.stringify({ ...kept, state: { ...kept.state, sessionServerUrl } }));
+    }
+  } catch {
+    // A failed write leaves the binding for this load only.
+  }
+  return { ...state, sessionServerUrl };
 }
 
 // =============================================================================
@@ -900,6 +1023,7 @@ export const useAuthStore = create<AuthState>()(
       isLoggedIn: false,
       isGuest: true,
       sessionToken: null,
+      sessionServerUrl: null,
       sessionId: null,
       deviceId: null,
       profile: null,
@@ -999,8 +1123,10 @@ export const useAuthStore = create<AuthState>()(
     {
       name: 'safeos-auth',
       storage: createJSONStorage(() => localStorage),
+      merge: (persisted, current) => ({ ...current, ...bindKeptSession(persisted) }),
       partialize: (state) => ({
         sessionToken: state.sessionToken,
+        sessionServerUrl: state.sessionServerUrl,
         sessionId: state.sessionId,
         deviceId: state.deviceId,
         isGuest: state.isGuest,

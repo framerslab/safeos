@@ -9,7 +9,8 @@
 'use client';
 
 import { useEffect, useRef, useState, useCallback } from 'react';
-import { isStaticMode } from './env';
+import { getApiUrl, isStaticMode, onBackendConfigChanged } from './env';
+import { socketTokenFor } from './session-address';
 import { useAuthStore } from '../stores/auth-store';
 
 // =============================================================================
@@ -102,7 +103,9 @@ export function useWebSocket(url: string, options: UseWebSocketOptions = {}) {
     }
 
     // A retry must read the current session, never a captured credential.
-    const token = useAuthStore.getState().sessionToken;
+    // The session goes only to the server that issued it: the API address saved now must name it,
+    // and the socket must be on its host.
+    const token = url ? socketTokenFor(useAuthStore.getState(), getApiUrl(), url) : null;
     if (!url || !token || /^(local-|offline-)/.test(token) || refusedTokenRef.current === token) return;
     if (url.startsWith('ws://localhost') || url.startsWith('wss://localhost')) {
       if (typeof window !== 'undefined') {
@@ -253,6 +256,14 @@ export function useWebSocket(url: string, options: UseWebSocketOptions = {}) {
     };
   }, [connect, disconnect, sessionToken]);
 
+  // A saved API address that names the session's server again lets the page connect without a
+  // reload; connect does nothing while a socket is open or opening, or while the address names
+  // another server.
+  useEffect(() => onBackendConfigChanged(() => {
+    reconnectAttemptsRef.current = 0;
+    connect();
+  }), [connect]);
+
   return {
     isConnected,
     lastMessage,
@@ -305,7 +316,9 @@ export class WebSocketClient {
     if (this.ws?.readyState === WebSocket.OPEN || this.ws?.readyState === WebSocket.CONNECTING) return;
 
     // Don't attempt connection with empty URL
-    const token = useAuthStore.getState().sessionToken;
+    // The session goes only to the server that issued it: the API address saved now must name it,
+    // and the socket must be on its host.
+    const token = this.url ? socketTokenFor(useAuthStore.getState(), getApiUrl(), this.url) : null;
     if (!this.url || !token || /^(local-|offline-)/.test(token) || this.refusedToken === token) return;
     this.refusedToken = null;
 

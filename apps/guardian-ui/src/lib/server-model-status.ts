@@ -1,12 +1,13 @@
 import { getApiUrl } from './env';
 import { useAuthStore } from '../stores/auth-store';
+import { sessionTokenFor } from './session-address';
 
 export async function getServerModelStatus(apiUrl = getApiUrl()): Promise<{
   available: boolean;
   models: Array<{ name: string; size?: string }>;
 }> {
   if (!apiUrl) return { available: false, models: [] };
-  const token = useAuthStore.getState().sessionToken;
+  const token = sessionTokenFor(useAuthStore.getState(), apiUrl);
   const response = await fetch(`${apiUrl.replace(/\/$/, '')}/api/status`, {
     signal: AbortSignal.timeout(5000),
     headers: token ? { 'X-Session-Token': token } : {},

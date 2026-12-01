@@ -61,7 +61,7 @@ interface FrameCardProps {
   frame: IntrusionFrameDB;
   isSelected: boolean;
   onSelect: () => void;
-  onView: () => void;
+  onView: (opener: HTMLButtonElement | null) => void;
 }
 
 function FrameCard({
@@ -70,6 +70,7 @@ function FrameCard({
   onSelect,
   onView,
 }: FrameCardProps) {
+  const openerRef = useRef<HTMLButtonElement>(null);
   const overLimit = frame.personCount > frame.allowedCount;
   const timeAgo = getTimeAgo(frame.timestamp);
 
@@ -82,7 +83,7 @@ function FrameCard({
           ? 'border-slate-700 opacity-75'
           : 'border-red-500/50 hover:border-red-400'
       }`}
-      onClick={onView}
+      onClick={() => onView(openerRef.current)}
     >
       {/* Thumbnail */}
       <div className="aspect-video bg-slate-800 relative">
@@ -101,10 +102,11 @@ function FrameCard({
         {/* The key that opens the picture from the keyboard. A pointer's press goes through it to the
             card, as before; Tab reaches it, and Enter or Space opens the picture. */}
         <button
+          ref={openerRef}
           type="button"
           className="absolute inset-0 w-full h-full pointer-events-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-emerald-400"
           aria-label={openPictureName(timeWords(frame.timestamp))}
-          onClick={(e) => { e.stopPropagation(); onView(); }}
+          onClick={(e) => { e.stopPropagation(); onView(e.currentTarget); }}
         />
 
         {/* Selection: a tick box named for its picture, 24 px in a 44 px target */}
@@ -369,13 +371,7 @@ interface IntrusionGalleryProps {
 
 export function IntrusionGallery({ className = '', limit }: IntrusionGalleryProps) {
   const [frames, setFrames] = useState<IntrusionFrameDB[]>([]);
-  const [stats, setStats] = useState<IntrusionStats>({
-    totalIntrusions: 0,
-    unacknowledged: 0,
-    last24Hours: 0,
-    last7Days: 0,
-    averagePersonCount: 0,
-  });
+  const [stats, setStats] = useState<IntrusionStats | null>(null);
   const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
   const [viewingFrame, setViewingFrame] = useState<IntrusionFrameDB | null>(null);
   const [isLoading, setIsLoading] = useState(true);
@@ -383,32 +379,36 @@ export function IntrusionGallery({ className = '', limit }: IntrusionGalleryProp
   // Deleting: the question asked, the count being deleted, what was refused.
   const [asking, setAsking] = useState<{ kind: 'one'; id: string } | { kind: 'selected'; ids: string[] } | { kind: 'all'; count: number } | null>(null);
   const [deletingCount, setDeletingCount] = useState<number | null>(null);
-  // The open picture whose delete was refused: its line shows on that picture only.
-  const [refusedId, setRefusedId] = useState<string | null>(null);
+  const [refusedIds, setRefusedIds] = useState<Set<string>>(() => new Set());
   const [problem, setProblem] = useState<string | null>(null);
   const [readFailed, setReadFailed] = useState(false);
   const [said, setSaid] = useState('');
+  const lastRead = useRef(0);
   const headingRef = useRef<HTMLHeadingElement>(null);
   const closeRef = useRef<HTMLButtonElement>(null);
+  const viewerOpenedFrom = useRef<HTMLButtonElement | null>(null);
   const askedFrom = useRef<HTMLElement | null>(null);
 
   // Load frames
   // A read the browser refuses is not an empty gallery: the pictures on screen stay, and a line says so.
-  const loadFrames = useCallback(async () => {
-    setIsLoading(true);
+  const loadFrames = useCallback(async (showLoading = true) => {
+    const read = ++lastRead.current;
+    if (showLoading) setIsLoading(true);
     try {
       const [loadedFrames, loadedStats] = await Promise.all([
         readAllIntrusionFrames(),
         getIntrusionStats(),
       ]);
+      if (read !== lastRead.current) return;
       setFrames(limit ? loadedFrames.slice(0, limit) : loadedFrames);
       setStats(loadedStats);
       setReadFailed(false);
     } catch (error) {
+      if (read !== lastRead.current) return;
       console.error('[IntrusionGallery] Failed to load frames:', error);
       setReadFailed(true);
     } finally {
-      setIsLoading(false);
+      if (read === lastRead.current) setIsLoading(false);
     }
   }, [limit]);
 
@@ -440,7 +440,7 @@ export function IntrusionGallery({ className = '', limit }: IntrusionGalleryProp
   // Handle actions
   const handleAcknowledge = async (id: string) => {
     await acknowledgeIntrusionFrame(id);
-    await loadFrames();
+    await loadFrames(false);
     setViewingFrame((open) => (open && open.id === id ? { ...open, acknowledged: true } : open));
   };
 
@@ -453,7 +453,15 @@ export function IntrusionGallery({ className = '', limit }: IntrusionGalleryProp
     const from = askedFrom.current;
     requestAnimationFrame(() => from?.focus());
   };
-  const focusHeading = () => requestAnimationFrame(() => headingRef.current?.focus());
+  // After a bulk delete and its read, focus that left (with the question, or with a heading the read
+  // replaced) goes to an open picture's Close key or the gallery heading; focus a person has moved,
+  // as into a picture opened while the read waited, stays.
+  const focusHeading = () => requestAnimationFrame(() => { if (focusIsLost()) (closeRef.current ?? headingRef.current)?.focus(); });
+  const closeViewer = () => {
+    setViewingFrame(null);
+    const opener = viewerOpenedFrom.current;
+    requestAnimationFrame(() => (opener?.isConnected ? opener : headingRef.current)?.focus());
+  };
 
   // One picture, from its viewer: the next picture shows, or the viewer closes after the last.
   const deleteOne = async (id: string) => {
@@ -463,37 +471,48 @@ export function IntrusionGallery({ className = '', limit }: IntrusionGalleryProp
     const answer = await deleteIntrusionFrame(id);
     setDeletingCount(null);
     if (answer === 'failed') {
-      setRefusedId(id);
+      setRefusedIds((previous) => new Set(previous).add(id));
       // The question's Delete picture left with it: focus goes to the picture's Close key.
       requestAnimationFrame(() => { if (focusIsLost()) closeRef.current?.focus(); });
       return;
     }
-    setRefusedId(null);
+    setRefusedIds((previous) => new Set([...previous].filter((refused) => refused !== id)));
     const rest = frames.filter((f) => f.id !== id);
     setFrames(rest);
     setSelectedIds((prev) => { const next = new Set(prev); next.delete(id); return next; });
     setSaid(deletedPicturesWords(1));
-    if (rest.length === 0) {
-      setViewingFrame(null);
-      focusHeading();
-    } else {
-      setViewingFrame(rest[Math.min(index, rest.length - 1)]);
-    }
-    void loadFrames();
+    const next = rest[Math.min(index, rest.length - 1)] ?? null;
+    setViewingFrame((open) => open?.id === id ? next : open);
+    // Focus that left with the deleted picture goes to the open picture's Close key, or, with the
+    // viewer closed (after the last picture, or closed while the delete was on its way), to the
+    // gallery heading.
+    const recover = () => requestAnimationFrame(() => { if (focusIsLost()) (closeRef.current ?? headingRef.current)?.focus(); });
+    recover();
+    setStats(null);
+    // The read can swap the empty gallery's heading for the gallery's own, taking focus with it.
+    void loadFrames(false).then(recover);
   };
 
   const deleteSelected = async (ids: string[]) => {
     setAsking(null);
     setDeletingCount(ids.length);
     const refused: string[] = [];
+    const deleted = new Set<string>();
     for (const id of ids) {
       if ((await deleteIntrusionFrame(id)) === 'failed') refused.push(id);
+      else deleted.add(id);
     }
     setDeletingCount(null);
     setSelectedIds(new Set(refused));
     setProblem(refused.length > 0 ? selectionRefused(refused.length) : null);
-    if (ids.length > refused.length) setSaid(deletedPicturesWords(ids.length - refused.length));
-    await loadFrames();
+    if (deleted.size > 0) {
+      setRefusedIds((previous) => new Set([...previous].filter((id) => !deleted.has(id))));
+      setFrames((previous) => previous.filter((frame) => !deleted.has(frame.id)));
+      setViewingFrame((open) => open && deleted.has(open.id) ? null : open);
+      setStats(null);
+      setSaid(deletedPicturesWords(deleted.size));
+    }
+    await loadFrames(false);
     focusHeading();
   };
 
@@ -504,10 +523,14 @@ export function IntrusionGallery({ className = '', limit }: IntrusionGalleryProp
     setDeletingCount(null);
     setProblem(answer === 'failed' ? allRefused(count) : null);
     if (answer === 'deleted') {
+      setRefusedIds(new Set());
+      setFrames([]);
+      setViewingFrame(null);
       setSelectedIds(new Set());
+      setStats(null);
       setSaid(deletedPicturesWords(count));
     }
-    await loadFrames();
+    await loadFrames(false);
     focusHeading();
   };
 
@@ -608,7 +631,7 @@ export function IntrusionGallery({ className = '', limit }: IntrusionGalleryProp
         </div>
 
         {/* Stats */}
-        <StatsBar stats={stats} />
+        {stats && <StatsBar stats={stats} />}
       </div>
 
       <p className="sr-only" role="status">{said}</p>
@@ -667,7 +690,11 @@ export function IntrusionGallery({ className = '', limit }: IntrusionGalleryProp
               frame={frame}
               isSelected={selectedIds.has(frame.id)}
               onSelect={() => toggleSelection(frame.id)}
-              onView={() => { setRefusedId(null); setViewingFrame(frame); }}
+              onView={(opener) => {
+                viewerOpenedFrom.current = opener;
+                setRefusedIds(new Set());
+                setViewingFrame(frame);
+              }}
             />
           ))}
         </div>
@@ -680,9 +707,9 @@ export function IntrusionGallery({ className = '', limit }: IntrusionGalleryProp
           onAcknowledge={() => void handleAcknowledge(viewingFrame.id)}
           onDelete={() => ask({ kind: 'one', id: viewingFrame.id })}
           deleting={deletingCount !== null}
-          failed={refusedId === viewingFrame.id}
+          failed={refusedIds.has(viewingFrame.id)}
           closeRef={closeRef}
-          onClose={() => setViewingFrame(null)}
+          onClose={closeViewer}
           onPrevious={handlePreviousFrame}
           onNext={handleNextFrame}
           hasPrevious={viewingIndex > 0}

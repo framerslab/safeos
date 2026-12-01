@@ -13,6 +13,7 @@ import Link from 'next/link';
 import { useAuthStore } from '../../stores/auth-store';
 import { ConfirmDialog } from '../../components/ConfirmDialog';
 import { getApiUrl, isStaticMode } from '@/lib/env';
+import { sessionTokenFor } from '@/lib/session-address';
 import { IconLink } from '../../components/icons';
 
 // =============================================================================
@@ -44,7 +45,7 @@ const AVAILABLE_EVENTS = [
 // =============================================================================
 
 export default function WebhooksPage() {
-  const { sessionToken, isAuthenticated, isInitialized } = useAuthStore();
+  const { sessionToken: heldToken, sessionServerUrl, isAuthenticated, isInitialized } = useAuthStore();
 
   const [webhooks, setWebhooks] = useState<Webhook[]>([]);
   const [isLoading, setIsLoading] = useState(true);
@@ -60,6 +61,8 @@ export default function WebhooksPage() {
   });
 
   const API_URL = getApiUrl();
+  // A server session's token goes only to the server that issued it.
+  const sessionToken = sessionTokenFor({ sessionToken: heldToken, sessionServerUrl }, API_URL);
 
   useEffect(() => {
     if (isAuthenticated) {

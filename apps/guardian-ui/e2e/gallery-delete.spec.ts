@@ -7,7 +7,9 @@
  * keys, and the bar of ticked pictures stays one row with arrow keys on a
  * narrow screen. Lost and Found's gallery asks the same way: Delete all
  * counts the pictures a filter hides, and a selection says how many go. Its
- * tick boxes stand in 44 px targets.
+ * tick boxes stand in 44 px targets. People's Delete all that the device
+ * takes leaves no deleted picture on screen when the next read is refused,
+ * and the viewer keeps each refused picture's retry line between pictures.
  *
  * @module e2e/gallery-delete.spec
  */
@@ -62,6 +64,7 @@ test('People\'s gallery deletes an opened picture and then all its pictures, ask
   // The next picture shows; the gallery holds two.
   await expect(viewer).toBeVisible();
   await viewer.getByRole('button', { name: 'Close', exact: true }).click();
+  await expect(page.getByRole('heading', { name: 'People history' })).toBeFocused();
   await expect(page.getByRole('button', { name: 'Delete all 2 pictures', exact: true })).toBeVisible();
 
   await page.getByRole('button', { name: 'Delete all 2 pictures', exact: true }).click();
@@ -248,3 +251,102 @@ for (const look of ['dark', 'light'] as const) {
     });
   });
 }
+
+for (const close of ['button', 'Escape'] as const) {
+  test(`People’s viewer returns focus to its opener after closing by ${close}`, async ({ page, context }) => {
+    await seedDevice(context, { pictures: { noticeAnswered: true } });
+    await seedPeople(page, 2);
+    await page.goto('/security/', { waitUntil: 'networkidle' });
+    await page.getByRole('button', { name: 'History', exact: true }).click();
+
+    const opener = page.getByRole('button', { name: /^Open the picture from / }).first();
+    await opener.press('Enter');
+    const closeButton = page.getByRole('dialog').getByRole('button', { name: 'Close', exact: true });
+    await expect(closeButton).toBeFocused();
+    if (close === 'button') await closeButton.click();
+    else await closeButton.press('Escape');
+    await expect(page.getByRole('dialog')).toHaveCount(0);
+    await expect(opener).toBeFocused();
+  });
+}
+
+/** From now on the browser refuses every read of People's pictures, as a device that cannot read its storage does. */
+const refusePeopleReads = (page: Page) => page.evaluate(() => {
+  const getAll = IDBObjectStore.prototype.getAll;
+  IDBObjectStore.prototype.getAll = function (this: IDBObjectStore, ...args: Parameters<IDBObjectStore['getAll']>) {
+    if (this.name === 'intrusion_frame') throw new DOMException('The saved pictures cannot be read.', 'UnknownError');
+    return getAll.apply(this, args);
+  };
+});
+
+/** The browser refuses to delete the People pictures whose ids `ids` names, as a device that cannot write does. */
+const refusePeopleDeletes = (page: Page, ids: string[]) => page.evaluate((refused) => {
+  const holder = window as unknown as { __refusedPictures?: Set<string> };
+  if (!holder.__refusedPictures) {
+    const remove = IDBObjectStore.prototype.delete;
+    IDBObjectStore.prototype.delete = function (this: IDBObjectStore, query: IDBValidKey | IDBKeyRange) {
+      if (this.name === 'intrusion_frame' && holder.__refusedPictures?.has(String(query))) {
+        throw new DOMException('The picture cannot be deleted.', 'UnknownError');
+      }
+      return remove.call(this, query);
+    };
+  }
+  holder.__refusedPictures = new Set(refused);
+}, ids);
+
+test('People\'s Delete all that the device takes leaves no deleted picture on screen when the gallery\'s next read is refused', async ({ page, context }) => {
+  await seedDevice(context, { pictures: { noticeAnswered: true } });
+  await seedPeople(page, 3);
+  await page.goto('/security/', { waitUntil: 'networkidle' });
+  await page.getByRole('button', { name: 'History', exact: true }).click();
+  const thumbnails = page.getByRole('img', { name: /^2 people in view at / });
+  await expect(thumbnails).toHaveCount(3);
+
+  await page.getByRole('button', { name: 'Delete all 3 pictures', exact: true }).click();
+  const all = page.getByRole('alertdialog', { name: 'Delete all 3 People pictures from this device? This cannot be undone.' });
+  await refusePeopleReads(page);
+  await all.getByRole('button', { name: 'Delete 3 pictures', exact: true }).click();
+
+  await expect(page.getByText('The saved pictures could not be read on this device.')).toBeVisible();
+  await expect(thumbnails).toHaveCount(0);
+  await expect(page.getByRole('button', { name: /^Delete all \d+ pictures?$/ })).toHaveCount(0);
+});
+
+test('People\'s viewer keeps a refused picture\'s retry line after another picture\'s delete is refused and then taken', async ({ page, context }) => {
+  await seedDevice(context, { pictures: { noticeAnswered: true } });
+  await seedPeople(page, 3);
+  await page.goto('/security/', { waitUntil: 'networkidle' });
+  await page.getByRole('button', { name: 'History', exact: true }).click();
+  await page.getByRole('img', { name: /^2 people in view at / }).first().click();
+  const viewer = page.getByRole('dialog', { name: '2 people in view' });
+  const retry = viewer.getByText('The picture could not be deleted. Press Delete picture to try again.');
+  const question = page.getByRole('alertdialog', { name: 'Delete this picture? This cannot be undone.' });
+  const deletePicture = async () => {
+    await viewer.getByRole('button', { name: 'Delete picture', exact: true }).click();
+    await question.getByRole('button', { name: 'Delete picture', exact: true }).click();
+    await expect(question).toHaveCount(0);
+  };
+
+  // Picture 1 (the newest) and picture 2 are refused. Next and Previous are pressed from the keyboard.
+  await refusePeopleDeletes(page, ['people-0', 'people-1']);
+  await expect(viewer.getByRole('button', { name: 'Previous picture' })).toHaveCount(0);
+  await deletePicture();
+  await expect(retry).toBeVisible();
+
+  await viewer.getByRole('button', { name: 'Next picture' }).press('Enter');
+  await expect(retry).toHaveCount(0);
+  await deletePicture();
+  await expect(retry).toBeVisible();
+
+  // Picture 2's next delete is taken: the viewer shows the picture after it.
+  await refusePeopleDeletes(page, ['people-0']);
+  await deletePicture();
+  await expect(viewer.getByRole('button', { name: 'Next picture' })).toHaveCount(0);
+  await expect(viewer.getByRole('button', { name: 'Previous picture' })).toBeVisible();
+  await expect(retry).toHaveCount(0);
+
+  // Back at picture 1, its retry line still shows.
+  await viewer.getByRole('button', { name: 'Previous picture' }).press('Enter');
+  await expect(viewer.getByRole('button', { name: 'Previous picture' })).toHaveCount(0);
+  await expect(retry).toBeVisible();
+});
