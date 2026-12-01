@@ -166,6 +166,19 @@ it('does not offer the session to a socket on another host than the server that 
   expect(tokens).toEqual([]);
 });
 
+it('does not offer the session to a socket on another port of the host that issued it', async () => {
+  const otherPort = Number(server.address().port) === 3001 ? 3002 : 3001;
+  const issuer = `http://127.0.0.1:${otherPort}`;
+  mockApiAddress = issuer;
+  useAuthStore.setState({ sessionToken: 'live-session', sessionServerUrl: issuer, isInitialized: true });
+  renderHook(() => useWebSocket(url, options));
+  const client = new WebSocketClient(url, options);
+  classClients.push(client);
+  client.connect();
+  await act(async () => { await new Promise(resolve => setTimeout(resolve, 100)); });
+  expect(tokens).toEqual([]);
+});
+
 it('answers the server heartbeat so the server keeps the socket open', async () => {
   useAuthStore.setState({ sessionToken: 'live-session', isInitialized: true });
   const { result } = renderHook(() => useWebSocket(url, options));

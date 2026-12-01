@@ -12,7 +12,7 @@
  */
 
 import React from 'react';
-import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { IntrusionGallery } from '@/components/IntrusionGallery';
 import { timeWords } from '@/lib/alert-pictures/words';
 import {
@@ -227,4 +227,34 @@ it('gives focus back to the gallery heading when the read after the last picture
   await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
   await new Promise((resolve) => setTimeout(resolve, 400));
   await waitFor(() => expect(document.activeElement?.tagName).toBe('H2'));
+});
+
+it('a bulk delete whose read ends after a picture opened leaves focus on that picture’s Close key', async () => {
+  let release!: () => void;
+  let call = 0;
+  const read = async () => {
+    if (call++ === 0) return [frame('two', 2), frame('one', 1)];
+    // The read after the delete waits until a picture has opened.
+    await new Promise<void>((resolve) => { release = resolve; });
+    return [frame('one', 1)];
+  };
+  jest.mocked(readAllIntrusionFrames).mockImplementation(read as any);
+  jest.mocked(getAllIntrusionFrames).mockImplementation((async () => { try { return await read(); } catch { return []; } }) as any);
+  jest.mocked(getIntrusionStats).mockResolvedValue({ totalIntrusions: 2, unacknowledged: 2, last24Hours: 2, last7Days: 2, averagePersonCount: 1.5 });
+  jest.mocked(deleteIntrusionFrame).mockResolvedValue('deleted');
+  render(<IntrusionGallery />);
+  const [first] = await screen.findAllByRole('checkbox', { name: /^Select the picture from / });
+  fireEvent.click(first);
+  fireEvent.click(screen.getByRole('button', { name: 'Delete 1 picture' }));
+  fireEvent.click(within(screen.getByRole('alertdialog')).getByRole('button', { name: 'Delete 1 picture' }));
+  await waitFor(() => expect(release).toBeDefined());
+
+  // The picture left after the delete opens while its read waits.
+  const [opener] = screen.getAllByRole('button', { name: `Open the picture from ${timeWords(AT)}` });
+  fireEvent.click(opener);
+  const viewer = within(await screen.findByRole('dialog'));
+  const close = viewer.getByRole('button', { name: 'Close' });
+  await waitFor(() => expect(document.activeElement).toBe(close));
+  await act(async () => { release(); await new Promise((resolve) => setTimeout(resolve, 100)); });
+  expect(document.activeElement).toBe(close);
 });

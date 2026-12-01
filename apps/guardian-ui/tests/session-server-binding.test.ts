@@ -306,3 +306,17 @@ it('a session saved before its server was kept, in its row only, is asked about 
   const { sessionTokenFor } = await import('@/lib/session-address');
   expect(sessionTokenFor(auth.getState(), OTHER)).toBeNull();
 });
+
+it('a session saved before its server was kept, on a page that starts no set-up, goes only to the address saved at that load, also after a reload', async () => {
+  // History, Webhooks, Export and Admin read the session the browser kept; none of them starts set-up.
+  holdToken('saved-token');
+  server();
+  const page = await tab();
+  const { sessionTokenFor } = await import('@/lib/session-address');
+  expect(sessionTokenFor(page.auth.getState(), API)).toBe('saved-token');
+  saveAddress(OTHER);
+  expect(sessionTokenFor(page.auth.getState(), OTHER)).toBeNull();
+  const reloaded = await tab();
+  const { sessionTokenFor: afterReload } = await import('@/lib/session-address');
+  expect(afterReload(reloaded.auth.getState(), OTHER)).toBeNull();
+});
