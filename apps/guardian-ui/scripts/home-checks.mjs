@@ -1718,7 +1718,10 @@ export async function checkHomePage(browser, baseUrl, outDir) {
     expect(seen.last === `© ${new Date().getFullYear()} Frame. SafeOS code is MIT-licensed.${STARS ? ` ${STARS.sentence}` : ''}`, `footer: the last line reads "${seen.last}"`);
     // The structured data.
     const kinds = seen.structured.map((block) => block['@type']).sort().join(', ');
-    expect(kinds === 'Organization, WebApplication', `search and card: the structured data blocks are ${kinds}`);
+    expect(kinds === 'Organization, WebApplication, WebSite', `search and card: the structured data blocks are ${kinds}`);
+    const site = seen.structured.find((block) => block['@type'] === 'WebSite') || {};
+    expect(site.name === 'SafeOS Guardian' && site.alternateName === 'SafeOS' && site.url === 'https://safeos.sh/',
+      `search and card: the WebSite block is ${JSON.stringify(site)}`);
     const application = seen.structured.find((block) => block['@type'] === 'WebApplication') || {};
     expect(application.description === DESCRIPTION && application.applicationCategory === 'UtilitiesApplication' && application.offers?.price === '0'
       && /^\d+\.\d+\.\d+/.test(application.softwareVersion || '') && !application.aggregateRating && !application.review,
