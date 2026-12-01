@@ -1,7 +1,7 @@
 # One page per use, and the links that open them
 
-Captures from CI. The after pictures are from [Pictures run 46564758881](https://github.com/framerslab/safeos/actions/runs/46564758881), on the branch at `40559b4d9de7b245568a7ab2dd5a13f2867cb573`.
-The footer's before pictures are from [Pictures run 46464437774](https://github.com/framerslab/safeos/actions/runs/46464437774), on master at `1a1d57e133a31244e2d2624139913ba9ab0d8ffd`, which is still this branch's base.
+Captures from CI. The after pictures are from [Pictures run 46599268495](https://github.com/framerslab/safeos/actions/runs/46599268495), on the branch at `033fac60ef46c00ef1c036d02430d9c502c99f97`.
+The footer's before pictures are from the same run, on master at `1311cf8f2ac034a6468addc5127ccbf6316a7f58`, the branch's base.
 Each page is the whole-page capture at that width. The use pages are new, so they have no before.
 
 | Page | 390 px, light | 390 px, dark | 1280 px, light | 1280 px, dark |
