@@ -8,11 +8,11 @@ jest.mock('next/navigation', () => ({ useRouter: () => ({ push: jest.fn() }) }))
 jest.mock('@tensorflow/tfjs', () => ({ ready: async () => {}, setBackend: async () => true }));
 jest.mock('@tensorflow-models/coco-ssd', () => ({ load: async () => ({ detect: async () => [] }) }));
 
-it('leaves Space on the security arm button to native button activation', async () => {
+it("leaves Space on People's Start watching key to native button activation", async () => {
   jest.spyOn(HTMLMediaElement.prototype, 'load').mockImplementation(() => {});
   useMonitoringStore.setState({ isStreaming: false });
   render(<KeyboardShortcutsProvider><SecurityPage /></KeyboardShortcutsProvider>);
-  const arm = await screen.findByRole('button', { name: /arm system/i });
+  const arm = await screen.findByRole('button', { name: 'Start watching' });
   arm.focus();
   expect(fireEvent.keyDown(arm, { key: ' ', code: 'Space', bubbles: true, cancelable: true })).toBe(true);
   expect(useMonitoringStore.getState().isStreaming).toBe(false);

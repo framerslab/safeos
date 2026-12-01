@@ -14,9 +14,10 @@ store a file (a private window, a full quota), the model still loads from the
 network and the page says it could not be saved, so the next start needs a
 connection. No monitoring page downloads the unused Transformers.js classifier.
 
-Security's **Arm system** button stays disabled until the model is ready, so the
-page never shows an armed system that checks no frame. Wildlife's **Start**
-button works the same way.
+People's **Start watching** key stays disabled until the model is ready, so the
+page never shows a watch that checks no frame; one line under it says the person
+model must download before watching can start. The live picture shows before the
+model is ready. Wildlife's **Start** button works the same way.
 
 People and Wildlife compare consecutive camera pictures before running the model.
 They split the 320 by 240 picture into an 8 by 6 grid of 40 by 40 pixel cells.
