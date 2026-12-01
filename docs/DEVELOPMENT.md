@@ -451,8 +451,8 @@ prints an error and carries on.
 | `docker-publish.yml` | Build & push | On `master`, builds and pushes `ghcr.io/<owner>/safeos-api` and `ghcr.io/<owner>/safeos-ui` for `linux/amd64` and `linux/arm64` (a 64-bit Raspberry Pi pulls the same tags). On a pull request that changes the Dockerfile or anything copied into the images it builds both platforms without pushing. This is the only workflow that publishes images |
 | `pictures.yml` | Capture pictures | Screenshots of the web app (see below), with browser checks of the home page and the app's pages for the pull request's own build. On that build it also opens How it works, the six technical posts, the FAQ and the blog's index at 390 and 1280 px in both looks and fails when a navigation row (the header's row, the page's trail, the links under an article) takes more than one row or a link in it wraps, when the page scrolls sideways, when a heading of the page's words is drawn in the other look's ink, when the served page lacks its canonical address or (except the blog's index) its one JSON-LD graph, or when a word reads under the readability rule: body text (headings and the words of paragraphs and list items) under 18 px or 12:1 against the colour behind it, any other word (links, code, captions, tables, the meta row, the trail, the diagrams' words, the search field's placeholder) under 15 px or 7:1, a glyph such as the trail's separator under 4.5:1 (`apps/guardian-ui/scripts/article-checks.mjs`, results in `article-checks.json` in the `pictures` artifact) |
 | `pictures.yml` | Capture the home page pictures | Makes stills from the sample clip through Chromium's fake camera, the sharing card and install pictures, and captures each alert picture state |
-| `pictures.yml` | Record the home page runs | Records Lost and Found's wide dark variant with each answer from the page 0.25 s late, which must hold its possible sighting 2.5 seconds, then records the app on the branch being built and publishes the complete `home-runs` artifact |
-| `pictures.yml` | Check the committed home runs | Checks files, recording inputs, source ancestry and available producer bytes |
+| `pictures.yml` | Record the home page runs | Runs only on a manual run with `record` set to true, never on a pull request or a push. Records Lost and Found's wide dark variant with each answer from the page 0.25 s late, which must hold its possible sighting 2.5 seconds, then records the app on the chosen ref and publishes the complete `home-runs` artifact |
+| `pictures.yml` | Check the committed home runs | Checks the committed files and their hashes, source ancestry and available producer bytes; a change to a source the demos were recorded from does not fail it |
 
 `measure.yml` (Measure) is apart from these: it runs on each push to
 `master` and by hand, never on a pull request. It records how fast the watch,
@@ -639,7 +639,14 @@ public header and footer on their own (`site-header-<width>-<look>.png`,
 
 #### Recordings on the home page
 
-The Pictures job **Record the home page runs** builds the app and runs
+The demos the home page plays are recorded once and committed under
+`apps/guardian-ui/public/home/runs/`. CI never records them: the Pictures job
+**Record the home page runs** runs only when someone starts Pictures by hand
+with `record` set to true, and no check fails because a page or script the
+demos were recorded from has changed since. Record them again only when what
+they show should change (see "Recording the demos again" below).
+
+The job builds the app and runs
 `apps/guardian-ui/scripts/home-runs.mjs`. It records the two runs the home
 page plays, in the page's order: Lost and Found, then Watching.
 Lost and Found enrols "Toffee"
@@ -798,9 +805,18 @@ Save-Data, 2g, slow-2g and reduced motion defer the poster batch. The
 player fetches each recording separately, and the worker leaves video
 and range requests to the network.
 
-When a change reaches a recorded route or one of its inputs, its pull
-request refreshes the complete set on the integrated branch. Use the green
-producer job on that source and import its manifest and all files together:
+##### Recording the demos again
+
+A change to the app does not need new demos. When what a demo shows should
+change, record both again on the branch that holds the change, then import
+the run's manifest and all its files together in one commit:
+
+```bash
+# Record on the branch (a manual run that only records), then wait for it.
+gh workflow run pictures.yml --ref <branch> -f ref=<branch> -f record=true
+gh run list --workflow pictures.yml --branch <branch> --event workflow_dispatch --limit 1
+gh run watch <run id>
+```
 
 ```bash
 # Replace files named by the old manifest, including AVIFs the new run may omit.
@@ -828,8 +844,11 @@ cp "$artifact_dir"/* apps/guardian-ui/public/home/runs/
 ```
 
 This keeps the garden source files, which live beside the recorded outputs.
-**Check the committed home runs** checks the content digest and the producer
-record. It compares the available artifact with every committed byte.
+**Check the committed home runs** checks every file `runs.json` names and its
+hash, and the producer record. It compares the available artifact with every
+committed byte. It never compares the sources with the ones the demos were
+recorded from: `inputDigest` and `inputs` in `runs.json` only say what the
+recording run read.
 It then reads the encoded frames of each committed Watching recording with
 `scripts/home-run-held.mjs`: the last 2.5 seconds must show the alert the
 watch scrolled to, not the camera from the moment Motion crossed its line,
@@ -847,17 +866,14 @@ stopped changing, a DevTools screenshot of the same size is kept as that
 frame.
 The same job runs `scripts/home-run-scripts.test.mjs` with `node --test`:
 tests of the screencast timing, the flash check, the held-alert check, the
-Lost and Found poster check and the stylesheet inputs, on generated frames and
+Lost and Found poster check, on generated frames and
 clips; a test that the recorder's list holds Lost and Found first and
-Watching second; a test that every script
-`home-runs.mjs` loads, directly or through the run list and the Lost and Found
-helpers, is a recording input; and a test that the committed runs fail when the
+Watching second; and a test that the committed runs fail when the
 Lost and Found entry's `enrolled` files differ from the run's `photos` or from
 their SHA-256 in `public/home/lost-found/photos.json`, which **Check the
 committed home runs** also checks.
-A source change requires a new recording. Evidence and documentation edits
-are outside the recording inputs. Pages checks the exported media before
-uploading a deployable build.
+Pages checks the exported media files and their hashes before uploading a
+deployable build.
 
 #### The home page's own pictures
 

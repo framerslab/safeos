@@ -9,7 +9,7 @@ import { after, test } from 'node:test';
 import { fileURLToPath } from 'node:url';
 import { checkFlashFrames, spool } from './home-run-frames.mjs';
 import { checkHeldAlert, checkHeldEntry } from './home-run-held.mjs';
-import { cssReferences, recordingInputs, verifyBundle } from './home-run-inputs.mjs';
+import { verifyBundle } from './home-run-inputs.mjs';
 import { heldFrom, lateAnswerSeconds, omittedRuns, recipes, recordAgainOnSlowStart, slowStartError } from './home-run-list.mjs';
 import { barredWording } from './home-wording.cjs';
 
@@ -163,13 +163,6 @@ test('the held check runs from a folder whose name has a space', () => {
   assert.match(result.stderr, /no-public/);
 });
 
-test('a stylesheet named by @import url() is a recording input', () => {
-  assert.deepEqual(cssReferences('@import url("./recorded-layout.css");'), ['./recorded-layout.css']);
-  assert.deepEqual(cssReferences("@import url( './a.css' ) screen;"), ['./a.css']);
-  assert.deepEqual(cssReferences('@import "./b.css";'), ['./b.css']);
-  assert.deepEqual(cssReferences('.mark { background: url(/logo.svg); }'), ['/logo.svg']);
-});
-
 test('the Lost and Found run enrols photo 1 alone, plays the sample clip and comes first of two', () => {
   assert.deepEqual(recipes.map(({ id }) => id), ['lost-found', 'watching']);
   assert.deepEqual(omittedRuns.map(({ id }) => id), ['alert']);
@@ -260,28 +253,6 @@ test('a slow start gives the camera’s time from the press of Start watching, a
   const error = slowStartError({ start, press: start + 2.8, live: start + 3.6 });
   assert.equal(error.slowStart, true);
   assert.equal(error.message, 'The camera took 0.80 s to start (Start watching pressed at 2.80 s)');
-});
-
-test('every script the recorder loads for a run is a recording input', () => {
-  // The scripts home-runs.mjs loads, directly or through the run list and the Lost and Found helpers.
-  const loaded = new Set();
-  const load = (file) => {
-    if (loaded.has(file)) return;
-    loaded.add(file);
-    const code = readFileSync(path.join(scripts, file), 'utf8');
-    for (const [, specifier] of code.matchAll(/(?:\bfrom|\bimport|\brequire)\s*\(?\s*['"](\.{1,2}\/[^'"]+)['"]/g)) {
-      const target = path.relative(scripts, path.resolve(scripts, path.dirname(file), specifier));
-      if (!target.startsWith('..')) load(target.split(path.sep).join('/'));
-    }
-  };
-  load('home-runs.mjs');
-  for (const file of ['home-run-list.mjs', 'lost-found-walk.mjs', 'lost-found-verdict.mjs']) {
-    assert.ok(loaded.has(file), 'The recorder does not load ' + file);
-  }
-  const prefix = path.relative(path.resolve(scripts, '../../..'), scripts).split(path.sep).join('/') + '/';
-  const { inputs } = recordingInputs(recipes.map(({ id }) => id));
-  const missing = [...loaded].filter((file) => !Object.hasOwn(inputs, prefix + file));
-  assert.deepEqual(missing, [], 'The recorder loads scripts that are not recording inputs: ' + missing.join(', '));
 });
 
 // A copy of the committed home folder whose Lost and Found entry says the recorder gave the page `enrolled`.
