@@ -1751,10 +1751,10 @@ export async function checkHomePage(browser, baseUrl, outDir) {
       && /^\d+\.\d+\.\d+/.test(application.softwareVersion || '') && !application.aggregateRating && !application.review,
     `search and card: the WebApplication block is ${JSON.stringify(application).slice(0, 300)}`);
 
-    const summaries = page.locator('#how-it-works details > summary');
-    await summaries.first().press('Space');
+    // Each card is found by its name, so the check follows the cards' order.
+    await page.locator('[data-card="motion"] > summary').press('Space');
     expect(await page.locator('[data-card="motion"]').evaluate((details) => details.open), 'disclosures: Space did not open Motion and sound');
-    await summaries.nth(3).press('Enter');
+    await page.locator('[data-card="lost-found"] > summary').press('Enter');
     expect(await page.locator('[data-card="lost-found"]').evaluate((details) => details.open), 'disclosures: Enter did not open Lost and Found');
     expect(await page.locator('#how-it-works details[open]').count() === 1, 'disclosures: only one should stay open');
   });
