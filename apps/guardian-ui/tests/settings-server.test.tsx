@@ -152,6 +152,18 @@ it('keeps no name on this device when all data is cleared while the name saves',
   expect(screen.queryByText('Saved')).toBeNull();
 });
 
+it('sends nothing and says why when the session belongs to the server saved before', async () => {
+  const updateProfile = jest.fn().mockResolvedValue(undefined);
+  withProfile(updateProfile);
+  useAuthStore.setState({ sessionServerUrl: 'https://old-watch.example.org' });
+  render(<ServerPage />);
+  fireEvent.change(screen.getByRole('textbox', { name: 'Your name on your server' }), { target: { value: 'Robin' } });
+  fireEvent.click(screen.getByRole('button', { name: 'Save' }));
+  expect(await screen.findByText('This device is signed in to the server you used before, so your name was not sent. Reload this page to sign in to the server you saved.')).toBeTruthy();
+  expect(updateProfile).not.toHaveBeenCalled();
+  useAuthStore.setState({ sessionServerUrl: null });
+});
+
 it('sends nothing and says so when this device holds no session on the server', async () => {
   const updateProfile = jest.fn().mockResolvedValue(undefined);
   withProfile(updateProfile, 'local-guest-1');

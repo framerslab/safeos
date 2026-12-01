@@ -9,6 +9,7 @@
 
 'use client';
 
+import { BACKEND_CONFIG_CHANGED, BACKEND_CONFIG_STORAGE_KEY } from '@/lib/env';
 import { getServerModelStatus } from '@/lib/server-model-status';
 import React, { createContext, useContext, useEffect, useState, useCallback, useRef } from 'react';
 
@@ -72,7 +73,6 @@ const DEFAULT_CONFIG: BackendConfig = {
   configured: false,
 };
 
-const STORAGE_KEY = 'safeos_backend_config';
 const HEALTH_CHECK_INTERVAL = 30000; // 30 seconds
 const CONNECTION_TIMEOUT = 5000; // 5 seconds
 
@@ -133,7 +133,7 @@ export function BackendStatusProvider({ children }: { children: React.ReactNode 
 
     let stored: string | null = null;
     try {
-      stored = localStorage.getItem(STORAGE_KEY);
+      stored = localStorage.getItem(BACKEND_CONFIG_STORAGE_KEY);
     } catch {
       return;
     }
@@ -146,6 +146,10 @@ export function BackendStatusProvider({ children }: { children: React.ReactNode 
       }
     }
   }, []);
+
+  useEffect(() => {
+    window.dispatchEvent(new Event(BACKEND_CONFIG_CHANGED));
+  }, [config.apiUrl]);
 
   // Check API health
   const checkApiHealth = useCallback(async (): Promise<boolean> => {
@@ -293,7 +297,7 @@ export function BackendStatusProvider({ children }: { children: React.ReactNode 
       // for this page.
       if (typeof window !== 'undefined') {
         try {
-          localStorage.setItem(STORAGE_KEY, JSON.stringify(newConfig));
+          localStorage.setItem(BACKEND_CONFIG_STORAGE_KEY, JSON.stringify(newConfig));
         } catch {
           // Kept in memory only.
         }

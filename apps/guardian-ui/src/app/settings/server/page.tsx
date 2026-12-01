@@ -17,6 +17,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { useBackendStatus } from '@/contexts/BackendStatusContext';
 import { isServerSession, useAuthStore } from '@/stores/auth-store';
+import { sessionTokenFor } from '@/lib/session-address';
 import { getLocalDataGeneration, isCurrentLocalData, readAccountClearMarker } from '@/lib/local-data-generation';
 import { PageHead } from '@/components/settings/PageHead';
 import { Group } from '@/components/settings/Group';
@@ -29,6 +30,7 @@ import { keepNameOnDevice, readNameOnDevice } from '@/lib/name-on-device';
 const NOT_SAVED = 'Your name was not saved. Try again.';
 const OFFLINE = 'Your server cannot be reached while this device is offline.';
 const NO_SESSION = 'This device is not signed in to your server, so your name was not sent.';
+const OTHER_SERVER = 'This device is signed in to the server you used before, so your name was not sent. Reload this page to sign in to the server you saved.';
 
 /** Whether this device has a connection, followed as it changes. */
 function useOnline(): boolean {
@@ -92,12 +94,17 @@ export default function YourOwnServerPage() {
     const counter = getLocalDataGeneration();
     const marker = readAccountClearMarker();
     try {
-      const { profile, sessionToken } = useAuthStore.getState();
+      const { profile, sessionToken, sessionServerUrl } = useAuthStore.getState();
       // With no profile read yet the store keeps nothing: the name is not saved.
       if (!profile) throw new Error('no profile');
       // A session made on this device alone holds no place on the server to send to.
       if (!isServerSession(sessionToken)) {
         setError(NO_SESSION);
+        return;
+      }
+      // The session belongs to the server saved before: its token goes to no other server.
+      if (!sessionTokenFor({ sessionToken, sessionServerUrl }, address)) {
+        setError(OTHER_SERVER);
         return;
       }
       await updateProfile({ displayName: submitted });

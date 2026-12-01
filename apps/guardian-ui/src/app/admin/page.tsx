@@ -12,6 +12,7 @@ import React, { useState, useEffect } from 'react';
 import { DashboardBackLink } from '@/components/app/DashboardBackLink';
 import { getApiUrl } from '@/lib/env';
 import { useAuthStore } from '@/stores/auth-store';
+import { sessionTokenFor } from '@/lib/session-address';
 import { IconCamera, IconLock, IconCheck } from '../../components/icons';
 
 // =============================================================================
@@ -95,8 +96,8 @@ export default function AdminDashboard() {
   const fetchData = async () => {
     try {
       const [statusRes, flagsRes] = await Promise.all([
-        fetch(`${getApiUrl()}/api/status`, { headers: { 'X-Session-Token': useAuthStore.getState().sessionToken || '' } }),
-        fetch(`${getApiUrl()}/api/review/flags?limit=20`, { headers: { 'X-Session-Token': useAuthStore.getState().sessionToken || '' } }),
+        fetch(`${getApiUrl()}/api/status`, { headers: { 'X-Session-Token': sessionTokenFor(useAuthStore.getState(), getApiUrl()) || '' } }),
+        fetch(`${getApiUrl()}/api/review/flags?limit=20`, { headers: { 'X-Session-Token': sessionTokenFor(useAuthStore.getState(), getApiUrl()) || '' } }),
       ]);
 
       if (statusRes.ok) {
@@ -141,7 +142,7 @@ export default function AdminDashboard() {
     try {
       const response = await fetch(`${getApiUrl()}/api/review/flags/${flagId}/action`, {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json', 'X-Session-Token': useAuthStore.getState().sessionToken || '' },
+        headers: { 'Content-Type': 'application/json', 'X-Session-Token': sessionTokenFor(useAuthStore.getState(), getApiUrl()) || '' },
         body: JSON.stringify({ action: { approve: 'approved', reject: 'rejected', escalate: 'escalated' }[action] }),
       });
       if (!response.ok) throw new Error('Review action was not accepted. Please try again.');

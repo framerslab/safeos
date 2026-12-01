@@ -626,6 +626,7 @@ export async function cleanupCaches(): Promise<void> {
 export interface LocalSession {
   id: string;
   token: string;
+  serverUrl?: string;
   deviceId: string | null;
   profile: any;
   createdAt: string;
@@ -677,14 +678,17 @@ export async function getLocalSession(): Promise<LocalSession | null> {
 /**
  * The saved session to restore: the row of `preferredId` (the session this browser last used) when it
  * is there and valid, otherwise the first valid row in key order; null when the store was read and
- * holds none. It rejects when the database cannot be opened or read, so a failure is never taken for
- * a browser with no session.
+ * holds none. With `usable`, only the valid rows it accepts count. It rejects when the database cannot
+ * be opened or read, so a failure is never taken for a browser with no session.
  */
-export async function readLocalSession(preferredId: string | null = null): Promise<LocalSession | null> {
+export async function readLocalSession(
+  preferredId: string | null = null,
+  usable?: (session: LocalSession) => boolean,
+): Promise<LocalSession | null> {
   const db = await getDB();
   const sessions = await db.getAll('local_session');
   const now = new Date().toISOString();
-  const valid = sessions.filter(s => s.expiresAt > now);
+  const valid = sessions.filter(s => s.expiresAt > now && (!usable || usable(s)));
   return valid.find(s => s.id === preferredId) || valid[0] || null;
 }
 

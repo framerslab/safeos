@@ -6,7 +6,21 @@ import { act, cleanup, renderHook, waitFor } from '@testing-library/react';
 import { useWebSocket, WebSocketClient } from '../src/lib/websocket';
 import { useAuthStore } from '../src/stores/auth-store';
 
-jest.mock('../src/lib/env', () => ({ isStaticMode: () => false }));
+let mockApiAddress = '';
+const mockAddressListeners = new Set<() => void>();
+jest.mock('../src/lib/env', () => ({
+  isStaticMode: () => false,
+  getApiUrl: () => mockApiAddress,
+  onBackendConfigChanged: (listener: () => void) => {
+    mockAddressListeners.add(listener);
+    return () => { mockAddressListeners.delete(listener); };
+  },
+}));
+/** Saves another API address, as Settings, Server does in this tab or another. */
+const saveApiAddress = (address: string) => {
+  mockApiAddress = address;
+  for (const listener of Array.from(mockAddressListeners)) listener();
+};
 jest.mock('../src/stores/auth-store', () => {
   const { create } = jest.requireActual('zustand');
   const store = create((set: (value: unknown) => void) => ({
@@ -40,8 +54,9 @@ const originalWebSocket = global.WebSocket;
 beforeEach(async () => {
   tokens = [];
   received = [];
+  mockApiAddress = '';
   clients.length = 0;
-  useAuthStore.setState({ sessionToken: null, isInitialized: false, isLoading: false });
+  useAuthStore.setState({ sessionToken: null, sessionServerUrl: null, isInitialized: false, isLoading: false });
   jest.mocked(useAuthStore.getState().initialize).mockClear();
   global.WebSocket = ObservedWebSocket as unknown as typeof WebSocket;
   server = new WebSocketServer({ port: 0, host: '127.0.0.1' });
@@ -104,6 +119,66 @@ it('ignores a late close from the previous session after the new socket connects
   await waitFor(() => expect(result.current.isConnected).toBe(true));
   act(() => oldClose.call(oldSocket, new CloseEvent('close')));
   expect(result.current.isConnected).toBe(true);
+});
+
+it('does not offer the session to the socket once the saved server address is not the one that issued it', async () => {
+  mockApiAddress = 'https://next.example';
+  // The server that issued the session serves its live connection on its own port.
+  const issuer = url.replace(/^ws:/, 'http:');
+  useAuthStore.setState({ sessionToken: 'live-session', sessionServerUrl: issuer, isInitialized: true });
+  renderHook(() => useWebSocket(url, options));
+  await act(async () => { await new Promise(resolve => setTimeout(resolve, 100)); });
+  expect(tokens).toEqual([]);
+  mockApiAddress = issuer;
+  const client = new WebSocketClient(url, options);
+  classClients.push(client);
+  client.connect();
+  await waitFor(() => expect(client.isConnected()).toBe(true));
+  expect(tokens).toEqual(['live-session']);
+});
+
+it('connects again once the saved API address names the server that issued the session again', async () => {
+  const issuer = url.replace(/^ws:/, 'http:');
+  mockApiAddress = issuer;
+  useAuthStore.setState({ sessionToken: 'live-session', sessionServerUrl: issuer, isInitialized: true });
+  const { result } = renderHook(() => useWebSocket(url, options));
+  await waitFor(() => expect(result.current.isConnected).toBe(true));
+
+  // The API address moves to another server and the socket closes: no retry offers the session.
+  saveApiAddress('https://next.example');
+  for (const peer of server.clients) peer.close(1001, 'Going away');
+  await waitFor(() => expect(result.current.isConnected).toBe(false));
+  await act(async () => { await new Promise(resolve => setTimeout(resolve, 200)); });
+  expect(tokens).toEqual(['live-session']);
+
+  // Back at the issuing server, the page connects without a reload.
+  act(() => saveApiAddress(issuer));
+  await waitFor(() => expect(result.current.isConnected).toBe(true));
+  expect(tokens).toEqual(['live-session', 'live-session']);
+});
+
+it('does not offer the session to a socket on another host than the server that issued it', async () => {
+  mockApiAddress = 'https://home.example';
+  useAuthStore.setState({ sessionToken: 'live-session', sessionServerUrl: 'https://home.example', isInitialized: true });
+  renderHook(() => useWebSocket(url, options));
+  const client = new WebSocketClient(url, options);
+  classClients.push(client);
+  client.connect();
+  await act(async () => { await new Promise(resolve => setTimeout(resolve, 100)); });
+  expect(tokens).toEqual([]);
+});
+
+it('does not offer the session to a socket on another port of the host that issued it', async () => {
+  const otherPort = Number(server.address().port) === 3001 ? 3002 : 3001;
+  const issuer = `http://127.0.0.1:${otherPort}`;
+  mockApiAddress = issuer;
+  useAuthStore.setState({ sessionToken: 'live-session', sessionServerUrl: issuer, isInitialized: true });
+  renderHook(() => useWebSocket(url, options));
+  const client = new WebSocketClient(url, options);
+  classClients.push(client);
+  client.connect();
+  await act(async () => { await new Promise(resolve => setTimeout(resolve, 100)); });
+  expect(tokens).toEqual([]);
 });
 
 it('answers the server heartbeat so the server keeps the socket open', async () => {

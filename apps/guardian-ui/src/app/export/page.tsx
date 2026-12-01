@@ -12,6 +12,7 @@ import React, { useState } from 'react';
 import Link from 'next/link';
 import { useAuthStore } from '../../stores/auth-store';
 import { getApiUrl, isStaticMode } from '@/lib/env';
+import { sessionTokenFor } from '@/lib/session-address';
 
 // =============================================================================
 // Types
@@ -110,7 +111,7 @@ const EXPORT_OPTIONS: ExportOption[] = [
 // =============================================================================
 
 export default function ExportPage() {
-  const { sessionToken, isAuthenticated, isInitialized } = useAuthStore();
+  const { sessionToken: heldToken, sessionServerUrl, isAuthenticated, isInitialized } = useAuthStore();
 
   const [selectedType, setSelectedType] = useState<ExportType>('alerts');
   const [selectedFormat, setSelectedFormat] = useState<ExportFormat>('json');
@@ -119,6 +120,8 @@ export default function ExportPage() {
   const [statusMessage, setStatusMessage] = useState<{ type: 'success' | 'error' | 'info'; text: string } | null>(null);
 
   const API_URL = getApiUrl();
+  // A server session's token goes only to the server that issued it.
+  const sessionToken = sessionTokenFor({ sessionToken: heldToken, sessionServerUrl }, API_URL);
 
   const handleExport = async () => {
     setIsExporting(true);

@@ -119,6 +119,94 @@ async function peoplePictures(page) {
   return page.locator('.set-head');
 }
 
+async function openPeopleGallery(page) {
+  await open(page, '/settings/data/');
+  await page.getByText('Nothing saved on this device yet.').waitFor();
+  await page.evaluate(() => new Promise((resolve, reject) => {
+    const request = indexedDB.open('safeos-guardian');
+    request.onerror = () => reject(request.error);
+    request.onsuccess = () => {
+      const db = request.result;
+      const tx = db.transaction('intrusion_frame', 'readwrite');
+      tx.oncomplete = () => { db.close(); resolve(); };
+      tx.onabort = () => { db.close(); reject(tx.error); };
+      const canvas = document.createElement('canvas');
+      canvas.width = 320;
+      canvas.height = 180;
+      const ctx = canvas.getContext('2d');
+      const now = Date.now();
+      for (const [index, colour] of ['#304653', '#685949'].entries()) {
+        ctx.fillStyle = colour;
+        ctx.fillRect(0, 0, 320, 180);
+        ctx.fillStyle = '#a5a99b';
+        ctx.fillRect(96, 40, 128, 100);
+        const picture = canvas.toDataURL();
+        tx.objectStore('intrusion_frame').put({
+          id: `gallery-picture-${index}`, timestamp: now - index * 60_000, frameData: picture, thumbnailData: picture,
+          personCount: index + 1, allowedCount: 0, detections: [], acknowledged: false, notes: '', exported: false,
+        });
+      }
+    };
+  }));
+  await open(page, '/security/');
+  await page.getByRole('button', { name: 'History', exact: true }).click();
+  const heading = page.getByRole('heading', { name: 'People history', exact: true });
+  await expect(heading).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Delete all 2 pictures' })).toBeVisible();
+  return page.locator('[data-people-head]').locator('xpath=../..');
+}
+
+async function galleryAfterClose(page) {
+  const gallery = await openPeopleGallery(page);
+  await gallery.getByRole('button', { name: /^Open the picture from / }).first().press('Enter');
+  const close = page.getByRole('dialog').getByRole('button', { name: 'Close', exact: true });
+  await expect(close).toBeFocused();
+  await close.press('Escape');
+  await expect(page.getByRole('dialog')).toHaveCount(0);
+  await page.evaluate(() => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve))));
+  return gallery;
+}
+
+async function galleryAfterBulkDelete(page) {
+  const gallery = await openPeopleGallery(page);
+  await page.evaluate(() => {
+    const getAll = IDBObjectStore.prototype.getAll;
+    IDBObjectStore.prototype.getAll = function (...args) {
+      if (this.name === 'intrusion_frame') throw new DOMException('Read refused', 'UnknownError');
+      return getAll.apply(this, args);
+    };
+  });
+  await gallery.getByRole('button', { name: 'Delete all 2 pictures' }).click();
+  await page.getByRole('alertdialog').getByRole('button', { name: 'Delete 2 pictures' }).click();
+  await expect(gallery.getByText('The saved pictures could not be read on this device.')).toBeVisible();
+  return gallery;
+}
+
+async function galleryAfterTwoRefusals(page) {
+  const gallery = await openPeopleGallery(page);
+  await page.evaluate(() => {
+    const remove = IDBObjectStore.prototype.delete;
+    IDBObjectStore.prototype.delete = function (key) {
+      if (this.name === 'intrusion_frame') throw new DOMException('Write refused', 'UnknownError');
+      return remove.call(this, key);
+    };
+  });
+  await gallery.getByRole('button', { name: /^Open the picture from / }).first().press('Enter');
+  const viewer = page.getByRole('dialog');
+  const refused = viewer.getByText('The picture could not be deleted. Press Delete picture to try again.');
+  const tryDelete = async () => {
+    await viewer.getByRole('button', { name: 'Delete picture', exact: true }).click();
+    await page.getByRole('alertdialog').getByRole('button', { name: 'Delete picture', exact: true }).click();
+    await expect(refused).toBeVisible();
+  };
+  await tryDelete();
+  await viewer.getByRole('button', { name: 'Next picture' }).click();
+  await tryDelete();
+  await viewer.getByRole('button', { name: 'Previous picture' }).click();
+  await expect(viewer.getByRole('heading', { name: '1 person in view' })).toBeVisible();
+  return viewer;
+}
+
 try {
   for (const [view, scheme] of [
     [{ width: 390, height: 844 }, 'dark'],
@@ -149,6 +237,9 @@ try {
     });
 
     await capture('people-picture-count', view, scheme, peoplePictures);
+    await capture('people-gallery-focus', view, scheme, galleryAfterClose);
+    await capture('people-gallery-deleted', view, scheme, galleryAfterBulkDelete);
+    await capture('people-gallery-refused', view, scheme, galleryAfterTwoRefusals);
 
     await capture('detection-pitch', view, scheme, async (page) => {
       await open(page, '/settings/detection/');

@@ -17,7 +17,20 @@
 // Local Configuration (browser)
 // =============================================================================
 
-const BACKEND_CONFIG_STORAGE_KEY = 'safeos_backend_config';
+export const BACKEND_CONFIG_STORAGE_KEY = 'safeos_backend_config';
+export const BACKEND_CONFIG_CHANGED = 'safeos:backend-config-changed';
+
+export function onBackendConfigChanged(listener: () => void): () => void {
+  const onStorage = (event: StorageEvent) => {
+    if (event.key === null || event.key === BACKEND_CONFIG_STORAGE_KEY) listener();
+  };
+  window.addEventListener('storage', onStorage);
+  window.addEventListener(BACKEND_CONFIG_CHANGED, listener);
+  return () => {
+    window.removeEventListener('storage', onStorage);
+    window.removeEventListener(BACKEND_CONFIG_CHANGED, listener);
+  };
+}
 
 function normalizeBaseUrl(value: string): string {
   const trimmed = value.trim();

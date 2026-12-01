@@ -194,6 +194,15 @@ export async function runMigrations(db: Database): Promise<void> {
   // Existing queues predate the frame identity column.
   await addColumnIfMissing(db, 'analysis_queue', 'frame_id', 'TEXT');
 
+  // The result and its job belong to one SQLite statement, including rollback on failure.
+  await db.exec(`
+    CREATE TRIGGER IF NOT EXISTS delete_analysis_result_job
+    AFTER DELETE ON analysis_results
+    BEGIN
+      DELETE FROM analysis_queue WHERE id = OLD.id AND stream_id = OLD.stream_id;
+    END
+  `);
+
   // Create user_profiles table
   await db.exec(`
     CREATE TABLE IF NOT EXISTS user_profiles (

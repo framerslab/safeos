@@ -43,17 +43,26 @@ beforeEach(() => {
   localStorage.clear();
   localStorage.setItem('safeos_backend_config', JSON.stringify({ apiUrl: SERVER }));
 });
-afterEach(cleanup);
+afterEach(async () => {
+  cleanup();
+  const { useAuthStore } = await import('@/stores/auth-store');
+  useAuthStore.setState({ sessionToken: null, sessionServerUrl: null });
+});
 
 it('shows the server tabs and sends the list, Acknowledge and Delete alert to the saved server with the session token', async () => {
   expect(window.location.hostname).toBe('safeos.sh');
   const { useAuthStore } = await import('@/stores/auth-store');
-  useAuthStore.setState({ sessionToken: TOKEN });
   const asked: Array<{ url: string; method: string; token: string | undefined }> = [];
   global.fetch = jest.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
     const url = String(input);
     const method = init?.method ?? 'GET';
     const headers = (init?.headers ?? {}) as Record<string, string>;
+    if (method === 'POST' && url === `${SERVER}/api/auth/session`) {
+      return answer(200, { data: {
+        token: TOKEN, sessionId: 'owner-session', isGuest: true, profile: null,
+        expiresAt: new Date(Date.now() + 60_000).toISOString(),
+      } });
+    }
     if (url.includes('/api/alerts')) asked.push({ url, method, token: headers['X-Session-Token'] });
     if (method === 'GET' && url === `${SERVER}/api/alerts?limit=100`) return answer(200, { alerts: ALERTS });
     if (method === 'POST' && url === `${SERVER}/api/alerts/two/acknowledge`) return answer(200, { success: true });
@@ -61,6 +70,8 @@ it('shows the server tabs and sends the list, Acknowledge and Delete alert to th
     throw new TypeError('Offline');
   }) as jest.Mock;
 
+  await useAuthStore.getState().createSession();
+  expect(useAuthStore.getState().sessionServerUrl).toBe(SERVER);
   const { Providers } = await import('@/components/Providers');
   const { default: History } = await import('@/app/history/page');
   render(<Providers><History /></Providers>);
@@ -82,4 +93,57 @@ it('shows the server tabs and sends the list, Acknowledge and Delete alert to th
     { url: `${SERVER}/api/alerts/two/acknowledge`, method: 'POST', token: TOKEN },
     { url: `${SERVER}/api/alerts/one`, method: 'DELETE', token: TOKEN },
   ]);
+});
+
+it('drops the old server rows and their open delete question when the saved address changes', async () => {
+  const { useAuthStore } = await import('@/stores/auth-store');
+  useAuthStore.setState({ sessionToken: TOKEN, sessionServerUrl: SERVER });
+  const nextServer = 'https://next.example';
+  const newReads: RequestInit[] = [];
+  global.fetch = jest.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+    if (String(input) === `${SERVER}/api/alerts?limit=100`) return answer(200, { alerts: ALERTS });
+    if (String(input) === `${nextServer}/api/alerts?limit=100`) newReads.push(init ?? {});
+    return answer(401, {});
+  }) as jest.Mock;
+  const { Providers } = await import('@/components/Providers');
+  const { default: History } = await import('@/app/history/page');
+  render(<Providers><History /></Providers>);
+
+  const first = (await screen.findByText(ALERTS[0].message)).closest('li') as HTMLElement;
+  fireEvent.click(within(first).getByRole('button', { name: /^Delete alert: Motion, / }));
+  expect(await screen.findByRole('alertdialog')).toBeTruthy();
+
+  const key = 'safeos_backend_config';
+  const newValue = JSON.stringify({ apiUrl: nextServer });
+  localStorage.setItem(key, newValue);
+  fireEvent(window, new StorageEvent('storage', { key, newValue }));
+
+  await waitFor(() => expect(screen.queryByRole('alertdialog')).toBeNull());
+  expect(screen.queryByText(ALERTS[0].message)).toBeNull();
+  expect(screen.queryByText(ALERTS[1].message)).toBeNull();
+  expect(await screen.findByText('Sign in to the server to see its alerts.')).toBeTruthy();
+  expect(newReads).toHaveLength(1);
+  expect(new Headers(newReads[0].headers).has('X-Session-Token')).toBe(false);
+});
+
+it('sends the session token when the saved address names the issuing server with other letter case and its default port', async () => {
+  const { useAuthStore } = await import('@/stores/auth-store');
+  useAuthStore.setState({ isInitialized: true, sessionToken: TOKEN, sessionServerUrl: 'https://home.example' });
+  localStorage.setItem('safeos_backend_config', JSON.stringify({ apiUrl: 'https://Home.Example:443' }));
+  const tokens: Array<string | undefined> = [];
+  global.fetch = jest.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+    const url = new URL(String(input)).href;
+    const token = ((init?.headers ?? {}) as Record<string, string>)['X-Session-Token'];
+    if (url === 'https://home.example/api/alerts?limit=100') {
+      tokens.push(token);
+      return token === TOKEN ? answer(200, { alerts: ALERTS }) : answer(401, {});
+    }
+    throw new TypeError('Offline');
+  }) as jest.Mock;
+  const { Providers } = await import('@/components/Providers');
+  const { default: History } = await import('@/app/history/page');
+  render(<Providers><History /></Providers>);
+
+  expect(await screen.findByText(ALERTS[0].message, undefined, { timeout: 5000 })).toBeTruthy();
+  expect(tokens[0]).toBe(TOKEN);
 });
