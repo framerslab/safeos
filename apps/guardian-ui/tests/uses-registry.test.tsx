@@ -227,3 +227,29 @@ describe('each use page answers what people search, and shares a card of its own
     expect({ slug, size: pictureSize(bytes), whole: jpegIsWhole(bytes) }).toEqual({ slug, size: { width: 1200, height: 630 }, whole: true });
   });
 });
+
+describe('the use pages\' steps give their outside facts with their sources, and Nap Mode\'s checks', () => {
+  const usePage = (slug: string) => {
+    // eslint-disable-next-line @typescript-eslint/no-var-requires
+    const UsePage = require('@/app/uses/[slug]/page').default as (props: { params: { slug: string } }) => React.ReactElement;
+    return served(renderToStaticMarkup(<UsePage params={{ slug }} />));
+  };
+  const stepLinks = (slug: string) =>
+    Array.from(usePage(slug).querySelectorAll('.home-step a')).map((link) => [words(link), link.getAttribute('href')]);
+  const steps = (slug: string) => Array.from(usePage(slug).querySelectorAll('.home-step')).map((step) => words(step));
+
+  it('the nap page links its three feet to the CPSC\'s sheet on monitor cords', () => {
+    // "Place cords at least three feet away from any part of the crib" (CPSC, read 1 Dec 2026).
+    expect(stepLinks('baby-nap')).toContainEqual(['3 feet (1 metre) or more', 'https://www.cpsc.gov/s3fs-public/5066.pdf']);
+  });
+
+  it('the lost pet page links its calm line to Lost Pet Research', () => {
+    // "If you rush outside when you see your cat, you will likely scare them away" (read 1 Dec 2026).
+    expect(stepLinks('lost-pet')).toContainEqual(['a rush can scare a lost cat away', 'https://lostpetresearch.com/?p=8649']);
+  });
+
+  it('the nap page\'s last step names the checks Nap Mode asks for before Start Nap Mode', () => {
+    // Nap Mode's start key reads Complete All Tests until its camera, motion and sound checks pass.
+    expect(steps('baby-nap').some((step) => /camera, motion and sound checks[^.]*Start Nap Mode/.test(step))).toBe(true);
+  });
+});
