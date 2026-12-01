@@ -17,3 +17,23 @@ Both players while they play, after, from that run's home walk (`scripts/home-ch
 | Players, 390 px, dark look | [After](after-home-both-demos-player-390-dark.png) |
 | Players, 1280 px, light look | [After](after-home-both-demos-player-1280-light.png) |
 | Players, 1280 px, dark look | [After](after-home-both-demos-player-1280-dark.png) |
+
+## Why it is free, and the two new FAQ questions
+
+Crops of the whole-page captures, at the size they were captured. The before crops of the Free block are cut from the after pictures above (`aee92048`, [Pictures run 46682647516](https://github.com/framerslab/safeos/actions/runs/46682647516)). The after crops come from the branch at `183b0fb8d68c160da0e4b34b65ad78cd5ccd15d5` in [Pictures run 46718396384](https://github.com/framerslab/safeos/actions/runs/46718396384) ("Capture pictures", `home-*` and `faq-*`).
+
+| View | Before | After |
+| --- | --- | --- |
+| Free block, 390 px, light look | [Before](free-block-before-390-light.png) | [After](free-block-after-390-light.png) |
+| Free block, 390 px, dark look | [Before](free-block-before-390-dark.png) | [After](free-block-after-390-dark.png) |
+| Free block, 1280 px, light look | [Before](free-block-before-1280-light.png) | [After](free-block-after-1280-light.png) |
+| Free block, 1280 px, dark look | [Before](free-block-before-1280-dark.png) | [After](free-block-after-1280-dark.png) |
+
+The FAQ after, with "Why is SafeOS free?" third in Getting started and "Can I host my own copy?" last in The server and the code. The search box counts 28 questions.
+
+| View | Getting started | The server and the code |
+| --- | --- | --- |
+| FAQ, 390 px, light look | [After](faq-getting-started-390-light.png) | [After](faq-server-and-code-390-light.png) |
+| FAQ, 390 px, dark look | [After](faq-getting-started-390-dark.png) | [After](faq-server-and-code-390-dark.png) |
+| FAQ, 1280 px, light look | [After](faq-getting-started-1280-light.png) | [After](faq-server-and-code-1280-light.png) |
+| FAQ, 1280 px, dark look | [After](faq-getting-started-1280-dark.png) | [After](faq-server-and-code-1280-dark.png) |
