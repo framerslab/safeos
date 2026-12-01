@@ -4,7 +4,7 @@
  * The page a first-time visitor reads before letting a browser tool use a
  * camera: what it is, recorded runs of it watching a room, where it stops,
  * what sets off an alert and where the alert goes, then the way into setup.
- * The words, links and first poster are in the served HTML, so the page reads
+ * The words, links and each run's first poster are in the served HTML, so the page reads
  * before any script runs and when a script fails; nothing on it asks for a
  * permission, and it requests nothing from another company.
  *

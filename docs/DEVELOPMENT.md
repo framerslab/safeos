@@ -451,8 +451,8 @@ prints an error and carries on.
 | `docker-publish.yml` | Build & push | On `master`, builds and pushes `ghcr.io/<owner>/safeos-api` and `ghcr.io/<owner>/safeos-ui` for `linux/amd64` and `linux/arm64` (a 64-bit Raspberry Pi pulls the same tags). On a pull request that changes the Dockerfile or anything copied into the images it builds both platforms without pushing. This is the only workflow that publishes images |
 | `pictures.yml` | Capture pictures | Screenshots of the web app (see below), with browser checks of the home page and the app's pages for the pull request's own build. On that build it also opens How it works, the six technical posts, the FAQ and the blog's index at 390 and 1280 px in both looks and fails when a navigation row (the header's row, the page's trail, the links under an article) takes more than one row or a link in it wraps, when the page scrolls sideways, when a heading of the page's words is drawn in the other look's ink, when the served page lacks its canonical address or (except the blog's index) its one JSON-LD graph, or when a word reads under the readability rule: body text (headings and the words of paragraphs and list items) under 18 px or 12:1 against the colour behind it, any other word (links, code, captions, tables, the meta row, the trail, the diagrams' words, the search field's placeholder) under 15 px or 7:1, a glyph such as the trail's separator under 4.5:1 (`apps/guardian-ui/scripts/article-checks.mjs`, results in `article-checks.json` in the `pictures` artifact) |
 | `pictures.yml` | Capture the home page pictures | Makes stills from the sample clip through Chromium's fake camera, the sharing card and install pictures, and captures each alert picture state |
-| `pictures.yml` | Record the home page runs | Records Lost and Found's wide dark variant with each answer from the page 0.25 s late, which must hold its possible sighting 2.5 seconds, then records the app on the branch being built and publishes the complete `home-runs` artifact |
-| `pictures.yml` | Check the committed home runs | Checks files, recording inputs, source ancestry and available producer bytes |
+| `pictures.yml` | Record the home page runs | Runs only on a manual run with `record` set to true, never on a pull request or a push. Records Lost and Found's wide dark variant with each answer from the page 0.25 s late, which must hold its possible sighting 2.5 seconds, then records the app on the chosen ref and publishes the complete `home-runs` artifact |
+| `pictures.yml` | Check the committed home runs | Checks the committed files and their hashes, source ancestry and available producer bytes; a change to a source the demos were recorded from does not fail it |
 
 `measure.yml` (Measure) is apart from these: it runs on each push to
 `master` and by hand, never on a pull request. It records how fast the watch,
@@ -591,12 +591,9 @@ The `pictures` artifact includes `home-readability.json` with the named
 ranges, measured ratios, sizes and any failures. For the runs, the walk
 projects each recorded word onto the visible poster and samples both looks
 at 320, 390, 768, 1024, 1280 and 1440 px. A poster word must display at
-least 14 CSS px with 7:1 contrast on the captured page. At 390 px the walk
-also samples the run keys: each key the strip shows only in part at its start
-is pictured with the strip scrolled to it
-(`home-readability-run-steps-<run>-390-<look>.png`), and the strip's end is
-pictured last. Both run keys show whole at 390 px, so one picture,
-`home-readability-run-steps-390-<look>.png`, holds them.
+least 14 CSS px with 7:1 contrast on the captured page. Each player's title
+is sampled on the page's own picture at 390 and 1440 px, and a title whose
+letters are missing from it fails.
 
 The Pages build hashes `out/index.html`. After the master Pages deploy,
 `apps/guardian-ui/scripts/check-published-home.mjs` opens
@@ -616,8 +613,7 @@ The home loads no analytics library and sends no events.
 | `start_setup_clicked`, `open_dashboard_clicked` | `placement` is the hero, header, Menu, closing or footer |
 | `setup_again_clicked`, `menu_opened` | No properties |
 | `demo_run_viewed` | `run` and `state` from the manifest |
-| `demo_runs_paused`, `demo_runs_played` | No properties |
-| `demo_run_stepped` | `direction` is `previous`, `next` or `step` |
+| `demo_runs_paused`, `demo_runs_played` | `run` from the manifest |
 | `look_switched` | `to` is `dark` or `light` |
 | `nav_link_clicked`, `footer_link_clicked`, `outbound_link_clicked` | `target` and `placement` describe the link and where it was pressed |
 
@@ -639,7 +635,14 @@ public header and footer on their own (`site-header-<width>-<look>.png`,
 
 #### Recordings on the home page
 
-The Pictures job **Record the home page runs** builds the app and runs
+The demos the home page plays are recorded once and committed under
+`apps/guardian-ui/public/home/runs/`. CI never records them: the Pictures job
+**Record the home page runs** runs only when someone starts Pictures by hand
+with `record` set to true, and no check fails because a page or script the
+demos were recorded from has changed since. Record them again only when what
+they show should change (see "Recording the demos again" below).
+
+The job builds the app and runs
 `apps/guardian-ui/scripts/home-runs.mjs`. It records the two runs the home
 page plays, in the page's order: Lost and Found, then Watching.
 Lost and Found enrols "Toffee"
@@ -714,8 +717,11 @@ The producer captures native frames and encodes silent MP4s and WebP posters, wi
 alternatives when available. It records the source commit, run URL, clip
 credits, visible words, recording positions and file hashes in `runs.json`.
 
-The page uses square media below 1280 px and wide media from 1280 px. The
-square crop starts at a 390 px source view. Given its smallest label size
+The home page plays the square recordings at every width. Its two players
+stand side by side from 768 px, where a player is at most about 470 px wide,
+and the wide recordings need a 560 px frame (Lost and Found) and a 672 px
+frame (Watching) for their smallest words to show at 14 px. The recorder
+makes both sizes. The square crop starts at a 390 px source view. Given its smallest label size
 `s` in CSS px, recapture at the largest even width up to `288 * s / 14`
 when the 288 px home box would display a label under 14 px. The source
 viewport must remain at least 320 px. The even width gives H.264 even
@@ -733,33 +739,49 @@ moves up, before each paint, by the fewest pixels that keep the pet's row,
 picture gives up its top. A Lost and Found recording that cuts a word at the
 crop's edges when the camera's live picture comes fails.
 
-The pull request's capture also walks the home's run keys at 320, 360, 390,
-430, 480 and 768 px (`scripts/home-run-checks.mjs`): the keys read Lost and
-Found, then Watching, on one row with the Play key; both stand whole, so the
-strip does not scroll, shows no fade and has no arrow key, and the page does
-not scroll sideways. Up to 352 px the row reaches 12 px into the page's side
-margins and its run keys narrow their padding, so both stand whole beside
-Play at 320 px. With the text at 200 per cent on a 390 px screen the run keys
-cannot both stand beside Play: the strip scrolls inside its row behind its
-fade, the Previous run and Next run keys join the row, each inactive at its
-end of the runs, and they leave again at the usual text size. An arrow key
-that has focus as it leaves hands focus to the run key in view.
+The home's hero shows both demos at once, each in its own player: Lost and
+Found, then Watching. Under 768 px the players stack, Lost and Found on top;
+from 768 px they stand side by side, Lost and Found on the left, under the
+words and the start key; from 1280 px they stand beside the words. Each player
+plays its own recording, muted and looping, once a quarter of it is in view
+and the page shows, and holds its frame otherwise. Its Play or Pause key sits
+in its frame (44 px or more), named "Play Lost and Found", "Pause Watching"
+and so on. Under reduced motion, Save-Data, 2g and slow-2g each player shows
+its poster and plays only on its key. A recording that does not load keeps its
+picture and says so under its frame; its key loads it again.
 
-Under the caption the player holds two links on one row, "Find your lost pet"
-and "Start watching", then the sentence "To get an alert when someone comes
-into view, set up People." with its link. Their addresses are setup's own,
-`/setup/?next=lost-found`, `/setup/?next=monitor` and `/setup/?next=security`,
-in the served HTML and the same on every device: setup opens with the way
-named and sends a device whose setup is done straight on to that way's page.
-The walk (`scripts/home-checks.mjs`) reads them at 320, 360, 390, 430, 480,
-768 and 1280 px in both looks: the two links side by side on one row under
-the caption, each 44 px tall in the ink at the bold weight with a 2 px
-underline in the look's green, the sentence in the caption's tone with a
-44 px target on its link, no arrow key beside the run keys, and no sideways
-scroll. It presses each link on a fresh device, which opens setup with its
-way in the address, and on a device whose setup is done, which ends on Lost
-and Found, the watch or People. With scripts off the links and the sentence
-show as served. It saves the player with its calls as
+Under each frame one row holds the player's title and its call into setup:
+"Lost and Found" with "Find your lost pet", "Watching" with "Start watching".
+The caption follows. The sentence "To get an alert when someone comes into
+view, set up People." with its link sits once, under both players. The calls'
+addresses are setup's own, `/setup/?next=lost-found`, `/setup/?next=monitor`
+and `/setup/?next=security`, in the served HTML and the same on every device:
+setup opens with the way named and sends a device whose setup is done straight
+on to that way's page.
+
+The pull request's capture walks the players (`scripts/home-run-checks.mjs`):
+both play at once on a desktop screen and one player's key pauses that player
+alone; at 320, 360, 390, 430, 480, 768, 1024, 1280, 1440 and 1920 px the
+players stack or stand side by side in the runs' order, each key is a 44 px
+key inside its frame, each title and call share one row under the frame,
+nothing in the players is under 14 px and the page does not scroll sideways;
+with the text at 200 per cent each title and call share their row; the
+viewport and a hidden page hold playback; a press, Enter and a tap do what the
+key reads; each recording loops; reduced motion, Save-Data, 2g and slow-2g
+load no recording before Play; a failed recording or poster keeps the frame's
+size; Tab goes through each player's key and call in turn, then the People
+link. The home walk (`scripts/home-checks.mjs`) checks at 390 and 1280 px in
+both looks that both players show with their titles and keys and that each
+plays its own recording in view (`home-both-demos-<width>-<look>.png` and
+`home-both-demos-player-<width>-<look>.png`), and reads the calls at 320, 360,
+390, 430, 480, 768 and 1280 px in both looks: each call 44 px tall in the ink
+at the bold weight with a 2 px underline in the look's green, on its title's
+row under its frame, the People sentence under both players in the caption's
+tone with a 44 px target on its link, and no sideways scroll. It presses each
+link on a fresh device, which opens setup with its way in the address, and on
+a device whose setup is done, which ends on Lost and Found, the watch or
+People. With scripts off the titles, captions, posters, links and the sentence
+show as served. It saves the players with their calls as
 `home-calls-<width>-<look>.png` at 390 and 1280 px.
 
 The Pictures job checks every recorded word on the exported home poster.
@@ -789,18 +811,27 @@ are in `public/home/sample-clip.wide.json`. The watch records the Motion
 crossing and alert from the walk at 25.2 to 26.8 seconds. The camera holds
 the clip’s final frame after it ends, so the alert stays in view without a
 second alert from a loop. Only the recorder adjusts the camera and alert
-layout to fit the capture. The player holds
-the poster for reduced motion and data saving until Play. Once the service worker has
+layout to fit the capture. Each player holds
+its poster for reduced motion and data saving until its key is pressed. Once the service worker has
 saved the app, an eligible visit saves both looks' square WebP posters as
 an optional batch, whether it loads the home page or reaches it through a
-link inside the app. Visitors can step through the saved pictures offline.
-Save-Data, 2g, slow-2g and reduced motion defer the poster batch. The
-player fetches each recording separately, and the worker leaves video
+link inside the app. Offline, each player shows its saved picture.
+Save-Data, 2g, slow-2g and reduced motion defer the poster batch. Each
+player fetches its own recording, and the worker leaves video
 and range requests to the network.
 
-When a change reaches a recorded route or one of its inputs, its pull
-request refreshes the complete set on the integrated branch. Use the green
-producer job on that source and import its manifest and all files together:
+##### Recording the demos again
+
+A change to the app does not need new demos. When what a demo shows should
+change, record both again on the branch that holds the change, then import
+the run's manifest and all its files together in one commit:
+
+```bash
+# Record on the branch (a manual run that only records), then wait for it.
+gh workflow run pictures.yml --ref <branch> -f ref=<branch> -f record=true
+gh run list --workflow pictures.yml --branch <branch> --event workflow_dispatch --limit 1
+gh run watch <run id>
+```
 
 ```bash
 # Replace files named by the old manifest, including AVIFs the new run may omit.
@@ -828,8 +859,11 @@ cp "$artifact_dir"/* apps/guardian-ui/public/home/runs/
 ```
 
 This keeps the garden source files, which live beside the recorded outputs.
-**Check the committed home runs** checks the content digest and the producer
-record. It compares the available artifact with every committed byte.
+**Check the committed home runs** checks every file `runs.json` names and its
+hash, and the producer record. It compares the available artifact with every
+committed byte. It never compares the sources with the ones the demos were
+recorded from: `inputDigest` and `inputs` in `runs.json` only say what the
+recording run read.
 It then reads the encoded frames of each committed Watching recording with
 `scripts/home-run-held.mjs`: the last 2.5 seconds must show the alert the
 watch scrolled to, not the camera from the moment Motion crossed its line,
@@ -847,17 +881,14 @@ stopped changing, a DevTools screenshot of the same size is kept as that
 frame.
 The same job runs `scripts/home-run-scripts.test.mjs` with `node --test`:
 tests of the screencast timing, the flash check, the held-alert check, the
-Lost and Found poster check and the stylesheet inputs, on generated frames and
+Lost and Found poster check, on generated frames and
 clips; a test that the recorder's list holds Lost and Found first and
-Watching second; a test that every script
-`home-runs.mjs` loads, directly or through the run list and the Lost and Found
-helpers, is a recording input; and a test that the committed runs fail when the
+Watching second; and a test that the committed runs fail when the
 Lost and Found entry's `enrolled` files differ from the run's `photos` or from
 their SHA-256 in `public/home/lost-found/photos.json`, which **Check the
 committed home runs** also checks.
-A source change requires a new recording. Evidence and documentation edits
-are outside the recording inputs. Pages checks the exported media before
-uploading a deployable build.
+Pages checks the exported media files and their hashes before uploading a
+deployable build.
 
 #### The home page's own pictures
 
