@@ -150,6 +150,8 @@ export function UseRun({ run, wide = true }: UseRunProps) {
     if (active && videoUrl) setAttached(true);
   }, [active, videoUrl]);
 
+  // A new source stops what played, so a new size or look is asked to play its
+  // own file; a play the earlier source asked for counts no more.
   useEffect(() => {
     const element = movie.current;
     if (!element || !attached) return;
@@ -169,7 +171,7 @@ export function UseRun({ run, wide = true }: UseRunProps) {
     return () => {
       current = false;
     };
-  }, [active, attached]);
+  }, [active, attached, videoUrl]);
 
   function ended() {
     if (intent !== 'auto') return;
