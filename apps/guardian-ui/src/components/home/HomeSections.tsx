@@ -139,8 +139,8 @@ export function HomeFree() {
           <p className="home-p">
             All four ways to watch are free on safeos.sh, People, Wildlife and Lost and Found included.{' '}
             <Brand>SafeOS</Brand> can be free because safeos.sh is a static site, built from its open-source code, and{' '}
-            <Brand>GitHub</Brand> Pages hosts it at no charge. The checks run in the browser of the device that holds
-            the camera, and so does the deep-learning model People and Wildlife use.{' '}
+            <Brand>GitHub</Brand> Pages hosts it at no charge, as it does for public repositories. The checks run in the
+            browser of the device that holds the camera, and so does the deep-learning model People and Wildlife use.{' '}
             <a href="https://frame.dev" translate="no">Frame</a> builds <Brand>SafeOS</Brand> and pays for its development.
           </p>
           <p className="home-p">The code is MIT-licensed, so anyone can read it, change it and run their own copy.</p>
