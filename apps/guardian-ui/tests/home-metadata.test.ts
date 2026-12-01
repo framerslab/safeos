@@ -208,7 +208,7 @@ describe('the install entry and the sitemap', () => {
   it('describes the app in the manifest with the dark page colour and no health category', () => {
     const manifest = JSON.parse(fs.readFileSync(path.join(APP_ROOT, 'public', 'manifest.json'), 'utf8')) as Record<string, unknown>;
     expect(manifest.name).toBe('SafeOS Guardian');
-    expect(manifest.description).toBe('Motion and sound alerts that run in your browser. By Frame.');
+    expect(manifest.description).toBe('Motion, sound, people, animal and lost-pet alerts that run in your browser. By Frame.');
     expect(manifest.categories).toEqual(['utilities', 'lifestyle']);
     expect(manifest.background_color).toBe('#0b131b');
     expect(manifest.theme_color).toBe('#0b131b');

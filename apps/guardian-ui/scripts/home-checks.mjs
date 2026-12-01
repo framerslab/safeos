@@ -1741,7 +1741,7 @@ export async function checkHomePage(browser, baseUrl, outDir) {
       'Legal: Privacy /privacy | Terms /terms | MIT License https://github.com/framerslab/safeos/blob/master/LICENSE | Security policy https://github.com/framerslab/safeos/blob/master/SECURITY.md',
       'From Frame: Frame https://frame.dev | AgentOS https://agentos.sh | Paracosm https://paracosm.agentos.sh',
     ], 'footer: the groups are');
-    same(seen.brand, ['SafeOS Guardian', 'Motion and sound alerts that run in your browser.'], 'footer: the brand block reads');
+    same(seen.brand, ['SafeOS Guardian', 'Motion, sound, people, animal and lost-pet alerts that run in your browser.'], 'footer: the brand block reads');
     expect(seen.last === `© ${new Date().getFullYear()} Frame. SafeOS code is MIT-licensed.${STARS ? ` ${STARS.sentence}` : ''}`, `footer: the last line reads "${seen.last}"`);
     // The structured data.
     const kinds = seen.structured.map((block) => block['@type']).sort().join(', ');
@@ -1838,7 +1838,7 @@ export async function checkHomePage(browser, baseUrl, outDir) {
       expect(!!card && new URL(card).pathname === '/home/card.jpg', `search and card: ${other} shows the card ${card}`);
     }
     const manifest = await (await page.request.get(new URL('/manifest.json', baseUrl).toString())).json();
-    expect(manifest.description === 'Motion and sound alerts that run in your browser. By Frame.' && manifest.background_color === '#0b131b' && manifest.theme_color === '#0b131b'
+    expect(manifest.description === 'Motion, sound, people, animal and lost-pet alerts that run in your browser. By Frame.' && manifest.background_color === '#0b131b' && manifest.theme_color === '#0b131b'
       && manifest.categories.join(',') === 'utilities,lifestyle', `search and card: the manifest reads ${JSON.stringify({ d: manifest.description, b: manifest.background_color, t: manifest.theme_color, c: manifest.categories })}`);
     const sitemap = await (await page.request.get(new URL('/sitemap.xml', baseUrl).toString())).text();
     const entry = sitemap.match(/<url>\s*<loc>[^<]*\/<\/loc>\s*<lastmod>([^<]+)<\/lastmod>/);
