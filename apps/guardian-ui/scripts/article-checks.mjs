@@ -1,10 +1,11 @@
-// Walks How it works, the six posts, the FAQ and the blog's index in a real
-// browser.
+// Walks How it works, the six posts, the FAQ, the blog's index, /uses/ and the
+// five use pages in a real browser.
 //
 //   node scripts/article-checks.mjs <base-url> <out-dir>
 //
-// Each page is opened at 390 and 1280 pixels wide, in the light and the dark
-// look (the browser's prefers-color-scheme). On each it checks that:
+// Each page is opened at 390 and 1280 pixels wide, and /uses/ and the five use
+// pages at 320 as well, in the light and the dark look (the browser's
+// prefers-color-scheme). On each it checks that:
 // - every navigation row keeps its links and keys on one row: the header's
 //   row (the navigation named "Site"), the page's trail (named
 //   "Breadcrumb") and, under an article, the row named "More from SafeOS".
@@ -51,12 +52,22 @@ const ARTICLE_PAGES = [
   { path: '/blog/playwright-fake-camera-ci/', type: 'BlogPosting' },
   { path: '/faq/', type: 'FAQPage' },
   { path: '/blog/', type: null },
+  // /uses/ and each use's page carry a trail and a BreadcrumbList.
+  { path: '/uses/', type: 'BreadcrumbList' },
+  { path: '/uses/baby-nap/', type: 'BreadcrumbList' },
+  { path: '/uses/pet-out/', type: 'BreadcrumbList' },
+  { path: '/uses/elderly-parent/', type: 'BreadcrumbList' },
+  { path: '/uses/lost-pet/', type: 'BreadcrumbList' },
+  { path: '/uses/wildlife/', type: 'BreadcrumbList' },
 ];
 
 const SIZES = [
   { width: 390, height: 844, isMobile: true },
   { width: 1280, height: 800, isMobile: false },
 ];
+// The use pages are also read on the narrowest phone the site is built for.
+const NARROWEST = { width: 320, height: 568, isMobile: true };
+const sizesOf = (pagePath) => (pagePath.startsWith('/uses/') ? [NARROWEST, ...SIZES] : SIZES);
 const LOOKS = ['light', 'dark'];
 const ROWS = ['nav[aria-label="Site"] > :first-child', 'nav[aria-label="Breadcrumb"]', 'nav[aria-label="More from SafeOS"]'];
 
@@ -236,8 +247,9 @@ function readWords() {
     const drawn = element.closest('svg');
     // A paragraph's or a list item's words are body text, a shut answer's
     // too; a heading's words are, except a mark the heading hides from
-    // screen readers.
-    const body = !glyph && !drawn && !element.closest('a, code, pre, figcaption, table, nav')
+    // screen readers. A step's numeral, a mark in the look's green that the
+    // list numbers for screen readers, is held as the other words are.
+    const body = !glyph && !drawn && !element.closest('a, code, pre, figcaption, table, nav, .home-step__numeral')
       && (!!element.closest('p, li') || (!!element.closest('h1, h2, h3') && !element.closest('[aria-hidden="true"]')));
     const least = glyph ? 4.5 : body ? 12 : 7;
     const smallest = glyph ? 0 : body ? 17.5 : 14.5;
@@ -285,7 +297,7 @@ const report = [];
 let failures = 0;
 try {
   for (const { path: pagePath, type } of ARTICLE_PAGES) {
-    for (const size of SIZES) {
+    for (const size of sizesOf(pagePath)) {
       for (const look of LOOKS) {
         const context = await browser.newContext({
           viewport: { width: size.width, height: size.height },

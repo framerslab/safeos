@@ -72,6 +72,7 @@ const component = (...parts: string[]) => app('src', 'components', ...parts);
 // (for its metadata) is read too.
 const PUBLIC_ROUTES = [
   'how-it-works',
+  'uses',
   'about',
   'faq',
   'help',
@@ -101,7 +102,9 @@ const PUBLIC_FILES = [
   component('home', 'HomeSections.tsx'), // home
   component('home', 'HomeRuns.tsx'), // home
   component('home', 'HomeDetection.tsx'), // home
-  component('home', 'UseStartLink.tsx'), // home
+  component('home', 'UseStartLink.tsx'), // home, the use pages
+  app('src', 'lib', 'uses.ts'), // the footer, home, the use pages: each use's name and setup key
+  app('src', 'lib', 'use-words.ts'), // home, the use pages: each use's words
   component('home', 'HomeStart.tsx'), // home
   component('visitor', 'VisitorHeader.tsx'), // home and the other public pages
   component('visitor', 'VisitorFooter.tsx'), // home and the other public pages
@@ -154,6 +157,8 @@ const LOOK_COMPONENT_DIRS = [
   component('setup'),
   // The article frame the blog's posts and How it works render through.
   component('article'),
+  // The use cards and the use pages' parts.
+  component('uses'),
 ];
 
 const SCANNED = Array.from(new Set([
@@ -583,6 +588,8 @@ function linkProblems(): string[] {
 // Every public address and whether search engines may index it.
 const METADATA_ROUTES: { route: string; index: boolean }[] = [
   { route: 'how-it-works', index: true },
+  { route: 'uses', index: true },
+  { route: 'uses/[slug]', index: true },
   { route: 'about', index: true },
   { route: 'faq', index: true },
   { route: 'help', index: true },
@@ -688,8 +695,13 @@ describe('the public pages say what the software does', () => {
       home,
       ...PUBLIC_ROUTE_DIRS.flatMap((d) => listFiles(d, ['page.tsx'])),
     ];
-    // The home page's words are in the components it renders, so it is read with them.
-    const homeComponents = listFiles(component('home'), ['.tsx']);
+    // The home page's words are in the components it renders, so it is read
+    // with them: its use cards and their words among them.
+    const homeComponents = [
+      ...listFiles(component('home'), ['.tsx']),
+      ...listFiles(component('uses'), ['.tsx']),
+      app('src', 'lib', 'use-words.ts'),
+    ];
     // Setup's words are in its parts, so the setup page is read with them.
     const setupPage = app('src', 'app', 'setup', 'page.tsx');
     const setupParts = listFiles(component('setup'), ['.tsx', '.ts']);

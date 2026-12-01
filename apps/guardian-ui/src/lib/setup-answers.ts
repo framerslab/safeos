@@ -53,7 +53,7 @@ export function answerFor(choice: SetupChoice): Pick<SetupAnswers, 'use' | 'lost
  * Lost and Found shows A lost pet over the use it holds, which stays (the pet
  * use where it holds none). Otherwise the use this device holds, whatever the
  * address names. Otherwise A lost pet for Lost and Found's row and An empty
- * place for People's. Otherwise none. Page state only: nothing is written
+ * place for People's and Wildlife's. Otherwise none. Page state only: nothing is written
  * until a press or the last key.
  */
 export function initialChoice(
@@ -64,7 +64,7 @@ export function initialChoice(
   if (lostFoundSaved) return { use: saved ?? 'pet', lostFound: true };
   if (saved) return { use: saved, lostFound: false };
   if (way?.id === 'lost-found') return answerFor('lost_found');
-  if (way?.id === 'security') return answerFor('security');
+  if (way?.id === 'security' || way?.id === 'wildlife') return answerFor('security');
   return { use: null, lostFound: false };
 }
 

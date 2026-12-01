@@ -50,7 +50,8 @@ const WAY_PAGES: Record<WayId, Metadata> = {
   wildlife: wildlifeMetadata,
 };
 
-const SECTIONS = /\/(dashboard|monitor|lost-found|security|wildlife|history|settings|setup)\//;
+// An app page's address starts with its section; /uses/wildlife/ is a public page about a use.
+const SECTIONS = /^\/(dashboard|monitor|lost-found|security|wildlife|history|settings|setup)\//;
 
 it.each(PAGES)('titles %s whole, outside the pattern the reading pages carry', (pagePath, name, description, metadata) => {
   const title = `${name} | SafeOS`;
@@ -88,7 +89,7 @@ it.each([undefined, 'https://example.org'])('keeps the app\'s pages out of the s
   try {
     const origin = site ?? 'https://safeos.sh';
     const urls = sitemap().map((entry) => entry.url);
-    expect(urls.filter((url) => SECTIONS.test(url))).toEqual([]);
+    expect(urls.filter((url) => SECTIONS.test(new URL(url).pathname))).toEqual([]);
     // Nap Mode and the old addresses that forward are not listed either.
     expect(urls.filter((url) => /\/(nap|tutorial|analytics|profiles|donate)\//.test(url))).toEqual([]);
     expect(urls).toContain(`${origin}/`);
