@@ -13,8 +13,9 @@
  *   people search, and it does not open on "It" or "Point it", so a snippet
  *   or a summary can quote it alone;
  * - each use page is linked from the text of a post or an FAQ answer and from
- *   How it works, in words other than the use's bare name, and each use
- *   page's Read more names a neighbouring use.
+ *   How it works (inside main, or the article on a page framed as one), in
+ *   words other than the use's bare name, and each use page's Read more
+ *   names a neighbouring use.
  *
  * The export exists only after a build, so these tests run in the CI job
  * that builds the site (SAFEOS_EXPORT=out npx jest tests/export) and are left
@@ -178,9 +179,16 @@ describe('posts, the FAQ and How it works link each use page in words of their o
     ? fs.readdirSync(path.join(OUT, 'blog'), { withFileTypes: true }).filter((entry) => entry.isDirectory()).map((entry) => `/blog/${entry.name}/`)
     : [];
 
-  /** The links to a page from the text of a page: inside main, never the bare use name. */
-  const described = (from: string, address: string, name: string) =>
-    linksTo(read(from).querySelector('main'), address).filter((link) => said(words(link)) !== said(name));
+  /**
+   * The links to a page from the text of a page, never in the bare use name:
+   * inside main, or on How it works and a post, whose frame is an article
+   * with no main, inside the article. The header and the footer are outside
+   * both.
+   */
+  const described = (from: string, address: string, name: string) => {
+    const page = read(from);
+    return linksTo(page.querySelector('main') ?? page.querySelector('article'), address).filter((link) => said(words(link)) !== said(name));
+  };
 
   it('reads the posts', () => {
     expect(POSTS.length).toBeGreaterThanOrEqual(6);

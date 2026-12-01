@@ -15,7 +15,7 @@
 
 import { useEffect, useRef } from 'react';
 import { ProblemMark } from '@/components/dashboard/Drawn';
-import { SAFE_SLEEP_URL } from '@/components/NotAMedicalDevice';
+import { CORD_SAFETY_URL, SAFE_SLEEP_URL } from '@/components/NotAMedicalDevice';
 import { SETUP_CHOICES, type SetupChoice } from '@/lib/setup-steps';
 import { UseGlyph } from './drawings';
 
@@ -29,8 +29,6 @@ export const CHOICE_NAMES: Readonly<Record<SetupChoice, string>> = {
 
 /** What setup says while A baby is chosen: SafeOS is not a medical device. One string, so a page check finds it whole. */
 export const BABY_STATEMENT = 'SafeOS is not a medical device. It does not watch breathing or any vital sign and cannot detect or prevent SIDS. Follow safe-sleep guidance.';
-
-export const CORD_SAFETY_URL = 'https://www.cpsc.gov/content/baby-monitor-cords-have-strangled-children';
 
 /** What setup says while A lost pet is chosen. One string, so a page check finds it whole. */
 export const LOST_PET_WORDS = 'SafeOS watches for your pet’s colours near home and keeps a picture of each possible sighting. Add your pet’s photos on the Lost and Found page, then press Start Monitoring there.';

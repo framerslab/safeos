@@ -11,7 +11,7 @@
  */
 
 import { N, listOf } from '@/app/how-it-works/numbers';
-import { SAFE_SLEEP_URL } from '@/components/NotAMedicalDevice';
+import { CORD_SAFETY_URL, SAFE_SLEEP_URL } from '@/components/NotAMedicalDevice';
 import { SETUP_CAMERA_STEP, SETUP_STEPS, SETUP_STEP_COUNT } from './setup-steps';
 import { USES, type Use, type UseSlug } from './uses';
 
@@ -157,12 +157,12 @@ function pageWords(slug: UseSlug): UsePageWords {
           { head: openAndPress, body: cameraAsk },
           { head: ['Choose A baby at step ', USE_STEP, '.'], body: ['Setup shows the safe-sleep and cord guidance, then opens the watch.'] },
           {
-            head: ['Place it 3 feet (1 metre) or more from the crib.'],
+            head: ['Place it ', { text: '3 feet (1 metre) or more', href: CORD_SAFETY_URL }, ' from the crib.'],
             body: ['Keep the device and its cord out of reach, with the whole sleep space in view.'],
           },
           {
             head: ['Start the nap from Nap Mode.'],
-            body: ['On the watch, press Nap Mode, set the nap’s length and press Start Nap Mode. Keep the page open in front.'],
+            body: ['On the watch, press Nap Mode, set the nap’s length, run its camera, motion and sound checks, then press Start Nap Mode. Keep the page open in front.'],
           },
         ],
         outside: false,
@@ -371,7 +371,10 @@ function pageWords(slug: UseSlug): UsePageWords {
             body: ['Crop each photo close to your pet: the background counts too.'],
           },
           { head: ['Press Start Monitoring.'], body: ['Keep the page open in front and the device plugged in.'] },
-          { head: ['Check each possible sighting against your photo.'], body: ['Go out calmly: a rush can scare a lost cat away.'] },
+          {
+            head: ['Check each possible sighting against your photo.'],
+            body: ['Go out calmly: ', { text: 'a rush can scare a lost cat away', href: LOST_PET_RESEARCH }, '.'],
+          },
         ],
         outside: true,
         limits: [
@@ -416,6 +419,7 @@ function pageWords(slug: UseSlug): UsePageWords {
           { text: 'How Lost and Found compares a pet’s photos', href: '/how-it-works/#lost-and-found' },
           { text: 'Security cameras for finding a lost indoor cat, from Lost Pet Research', href: LOST_PET_RESEARCH },
           { text: 'Image similarity by colour histogram, k-means and edges', href: '/blog/image-similarity-by-colour-and-edges/' },
+          { text: 'An old phone as a pet camera while you are out', href: use('pet-out').path },
           FAQ,
         ],
         card: [
