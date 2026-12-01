@@ -17,7 +17,8 @@
  * It reads https://safeos.sh/sitemap.xml and writes urls=<JSON list> to
  * $GITHUB_OUTPUT (or to standard output outside Actions). Each read, the
  * answer's body included, has 30 seconds; a failed read is tried again twice,
- * ten seconds apart. When the live sitemap cannot be read it warns and gives
+ * ten seconds apart, and an answer that holds no <url> entry counts as a
+ * failed read. When the live sitemap cannot be read it warns and gives
  * an empty list, so nothing is sent on a guess: the pages then reach search
  * engines through the sitemap alone.
  *
@@ -72,8 +73,14 @@ async function main() {
     try {
       // One deadline for the request and its body.
       const answer = await fetch(SITEMAP_URL, { headers: { 'cache-control': 'no-cache' }, signal: AbortSignal.timeout(READ_MS) });
-      if (answer.ok) live = await answer.text();
-      else last = `answered ${answer.status}`;
+      if (!answer.ok) last = `answered ${answer.status}`;
+      else {
+        // A 200 that holds no <url> entry (an empty body, an error page) is a
+        // failed read: compared with it, every address would look new.
+        const text = await answer.text();
+        if (sitemapEntries(text).size > 0) live = text;
+        else last = 'answered 200 with no sitemap entry';
+      }
     } catch (error) {
       last = `could not be read (${error.message})`;
     }

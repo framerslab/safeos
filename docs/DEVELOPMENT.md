@@ -534,7 +534,8 @@ What IndexNow does not hear, and why:
 - A page changed twice in one UTC day keeps its sitemap day, so the second
   deploy that day lists nothing new for it. The list follows the sitemap.
 - When the live sitemap cannot be read (three tries, 30 seconds each, ten
-  seconds apart), the build lists nothing and warns. Sending every address
+  seconds apart), or answers with no `<url>` entry, the build lists nothing
+  and warns. Sending every address
   on a guess would spend the site's crawl quota.
 - When the published home's check fails, the ping does not run: a deploy that
   failed its check is not announced. The next deploy compares with the sitemap
