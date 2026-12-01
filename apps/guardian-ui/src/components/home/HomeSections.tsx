@@ -138,7 +138,10 @@ export function HomeFree() {
         <div className="home-free__words">
           <p className="home-p">
             All four ways to watch are free on safeos.sh, People, Wildlife and Lost and Found included.{' '}
-            <a href="https://frame.dev" translate="no">Frame</a> builds <Brand>SafeOS</Brand> and pays for it.
+            <Brand>SafeOS</Brand> can be free because safeos.sh is a static site, built from its open-source code, and{' '}
+            <Brand>GitHub</Brand> Pages hosts it at no charge. The checks run in the browser of the device that holds
+            the camera, and so does the deep-learning model People and Wildlife use.{' '}
+            <a href="https://frame.dev" translate="no">Frame</a> builds <Brand>SafeOS</Brand> and pays for its development.
           </p>
           <p className="home-p">The code is MIT-licensed, so anyone can read it, change it and run their own copy.</p>
           <p className="home-p">
@@ -158,6 +161,11 @@ export function HomeFree() {
             <li>
               <a className="link-row" href="https://github.com/framerslab/safeos/blob/master/LICENSE">
                 The MIT License
+              </a>
+            </li>
+            <li>
+              <a className="link-row" href="https://github.com/framerslab/safeos#run-your-own-copy">
+                How to run your own copy
               </a>
             </li>
             <li>
