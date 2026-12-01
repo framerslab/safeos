@@ -12,7 +12,7 @@ import { appPageMetadata } from '@/lib/page-metadata';
 
 export const metadata: Metadata = appPageMetadata({
   name: 'Nap Mode',
-  description: 'A watch while you rest, with a reminder when your planned time is up.',
+  description: 'A nap watch on this device, with a reminder when the planned time is up.',
   path: '/nap/',
 });
 

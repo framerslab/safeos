@@ -46,7 +46,11 @@
  *
  * Two sentences are allowed to name breathing and SIDS: the statement that
  * SafeOS is not a medical device, and the newer wording setup shows while A
- * baby is chosen. They are removed before the check.
+ * baby is chosen. Two shorter lines on the nap page are allowed too: the
+ * question people type, "Does it monitor breathing?", whose answer is the
+ * statement, and "Not a medical device." closing its search description,
+ * which has no room for the whole statement. They are removed before the
+ * check.
  */
 
 import fs from 'fs';
@@ -186,6 +190,8 @@ const BABY_STATEMENT = 'SafeOS is not a medical device. It does not watch breath
 const ALLOWED_SENTENCES = [
   /SafeOS is not a medical device: it does not monitor breathing and cannot prevent SIDS\./g,
   /SafeOS is not a medical device\. It does not watch breathing or any vital sign and cannot detect or prevent SIDS\. Follow safe-sleep guidance\./g,
+  /'Does it monitor breathing\?'/g,
+  / Not a medical device\.'/g,
 ];
 
 type Phrase = { pattern: RegExp; why: string };
