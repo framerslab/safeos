@@ -765,7 +765,7 @@ alone; at 320, 360, 390, 430, 480, 768, 1024, 1280, 1440 and 1920 px the
 players stack or stand side by side in the runs' order, each key is a 44 px
 key inside its frame, each title and call share one row under the frame,
 nothing in the players is under 14 px and the page does not scroll sideways;
-with the text at 200 per cent each title and call still share their row; the
+with the text at 200 per cent each title and call share their row; the
 viewport and a hidden page hold playback; a press, Enter and a tap do what the
 key reads; each recording loops; reduced motion, Save-Data, 2g and slow-2g
 load no recording before Play; a failed recording or poster keeps the frame's
