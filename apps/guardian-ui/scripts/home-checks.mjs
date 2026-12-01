@@ -1262,6 +1262,90 @@ export async function checkHomePage(browser, baseUrl, outDir) {
   }
 
   // ---------------------------------------------------------------------------
+  // Both demos at once: Lost and Found, then Watching, each its own player.
+  // ---------------------------------------------------------------------------
+
+  // Each player has its title, its video and its own Play or Pause key inside
+  // its frame, 44 px or more. From 768 px they stand side by side, Lost and
+  // Found on the left; under 768 px they stack, Lost and Found on top. No step
+  // key switches runs. Each plays its own square recording, muted, once it is
+  // in view.
+  for (const width of [390, 1280]) {
+    for (const look of LOOKS) {
+      await open({ name: 'both demos', width, height: width >= 768 ? 800 : 844, look,
+        reducedMotion: 'no-preference', serviceWorkers: 'block' }, async (page) => {
+        await visit(page);
+        const at = `at ${width} px, ${look}`;
+        const region = page.locator('section[aria-label="Recorded runs of SafeOS Guardian"]');
+        const seen = await region.evaluate((section) => {
+          const box = (element) => {
+            const rect = element?.getBoundingClientRect();
+            return rect ? { left: rect.left, right: rect.right, top: rect.top + scrollY, bottom: rect.bottom + scrollY, width: rect.width, height: rect.height } : null;
+          };
+          return {
+            steps: section.querySelectorAll('[data-run]').length,
+            players: [...section.querySelectorAll('[role="group"][data-player]')].map((player) => {
+              const frame = player.querySelector('.home-run__frame');
+              const key = frame?.querySelector('button');
+              const title = document.getElementById(player.getAttribute('aria-labelledby') ?? '');
+              const titleStyle = title && getComputedStyle(title);
+              return {
+                id: player.dataset.player,
+                title: title?.textContent.trim(),
+                titleShown: Boolean(title && title.getBoundingClientRect().height > 0 && titleStyle.visibility !== 'hidden'),
+                titleSize: titleStyle ? parseFloat(titleStyle.fontSize) : 0,
+                videos: frame?.querySelectorAll('video').length ?? 0,
+                frame: box(frame),
+                key: key ? { words: key.textContent.trim(), label: key.getAttribute('aria-label'), ...box(key) } : null,
+              };
+            }),
+            sideways: document.documentElement.scrollWidth - document.documentElement.clientWidth,
+          };
+        });
+        expect(seen.steps === 0, `both demos ${at}: the player holds ${seen.steps} step keys`);
+        expect(seen.players.map(({ id }) => id).join(',') === runRecord.runs.map(({ id }) => id).join(','),
+          `both demos ${at}: the players are ${seen.players.map(({ id }) => id).join(', ') || 'missing'}`);
+        const [lostFound, watching] = seen.players;
+        if (lostFound?.frame && watching?.frame) {
+          if (width >= 768) {
+            expect(lostFound.frame.right <= watching.frame.left && Math.abs(lostFound.frame.top - watching.frame.top) < 1,
+              `both demos ${at}: Lost and Found and Watching are not side by side, Lost and Found on the left`);
+          } else {
+            expect(lostFound.frame.bottom <= watching.frame.top && Math.abs(lostFound.frame.left - watching.frame.left) < 1,
+              `both demos ${at}: Lost and Found and Watching are not stacked, Lost and Found on top`);
+          }
+        }
+        for (const player of seen.players) {
+          const run = runRecord.runs.find(({ id }) => id === player.id);
+          expect(player.titleShown && player.title === run?.key && player.titleSize >= 14,
+            `both demos ${at}: ${player.id} shows the title "${player.title}" at ${player.titleSize} px`);
+          expect(player.videos === 1 && player.frame?.width > 0 && player.frame.height > 0,
+            `both demos ${at}: ${player.id} has ${player.videos} videos in a frame of ${player.frame?.width} by ${player.frame?.height} px`);
+          const { key, frame } = player;
+          expect(key && frame && key.left >= frame.left - 0.5 && key.right <= frame.right + 0.5
+            && key.top >= frame.top - 0.5 && key.bottom <= frame.bottom + 0.5 && key.width >= 43.5 && key.height >= 43.5
+            && ['Play', 'Pause'].includes(key.words) && key.label === `${key.words} ${player.title}`,
+          `both demos ${at}: ${player.id}'s key is ${JSON.stringify(key)} in a frame at ${JSON.stringify(frame)}`);
+        }
+        expect(seen.sideways <= 0, `both demos ${at}: the page scrolls sideways`);
+        for (const run of runRecord.runs) {
+          await region.locator(`[data-player="${run.id}"]`).scrollIntoViewIfNeeded().catch(() => {});
+          const file = '/' + run.variants.square[look].video.path;
+          const playing = await page.waitForFunction(({ id, file }) => {
+            const movie = document.querySelector(`[data-player="${id}"] video`);
+            return Boolean(movie && !movie.hidden && movie.muted && movie.readyState >= 2 && !movie.paused
+              && movie.currentTime > 0.2 && new URL(movie.currentSrc, location.href).pathname === file);
+          }, { id: run.id, file }, { timeout: 15_000 }).then(() => true, () => false);
+          expect(playing, `both demos ${at}: ${run.key} does not play its own muted recording, ${file}, in view`);
+        }
+        await page.evaluate(() => window.scrollTo({ top: 0, behavior: 'instant' }));
+        await page.screenshot({ path: path.join(outDir, `home-both-demos-${width}-${look}.png`) });
+        if (await region.count()) await region.screenshot({ path: path.join(outDir, `home-both-demos-player-${width}-${look}.png`) });
+      });
+    }
+  }
+
+  // ---------------------------------------------------------------------------
   // Headline, setup and first-screen player.
   // ---------------------------------------------------------------------------
 

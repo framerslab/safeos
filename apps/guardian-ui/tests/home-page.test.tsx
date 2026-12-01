@@ -79,29 +79,39 @@ describe('the page reads before any script runs and asks for nothing', () => {
     expect(all('#how-it-works details')).toHaveLength(6);
   });
 
-  it('opens on Lost and Found and offers Watching next, and no other run', () => {
+  it('shows Lost and Found and Watching at once, each its own player with its title and Play key, and no step keys', () => {
     const region = one('section[aria-label="Recorded runs of SafeOS Guardian"]');
     expect(region).not.toBeNull();
-    const keys = Array.from(region!.querySelectorAll('button[data-run]')).map(words);
-    expect(keys).toEqual(['Lost and Found', 'Watching']);
-    expect(region!.querySelector('[aria-current="step"]')?.getAttribute('data-run')).toBe('lost-found');
+    const players = Array.from(region!.querySelectorAll('[role="group"][data-player]'));
+    expect(players.map((player) => player.getAttribute('data-player'))).toEqual(['lost-found', 'watching']);
+    expect(players.map((player) => words(page.getElementById(player.getAttribute('aria-labelledby') ?? ''))))
+      .toEqual(['Lost and Found', 'Watching']);
+    for (const player of players) {
+      const title = words(page.getElementById(player.getAttribute('aria-labelledby') ?? ''));
+      expect(player.querySelectorAll('.home-run__frame video')).toHaveLength(1);
+      const keys = Array.from(player.querySelectorAll('.home-run__frame button'));
+      expect(keys.map((key) => [words(key), key.getAttribute('aria-label')])).toEqual([['Play', 'Play ' + title]]);
+    }
+    expect(region!.querySelectorAll('[data-run]')).toHaveLength(0);
+    expect(region!.querySelector('[aria-current]')).toBeNull();
+    for (const name of ['Previous run', 'Next run', 'Play the recordings']) {
+      expect(region!.querySelector('[aria-label="' + name + '"]')).toBeNull();
+    }
   });
 
-  it('serves the recorded manifest’s keys and poster sizes on home', () => {
+  it('serves the recorded manifest’s titles and square poster sizes on home', () => {
     const region = one('section[aria-label="Recorded runs of SafeOS Guardian"]');
     expect(region).not.toBeNull();
-    expect(Array.from(region!.querySelectorAll('button[data-run]')).map(words))
+    expect(Array.from(region!.querySelectorAll('.home-run__title')).map(words))
       .toEqual(recorded.runs.map(({ key }) => key));
     const templates = Array.from(region!.querySelectorAll<HTMLTemplateElement>('template[data-run-poster]'));
     expect(templates.map((template) => template.dataset.runPoster)).toEqual(recorded.runs.map(({ id }) => id));
     for (const run of recorded.runs) {
       const template = templates.find((candidate) => candidate.dataset.runPoster === run.id);
-      for (const variants of Object.values(run.variants)) {
-        for (const variant of Object.values(variants)) {
-          const file = variant.poster.webp;
-          const image = template?.content.querySelector('source[srcset="/' + file.path + '"]');
-          expect([Number(image?.getAttribute('width')), Number(image?.getAttribute('height'))]).toEqual([file.width, file.height]);
-        }
+      for (const variant of Object.values(run.variants.square)) {
+        const file = variant.poster.webp;
+        const image = template?.content.querySelector('source[srcset="/' + file.path + '"]');
+        expect([Number(image?.getAttribute('width')), Number(image?.getAttribute('height'))]).toEqual([file.width, file.height]);
       }
     }
   });
@@ -347,33 +357,30 @@ describe('recorded app runs', () => {
     expect(Number(order) & 4).toBe(4);
   });
 
-  it('serves the manifest’s step labels and the first caption', () => {
-    const keys = Array.from(region!.querySelectorAll('button[data-run]'));
-    expect(keys.map((key) => [key.getAttribute('data-run'), words(key)]))
-      .toEqual(recorded.runs.map(({ id, key }) => [id, key]));
-    expect(words(region?.querySelector('[data-run-caption]'))).toBe(first.description);
-    expect(region?.querySelectorAll('.home-run__frame .corner-ticks i')).toHaveLength(4);
-    expect(region?.querySelector('[aria-current="step"]')?.getAttribute('data-run')).toBe(first.id);
-    // The arrow keys join the row only once the script finds the steps do not fit beside Play.
-    for (const name of ['Previous run', 'Next run']) {
-      expect(region?.querySelector('button[aria-label="' + name + '"]')).toBeNull();
+  it('serves each run’s player in the manifest’s order, with its title, caption, frame and described video', () => {
+    const players = Array.from(region!.querySelectorAll('[data-player]'));
+    expect(players.map((player) => player.getAttribute('data-player'))).toEqual(recorded.runs.map(({ id }) => id));
+    for (const [index, player] of players.entries()) {
+      const run = recorded.runs[index];
+      expect(words(player.querySelector('.home-run__title'))).toBe(run.key);
+      expect(words(player.querySelector('[data-run-caption]'))).toBe(run.description);
+      expect(player.querySelectorAll('.home-run__frame .corner-ticks i')).toHaveLength(4);
+      expect(player.querySelector('video')?.getAttribute('aria-describedby')).toBe('home-run-description-' + run.id);
+      expect(player.querySelector('video')?.getAttribute('aria-label')).toBe(run.description);
     }
-    expect(region?.querySelector('video')?.getAttribute('aria-describedby')).toBe('home-run-description-' + first.id);
-    expect(region?.querySelector('video')?.getAttribute('aria-label')).toBe(first.description);
   });
 
-  it('opens on the Lost and Found caption and names Watching alone for a page with scripts off', () => {
-    expect(words(region?.querySelector('[data-run-caption]'))).toBe(
-      'The kitten clip compared with a photo from another day, and a possible sighting.'
-    );
-    expect(all('noscript li').map(words)).toEqual([
-      'Watching. On a kitten clip, the kitten walks past, Motion crosses its line and the alert arrives.',
+  it('serves both captions in the page, so a page with scripts off needs no list of the runs', () => {
+    expect(all('[data-run-caption]').map(words)).toEqual([
+      'The kitten clip compared with a photo from another day, and a possible sighting.',
+      'On a kitten clip, the kitten walks past, Motion crosses its line and the alert arrives.',
     ]);
+    expect(all('noscript li')).toHaveLength(0);
   });
 
   it('describes Lost and Found holding its possible sighting to check by eye', () => {
-    const key = region?.querySelector('button[data-run="lost-found"]');
-    const description = page.getElementById(key?.getAttribute('aria-describedby') ?? '');
+    const video = region?.querySelector('[data-player="lost-found"] video');
+    const description = page.getElementById(video?.getAttribute('aria-describedby') ?? '');
     expect(Array.from(description?.querySelectorAll('li') ?? [], words).at(-1)).toBe(
       '5–9 seconds. A possible sighting asks "Could this be Toffee?" with the camera\'s picture beside the saved photo, to check by eye.'
     );
@@ -381,7 +388,7 @@ describe('recorded app runs', () => {
 
   it('holds no Dashboard or Settings run', () => {
     for (const id of ['dashboard', 'settings']) {
-      expect(region?.querySelector('button[data-run="' + id + '"]')).toBeNull();
+      expect(region?.querySelector('[data-player="' + id + '"]')).toBeNull();
       expect(page.getElementById('home-run-description-' + id)).toBeNull();
       expect(one('template[data-run-poster="' + id + '"]')).toBeNull();
     }
@@ -425,52 +432,71 @@ describe('recorded app runs', () => {
     }
   });
 
-  it('keeps a dimensioned poster for every look and width in an inert template', () => {
+  // Side by side a player is at most about 470 px wide, under the 560 and 672 px
+  // the wide recordings need for their smallest words to show at 14 px, so
+  // both players play the square recordings at every width.
+  it('keeps a dimensioned square poster for every look in an inert template, and no wide one', () => {
     const templates = all('template[data-run-poster]') as HTMLTemplateElement[];
     expect(templates.map((template) => template.dataset.runPoster)).toEqual(recorded.runs.map(({ id }) => id));
     for (const [index, template] of templates.entries()) {
       const run = recorded.runs[index];
       expect(template.content.querySelector('img')?.getAttribute('alt')).toBe(run.description);
-      for (const size of ['square', 'wide'] as const) {
-        for (const look of ['dark', 'light'] as const) {
-          const variant = run.variants[size][look];
-          for (const file of Object.values(variant.poster)) {
-            const source = template.content.querySelector('source[srcset="' + mediaPath(file) + '"]');
-            expect([Number(source?.getAttribute('width')), Number(source?.getAttribute('height'))])
-              .toEqual([file.width, file.height]);
-          }
+      for (const look of ['dark', 'light'] as const) {
+        for (const file of Object.values(run.variants.square[look].poster)) {
+          const source = template.content.querySelector('source[srcset="' + mediaPath(file) + '"]');
+          expect([Number(source?.getAttribute('width')), Number(source?.getAttribute('height'))])
+            .toEqual([file.width, file.height]);
+        }
+        for (const file of Object.values(run.variants.wide[look].poster)) {
+          expect(template.content.querySelector('source[srcset="' + mediaPath(file) + '"]')).toBeNull();
         }
       }
     }
     expect(all('img').map((element) => element.getAttribute('src'))).toEqual(['/home/site-qr.svg']);
   });
 
-  it('preloads the first picture using the same URLs as first paint', () => {
+  it('preloads the first picture using the same URLs as first paint, and gives each frame its own poster', () => {
     expect(html).toContain(homeRunPreloadScript(first));
-    const box = region?.querySelector('.home-run__frame')?.getAttribute('style');
+    const frames = Array.from(region?.querySelectorAll('.home-run__frame') ?? []);
+    expect(frames).toHaveLength(recorded.runs.length);
     expect(all('link[rel="preload"][as="image"]')).toHaveLength(0);
-    for (const { href } of homeRunPreloads(first)) expect(box).toContain(href);
+    expect(homeRunPreloads(first).map(({ look }) => look)).toEqual(['dark', 'light']);
+    for (const { href } of homeRunPreloads(first)) expect(frames[0].getAttribute('style')).toContain(href);
+    for (const [index, frame] of frames.entries()) {
+      for (const look of ['dark', 'light'] as const) {
+        expect(frame.getAttribute('style')).toContain(mediaPath(recorded.runs[index].variants.square[look].poster.webp));
+      }
+    }
     expect(one('noscript style')?.textContent).toContain('var(--run-poster)');
   });
 });
 
 describe('the calls beside the recorded runs', () => {
   const region = one('section[aria-label="Recorded runs of SafeOS Guardian"]');
-  const calls = Array.from(region?.querySelectorAll('.home-run__calls a') ?? []);
+  const calls = Array.from(region?.querySelectorAll('.home-run__call') ?? []);
   const line = region?.querySelector('.home-run__people');
 
-  it('serves two links under the caption, in the order of the runs, each into setup with its way', () => {
-    expect(calls.map((link) => `${words(link)} ${bare(link.getAttribute('href'))}`)).toEqual([
-      'Find your lost pet /setup?next=lost-found',
-      'Start watching /setup?next=monitor',
+  it('serves each call directly under its own player, on the row of that player’s title', () => {
+    const players = Array.from(region?.querySelectorAll('[data-player]') ?? []);
+    expect(players.map((player) => {
+      const call = player.querySelector('.home-run__call');
+      return `${player.getAttribute('data-player')}: ${words(call)} ${bare(call?.getAttribute('href') ?? null)}`;
+    })).toEqual([
+      'lost-found: Find your lost pet /setup?next=lost-found',
+      'watching: Start watching /setup?next=monitor',
     ]);
-    const caption = region?.querySelector('[data-run-caption]');
-    expect(Number(caption?.compareDocumentPosition(calls[0])) & 4).toBe(4);
+    for (const player of players) {
+      const frame = player.querySelector('.home-run__frame');
+      const row = frame?.nextElementSibling;
+      expect(row?.classList.contains('home-run__head')).toBe(true);
+      expect(Array.from(row?.children ?? [], (child) => child.className)).toEqual(['home-run__title', 'home-run__call']);
+      expect(player.querySelectorAll('.home-run__call')).toHaveLength(1);
+    }
     for (const link of calls) expect(link.querySelector('img, svg')).toBeNull();
   });
 
   it('names a way setup knows in every call', () => {
-    const named = Array.from(region?.querySelectorAll('.home-run__calls a, .home-run__people a') ?? [],
+    const named = Array.from(region?.querySelectorAll('.home-run__call, .home-run__people a') ?? [],
       (link) => new URL(link.getAttribute('href') ?? '', 'https://safeos.sh').searchParams.get('next'));
     expect(named).toEqual(['lost-found', 'monitor', 'security']);
     for (const id of named) expect(WAYS.map((way) => String(way.id))).toContain(id);
@@ -480,12 +506,17 @@ describe('the calls beside the recorded runs', () => {
     expect(words(line)).toBe('To get an alert when someone comes into view, set up People.');
     expect(Array.from(line?.querySelectorAll('a') ?? [], (link) => `${words(link)} ${bare(link.getAttribute('href'))}`))
       .toEqual(['set up People /setup?next=security']);
-    expect(Number(calls[1]?.compareDocumentPosition(line!)) & 4).toBe(4);
+    // Once, under both players.
+    expect(region?.querySelectorAll('.home-run__people')).toHaveLength(1);
+    const players = region?.querySelectorAll('[data-player]');
+    expect(players?.[players.length - 1]?.contains(line!)).toBe(false);
+    expect(Number(players?.[players.length - 1]?.compareDocumentPosition(line!)) & 4).toBe(4);
   });
 
   it('keeps the calls as links, so Start setup stays the one key of the first screen', () => {
     expect(calls).toHaveLength(2);
-    expect(region?.querySelectorAll('.home-run__calls button, .home-run__people button')).toHaveLength(0);
+    expect(calls.every((link) => link.tagName === 'A')).toBe(true);
+    expect(region?.querySelectorAll('.home-run__head button, .home-run__people button')).toHaveLength(0);
     expect(all('.home-first a.key')).toHaveLength(1);
   });
 
@@ -788,14 +819,17 @@ describe('the page as a whole', () => {
     for (const id of ['how-it-works', 'uses', 'one-device']) expect(page.getElementById(id)).not.toBeNull();
   });
 
-  it('serves one muted inline player with no source and no key that plays sound', () => {
+  it('serves two muted inline players with no source and no key that plays sound', () => {
     const videos = all('video');
-    expect(videos).toHaveLength(1);
-    expect(videos[0].hasAttribute('muted')).toBe(true);
-    expect(videos[0].hasAttribute('playsinline')).toBe(true);
-    expect(videos[0].getAttribute('preload')).toBe('none');
-    expect(videos[0].hasAttribute('src')).toBe(false);
-    expect(videos[0].children).toHaveLength(0);
+    expect(videos).toHaveLength(2);
+    for (const video of videos) {
+      expect(video.hasAttribute('muted')).toBe(true);
+      expect(video.hasAttribute('playsinline')).toBe(true);
+      expect(video.hasAttribute('loop')).toBe(true);
+      expect(video.getAttribute('preload')).toBe('none');
+      expect(video.hasAttribute('src')).toBe(false);
+      expect(video.children).toHaveLength(0);
+    }
     expect(all('audio')).toHaveLength(0);
     expect(pageWords).not.toMatch(/play sound|try it on/i);
   });
