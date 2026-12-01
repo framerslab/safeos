@@ -42,3 +42,21 @@ it('sends the queued changes left after an address change without the new server
   expect(sent.every((call) => call.url.startsWith(`${HOME}/api/alerts/`))).toBe(true);
   expect(sent.map((call) => call.token)).toEqual(['home-token', '']);
 });
+
+it('sends no token the browser kept with no server, as when storage refused to keep its binding', async () => {
+  // The page bound the token to the address saved as it loaded, but storage refused that write, and
+  // another tab then saved another address.
+  localStorage.setItem('safeos_backend_config', JSON.stringify({ apiUrl: NEXT }));
+  localStorage.setItem('safeos-auth', JSON.stringify({ state: { sessionToken: 'kept-token' }, version: 0 }));
+  const { queueAcknowledgeAlert, syncPendingActions } = await import('@/lib/sync-service');
+  await queueAcknowledgeAlert('one');
+  const sent: Array<{ url: string; token: string }> = [];
+  global.fetch = jest.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+    sent.push({ url: String(input), token: ((init?.headers ?? {}) as Record<string, string>)['X-Session-Token'] });
+    return { ok: true, status: 200, json: async () => ({}) } as Response;
+  }) as jest.Mock;
+  await syncPendingActions();
+  expect(sent).toHaveLength(1);
+  expect(sent[0].url.startsWith(`${NEXT}/api/alerts/`)).toBe(true);
+  expect(sent[0].token).toBe('');
+});
