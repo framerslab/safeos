@@ -5,7 +5,9 @@
  * A recording that fails once it has played shows its poster again, with the
  * failure's mark in the frame. A recording opened again at another look or
  * width plays its two passes from the start, whatever the earlier file had
- * played, and is asked to play as soon as its source is set.
+ * played, and is asked to play as soon as its source is set. A pass that
+ * ends after the recording was paused (scrolled away, hovered or focused)
+ * does not start the next pass until the recording may play again.
  */
 
 import fs from 'fs';
@@ -93,4 +95,19 @@ it('plays two passes again after the look changes, counting from the new file', 
   });
   expect(video.getAttribute('src')).toMatch(/^\/home\/runs\/watching-.*-dark\.mp4$/);
   expect(screen.getByRole('button', { name: 'Pause the recording' })).toBeTruthy();
+});
+
+it('does not start the second pass when the first ends after the recording was paused', async () => {
+  const { video } = await playing();
+  // The recording leaves the view near the end of its first pass: it is paused.
+  await act(async () => seen?.([{ intersectionRatio: 0 }]));
+  const plays = play.mock.calls.length;
+  // The end of the first pass, queued before the pause, arrives.
+  await act(async () => {
+    fireEvent.ended(video);
+  });
+  expect(play.mock.calls.length).toBe(plays);
+  // Back in view, the second pass plays.
+  await act(async () => seen?.([{ intersectionRatio: 1 }]));
+  expect(play.mock.calls.length).toBeGreaterThan(plays);
 });
