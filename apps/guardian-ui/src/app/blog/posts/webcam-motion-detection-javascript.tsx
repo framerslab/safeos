@@ -457,7 +457,7 @@ severityCooldowns: {
       <p>
         Next:{' '}
         <Link href="/blog/image-similarity-by-colour-and-edges/">image similarity by colour histogram, k-means and edges</Link>,
-        how Lost and Found compares the camera’s picture with a pet’s photos, again with no model.
+        how Lost and Found compares the camera’s picture with a pet’s photos by colour and outline.
       </p>
 
       <p>

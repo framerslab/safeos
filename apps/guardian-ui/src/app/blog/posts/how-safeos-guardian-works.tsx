@@ -178,8 +178,10 @@ export const post: PostEntry = {
 
       <p>
         It compares colours and a coarse outline, so it cannot tell your dog from another dog of the
-        same colour. It needs no model download, and it costs little enough to run on every
-        sample. The Lost &amp; Found loop is in{' '}
+        same colour. It works without a model download, and it costs little enough to run on every
+        sample. Once you agree to the download, it also runs COCO-SSD on each frame it compares, leaves out
+        every region that overlaps a person box and, for a dog or a cat, compares only the model’s boxes of
+        that kind. The Lost &amp; Found loop is in{' '}
         <a
           href="https://github.com/framerslab/safeos/blob/b53259885dbdb3ccbe955810227400a8071877c0/apps/guardian-ui/src/app/monitor/page.tsx#L279-L337"
           target="_blank"
