@@ -17,9 +17,12 @@
  */
 
 import fs from 'fs';
+import http from 'http';
+import os from 'os';
 import path from 'path';
-import { execFileSync } from 'child_process';
+import { execFile, execFileSync } from 'child_process';
 import { pathToFileURL } from 'url';
+import type { AddressInfo } from 'net';
 
 const APP_ROOT = path.resolve(__dirname, '..');
 const REPO_ROOT = path.resolve(APP_ROOT, '..', '..');
@@ -110,4 +113,97 @@ describe('the key and the deploy', () => {
     expect(fs.existsSync(path.join(APP_ROOT, 'scripts', 'indexnow-ping.mjs'))).toBe(true);
     expect(fs.readFileSync(path.join(APP_ROOT, 'scripts', 'indexnow-ping.mjs'), 'utf8')).toMatch(/::warning::/);
   });
+});
+
+/**
+ * The two commands against a stand-in site on this machine: one that never
+ * answers, one that fails once, and an IndexNow endpoint that counts posts.
+ * Each command is run in its own process, so this process's server answers.
+ */
+describe('the commands when the live site is slow or fails', () => {
+  const PING = path.join(APP_ROOT, 'scripts', 'indexnow-ping.mjs');
+  let server: http.Server;
+  let origin = '';
+  let handle: (request: http.IncomingMessage, response: http.ServerResponse) => void = () => {};
+  let posts = 0;
+  let dir = '';
+
+  beforeEach(async () => {
+    posts = 0;
+    dir = fs.mkdtempSync(path.join(os.tmpdir(), 'indexnow-'));
+    server = http.createServer((request, response) => handle(request, response));
+    await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve));
+    origin = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
+  });
+
+  afterEach(async () => {
+    server.closeAllConnections();
+    await new Promise<void>((resolve) => server.close(() => resolve()));
+    fs.rmSync(dir, { recursive: true, force: true });
+  });
+
+  const run = (script: string, args: string[], env: Record<string, string>) =>
+    new Promise<{ code: number | null; out: string; ms: number }>((resolve) => {
+      const started = Date.now();
+      execFile(process.execPath, [script, ...args], { cwd: APP_ROOT, env: { ...process.env, GITHUB_OUTPUT: '', ...env }, timeout: 20_000 }, (error, stdout, stderr) =>
+        resolve({ code: error ? (typeof error.code === 'number' ? error.code : null) : 0, out: `${stdout}${stderr}`, ms: Date.now() - started }));
+    });
+
+  const built = () => {
+    const file = path.join(dir, 'sitemap.xml');
+    fs.writeFileSync(file, sitemap([['https://safeos.sh/', '2026-12-01T00:00:00.000Z'], ['https://safeos.sh/faq/', '2026-11-28T00:00:00.000Z']]));
+    return file;
+  };
+
+  it('gives up on a live sitemap that never answers, warns and lists nothing', async () => {
+    handle = () => {}; // Takes the request and never answers.
+    const result = await run(SCRIPT, [built()], { INDEXNOW_LIVE_SITEMAP: `${origin}/sitemap.xml`, INDEXNOW_READ_MS: '500', INDEXNOW_RETRY_MS: '100' });
+    expect(result.code).toBe(0);
+    expect(result.ms).toBeLessThan(10_000);
+    expect(result.out).toMatch(/::warning::/);
+    expect(result.out).toMatch(/^urls=\[\]$/m);
+  }, 25_000);
+
+  it('reads the live sitemap again after a failed read, and lists what changed', async () => {
+    let asked = 0;
+    handle = (request, response) => {
+      asked += 1;
+      if (asked === 1) {
+        response.writeHead(503).end();
+        return;
+      }
+      response.writeHead(200, { 'content-type': 'application/xml' }).end(BEFORE);
+    };
+    const result = await run(SCRIPT, [built()], { INDEXNOW_LIVE_SITEMAP: `${origin}/sitemap.xml`, INDEXNOW_READ_MS: '2000', INDEXNOW_RETRY_MS: '100' });
+    expect(result.code).toBe(0);
+    expect(asked).toBe(2);
+    const listed = JSON.parse(result.out.match(/^urls=(.*)$/m)?.[1] ?? 'null') as string[];
+    expect(listed.sort()).toEqual([
+      'https://safeos.sh/',
+      'https://safeos.sh/terms/',
+      'https://safeos.sh/uses/',
+      'https://safeos.sh/uses/baby-nap/',
+    ]);
+  }, 25_000);
+
+  it('stops waiting for a key file that never answers at the end of its wait, warns and posts nothing', async () => {
+    handle = (request, response) => {
+      if (request.method === 'POST') {
+        posts += 1;
+        response.writeHead(200).end();
+      }
+      // The key file's request is taken and never answered.
+    };
+    const result = await run(PING, [], {
+      INDEXNOW_URLS: JSON.stringify(['https://safeos.sh/']),
+      INDEXNOW_SITE: origin,
+      INDEXNOW_ENDPOINT: `${origin}/indexnow`,
+      INDEXNOW_WAIT_MS: '1000',
+      INDEXNOW_POLL_MS: '200',
+    });
+    expect(result.code).toBe(0);
+    expect(result.ms).toBeLessThan(10_000);
+    expect(result.out).toMatch(/::warning::IndexNow: .*did not serve the key/);
+    expect(posts).toBe(0);
+  }, 25_000);
 });

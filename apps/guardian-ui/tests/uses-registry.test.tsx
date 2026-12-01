@@ -253,3 +253,24 @@ describe('the use pages\' steps give their outside facts with their sources, and
     expect(steps('baby-nap').some((step) => /camera, motion and sound checks[^.]*Start Nap Mode/.test(step))).toBe(true);
   });
 });
+
+describe('the use pages say how long an alert\'s picture stays', () => {
+  it('every line that promises a picture in History names the days it is kept', () => {
+    // eslint-disable-next-line @typescript-eslint/no-var-requires
+    const { USE_WORDS, plainWords } = require('@/lib/use-words') as typeof import('@/lib/use-words');
+    // eslint-disable-next-line @typescript-eslint/no-var-requires
+    const { DEFAULT_DELETE_AFTER_DAYS } = require('@/lib/alert-pictures/rules') as { DEFAULT_DELETE_AFTER_DAYS: number };
+    // A kept picture is deleted after DEFAULT_DELETE_AFTER_DAYS days unless the person
+    // chooses another time, so a promise of a picture with no days is untrue a week later.
+    const lines = Object.entries(USE_WORDS).flatMap(([slug, words]) => [
+      [slug, words.description],
+      [slug, plainWords(words.lead)],
+      ...words.questions.map(({ answer }) => [slug, plainWords(answer)]),
+      ...words.limits.map((line) => [slug, plainWords(line)]),
+    ]);
+    const promising = lines.filter(([, line]) => /History/.test(line) && /picture/.test(line));
+    expect(promising.length).toBeGreaterThan(0);
+    const missing = promising.filter(([, line]) => !line.includes(`${DEFAULT_DELETE_AFTER_DAYS} days`));
+    expect(missing).toEqual([]);
+  });
+});

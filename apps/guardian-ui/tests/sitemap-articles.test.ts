@@ -8,10 +8,13 @@
  * the same change.
  */
 import { execFileSync } from 'child_process';
+import fs from 'fs';
+import os from 'os';
 import path from 'path';
 import sitemap from '@/app/sitemap';
 import { PAGE_LAST_CHANGED } from '@/lib/page-last-changed';
 import { USES, USES_PATH } from '@/lib/uses';
+import { lastCommitDay as lastDayIn } from './helpers/last-commit-day';
 
 const SITE = 'https://safeos.sh';
 
@@ -52,10 +55,9 @@ it('gives every address the day its record gives, never the day of the build', (
  * never the day of a one-commit checkout.
  */
 function lastCommitDay(files: string[]): string {
-  const git = (...args: string[]) =>
-    execFileSync('git', args, { cwd: APP_ROOT, encoding: 'utf8', env: { ...process.env, TZ: 'UTC' } }).trim();
-  expect({ shallow: git('rev-parse', '--is-shallow-repository') }).toEqual({ shallow: 'false' });
-  return git('log', '-1', '--format=%cd', '--date=format-local:%Y-%m-%d', '--', ...files);
+  const shallow = execFileSync('git', ['rev-parse', '--is-shallow-repository'], { cwd: APP_ROOT, encoding: 'utf8' }).trim();
+  expect({ shallow }).toEqual({ shallow: 'false' });
+  return lastDayIn(APP_ROOT, files);
 }
 
 const APP_ROOT = path.resolve(__dirname, '..');
@@ -72,4 +74,50 @@ it('gives /uses/, each use page and the home page the day their files last chang
     expect({ address, recorded: PAGE_LAST_CHANGED[address] }).toEqual({ address, recorded: uses });
   }
   expect({ address: '/', recorded: PAGE_LAST_CHANGED['/'] }).toEqual({ address: '/', recorded: lastCommitDay(HOME_FILES) });
+});
+
+describe('the day of a change survives the way it reaches master', () => {
+  let repo = '';
+  const at = (when: string) => ({
+    ...process.env,
+    GIT_AUTHOR_NAME: 'Test',
+    GIT_AUTHOR_EMAIL: 'test@example.com',
+    GIT_COMMITTER_NAME: 'Test',
+    GIT_COMMITTER_EMAIL: 'test@example.com',
+    GIT_AUTHOR_DATE: when,
+    GIT_COMMITTER_DATE: when,
+  });
+  const git = (when: string, ...args: string[]) => execFileSync('git', args, { cwd: repo, env: at(when), stdio: 'pipe' });
+  const change = (when: string, text: string, message: string) => {
+    fs.writeFileSync(path.join(repo, 'words.ts'), text);
+    git(when, 'add', 'words.ts');
+    git(when, '-c', 'commit.gpgsign=false', 'commit', '-q', '-m', message);
+  };
+
+  beforeEach(() => {
+    repo = fs.mkdtempSync(path.join(os.tmpdir(), 'page-day-'));
+    git('2026-11-30T12:00:00Z', 'init', '-q', '-b', 'master');
+    change('2026-11-30T12:00:00Z', 'a\nb\nc\n', 'start');
+  });
+  afterEach(() => fs.rmSync(repo, { recursive: true, force: true }));
+
+  it('reads the change\'s own day when a merge on a later day brings it in beside another change to the file', () => {
+    git('2026-12-01T12:00:00Z', 'checkout', '-q', '-b', 'words');
+    change('2026-12-01T12:00:00Z', 'A\nb\nc\n', 'the words');
+    git('2026-12-01T13:00:00Z', 'checkout', '-q', 'master');
+    change('2026-12-01T13:00:00Z', 'a\nb\nC\n', 'another change');
+    git('2026-12-03T09:00:00Z', '-c', 'commit.gpgsign=false', 'merge', '-q', '--no-edit', 'words');
+    expect(lastDayIn(repo, ['words.ts'])).toBe('2026-12-01');
+  });
+
+  it('reads the day the change was written when it is committed again on a later day, as a rebase does', () => {
+    fs.writeFileSync(path.join(repo, 'words.ts'), 'A\nb\nc\n');
+    git('2026-12-01T12:00:00Z', 'add', 'words.ts');
+    execFileSync('git', ['-c', 'commit.gpgsign=false', 'commit', '-q', '-m', 'the words'], {
+      cwd: repo,
+      env: { ...at('2026-12-01T12:00:00Z'), GIT_COMMITTER_DATE: '2026-12-04T08:00:00Z' },
+      stdio: 'pipe',
+    });
+    expect(lastDayIn(repo, ['words.ts'])).toBe('2026-12-01');
+  });
 });
