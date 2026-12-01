@@ -34,13 +34,17 @@ async function deliveredMedia(request) {
   return answers.filter(Boolean);
 }
 
-async function decoded(page, region, file) {
-  await page.waitForFunction((url) => {
-    const movie = document.querySelector('.home-runs video');
+// Each run plays in its own player once that player is in view.
+async function decoded(page, region, id, file) {
+  const player = region.locator('[data-player="' + id + '"]');
+  await player.scrollIntoViewIfNeeded();
+  await page.waitForFunction(({ id, url }) => {
+    const movie = document.querySelector('[data-player="' + id + '"] video');
     return movie?.currentSrc === url && movie.videoWidth > 0 && !movie.paused;
-  }, new URL('/' + file.path, address).href, { timeout: 15000 });
-  const first = await region.locator('video').evaluate((movie) => movie.currentTime);
-  await waitForPlaying(page, first);
+  }, { id, url: new URL('/' + file.path, address).href }, { timeout: 15000 });
+  assert.equal(await player.locator('video').evaluate((movie) => movie.muted), true, id + ' must play muted');
+  const first = await player.locator('video').evaluate((movie) => movie.currentTime);
+  await waitForPlaying(page, id, first);
 }
 
 const uses = [
@@ -91,15 +95,12 @@ try {
           served = `navigation failed: ${String(error).split('\n')[0]}`;
         }
         if (matchingManifest && served === expected && !mediaErrors.length) {
-          const size = width === 390 ? 'square' : 'wide';
           const look = width === 390 ? 'light' : 'dark';
-          const player = page.getByRole('region', { name: RUNS_NAME, exact: true });
-          assert.equal(await player.locator('video').evaluate((movie) => movie.muted), true);
-          await decoded(page, player, manifest.runs[0].variants[size][look].video);
-          for (const run of manifest.runs.slice(1)) {
-            await player.getByRole('button', { name: run.key, exact: true }).click();
-            await decoded(page, player, run.variants[size][look].video);
-          }
+          const region = page.getByRole('region', { name: RUNS_NAME, exact: true });
+          const players = await region.locator('[data-player]').evaluateAll((list) => list.map((player) => player.dataset.player));
+          assert.deepEqual(players, manifest.runs.map(({ id }) => id), 'Published home must show every run in its own player');
+          for (const run of manifest.runs) await decoded(page, region, run.id, run.variants.square[look].video);
+          await page.evaluate(() => window.scrollTo({ top: 0, behavior: 'instant' }));
           const lockup = page.locator('.home-lockup[role="img"][aria-label="SafeOS Guardian"]');
           assert.equal(await lockup.count(), 1, 'Published home must serve the Guardian lockup');
           assert.equal(await lockup.isVisible(), width >= 768, 'Published lockup visibility');

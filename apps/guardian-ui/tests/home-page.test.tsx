@@ -194,7 +194,8 @@ describe('the page reads before any script runs and asks for nothing', () => {
       ...all('link').map((link) => link.getAttribute('href')),
       ...all('script[src]').map((script) => script.getAttribute('src')),
     ];
-    expect(addresses.length).toBeGreaterThan(12);
+    // Each player's square posters in both looks (WebP and AVIF), their fallback and the QR code at least.
+    expect(addresses.length).toBeGreaterThan(10);
     for (const address of addresses) expect(address).toMatch(/^\/(?!\/)/);
   });
 

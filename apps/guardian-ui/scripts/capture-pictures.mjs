@@ -563,31 +563,32 @@ async function captureHomeFirst(browser, baseUrl, outDir, homeChecks, runs) {
           console.log('captured ' + first);
           if (!runs) continue;
 
+          // Each run plays in its own player; the picture is taken with that player in view.
           for (const id of pictured) {
-            const key = page.locator('button[data-run="' + id + '"]');
-            if (await key.getAttribute('aria-current') !== 'step') await key.click();
+            const player = page.locator('[data-player="' + id + '"]');
+            await player.scrollIntoViewIfNeeded();
             await page.waitForFunction((id) => {
-              const image = document.querySelector('.home-run__poster img');
+              const image = document.querySelector('[data-player="' + id + '"] .home-run__poster img');
               return image?.currentSrc.includes('/' + id + '-') && image.complete
                 && image.naturalWidth > 0 && !image.closest('picture').hidden;
             }, id, { timeout: 15000 });
             await save('home-' + id + '-' + width + '-' + look + '.png');
 
             const run = runs.find((entry) => entry.id === id);
-            const variant = run.variants[width === 390 ? 'square' : 'wide'][look];
+            const variant = run.variants.square[look];
             if (variant.pictureAt === undefined && (width !== 1440 || look !== 'dark')) continue;
             const { waitForPlaying } = await import('./home-run-checks.mjs');
             release.get(id)();
             if (id === 'watching' && variant.motionOverAt !== undefined && look === 'dark') {
-              await waitForPlaying(page, variant.motionOverAt + 0.16, 15000);
+              await waitForPlaying(page, id, variant.motionOverAt + 0.16, 15000);
               await save('home-watching-motion-' + width + '-' + look + '.png');
             }
             // Follow real playback so the screenshot holds a painted frame
             // after the alert picture appears.
             const at = variant.pictureAt === undefined ? (id === 'watching' ? 8.3 : 4)
               : run.seconds - 1.5;
-            await waitForPlaying(page, at, 15000);
-            await page.locator('.home-run__frame video').evaluate((movie) => new Promise((resolve, reject) => {
+            await waitForPlaying(page, id, at, 15000);
+            await player.locator('video').evaluate((movie) => new Promise((resolve, reject) => {
               const callback = movie.requestVideoFrameCallback(() => {
                 clearTimeout(timeout);
                 resolve();

@@ -1,4 +1,11 @@
-export const HOME_RUN_WIDE = '(min-width: 1280px)';
+/**
+ * The recording size the home page plays. Its two players stand side by side
+ * from 768 px, where a player is at most about 470 px wide; the wide
+ * recordings need 560 px (Lost and Found) and 672 px (Watching) for their
+ * smallest words to show at 14 px, so both play the square recordings at
+ * every width.
+ */
+export const HOME_RUN_SIZE = 'square' as const;
 
 export type RunId = 'lost-found' | 'watching' | 'alert';
 export type RunSize = 'square' | 'wide';
