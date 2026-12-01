@@ -469,6 +469,30 @@ describe("People's live picture before the watch", () => {
     await act(async () => {});
     expect(useSecurityStore.getState().currentPersonCount).toBe(0);
   });
+
+  it('counts nothing from a check that lands after the camera paused', async () => {
+    const detector = getPersonDetector() as unknown as Detector;
+    let land: (value: unknown) => void = () => {};
+    detector.forceDetection.mockImplementationOnce(() => new Promise((resolve) => { land = resolve; }));
+    render(<SecurityPage />);
+    await act(async () => {});
+    await act(async () => {});
+    await act(async () => { jest.advanceTimersByTime(1_000); });
+    expect(detector.forceDetection).toHaveBeenCalledTimes(1);
+    act(() => browser.video.mute());
+    await act(async () => {});
+    await act(async () => {
+      land({
+        personCount: 2,
+        detections: [{ bbox: [10, 20, 60, 120], confidence: 0.9, class: 'person' }],
+        processingTimeMs: 1,
+        timestamp: Date.now(),
+        motionTriggered: false,
+      });
+    });
+    await act(async () => {});
+    expect(useSecurityStore.getState().currentPersonCount).toBe(0);
+  });
 });
 
 it("each way's own start key asks first while another tab watches", async () => {
