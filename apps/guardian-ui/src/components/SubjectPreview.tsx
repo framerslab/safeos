@@ -18,6 +18,7 @@ import { MAX_PET_PHOTOS } from '../lib/pet-photo-limits';
 import { createThumbnailFromSource, readFileAsDataUrl } from '../lib/image-utils';
 import { saveSubjectProfile, type SubjectProfileDB } from '../lib/client-db';
 import { readAccountClearMarker } from '../lib/local-data-generation';
+import { PERSON_PHOTO_REFUSED, mayUseModel, preparePetPhoto } from '../lib/lost-found-photo';
 import type { MatchResult } from '../lib/subject-matcher';
 
 // =============================================================================
@@ -177,17 +178,36 @@ export function SubjectPreview({
 
     try {
       const newReferenceImages: string[] = [];
+      // With the detection model agreed to, each photo is read as setup reads
+      // it: a photo of a person alone is refused, a dog's or a cat's is cut to
+      // its box, and people in it are hidden.
+      const kind = activeSubject.type === 'pet' ? activeSubject.petKind ?? null : null;
+      let refused = false;
 
       for (const file of imageFiles) {
         const raw = await readFileAsDataUrl(file);
-        const thumb = await createThumbnailFromSource(raw, {
+        let thumb = await createThumbnailFromSource(raw, {
           maxWidth: 512,
           maxHeight: 512,
           quality: 0.88,
           mimeType: 'image/jpeg',
         });
+        if (mayUseModel()) {
+          try {
+            const prepared = await preparePetPhoto(thumb, kind);
+            if (prepared.outcome === 'refused') {
+              refused = true;
+              continue;
+            }
+            thumb = prepared.src;
+          } catch {
+            // The model did not load: the photo is kept as it is, as without the model.
+          }
+        }
         newReferenceImages.push(thumb);
       }
+      if (refused) setReferenceError(PERSON_PHOTO_REFUSED);
+      if (newReferenceImages.length === 0) return;
 
       const mergedFingerprint = await addReferencePhotos(
         activeSubject.fingerprint,
@@ -209,6 +229,7 @@ export function SubjectPreview({
         id: activeSubject.id,
         name: activeSubject.name,
         type: activeSubject.type,
+        ...(activeSubject.petKind ? { petKind: activeSubject.petKind } : {}),
         description: activeSubject.description,
         fingerprint: mergedFingerprint,
         referenceImages: updatedReferenceImages,

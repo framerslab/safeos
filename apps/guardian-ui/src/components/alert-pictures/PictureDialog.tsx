@@ -331,7 +331,7 @@ function PictureDialog({ alert, onClose }: { alert: Alert; onClose: () => void }
               {kind === 'sighting' ? (
                 // A sighting is titled by its question, with its time under it.
                 <div className="alert-picture-dialog__titles">
-                  <h2 id={titleId} className="alert-picture-dialog__title" data-lead="">{sightingQuestion(petNameOf(alert))}</h2>
+                  <h2 id={titleId} className="alert-picture-dialog__title" data-lead="">{sightingQuestion(petNameOf(alert), alert.subjectKind)}</h2>
                   <p className="alert-picture-dialog__time">{isSameDay(at) ? timeWords(at) : dateAtTime(at)}</p>
                 </div>
               ) : (

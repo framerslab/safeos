@@ -10,7 +10,7 @@
 'use client';
 
 import { MAX_PET_PHOTOS, MIN_PET_PHOTOS, PET_PHOTO_LONG_EDGE, PET_PHOTO_MAX_MB, PET_PHOTO_QUALITY } from '@/lib/pet-photo-limits';
-import { useState, useRef, useCallback } from 'react';
+import { useState, useRef, useCallback, useEffect } from 'react';
 import { 
   IconUpload, 
   IconX, 
@@ -23,6 +23,10 @@ import { generateFingerprint, mergeFingerprints, type VisualFingerprint } from '
 import { useLostFoundStore, createSubjectProfile, type SubjectType } from '../stores/lost-found-store';
 import { saveSubjectProfile } from '../lib/client-db';
 import { createThumbnailFromSource } from '../lib/image-utils';
+import { boxedKind, type PetKind } from '../lib/lost-found-frame-guide';
+import { PERSON_PHOTO_REFUSED, mayUseModel, preparePetPhoto } from '../lib/lost-found-photo';
+import { useDetectionModel } from '../lib/detection-model';
+import { ModelDownloadProgress } from './ModelDownloadProgress';
 
 // =============================================================================
 // Types
@@ -55,8 +59,35 @@ function formatDuration(ms: number): string {
 
 interface ImagePreview {
   id: string;
+  /** The photo as Lost and Found keeps it. */
   src: string;
+  /** The photo as it was added, before the model's boxes were read on it. */
+  original: string;
   file: File;
+  /** Whether the model's boxes have been read on it: cut, people hidden, or kept as it was. */
+  prepared: boolean;
+  /** The kind its boxes were read for; a change of kind reads them again. */
+  preparedFor?: PetKind | null;
+  /** What the model's boxes did to it, for the line under the photos. */
+  note?: string;
+}
+
+/** The choices for a pet's kind, in the order setup offers them. */
+const PET_KINDS: { kind: PetKind; label: string }[] = [
+  { kind: 'dog', label: 'Dog' },
+  { kind: 'cat', label: 'Cat' },
+  { kind: 'other', label: 'Another animal' },
+];
+
+/** What the model's boxes did to a photo, in a few words. */
+function photoNote(kind: PetKind | null, cut: boolean, hidden: number): string {
+  const boxed = boxedKind(kind);
+  const shape = cut && boxed
+    ? `cut to the ${boxed}`
+    : boxed
+      ? `kept whole: the model drew no ${boxed} box on it`
+      : 'kept whole';
+  return hidden > 0 ? `${shape}, a person in it hidden` : shape;
 }
 
 // =============================================================================
@@ -66,6 +97,10 @@ interface ImagePreview {
 export function LostFoundSetup({ onComplete, onCancel }: LostFoundSetupProps) {
   const [step, setStep] = useState<'type' | 'upload' | 'configure' | 'processing'>('type');
   const [subjectType, setSubjectType] = useState<SubjectType>('pet');
+  // A pet's kind: none until the person picks one.
+  const [petKind, setPetKind] = useState<PetKind | null>(null);
+  // Photos whose model boxes are being read.
+  const [reading, setReading] = useState(0);
   const [name, setName] = useState('');
   const [description, setDescription] = useState('');
   const [images, setImages] = useState<ImagePreview[]>([]);
@@ -76,6 +111,52 @@ export function LostFoundSetup({ onComplete, onCancel }: LostFoundSetupProps) {
   const fileInputRef = useRef<HTMLInputElement>(null);
   
   const { addSubject, setActiveSubject, settings, updateSettings } = useLostFoundStore();
+  const model = useDetectionModel();
+  // The kind the model's boxes are read for: a pet's, or none for a thing.
+  const modelKind: PetKind | null = subjectType === 'pet' ? petKind : null;
+  const boxed = boxedKind(modelKind);
+
+  /**
+   * A photo as Lost and Found keeps it. With the model agreed to, its boxes
+   * are read first: a photo of a person alone is refused (null, with the
+   * police numbers shown), a dog's or a cat's is cut to its box, and people
+   * in it are hidden. Without the model it is kept as it is.
+   */
+  const keepPhoto = useCallback(async (src: string): Promise<{ src: string; prepared: boolean; note?: string } | null> => {
+    if (!mayUseModel()) return { src, prepared: false };
+    setReading((count) => count + 1);
+    try {
+      const prepared = await preparePetPhoto(src, modelKind);
+      if (prepared.outcome === 'refused') {
+        setError(PERSON_PHOTO_REFUSED);
+        return null;
+      }
+      return { src: prepared.src, prepared: true, note: photoNote(modelKind, prepared.cut, prepared.hidden) };
+    } catch {
+      return { src, prepared: false };
+    } finally {
+      setReading((count) => count - 1);
+    }
+  }, [modelKind]);
+
+  // Photos added before the model was ready have their boxes read once it is,
+  // and again from the photo as added when the pet's kind changes.
+  useEffect(() => {
+    if (model.status !== 'ready') return;
+    const waiting = images.filter((image) => !image.prepared || image.preparedFor !== modelKind);
+    if (waiting.length === 0) return;
+    let alive = true;
+    void (async () => {
+      for (const image of waiting) {
+        const kept = await keepPhoto(image.original);
+        if (!alive) return;
+        setImages((prev) => kept
+          ? prev.map((each) => (each.id === image.id ? { ...each, ...kept, prepared: true, preparedFor: modelKind } : each))
+          : prev.filter((each) => each.id !== image.id));
+      }
+    })();
+    return () => { alive = false; };
+  }, [model.status, images, keepPhoto, modelKind]);
 
   // Handle file selection
   const handleFileSelect = useCallback((e: React.ChangeEvent<HTMLInputElement>) => {
@@ -103,12 +184,16 @@ export function LostFoundSetup({ onComplete, onCancel }: LostFoundSetupProps) {
             quality: PET_PHOTO_QUALITY,
             mimeType: 'image/jpeg',
           });
+          const kept = await keepPhoto(preview);
+          if (!kept) return;
           setImages(prev => [
             ...prev,
             {
               id: `img-${Date.now()}-${Math.random().toString(36).slice(2, 9)}`,
-              src: preview,
+              original: preview,
               file,
+              ...kept,
+              ...(kept.prepared ? { preparedFor: modelKind } : {}),
             },
           ].slice(0, MAX_PET_PHOTOS));
         })().catch(() => {
@@ -117,7 +202,9 @@ export function LostFoundSetup({ onComplete, onCancel }: LostFoundSetupProps) {
             {
               id: `img-${Date.now()}-${Math.random().toString(36).slice(2, 9)}`,
               src,
+              original: src,
               file,
+              prepared: false,
             },
           ].slice(0, MAX_PET_PHOTOS));
         });
@@ -129,7 +216,7 @@ export function LostFoundSetup({ onComplete, onCancel }: LostFoundSetupProps) {
     if (fileInputRef.current) {
       fileInputRef.current.value = '';
     }
-  }, []);
+  }, [keepPhoto, modelKind]);
 
   // Remove image
   const removeImage = useCallback((id: string) => {
@@ -169,7 +256,8 @@ export function LostFoundSetup({ onComplete, onCancel }: LostFoundSetupProps) {
         subjectType,
         description.trim(),
         mergedFingerprint,
-        referenceImages
+        referenceImages,
+        subjectType === 'pet' && petKind ? petKind : undefined
       );
       
       // Save to store and IndexedDB
@@ -178,6 +266,7 @@ export function LostFoundSetup({ onComplete, onCancel }: LostFoundSetupProps) {
         id: subject.id,
         name: subject.name,
         type: subject.type,
+        ...(subject.petKind ? { petKind: subject.petKind } : {}),
         description: subject.description,
         fingerprint: subject.fingerprint,
         referenceImages: subject.referenceImages,
@@ -202,7 +291,7 @@ export function LostFoundSetup({ onComplete, onCancel }: LostFoundSetupProps) {
     } finally {
       setIsProcessing(false);
     }
-  }, [images, name, description, subjectType, addSubject, setActiveSubject, onComplete]);
+  }, [images, name, description, subjectType, petKind, addSubject, setActiveSubject, onComplete]);
 
   // Render step content
   const renderStep = () => {
@@ -237,6 +326,37 @@ export function LostFoundSetup({ onComplete, onCancel }: LostFoundSetupProps) {
                 onClick={() => setSubjectType('other')}
               />
             </div>
+
+            {subjectType === 'pet' && (
+              <fieldset className="space-y-2" data-pet-kind="">
+                <legend className="type-label text-white mb-2">What kind of animal?</legend>
+                <div className="grid grid-cols-3 gap-2">
+                  {PET_KINDS.map(({ kind, label }) => (
+                    <label
+                      key={kind}
+                      className={`flex min-h-[44px] cursor-pointer items-center justify-center rounded-lg border-2 px-2 py-2 text-center type-label transition-colors focus-within:outline focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-emerald-400 ${
+                        petKind === kind
+                          ? 'border-emerald-500 bg-emerald-500/10 text-white'
+                          : 'border-[var(--color-steel-600)] text-[var(--color-steel-300)] hover:border-[var(--color-steel-500)]'
+                      }`}
+                    >
+                      <input
+                        type="radio"
+                        name="pet-kind"
+                        value={kind}
+                        checked={petKind === kind}
+                        onChange={() => setPetKind(kind)}
+                        className="sr-only"
+                      />
+                      {label}
+                    </label>
+                  ))}
+                </div>
+                <p className="type-word text-[var(--color-steel-400)]">
+                  For a dog or a cat, Lost and Found compares only the dogs or cats the detection model boxes. Another animal is compared over the whole picture.
+                </p>
+              </fieldset>
+            )}
             
             <div className="flex justify-between pt-4">
               <button
@@ -247,7 +367,8 @@ export function LostFoundSetup({ onComplete, onCancel }: LostFoundSetupProps) {
               </button>
               <button
                 onClick={() => setStep('upload')}
-                className="type-key px-6 py-2 bg-emerald-600 hover:bg-emerald-500 text-white rounded-lg transition-colors"
+                disabled={subjectType === 'pet' && !petKind}
+                className="type-key px-6 py-2 bg-emerald-600 hover:bg-emerald-500 disabled:bg-[var(--color-steel-700)] disabled:text-[var(--color-steel-500)] text-white rounded-lg transition-colors"
               >
                 Continue
               </button>
@@ -263,8 +384,25 @@ export function LostFoundSetup({ onComplete, onCancel }: LostFoundSetupProps) {
                 Upload Reference Photos
               </h2>
               <p className="type-word text-[var(--color-steel-400)]">
-                Add up to five photos, each cropped close: SafeOS reads the whole photo, background too.
+                {boxed && model.status === 'ready'
+                  ? `Add up to five photos with the ${boxed} in view.`
+                  : 'Add up to five photos, each cropped close: SafeOS reads the whole photo, background too.'}
               </p>
+            </div>
+
+            {/* The detection model, and what it does here */}
+            <div className="space-y-2" data-lost-found-model="">
+              <p className="type-word text-[var(--color-steel-300)]">
+                {boxed
+                  ? `The detection model People and Wildlife use cuts each photo to the ${boxed} it boxes, and the watch compares only the ${boxed}s it boxes in the camera’s picture. Every part it boxes as a person is left out.`
+                  : 'The detection model People and Wildlife use leaves out every part it boxes as a person. Lost and Found compares the whole photo, and every part of the camera’s picture that moved.'}
+              </p>
+              {model.status !== 'ready' && (
+                <p className="type-word text-amber-300" role="status">
+                  Until the model is on this device, photos are kept as they are and every part of the camera’s picture that moved is compared, people included.
+                </p>
+              )}
+              <ModelDownloadProgress compact />
             </div>
             
             {/* Name input */}
@@ -341,8 +479,22 @@ export function LostFoundSetup({ onComplete, onCancel }: LostFoundSetupProps) {
               </div>
             )}
             
+            {reading > 0 && (
+              <p role="status" className="type-word text-[var(--color-steel-300)]">
+                Reading the photo with the detection model…
+              </p>
+            )}
+
+            {images.some((img) => img.note) && (
+              <ul className="type-word text-[var(--color-steel-400)] space-y-1" data-photo-notes="">
+                {images.map((img, i) => img.note && (
+                  <li key={img.id}>Photo {i + 1}: {img.note}.</li>
+                ))}
+              </ul>
+            )}
+
             {error && (
-              <p className="text-red-400 type-word text-center">{error}</p>
+              <p role="alert" className="text-red-400 type-word text-center">{error}</p>
             )}
             
             <div className="flex justify-between pt-4">
@@ -354,7 +506,7 @@ export function LostFoundSetup({ onComplete, onCancel }: LostFoundSetupProps) {
               </button>
               <button
                 onClick={() => setStep('configure')}
-                disabled={images.length < MIN_PET_PHOTOS || !name.trim()}
+                disabled={images.length < MIN_PET_PHOTOS || !name.trim() || reading > 0}
                 className="type-key px-6 py-2 bg-emerald-600 hover:bg-emerald-500 disabled:bg-[var(--color-steel-700)] disabled:text-[var(--color-steel-500)] text-white rounded-lg transition-colors"
               >
                 Continue

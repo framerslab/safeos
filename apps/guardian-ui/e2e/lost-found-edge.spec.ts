@@ -105,6 +105,7 @@ test('a sighting raised from a striped camera picture keeps an edge score above 
   await page.goto('/lost-found/', { waitUntil: 'networkidle', timeout: 60_000 });
   await page.getByText('Add New Subject to Watch').click();
   await expect(page.getByText('What are you looking for?')).toBeVisible();
+  await page.locator('[data-pet-kind] label').filter({ hasText: /^Another animal$/ }).click();
   await page.getByRole('button', { name: 'Continue', exact: true }).click();
 
   const photo = await stripedPhoto(page);

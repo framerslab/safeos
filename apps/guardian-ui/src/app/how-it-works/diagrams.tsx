@@ -247,7 +247,7 @@ export const D0: FlowSpec = {
       columns: 1,
       parts: [
         'Motion and sound: motion, picture change, sound level and stillness, with no model.',
-        'Lost and Found, on the Motion and sound page: colours and coarse shape, with no model.',
+        'Lost and Found, on the Motion and sound page: colours and coarse shape, with the COCO-SSD model once you agree, to leave people out and box a dog or a cat.',
         'People and Wildlife: the gate, then the COCO-SSD model.',
       ],
     },
@@ -321,6 +321,7 @@ export const D3B: FlowSpec = {
     { text: `The quick check of the whole picture.`, check: true, note: `Under ${N.quickStop}: stop until the next picture.` },
     { text: `${N.scanGrid} by ${N.scanGrid} cells give ${N.regions} overlapping regions of 2 by 2 cells.` },
     { text: `Only regions that touch a cell that moved go on.` },
+    { text: 'With the model: regions over a person box are skipped, and for a dog or a cat only its own boxes are scored.' },
     {
       text: `Each region’s score: ${N.weights.color} colours + ${N.weights.dominant} main colours + ${N.weights.edge} edges + ${N.weights.size} size.`,
     },

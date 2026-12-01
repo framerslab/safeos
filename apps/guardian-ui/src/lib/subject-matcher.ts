@@ -1,8 +1,10 @@
 /**
  * Subject Matcher Library
  * 
- * Real-time frame matching engine for lost pet/person detection.
- * Compares camera frames against visual fingerprints.
+ * Compares camera frames with a saved pet's or thing's visual fingerprint.
+ * With the object-detection model's boxes (lib/lost-found-frame-guide), parts
+ * over a person box are left out and a dog or a cat is compared by its own
+ * boxes.
  * 
  * @module lib/subject-matcher
  */
@@ -23,6 +25,7 @@ import {
   FINGERPRINT_VERSION,
   colorDistance,
 } from './visual-fingerprint';
+import { boxesOverlap, type BoxedKind, type FrameBox, type FrameGuide } from './lost-found-frame-guide';
 
 // =============================================================================
 // Types
@@ -40,6 +43,8 @@ export interface MatchResult {
   };
   frameData?: string;
   region?: MatchRegion;
+  /** The kind whose box was compared, when only the model's dog or cat boxes were. */
+  kind?: BoxedKind;
   processingTimeMs: number;
 }
 
@@ -226,6 +231,8 @@ export class SubjectMatcher {
   private frameSource: unknown = null;
   private canvas: HTMLCanvasElement | null = null;
   private ctx: CanvasRenderingContext2D | null = null;
+  /** Whether the canvas holds a frame captureFrame drew that processCaptured has not compared. */
+  private captured = false;
 
   constructor(settings?: Partial<MatcherSettings>) {
     this.settings = { ...DEFAULT_MATCHER_SETTINGS, ...settings };
@@ -319,6 +326,7 @@ export class SubjectMatcher {
     this.previousFrame = null;
     this.motionMask = [];
     this.frameCount = 0;
+    this.captured = false;
     this.forgetScene();
   }
 
@@ -329,14 +337,26 @@ export class SubjectMatcher {
   }
 
   /**
-   * Process a video frame and check for matches
+   * Compare a video frame with the subject. `guide`, from the object-detection
+   * model's boxes on this frame, leaves out every part over a person box and,
+   * for a dog or a cat, compares only that kind's boxes; without it the whole
+   * frame is scanned.
    */
-  processFrame(video: HTMLVideoElement): MatchResult | null {
+  processFrame(video: HTMLVideoElement, guide?: FrameGuide | null): MatchResult | null {
+    const startTime = performance.now();
+    if (!this.captureFrame(video)) return null;
+    return this.processCaptured(guide, startTime);
+  }
+
+  /**
+   * Draw the video's frame on the matcher's own canvas and answer that canvas,
+   * for the model to read the very frame the next processCaptured compares.
+   * Null while matching is off or there is no canvas.
+   */
+  captureFrame(video: HTMLVideoElement): HTMLCanvasElement | null {
     if (!this.state.isActive || !this.fingerprint) {
       return null;
     }
-
-    const startTime = performance.now();
 
     const width = video.videoWidth || 640;
     const height = video.videoHeight || 480;
@@ -357,6 +377,19 @@ export class SubjectMatcher {
     }
 
     this.ctx.drawImage(video, 0, 0, this.canvas.width, this.canvas.height);
+    this.captured = true;
+    return this.canvas;
+  }
+
+  /**
+   * Compare the frame the last captureFrame drew, once. `guide` as for
+   * processFrame.
+   */
+  processCaptured(guide?: FrameGuide | null, startTime: number = performance.now()): MatchResult | null {
+    if (!this.captured || !this.state.isActive || !this.fingerprint || !this.canvas || !this.ctx) {
+      return null;
+    }
+    this.captured = false;
     const frameData = this.ctx.getImageData(0, 0, this.canvas.width, this.canvas.height);
 
     // Update motion mask if enabled
@@ -371,16 +404,20 @@ export class SubjectMatcher {
     // frame's brightness is then taken into the scene's settled brightness.
     const litFrame = this.correctLighting(frameData, true);
 
-    // Quick full-frame check first
-    const quickScore = this.quickFrameCheck(litFrame);
-    
-    if (quickScore < this.settings.minConfidenceForRecord / 2) {
-      // No potential match, skip detailed analysis
-      return null;
+    // Quick full-frame check first. A dog's or a cat's own boxes are the
+    // gate instead: the whole frame holds the room around the animal.
+    if (!guide?.compareOnly) {
+      const quickScore = this.quickFrameCheck(litFrame);
+      if (quickScore < this.settings.minConfidenceForRecord / 2) {
+        // No potential match, skip detailed analysis
+        return null;
+      }
     }
 
     // Detailed region scanning
-    const result = this.scanRegions(litFrame, this.canvas.width, this.canvas.height, startTime);
+    const result = guide?.compareOnly
+      ? this.scanBoxes(litFrame, this.canvas.width, this.canvas.height, startTime, guide)
+      : this.scanRegions(litFrame, this.canvas.width, this.canvas.height, startTime, guide?.leaveOut ?? []);
 
     if (result) {
       // Update state
@@ -642,7 +679,8 @@ export class SubjectMatcher {
     frameData: ImageData,
     width: number,
     height: number,
-    startTime: number
+    startTime: number,
+    leaveOut: FrameBox[] = []
   ): MatchResult | null {
     if (!this.fingerprint) return null;
 
@@ -677,6 +715,10 @@ export class SubjectMatcher {
         const regionY = gy * cellHeight;
         const regionW = cellWidth * 2;
         const regionH = cellHeight * 2;
+
+        // A region over any part of a person box is never compared.
+        const region = { x: regionX, y: regionY, width: regionW, height: regionH };
+        if (leaveOut.some((person) => boxesOverlap(region, person))) continue;
 
         const regionData = this.extractRegion(
           frameData,
@@ -729,6 +771,82 @@ export class SubjectMatcher {
     }
 
     return bestMatch;
+  }
+
+  /**
+   * Compare only the boxes of the pet's kind (guide.compareOnly): each box
+   * that overlaps no person box and, with motion priority, covers a cell that
+   * moved. The best box at or over the record line is the result, with the
+   * box as its region.
+   */
+  private scanBoxes(
+    frameData: ImageData,
+    width: number,
+    height: number,
+    startTime: number,
+    guide: FrameGuide
+  ): MatchResult | null {
+    if (!this.fingerprint || !guide.compareOnly) return null;
+
+    let bestMatch: MatchResult | null = null;
+    let bestConfidence = 0;
+
+    for (const pet of guide.compareOnly) {
+      if (guide.leaveOut.some((person) => boxesOverlap(pet, person))) continue;
+      if (this.settings.motionPriority && this.motionMask.length > 0 && !this.boxMoved(pet, width, height)) continue;
+
+      const x = Math.max(0, Math.floor(pet.x));
+      const y = Math.max(0, Math.floor(pet.y));
+      const w = Math.min(width - x, Math.ceil(pet.width));
+      const h = Math.min(height - y, Math.ceil(pet.height));
+      const regionData = this.extractRegion(frameData, width, height, x, y, w, h);
+      if (!regionData) continue;
+
+      const comparison = compareFingerprints(
+        this.fingerprint,
+        this.createQuickFingerprint(regionData),
+        undefined,
+        this.settings.sizeTolerance
+      );
+      const adjustedConfidence = this.applySensitivity(comparison.overall);
+      if (adjustedConfidence > bestConfidence && adjustedConfidence >= this.settings.minConfidenceForRecord) {
+        bestConfidence = adjustedConfidence;
+        bestMatch = {
+          id: `match-${Date.now()}-${Math.random().toString(36).slice(2, 9)}`,
+          timestamp: Date.now(),
+          confidence: adjustedConfidence,
+          details: {
+            colorMatch: comparison.colorMatch,
+            dominantMatch: comparison.dominantMatch,
+            edgeMatch: comparison.edgeMatch,
+            sizeMatch: comparison.sizeMatch,
+          },
+          region: { x, y, width: w, height: h, centerX: x + w / 2, centerY: y + h / 2 },
+          kind: guide.kind ?? undefined,
+          processingTimeMs: performance.now() - startTime,
+        };
+      }
+    }
+
+    return bestMatch;
+  }
+
+  /** Whether any cell of the motion mask under `box` moved. */
+  private boxMoved(box: FrameBox, width: number, height: number): boolean {
+    const gridSize = this.settings.scanGridSize;
+    const cellWidth = Math.floor(width / gridSize);
+    const cellHeight = Math.floor(height / gridSize);
+    if (cellWidth <= 0 || cellHeight <= 0) return true;
+    const firstX = Math.max(0, Math.floor(box.x / cellWidth));
+    const firstY = Math.max(0, Math.floor(box.y / cellHeight));
+    const lastX = Math.min(gridSize - 1, Math.floor((box.x + box.width - 1) / cellWidth));
+    const lastY = Math.min(gridSize - 1, Math.floor((box.y + box.height - 1) / cellHeight));
+    for (let gy = firstY; gy <= lastY; gy++) {
+      for (let gx = firstX; gx <= lastX; gx++) {
+        if (this.motionMask[gy * gridSize + gx]) return true;
+      }
+    }
+    return false;
   }
 
   /**

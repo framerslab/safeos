@@ -35,9 +35,9 @@ export const CONNECTIONS: Connection[] = [
   },
   {
     name: 'The detection model',
-    when: 'Only after you agree to it, on People, Wildlife or Settings, Models; again if the browser’s storage is cleared.',
+    when: 'Only after you agree to it, on People, Wildlife, Lost & Found’s setup or Settings, Models; again if the browser’s storage is cleared.',
     sees: 'Google’s storage (storage.googleapis.com) sees your IP address when the browser downloads the model.',
-    stop: 'Do not agree to the download. Motion and sound, and Lost & Found, need no model.',
+    stop: 'Do not agree to the download. Motion and sound need no model, and Lost & Found compares without it, people included.',
   },
   {
     name: 'A spoken alert',

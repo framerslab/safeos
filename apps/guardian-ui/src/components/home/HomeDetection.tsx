@@ -59,12 +59,13 @@ const cards: DetectionCard[] = [
   {
     id: 'lost-found',
     title: 'Lost and Found',
-    tags: ['Colour and outline', 'No model'],
+    tags: ['COCO-SSD boxes, then colour and outline', <>{modelSize}, after you agree</>],
     glyph: <WayGlyph way="lost-found" />,
-    summary: <>Add <Num>{MIN_PET_PHOTOS}</Num> to <Num>{MAX_PET_PHOTOS}</Num> photos of your pet. The browser reads each photo’s colours, its <Num>5</Num> main colours, its outline on an <Num>8</Num> by <Num>8</Num> grid and its size, and compares parts of the camera’s picture with them up to twice a second, fewer on a slow device.</>,
+    summary: <>Add <Num>{MIN_PET_PHOTOS}</Num> to <Num>{MAX_PET_PHOTOS}</Num> photos of your pet and say whether it is a dog, a cat or another animal. Once you agree to its download, the object-detection model leaves out every part where it boxes a person and, for a dog or a cat, cuts each photo and the camera’s picture down to the dogs or cats it boxes. The browser compares those parts by their colours, <Num>5</Num> main colours, outline on an <Num>8</Num> by <Num>8</Num> grid and size, up to twice a second, fewer on a slow device.</>,
     details: [
       'It alerts when a part of the picture has colours and shape like your pet’s photos, so you can look and compare.',
-      'Another animal, or something of a similar colour, can raise it too.',
+      'Another cat or dog of similar colours can raise it too, a part where the model misses a person is compared like the rest, and a pet the model does not box, far away, at night or half hidden, is missed.',
+      'Without the model, every part of the picture that moved is compared, people included, and something of a similar colour can raise it.',
     ],
   },
   {
@@ -153,7 +154,7 @@ const checks: DiagramNode[] = [
   {
     id: 'lost-found',
     name: 'Lost and Found',
-    detail: 'colours and outline compared up to twice a second, fewer on a slow device',
+    detail: 'people left out and a dog or a cat boxed by the model after you agree, then colours and outline compared up to twice a second',
     glyph: <WayGlyph way="lost-found" />,
     sources: ['camera', 'pet-photos'],
   },
@@ -257,9 +258,9 @@ export function HomeDetection() {
         <h2 id="detection-title" className="home-h2">Deep learning, in your browser.</h2>
         <p className="home-p home-detection__lead">
           Motion and sound alerts compare camera frames and measure the sound level in your browser, with no model.
-          Lost and Found compares the camera’s picture with your pet’s photos by colour and outline, also with no model.
           The People and Wildlife pages add an object-detection model that runs in your browser too.
-          Open a card to see how each part works.
+          Lost and Found uses the same model, once you agree, to leave people out and to compare a dog or a cat by its
+          own boxes. Open a card to see how each part works.
         </p>
         <DetectionDiagram />
         <DetectionCards />

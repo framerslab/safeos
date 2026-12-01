@@ -51,7 +51,7 @@ export const FAQ_GROUPS: FaqGroup[] = [
       {
         question: 'What is SafeOS Guardian?',
         answer: [
-          'SafeOS Guardian is free, open-source software that turns the camera and microphone of a phone, tablet or laptop into motion and sound alerts, and the browser on that device does the watching. People and Wildlife add an object-detection model that runs in the same browser, a server of your own is optional, and ',
+          'SafeOS Guardian is free, open-source software that turns the camera and microphone of a phone, tablet or laptop into motion and sound alerts, and the browser on that device does the watching. People and Wildlife add an object-detection model that runs in the same browser, Lost and Found can use it to leave people out, a server of your own is optional, and ',
           { href: '/how-it-works/', text: 'How SafeOS watches a room' },
           ' follows each part through its code. It adds an alert and does not replace a person nearby. Ask before you watch or listen to another adult.',
         ],
@@ -177,9 +177,10 @@ export const FAQ_GROUPS: FaqGroup[] = [
       {
         question: 'How does Lost and Found compare my pet’s photos?',
         answer: [
-          `Up to twice a second, the browser compares the colours of the whole camera picture with your pet’s photos. When they are far apart, it goes no further. When they are close, it compares each part of the picture that moved since the comparison before, or every part on the first picture after you start watching, with your pet’s photos: their colours, main colours, `,
+          `Up to twice a second, Lost and Found compares parts of the camera’s picture with your pet’s photos: their colours, main colours, `,
           { href: '/blog/image-similarity-by-colour-and-edges/', text: `outline on an ${N.edgeGrid} by ${N.edgeGrid} grid and size` },
-          '. When a part comes close enough, Lost and Found shows a possible sighting with that picture beside your photo, so you can check it yourself. It reads colours and outline with no model, so another animal, or a cushion or bag of similar colours, can raise one too. Crop each photo close to your pet: the background in a photo counts as well.',
+          `. Which parts depends on the object-detection model People and Wildlife use, which Lost and Found runs too once you agree to its ${MODEL_SIZE_MB} MB download. With the model, every part of the picture and of your photos where it boxes a person is left out. For a dog or a cat, only the dogs or cats it boxes are compared, and each photo is cut to its own box; for another animal or a thing, each part of the picture that moved is compared. Without the model, the browser first compares the colours of the whole picture, and when they are close, each part that moved since the comparison before, people included. `,
+          'When a part comes close enough, Lost and Found shows a possible sighting with that picture beside your photo, so you can check it yourself. Another cat or dog in similar colours can raise one too, a part where the model misses a person is compared like the rest, and without the model a cushion or bag in your pet’s colours can raise one. Crop each photo close to your pet: the background in a photo counts as well.',
         ],
       },
       {
@@ -226,7 +227,7 @@ export const FAQ_GROUPS: FaqGroup[] = [
         question: 'Why does the model download from Google?',
         answer: [
           'TensorFlow publishes the browser version of COCO-SSD on Google’s storage under the Apache License 2.0, and SafeOS loads it from there. ',
-          `The ${MODEL_SIZE_MB} MB download starts only after you agree on People, Wildlife or Settings, Models, and Google’s storage sees your IP address when it happens. The browser keeps the files in its Cache Storage, so later watches load the model from this device: `,
+          `The ${MODEL_SIZE_MB} MB download starts only after you agree on People, Wildlife, Lost and Found’s setup or Settings, Models, and Google’s storage sees your IP address when it happens. The browser keeps the files in its Cache Storage, so later watches load the model from this device: `,
           { href: '/blog/object-detection-in-the-browser/', text: 'object detection in the browser' },
           ' shows the download and the cache.',
         ],
@@ -234,7 +235,7 @@ export const FAQ_GROUPS: FaqGroup[] = [
       {
         question: 'Does it work offline?',
         answer: [
-          'Open safeos.sh once online, and a service worker stores the app’s pages and their scripts, the pages you have not opened among them. After that the pages, motion and sound alerts and Lost and Found open and run with no connection; People and Wildlife do once their model is saved. ',
+          'Open safeos.sh once online, and a service worker stores the app’s pages and their scripts, the pages you have not opened among them. After that the pages, motion and sound alerts and Lost and Found open and run with no connection; People and Wildlife do once their model is saved, and Lost and Found leaves people out once it is. ',
           'Browsers may delete what a site keeps, and Safari does, with its cross-site tracking prevention on, after seven days of browser use with no tap on the site. Before each deploy, a check in Chromium goes offline and opens a page it never visited; it runs no watch, and no phone was tried (',
           { href: '/blog/how-a-pwa-works-offline/', text: 'how a PWA works offline' },
           ').',
@@ -267,7 +268,7 @@ export const FAQ_GROUPS: FaqGroup[] = [
       {
         question: 'What models does SafeOS use?',
         answer: [
-          `In the browser, People and Wildlife run COCO-SSD, a TensorFlow.js object-detection model of ${MODEL_SIZE_MB} MB. A server you run uses Moondream and llava:7b through Ollama. Motion and sound and Lost and Found use no model: they compare pixels and colours with arithmetic, as `,
+          `In the browser, People and Wildlife run COCO-SSD, a TensorFlow.js object-detection model of ${MODEL_SIZE_MB} MB, and Lost and Found runs the same model once you agree, to leave out the parts where it boxes a person and to compare a dog or a cat by its own boxes. A server you run uses Moondream and llava:7b through Ollama. Motion and sound use no model, and Lost and Found compares colours and outline with arithmetic, as `,
           { href: '/how-it-works/#models', text: 'the models section of How it works' },
           ' shows.',
         ],

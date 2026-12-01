@@ -100,6 +100,7 @@ const toSubject = (pet: SubjectProfileDB): SubjectProfile => ({
   id: pet.id,
   name: pet.name,
   type: pet.type,
+  ...(pet.petKind ? { petKind: pet.petKind } : {}),
   description: pet.description,
   fingerprint: pet.fingerprint as VisualFingerprint,
   referenceImages: pet.referenceImages,

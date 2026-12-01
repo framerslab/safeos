@@ -22,7 +22,7 @@ it('states who sees saved alerts, the limits, what a clear and a sign-out reach 
   expect(screen.getByText(/One case differs: a session that ran out on this device just as the notice came is kept, and alerts from a configured server pause in that tab until it is reloaded\./)).toBeTruthy();
   expect(screen.getByText(/Everything already saved comes back as it was after you reload\. If an update of your saved history cannot finish, the page says so; nothing is deleted, and a reload tries again\./)).toBeTruthy();
   expect(container.textContent).not.toContain('Clear All Local Data');
-  expect(screen.getByText(/November 26, 2026/)).toBeTruthy();
+  expect(screen.getByText(/December 1, 2026/)).toBeTruthy();
 });
 
 it('says what an alert keeps, where, for how long and how to delete it', () => {
@@ -34,6 +34,7 @@ it('says what an alert keeps, where, for how long and how to delete it', () => {
     'Alert pictures: For each Motion and Picture change alert on the monitor page, SafeOS keeps the camera\'s picture of the moment and, where it can mark what changed, a box round it and a close-up of that box.',
     'A box over more than half of the picture has no close-up, and a Picture change over more than half of the picture has no box.',
     'A Sound alert keeps the picture with no box, and a Lost & Found alert keeps the camera\'s picture with a box round the part like your pet\'s photos.',
+    'For a dog or a cat, with the model on, that box is the one the model drew round the animal, grown a little.',
     'They are kept in this browser\'s IndexedDB on this device; Frame, which runs safeos.sh, never receives them.',
     'They are deleted after the time you choose under Keep alert pictures (3 days unless you choose 1, 7 or 30 days, or until you delete them); the alert\'s words stay in History.',
     'A picture is also deleted with its alert when the alert leaves under the limits above.',

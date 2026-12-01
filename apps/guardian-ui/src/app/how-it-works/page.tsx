@@ -146,7 +146,8 @@ export default function HowItWorksPage() {
           <h3>The file and where it comes from</h3>
           <p>
             Both pages load the model through one loader, <Code file="~/src/lib/detection-model.ts" from={76} to={106} />,
-            and share it once it is loaded. The Motion and sound page and Lost and Found load no model. The download
+            and share it once it is loaded. Lost and Found loads it through the same loader once you have agreed, and
+            works without it. The Motion and sound checks load no model. The download
             is a manifest of {N.manifestBytes} bytes and weight files of {N.weightsBytes} bytes, together{' '}
             {N.modelMb} MB (<Code file="~/src/lib/detection-model-facts.ts" from={13} to={28} />).
           </p>
@@ -381,8 +382,10 @@ export default function HowItWorksPage() {
             Lost and Found turns each photo of your pet into a summary: its colours, an {N.edgeGrid} by {N.edgeGrid}{' '}
             grid of edges and a size share. The site calls this summary a visual fingerprint: a summary of colours, an
             edge grid and a size, not a mark that identifies one animal. The browser compares parts of the camera’s
-            picture with it, up to twice a second, with no model, and a part that comes close enough raises a possible
-            sighting for you to check.
+            picture with it, up to twice a second, and a part that comes close enough raises a possible sighting for
+            you to check. Once you agree to the object-detection model’s download, Lost and Found runs it on each
+            picture it compares and on each photo: every part where it boxes a person is left out, and for a dog or a
+            cat only the dogs or cats it boxes are compared, each photo cut to its own box.
           </p>
 
           <Flow spec={D3A} />
@@ -458,6 +461,21 @@ export default function HowItWorksPage() {
             <Code file="~/src/lib/client-db.ts" from={1864} to={1872} />).
           </p>
 
+          <h3>People left out, and a dog or a cat by its own box</h3>
+          <p>
+            Once you agree to the model’s {N.modelMb} MB download, Lost and Found runs it too, after the same
+            agreement as People and Wildlife. On each picture it compares, the model first reads its boxes on that very
+            picture, and every region that overlaps a box it draws round a person is skipped. For a pet saved as a dog
+            or a cat, the regions give way to the model’s own dog or cat boxes, each grown by a tenth on every side,
+            and only those are compared: the quick check of the whole picture is skipped, and a picture with no such
+            box raises nothing. Each photo goes through the model when you add it. A photo whose only boxes are people
+            is not kept; a dog’s or a cat’s photo is cut to the box of its kind the model is surest of; and every
+            person box in what is kept is made see-through, so its colours are not read. Another animal and a thing
+            keep the regions, with people left out. Until the model is ready, or when it cannot load, every region
+            that moved is compared, people included, photos are kept as they are, and the watch says so. The boxes
+            are read in memory and never kept.
+          </p>
+
           <ReadMore href={blog('image-similarity-by-colour-and-edges')} title="Image similarity by colour histogram, k-means and edges" />
           <p>
             Code: <Code file="~/src/lib/visual-fingerprint.ts" />, <Code file="~/src/lib/subject-matcher.ts" />,{' '}
@@ -466,8 +484,9 @@ export default function HowItWorksPage() {
 
           <h3>Limits</h3>
           <p>
-            Another animal, or a cushion or a bag in similar colours, can raise a possible sighting. The background in a
-            photo counts. Lost and Found is for pets only. Nothing measures how often it is right. Up to twice a second
+            Another animal, or without the model a cushion or a bag in similar colours, can raise a possible sighting.
+            A part where the model misses a person is compared like the rest, and a dog or a cat the model does not
+            box, far away, at night or half hidden, is missed. The background in a photo counts. Lost and Found is for pets only. Nothing measures how often it is right. Up to twice a second
             holds on a fast device: on the Measure run, Lost and Found compared {N.laptopLostFound} pictures a second at
             the processor’s own speed and {N.phoneSlowestLostFound} a second slowed six times (
             <Out href={measureRun}>the run</Out>). {timingCaveat}

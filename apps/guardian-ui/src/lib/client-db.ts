@@ -95,6 +95,8 @@ interface SafeOSDB extends DBSchema {
       /** A Lost and Found sighting's pet. */
       subjectId?: string;
       subjectName?: string;
+      /** For a dog or a cat, the kind whose box came into view. */
+      subjectKind?: 'dog' | 'cat';
       details?: AlertDetails;
       exportedPictureId?: string;
     };
@@ -176,6 +178,7 @@ interface SafeOSDB extends DBSchema {
       id: string;
       name: string;
       type: 'pet' | 'person' | 'other';
+      petKind?: 'dog' | 'cat' | 'other';
       description: string;
       fingerprint: any;
       referenceImages: string[];
@@ -900,6 +903,7 @@ async function writeAlert(
       ...(merged.zone ? { zone: merged.zone } : {}),
       ...(merged.subjectId ? { subjectId: merged.subjectId } : {}),
       ...(merged.subjectName ? { subjectName: merged.subjectName } : {}),
+      ...(merged.subjectKind ? { subjectKind: merged.subjectKind } : {}),
       ...(merged.details ? { details: merged.details } : {}),
       ...(merged.exportedPictureId ? { exportedPictureId: merged.exportedPictureId } : {}),
     });
@@ -1585,6 +1589,8 @@ export interface SubjectProfileDB {
   id: string;
   name: string;
   type: 'pet' | 'person' | 'other';
+  /** A pet's kind as setup asked it; none for a thing or a pet saved before setup asked. */
+  petKind?: 'dog' | 'cat' | 'other';
   description: string;
   fingerprint: any;
   referenceImages: string[];

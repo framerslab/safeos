@@ -134,7 +134,8 @@ export default function PrivacyPage() {
                 <strong className="text-white">Camera Access:</strong> Your camera feed is processed 
                 entirely within your browser using JavaScript. Frames are analyzed locally using 
                 motion detection algorithms and, on the Security and Wildlife pages, the COCO-SSD
-                model. Without a configured server, no video leaves your device. If you save the address of a server you
+                model. Lost &amp; Found runs the same model once you agree to its download. Without a
+                configured server, no video leaves your device. If you save the address of a server you
                 run yourself, the monitor page sends camera frames to that server while Processing Mode is
                 Hybrid, the default, or AI queue.
               </p>
@@ -168,7 +169,8 @@ export default function PrivacyPage() {
                 of the picture has no close-up, and a Picture change over more than half of the picture has
                 no box. A Sound alert keeps the picture with no box, and a
                 Lost &amp; Found alert keeps the camera&apos;s picture with a box round the part like your
-                pet&apos;s photos. They are kept in this browser&apos;s IndexedDB on this device; Frame, which
+                pet&apos;s photos. For a dog or a cat, with the model on, that box is the one the model drew
+                round the animal, grown a little. They are kept in this browser&apos;s IndexedDB on this device; Frame, which
                 runs safeos.sh, never receives them. They are deleted after the time you choose under Keep
                 alert pictures (3 days unless you choose 1, 7 or 30 days, or until you delete them); the
                 alert&apos;s words stay in History. A picture is also deleted with its alert when the alert
@@ -196,9 +198,11 @@ export default function PrivacyPage() {
                 tries again.
               </p>
               <p>
-                <strong className="text-white">AI Processing:</strong> Security and Wildlife run
-                their detection model in your browser (TensorFlow.js) and download it from
-                Google&apos;s servers, which see your IP address. A server you run yourself analyses
+                <strong className="text-white">AI Processing:</strong> Security, Wildlife and Lost &amp; Found
+                run their detection model in your browser (TensorFlow.js) and download it from
+                Google&apos;s servers, which see your IP address. Lost &amp; Found runs it only after you
+                agree, to leave out every part of the picture and of your pet&apos;s photos where it boxes a
+                person and to compare a dog or a cat by its own boxes; it keeps none of the boxes. A server you run yourself analyses
                 the frames it receives with Ollama. If you give that server keys for cloud AI
                 providers, then when Ollama is down or its analysis fails it sends the frame to the
                 first of OpenRouter, OpenAI and Anthropic it has a key for and, if that one fails, to
@@ -309,7 +313,7 @@ export default function PrivacyPage() {
 
         {/* Last Updated */}
         <div className="text-center type-word text-slate-500 border-t border-white/5 pt-8">
-          Last updated: November 26, 2026
+          Last updated: December 1, 2026
         </div>
       </div>
     </main>

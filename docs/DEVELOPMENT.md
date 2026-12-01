@@ -1017,8 +1017,8 @@ changed without a new probe fails the test.
 
 #### Lost and Found and the look-alike clips
 
-The workflow `lost-found-lookalikes.yml` (Look-alikes) has one job, "Compare
-Lost and Found with look-alikes". It builds the static site from the commit,
+The workflow `lost-found-lookalikes.yml` (Look-alikes) has two jobs. The
+first, "Compare Lost and Found with look-alikes", builds the static site from the commit,
 serves it inside the job and runs
 `apps/guardian-ui/scripts/lost-found-lookalikes.mjs`, which plays seven clips
 to the Lost and Found watch through Chromium's fake camera at the app's
@@ -1047,9 +1047,13 @@ deletes them after the clip; a file that is not the one its record names
 
 Each clip is watched twice, each time on a browser and device of its own, as
 the probe does: with photo 1 alone (set B, the home page run's photo) and with
-the three photos (set A). For each watch the script enrols "Toffee" through
-`/lost-found/`, starts the watch, waits 85 s and 3 s more, and reads what the
-watch kept from the browser's database. It sets no Lost and Found setting.
+the three photos (set A). Each device has agreed to the detection model's
+download, as a person does on Lost and Found's setup. For each watch the
+script enrols "Toffee" as a cat through `/lost-found/` once the model is on
+the device, so the model reads each photo as it is added, starts the watch
+once the watch's line says the model is on, waits 85 s and 3 s more, and
+reads what the watch kept from the browser's database. It sets no Lost and
+Found setting.
 It reads the camera's phase every 2 s and once at the end, and listens for the
 app's warning that an alert could not be saved. A watch whose camera was not
 live at a read, even if it came back, or that lost an alert's save, is not
@@ -1059,9 +1063,10 @@ held in memory where the database read cannot find it.
 It runs on a pull request or a push to `master` that changes one of these
 files, and by hand:
 
-- `apps/guardian-ui/src/lib/subject-matcher.ts`, `visual-fingerprint.ts`,
-  `pet-photo-limits.ts`, `detection-model.ts` and `alert-event.ts` (how a run
-  of checks becomes one alert)
+- `apps/guardian-ui/src/lib/subject-matcher.ts`, `lost-found-frame-guide.ts`
+  and `lost-found-photo.ts` (what the model's boxes leave out and cut),
+  `visual-fingerprint.ts`, `pet-photo-limits.ts`, `detection-model.ts` and
+  `alert-event.ts` (how a run of checks becomes one alert)
 - `apps/guardian-ui/src/stores/lost-found-store.ts`,
   `src/components/LostFoundSetup.tsx` (where the photos' fingerprints are
   made), `src/app/monitor/page.tsx` (the watch's Lost and Found loop) and
@@ -1069,7 +1074,7 @@ files, and by hand:
 - `apps/guardian-ui/src/stores/monitoring-store.ts` and `src/lib/client-db.ts`
   (how an alert is kept, where the job reads its possible sightings)
 - the job's own files: the workflow, `scripts/lost-found-lookalikes*.mjs`,
-  `scripts/lost-found-walk.mjs`, `scripts/lost-found-verdict.mjs`,
+  `scripts/lost-found-kind-pictures.mjs`, `scripts/lost-found-walk.mjs`, `scripts/lost-found-verdict.mjs`,
   `scripts/home-capture-settings.json` (the settings the walk seeds),
   `e2e/fixtures/lookalikes/`, `public/home/sample-clip.mp4` and
   `public/home/lost-found/`
@@ -1123,6 +1128,18 @@ job fails only then. A possible sighting on a look-alike fails nothing: the
 job measures, and a change to the comparison is read against the numbers on
 `master`. These numbers stay in CI and pull requests; none is shown on the
 site as a rate.
+
+The second job, "Pictures of Lost and Found by kind", runs
+`apps/guardian-ui/scripts/lost-found-kind-pictures.mjs` on a device that has
+agreed to the model, with the sample clip as the camera: it saves setup's
+first step with Cat chosen (`kind-step-<width>-<look>.png`) and the card of
+the first possible sighting with photo 1 saved as Toffee
+(`sighting-<width>-<look>.png`), at 390 and 1280 px in both looks. On a pull
+request it walks the pull request's build and its base's with the pull
+request's script, for pictures before and after, uploaded as
+`lost-found-kind-pictures-after` and `lost-found-kind-pictures-before`. A
+build that does not ask the kind or show the model's status is walked as it
+is. It records no video.
 
 ---
 

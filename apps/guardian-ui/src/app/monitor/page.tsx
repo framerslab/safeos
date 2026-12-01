@@ -28,6 +28,10 @@ import { useSettingsStore, DEFAULT_PRESETS, type PresetId, isSleepPreset } from 
 import { useWatchSettings } from '../../stores/watch-settings';
 import { useLostFoundStore, getMatcherSettings } from '../../stores/lost-found-store';
 import { getSubjectMatcher, type MatchResult } from '../../lib/subject-matcher';
+import { frameGuide, type FrameGuide } from '../../lib/lost-found-frame-guide';
+import { readBoxes } from '../../lib/lost-found-photo';
+import { loadDetectionModel, modelAgreed, useDetectionModelStatus } from '../../lib/detection-model';
+import { LostFoundModelLine } from '../../components/monitor/LostFoundModelLine';
 import { getSubjectProfile, saveUpgradedSubjectFingerprint, updateSubjectMatchCount } from '../../lib/client-db';
 import { generateFingerprint, isCurrentFingerprint, upgradeFingerprint } from '../../lib/visual-fingerprint';
 import { useWebSocket, type WSMessage } from '../../lib/websocket';
@@ -284,12 +288,54 @@ export default function MonitorPage() {
   // the notification are made.
   const raiseSightingRef = useRef<((result: MatchResult, now: number, repeat: boolean) => void) | null>(null);
 
-  // Process frames for Lost & Found matching
-  const processLostFoundFrame = useCallback((video: HTMLVideoElement) => {
+  // Lost and Found runs the detection model People and Wildlife use, once the
+  // person has agreed to its download: it loads as soon as Watch for has Lost
+  // and Found with a pet, before the watch starts. Until it is ready, or when
+  // it cannot load, the watch scans every part of the picture that moved, as
+  // without the model, and the page says so (LostFoundModelLine).
+  const detectionModel = useDetectionModelStatus();
+  const lostFoundWithPet = watchFor.way === 'lost_found' && watchFor.pet !== null;
+  useEffect(() => {
+    if (lostFoundWithPet && modelAgreed()) void loadDetectionModel().catch(() => {});
+  }, [lostFoundWithPet]);
+
+  // The model reads one frame at a time; a check that comes while it reads is skipped.
+  const readingBoxesRef = useRef(false);
+  // The watch and the pet as they are now, for a check that waited on the model.
+  const lostFoundNowRef = useRef<{ watching: boolean; subjectId: string | null }>({ watching: false, subjectId: null });
+  lostFoundNowRef.current = { watching: isLostFoundWatching, subjectId: activeSubject?.id ?? null };
+
+  // Process frames for Lost & Found matching. With the model ready, the
+  // frame is drawn, the model reads its boxes on that very frame, and the
+  // comparison leaves out every part over a person box and, for a dog or a
+  // cat, compares only the boxes of its kind.
+  const processLostFoundFrame = useCallback(async (video: HTMLVideoElement) => {
     if (!isLostFoundWatching || !activeSubject) return;
 
     const matcher = matcherRef.current;
-    const result = matcher.processFrame(video);
+    let result: MatchResult | null;
+    if (detectionModel.status === 'ready') {
+      if (readingBoxesRef.current) return;
+      const canvas = matcher.captureFrame(video);
+      if (!canvas) return;
+      const subjectId = activeSubject.id;
+      const kind = activeSubject.type === 'pet' ? activeSubject.petKind ?? 'other' : null;
+      let guide: FrameGuide | null = null;
+      readingBoxesRef.current = true;
+      try {
+        guide = frameGuide(await readBoxes(canvas), kind, canvas.width, canvas.height);
+      } catch {
+        // A frame the model could not read is scanned as without the model.
+        guide = null;
+      } finally {
+        readingBoxesRef.current = false;
+      }
+      const current = lostFoundNowRef.current;
+      if (!current.watching || current.subjectId !== subjectId) return;
+      result = matcher.processCaptured(guide);
+    } else {
+      result = matcher.processFrame(video);
+    }
     const now = Date.now();
 
     // A check at or over the alert line counts for the run; any other check counts against it.
@@ -315,6 +361,7 @@ export default function MonitorPage() {
   }, [
     isLostFoundWatching,
     activeSubject,
+    detectionModel.status,
     timingSettings.cooldownPeriod,
     updateCurrentConfidence,
     updateConsecutiveMatches,
@@ -344,7 +391,7 @@ export default function MonitorPage() {
     const interval = setInterval(() => {
       const video = videoRef.current;
       if (video) {
-        processLostFoundFrame(video);
+        void processLostFoundFrame(video);
       }
     }, intervalMs);
 
@@ -1034,7 +1081,7 @@ export default function MonitorPage() {
     severity: AlertSeverity | 'info',
     message: string,
     picture?: { pictureId?: string; zone?: string },
-    sighting?: { subjectId: string; subjectName: string; details: MatchResult['details'] },
+    sighting?: { subjectId: string; subjectName: string; subjectKind?: 'dog' | 'cat'; details: MatchResult['details'] },
   ) => {
     const card = event.alertId
       ? useMonitoringStore.getState().alerts.find((a) => a.id === event.alertId)
@@ -1161,9 +1208,12 @@ export default function MonitorPage() {
       : undefined;
 
     showDetectorAlert(
-      event, 'sighting', now, repeat, 'info', sightingQuestion(subject.name),
+      event, 'sighting', now, repeat, 'info', sightingQuestion(subject.name, result.kind),
       { pictureId: taken?.pictureId },
-      { subjectId: subject.id, subjectName: subject.name, details: result.details },
+      {
+        subjectId: subject.id, subjectName: subject.name, details: result.details,
+        ...(result.kind ? { subjectKind: result.kind } : {}),
+      },
     );
     showLiveBox('sighting', now, taken, [sightingPlate(subject.name)]);
     recordLostFoundAlert();
@@ -1194,7 +1244,7 @@ export default function MonitorPage() {
     // The question and the time; the camera's picture by the person's choice, never the pet's photo.
     if (lostFoundSettings.alertNotification) {
       void maybeNotify({
-        kind: 'sighting', title: sightingQuestion(subject.name), body: sightingNotificationBody(subject.name, now),
+        kind: 'sighting', title: sightingQuestion(subject.name, result.kind), body: sightingNotificationBody(subject.name, now),
         severity: 'info', at: now, event, picture: taken?.picture,
       });
     }
@@ -1696,6 +1746,9 @@ export default function MonitorPage() {
           screen, so Tab reaches them in that order. */}
       <div className="watch-grid__side">
         {petCard && <WatchForPet watchFor={watchFor} layout="card" />}
+        {watchFor.way === 'lost_found' && watchFor.pet && (
+          <LostFoundModelLine kind={watchFor.pet.type === 'pet' ? watchFor.pet.petKind ?? 'other' : null} />
+        )}
         <AlertPanel showMute={false} />
         {watchFor.comparing && (
           <Link href={LOCAL_TIMELINE_HREF} className="link-row">{OPEN_IN_HISTORY}</Link>

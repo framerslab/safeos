@@ -84,6 +84,21 @@ html:has(.watch) {
   }
 }
 
+/* Lost and Found's line on the detection model: what the watch compares. */
+.watch-model-line {
+  margin: 0;
+  color: var(--color-steel-50);
+  font-size: var(--type-body-size);
+  line-height: var(--type-body-line);
+  text-wrap: pretty;
+}
+
+.watch-model-line__link {
+  color: inherit;
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}
+
 /* The statement: what the watch is for, in the body's size and ink. */
 .watch-statement {
   margin: 0;

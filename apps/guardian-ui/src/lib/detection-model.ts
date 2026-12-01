@@ -107,6 +107,14 @@ export function loadDetectionModel(): Promise<ObjectDetection> {
   return loading;
 }
 
+/**
+ * The model's status, without loading it: for a page that loads the model
+ * only for one of its parts, as the watch does for Lost and Found.
+ */
+export function useDetectionModelStatus() {
+  return useSyncExternalStore(subscribe, () => state, () => initialState);
+}
+
 export function useDetectionModel() {
   const snapshot = useSyncExternalStore(subscribe, () => state, () => initialState);
   const setupComplete = useOnboardingStore(s => s.isComplete);
