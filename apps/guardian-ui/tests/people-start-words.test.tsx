@@ -162,3 +162,12 @@ it('keeps focus on the start key when the wait runs out', () => {
   expect(useSecurityStore.getState().armingState).toBe('armed');
   expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Stop' }));
 });
+
+it('moves focus to Stop when the wait runs out while Start now has it', () => {
+  render(<SecurityPanel />);
+  fireEvent.click(screen.getByRole('button', { name: 'Start watching' }));
+  screen.getByRole('button', { name: 'Start now' }).focus();
+  for (let second = 0; second < 10; second++) act(() => { jest.advanceTimersByTime(1_000); });
+  expect(useSecurityStore.getState().armingState).toBe('armed');
+  expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Stop' }));
+});

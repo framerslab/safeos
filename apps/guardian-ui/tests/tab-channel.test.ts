@@ -14,7 +14,7 @@ import type * as TabChannel from '@/lib/tab-channel';
 // The tab whose hook is rendered: the module as the rest of this file sees
 // it, so the hook runs on the same React as renderHook. Only the last case
 // uses it; every other tab is the module loaded afresh.
-import { useOtherTabWatch } from '@/lib/tab-channel';
+import { useOtherTabAnswer, useOtherTabWatch } from '@/lib/tab-channel';
 import { installTabChannel } from './helpers/tab-channel-stand-in';
 
 type Tab = typeof TabChannel;
@@ -310,5 +310,12 @@ it('a tab that comes back into view asks again, so a watching tab closed with no
     await run(300);
   });
 
+  expect(result.current).toBe(false);
+});
+
+it('reads no answer about the other tabs until they have had their time to answer', async () => {
+  const { result } = renderHook(() => useOtherTabAnswer());
+  expect(result.current).toBeNull();
+  await act(() => run(300));
   expect(result.current).toBe(false);
 });
