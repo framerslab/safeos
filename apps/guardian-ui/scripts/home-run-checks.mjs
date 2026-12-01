@@ -442,8 +442,8 @@ export async function checkRunPolicies(browser, baseUrl, runs) {
   // At every width each player's title and call share one row under its
   // frame, the key in each frame is 44 px or more and covers no part of the
   // recording, nothing is under 14 px and the page does not scroll sideways.
-  // From 768 px the players stand side by side; under it they stack, Lost and
-  // Found first. Every corner of both recordings holds words in some frame
+  // From 768 px the players stand side by side, their titles level and their
+  // captions level; under it they stack, Lost and Found first. Every corner of both recordings holds words in some frame
   // (Lost and Found's "Watch for" and "Mute alerts" in its first two seconds,
   // Watching's "Alerts" from its alert on, words at both feet), and the
   // recorder keeps the words of the held moment alone, so the key is read
@@ -485,6 +485,7 @@ export async function checkRunPolicies(browser, baseUrl, runs) {
             key: box(player.querySelector('.home-run__toggle')),
             title: box(player.querySelector('.home-run__title')),
             call: box(player.querySelector('.home-run__call')),
+            caption: box(player.querySelector('[data-run-caption]')),
             lines: [words(player.querySelector('.home-run__title')), words(player.querySelector('.home-run__call'))],
           })),
           small,
@@ -497,6 +498,9 @@ export async function checkRunPolicies(browser, baseUrl, runs) {
         assert.ok(left.frame.right <= right.frame.left && Math.abs(left.frame.top - right.frame.top) < 1
           && Math.abs(left.frame.width - right.frame.width) < 1,
         'The players are not side by side at ' + width + ' px: ' + JSON.stringify([left.frame, right.frame]));
+        assert.ok(Math.abs(left.title.top - right.title.top) < 1 && Math.abs(left.caption.top - right.caption.top) < 1,
+          'The titles or the captions of the two players are not level at ' + width + ' px: '
+          + JSON.stringify({ titles: [left.title, right.title], captions: [left.caption, right.caption] }));
       } else {
         assert.ok(left.frame.bottom <= right.frame.top && Math.abs(left.frame.left - right.frame.left) < 1,
           'The players are not stacked at ' + width + ' px: ' + JSON.stringify([left.frame, right.frame]));
