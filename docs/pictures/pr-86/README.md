@@ -1,6 +1,6 @@
 # People: the live picture before the watch, plain words and a short wait
 
-Paired captures from CI. The before pictures come from the base build, master at `1311cf8f2ac034a6468addc5127ccbf6316a7f58`, in [Pictures run 46601717462](https://github.com/framerslab/safeos/actions/runs/46601717462) ("Capture before pictures"). The after pictures come from the branch at `0c63a9577be593cd4d7fddf575f15ce5d9d6c353` in the same run ("Capture pictures"). Both use the capture script `apps/guardian-ui/scripts/watch-page-captures.mjs` from the branch, with a stand-in camera showing two people and the person model served from a fixture.
+Paired captures from CI. The before pictures come from the base build, master at `17998453b2ee3450aa5c75f96e9bb32802abef02`, in [Pictures run 46622088624](https://github.com/framerslab/safeos/actions/runs/46622088624) ("Capture before pictures"). The after pictures come from the branch at `e730a9a90bcb8fe66590bbc65b58ffdb9e787275` in the same run ("Capture pictures"). Both use the capture script `apps/guardian-ui/scripts/watch-page-captures.mjs` from the branch, with a stand-in camera showing two people and the person model served from a fixture.
 
 People after setup, before the watch starts:
 
