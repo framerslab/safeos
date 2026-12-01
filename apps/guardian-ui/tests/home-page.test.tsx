@@ -128,7 +128,7 @@ describe('the page reads before any script runs and asks for nothing', () => {
     // The stylesheet takes the key out of the picture: it is in the frame's
     // flow, not laid over it, and the recording keeps its square.
     const css = source('src', 'styles', 'visitor.css');
-    const rule = (selector: string) => css.match(new RegExp('\\n' + selector.replace(/[.]/g, '\\.') + ' \\{([^}]*)\\}'))?.[1] ?? '';
+    const rule = (selector: string) => css.match(new RegExp('\\n' + selector.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + ' \\{([^}]*)\\}'))?.[1] ?? '';
     expect(rule('.home-run__toggle')).toMatch(/min-height:\s*44px/);
     expect(rule('.home-run__toggle')).not.toMatch(/position:\s*absolute/);
     expect(rule('.home-run__screen')).toMatch(/aspect-ratio:\s*1/);
