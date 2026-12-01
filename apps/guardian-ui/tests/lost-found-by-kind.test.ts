@@ -23,6 +23,8 @@ import {
 } from '../src/lib/lost-found-frame-guide';
 import { SubjectMatcher } from '../src/lib/subject-matcher';
 import { sightingQuestion } from '../src/lib/alert-pictures/words';
+import { extractColorHistogram, extractEdgeStrengths, estimateSizeRatio } from '../src/lib/visual-fingerprint';
+import { modelLineWords } from '../src/components/monitor/LostFoundModelLine';
 import { createSubjectProfile } from '../src/stores/lost-found-store';
 import { BLACK, WHITE, enrol, flat, installCanvasDocument, picture, stripes, videoOf, type Colour } from './helpers/pictures';
 
@@ -101,6 +103,27 @@ describe('a pet’s photo', () => {
     expect(photoPlan([seen('person', 0, 0, 100, 200), seen('person', 100, 0, 100, 200)], null, 200, 200)).toEqual({ refused: true });
   });
 
+  it('keeps the pet’s own box visible when a person holds it', () => {
+    // A cat in its owner's arms: the cat's box lies inside the person's box.
+    const plan = photoPlan([seen('person', 0, 0, 200, 200), seen('cat', 50, 50, 60, 60)], 'cat', 200, 200);
+    expect(plan.refused).toBe(false);
+    if (plan.refused || !plan.crop) throw new Error('the photo should be cut to the cat');
+    const cat = box(50 - plan.crop.x, 50 - plan.crop.y, 60, 60);
+    expect(plan.mask.some((part) => boxesOverlap(part, cat))).toBe(false);
+    // The owner's part of the cut photo around the cat is still hidden.
+    expect(plan.mask.some((part) => boxesOverlap(part, box(0, 0, 2, 2)))).toBe(true);
+  });
+
+  it('is refused when a person fills most of it and the model boxes no animal', () => {
+    // A portrait with a tie: the tie is not something to compare.
+    expect(photoPlan([seen('person', 0, 0, 180, 200), seen('tie', 80, 80, 20, 40)], 'cat', 200, 200)).toEqual({ refused: true });
+    expect(photoPlan([seen('person', 0, 0, 180, 200), seen('handbag', 120, 120, 40, 40)], null, 200, 200)).toEqual({ refused: true });
+    // A person filling most of the photo with an animal the model boxes is kept.
+    expect(photoPlan([seen('person', 0, 0, 180, 200), seen('dog', 100, 100, 60, 60)], 'cat', 200, 200).refused).toBe(false);
+    // A thing with a person small beside it is kept.
+    expect(photoPlan([seen('person', 0, 0, 50, 100), seen('backpack', 100, 100, 80, 80)], null, 200, 200).refused).toBe(false);
+  });
+
   it('is kept whole when the model drew no box at all', () => {
     expect(photoPlan([], 'dog', 200, 200)).toEqual({ refused: false, crop: null, mask: [] });
   });
@@ -114,6 +137,49 @@ describe('a pet’s photo', () => {
     expect(at(0, 0)[3]).toBe(0);
     expect(at(1, 3)[3]).toBe(0);
     expect(at(2, 0)[3]).toBe(255);
+  });
+});
+
+describe('a hidden part of a photo', () => {
+  // A flat grey photo with a see-through block where a person was hidden, its colour gone as a
+  // browser gives it back after a PNG round trip.
+  const GREY: Colour = [128, 128, 128];
+  // Its edges fall between the pixels the edge grid samples and their neighbours.
+  const hidden = (x: number, y: number) => x >= 17 && x < 47 && y >= 17 && y < 47;
+  const masked = () => {
+    const pixels = picture(64, 64, () => GREY);
+    for (let y = 0; y < 64; y++) {
+      for (let x = 0; x < 64; x++) {
+        if (hidden(x, y)) pixels.data.set([0, 0, 0, 0], (y * 64 + x) * 4);
+      }
+    }
+    return pixels;
+  };
+
+  it('draws no outline where it meets the rest', () => {
+    expect(extractEdgeStrengths(masked(), 8).every((strength) => strength === 0)).toBe(true);
+  });
+
+  it('counts as neither subject nor background in the size', () => {
+    expect(estimateSizeRatio(masked())).toBe(0);
+  });
+
+  it('leaves the colours’ shares to the pixels that show', () => {
+    const histogram = extractColorHistogram(masked(), 16);
+    expect(histogram).toHaveLength(1);
+    expect(histogram[0].percentage).toBeCloseTo(100);
+  });
+});
+
+describe('the watch’s line on the model', () => {
+  it('says people are compared when the model stops reading the picture', () => {
+    const line = modelLineWords('ready', true, 'cat', true);
+    expect(line).toMatch(/people included/);
+    expect(line).not.toMatch(/left out/);
+  });
+
+  it('says people are left out while the model reads the picture', () => {
+    expect(modelLineWords('ready', true, 'cat', false)).toMatch(/left out/);
   });
 });
 
