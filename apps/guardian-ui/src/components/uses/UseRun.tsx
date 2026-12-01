@@ -138,8 +138,9 @@ export function UseRun({ run, wide = true }: UseRunProps) {
     return () => observer.disconnect();
   }, []);
 
-  // A new size or look starts its own file from the poster.
+  // A new size or look starts its own file from the poster, with its own two passes.
   useEffect(() => {
+    passes.current = 0;
     setAttached(false);
     setPlaying(false);
     setFailed(false);
@@ -255,7 +256,10 @@ export function UseRun({ run, wide = true }: UseRunProps) {
           onPlaying={() => setPlaying(true)}
           onEnded={ended}
           onError={() => {
-            if (attached) setFailed(true);
+            // A file that fails, even after it has played, gives the frame back to its poster.
+            if (!attached) return;
+            setFailed(true);
+            setPlaying(false);
           }}
         />
         {failed && !playing && <Trouble />}

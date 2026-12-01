@@ -10,6 +10,7 @@
  */
 
 import type { Metadata } from 'next';
+import { Named } from '@/components/uses/Say';
 import { UseCard } from '@/components/uses/UseCard';
 import { UseTrail } from '@/components/uses/UseTrail';
 import styles from '@/components/uses/uses.module.css';
@@ -37,9 +38,9 @@ export default function UsesPage() {
         <div className="home-wrap">
           <UseTrail trail={TRAIL} />
           <h1 id="uses-title" className={`home-headline ${styles.h1}`}>
-            {USES_PAGE.h1}
+            <Named text={USES_PAGE.h1} />
           </h1>
-          <p className={`home-p ${styles.indexLead}`}>{USES_PAGE.lead}</p>
+          <p className={`home-p ${styles.indexLead}`}><Named text={USES_PAGE.lead} /></p>
           <ul className={`home-uses ${styles.cards}`}>
             {USES.map((use) => (
               <UseCard key={use.slug} use={use} level={2} />

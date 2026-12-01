@@ -3,8 +3,9 @@
 //
 //   node scripts/article-checks.mjs <base-url> <out-dir>
 //
-// Each page is opened at 390 and 1280 pixels wide, in the light and the dark
-// look (the browser's prefers-color-scheme). On each it checks that:
+// Each page is opened at 390 and 1280 pixels wide, and /uses/ and the five use
+// pages at 320 as well, in the light and the dark look (the browser's
+// prefers-color-scheme). On each it checks that:
 // - every navigation row keeps its links and keys on one row: the header's
 //   row (the navigation named "Site"), the page's trail (named
 //   "Breadcrumb") and, under an article, the row named "More from SafeOS".
@@ -64,6 +65,9 @@ const SIZES = [
   { width: 390, height: 844, isMobile: true },
   { width: 1280, height: 800, isMobile: false },
 ];
+// The use pages are also read on the narrowest phone the site is built for.
+const NARROWEST = { width: 320, height: 568, isMobile: true };
+const sizesOf = (pagePath) => (pagePath.startsWith('/uses/') ? [NARROWEST, ...SIZES] : SIZES);
 const LOOKS = ['light', 'dark'];
 const ROWS = ['nav[aria-label="Site"] > :first-child', 'nav[aria-label="Breadcrumb"]', 'nav[aria-label="More from SafeOS"]'];
 
@@ -293,7 +297,7 @@ const report = [];
 let failures = 0;
 try {
   for (const { path: pagePath, type } of ARTICLE_PAGES) {
-    for (const size of SIZES) {
+    for (const size of sizesOf(pagePath)) {
       for (const look of LOOKS) {
         const context = await browser.newContext({
           viewport: { width: size.width, height: size.height },

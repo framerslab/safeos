@@ -521,7 +521,7 @@ describe('what people set it up for', () => {
       'Leave it watching for a short while. It can play a sound you recorded when it sees motion, and History lists each alert for when you are back.',
     ]);
     expect(body(2)).toEqual([
-      'Set it up with their agreement. It alerts in the room on motion, a loud sound or a set time of stillness. It cannot tell why nothing has moved or whether someone needs help, and it calls no one.',
+      'Set the device up together, with their agreement. It alerts in the room on motion, a loud sound or a set time of stillness. It cannot tell why nothing has moved or whether someone needs help, and it calls no one.',
     ]);
     expect(body(3)).toEqual([
       "Point a camera at the yard or the porch. SafeOS compares what it sees with the colours and shape in your pet's photos and alerts on a possible sighting. It cannot tell your pet from a look-alike, so post an alert on PawBoost or Petco Love Lost too.",

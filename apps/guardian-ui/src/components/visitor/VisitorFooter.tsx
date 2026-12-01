@@ -10,8 +10,9 @@
  * the count, and the last line says the count and the day it was counted.
  * On a public page every link opens in the same tab, so Back returns to the
  * page. On an app page, where a watch may be running, a link to another site
- * opens a new tab, so the watch goes on, and its name says so. It shows no
- * status line: nothing checks one.
+ * opens a new tab, so the watch goes on, and its name says so. The link to
+ * the page being read carries aria-current="page". It shows no status line:
+ * nothing checks one.
  *
  * @module components/visitor/VisitorFooter
  */
@@ -25,6 +26,7 @@ import { MakerMark, type Maker } from './MakerMark';
 import { FrameProfiles } from './FrameProfiles';
 import { starCount, starsSentence } from '@/lib/github-stars';
 import { USES, USES_TITLE } from '@/lib/uses';
+import { barePath } from '@/lib/app-routes';
 
 interface FooterLink {
   href: string;
@@ -92,7 +94,7 @@ function withNumbers(sentence: string) {
   return sentence.split(/(\d[\d,]*)/).map((part, index) => (index % 2 ? <Num key={index}>{part}</Num> : part));
 }
 
-function FooterAnchor({ link, newTab }: { link: FooterLink; newTab: boolean }) {
+function FooterAnchor({ link, newTab, current }: { link: FooterLink; newTab: boolean; current?: string }) {
   if (link.href === GITHUB_URL) return <GitHubLink className="site-footer__link site-footer__link--github" place="footer" full newTab={newTab} />;
   // A link to another site, not a mail address, opens a new tab where asked.
   const opensTab = newTab && /^https?:/.test(link.href);
@@ -115,14 +117,17 @@ function FooterAnchor({ link, newTab }: { link: FooterLink; newTab: boolean }) {
     );
   }
   return (
-    <Link href={link.href} className="site-footer__link">
+    <Link href={link.href} className="site-footer__link" aria-current={current && barePath(link.href) === current ? 'page' : undefined}>
       {link.label}
     </Link>
   );
 }
 
-/** `newTab`: an app page's footer, whose links to other sites open a new tab. */
-export function VisitorFooter({ newTab = false }: { newTab?: boolean } = {}) {
+/**
+ * `newTab`: an app page's footer, whose links to other sites open a new tab.
+ * `current`: the page being read, as barePath gives it.
+ */
+export function VisitorFooter({ newTab = false, current }: { newTab?: boolean; current?: string } = {}) {
   const stars = starCount();
   return (
     <footer className="site-footer">
@@ -152,7 +157,7 @@ export function VisitorFooter({ newTab = false }: { newTab?: boolean } = {}) {
               <ul className="site-footer__list">
                 {group.links.map((link) => (
                   <li key={link.href}>
-                    <FooterAnchor link={link} newTab={newTab} />
+                    <FooterAnchor link={link} newTab={newTab} current={current} />
                   </li>
                 ))}
               </ul>

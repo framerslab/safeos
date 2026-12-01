@@ -3,7 +3,8 @@
  *
  * Writes the parts of a sentence from lib/use-words: its words, its numbers
  * in tabular figures and its links, a page of this site through the app's
- * links and another site's in the same tab.
+ * links and another site's in the same tab. The name SafeOS stays as it is
+ * in a translated page.
  *
  * @module components/uses/Say
  */
@@ -13,12 +14,23 @@ import Link from 'next/link';
 import { Num } from '@/components/visitor/Num';
 import type { Words } from '@/lib/use-words';
 
+/** Words with each "SafeOS" kept as it is in a translated page. */
+export function Named({ text }: { text: string }) {
+  return (
+    <>
+      {text.split(/(SafeOS)/).map((part, index) =>
+        index % 2 ? <span key={index} translate="no">{part}</span> : <Fragment key={index}>{part}</Fragment>
+      )}
+    </>
+  );
+}
+
 export function Say({ words }: { words: Words }) {
   return (
     <>
       {words.map((part, index) => {
         if (typeof part === 'number') return <Num key={index}>{part}</Num>;
-        if (typeof part === 'string') return <Fragment key={index}>{part}</Fragment>;
+        if (typeof part === 'string') return <Named key={index} text={part} />;
         if (part.href.startsWith('/')) {
           return (
             <Link key={index} href={part.href}>

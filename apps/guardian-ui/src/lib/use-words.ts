@@ -158,7 +158,7 @@ function pageWords(slug: UseSlug): UsePageWords {
         questions: [
           {
             question: 'Where does the alert go?',
-            answer: ['To the device that watches: an alert sound, a notification if the browser allows it, and a History entry with a picture of the moment.'],
+            answer: ['To the device that watches: an alert sound, a notification if the browser allows it, and a History entry, with a picture of the moment while Keep alert pictures is on.'],
           },
           {
             question: 'Can I use two phones, one by the baby and one with me?',
@@ -190,10 +190,10 @@ function pageWords(slug: UseSlug): UsePageWords {
       return {
         title: 'Use an old phone as a pet camera while you are out',
         description:
-          'Use an old phone, tablet or laptop as a pet camera while you are out. SafeOS keeps each alert, with its time and a picture, in History for when you get back.',
+          'Use an old phone, tablet or laptop as a pet camera while you are out. SafeOS keeps each alert in History for when you get back, with its time and, while Keep alert pictures is on, a picture.',
         h1: 'Leave an old phone watching your pet while you are out',
         lead: [
-          'SafeOS turns an old phone, tablet or laptop into a pet camera that keeps each alert, with its time and a picture, in History for when you get back.',
+          'SafeOS turns an old phone, tablet or laptop into a pet camera that keeps each alert in History for when you get back, with its time and, while Keep alert pictures is on, a picture of the moment.',
         ],
         limit: ['The alerts stay on that device. It is for a short time out, never for leaving a pet alone for long.'],
         limitFirst: true,
@@ -211,7 +211,7 @@ function pageWords(slug: UseSlug): UsePageWords {
         limits: [
           ['History lists a loud sound, whatever made it.'],
           ['Each move your pet makes can raise an alert.'],
-          ['It plays a sound you recorded and has no two-way talk.'],
+          ['It can play a sound you recorded, and has no two-way talk.'],
           [OPEN_IN_FRONT],
           ['Ask before you watch or listen to another adult, such as a dog walker. ', ASK_ADULTS],
         ],
@@ -219,11 +219,11 @@ function pageWords(slug: UseSlug): UsePageWords {
         questions: [
           {
             question: 'Can I watch my pet live from work?',
-            answer: ['No. The alerts stay on the device at home, and History shows each one with its time and a picture when you are back.'],
+            answer: ['No. The alerts stay on the device at home, and History shows each one with its time, and its picture while Keep alert pictures is on, when you are back.'],
           },
           {
             question: 'Will I know if my dog barked while I was out?',
-            answer: ['History lists each time a sound stayed loud, with its time and a picture. It measures how loud the sound was, whatever made it.'],
+            answer: ['History lists each time a sound stayed loud, with its time and, while Keep alert pictures is on, a picture. It measures how loud the sound was, whatever made it.'],
           },
           {
             question: 'Can it play my voice?',
@@ -250,10 +250,10 @@ function pageWords(slug: UseSlug): UsePageWords {
       return {
         title: 'Use an old phone as a camera for an elderly parent',
         description:
-          'Set up an old phone, tablet or laptop with an elderly parent. SafeOS sounds an alert in the room on movement, a loud sound or a set time with no movement, and it calls no one.',
+          'Set up an old phone, tablet or laptop together with an elderly parent. SafeOS sounds an alert in the room on movement, a loud sound or a set time with no movement, and it calls no one.',
         h1: 'Use an old phone as a camera for an elderly parent',
         lead: [
-          'Set it up with their agreement, in a room you both choose. SafeOS sounds an alert on that device on movement, a loud sound, or a time with no movement that you set.',
+          'Set the device up together, with their agreement, in a room you both choose. SafeOS sounds an alert on that device on movement, a loud sound, or a time with no movement that you set.',
         ],
         limit: ['It cannot tell why nothing has moved or whether someone needs help. The alert sounds in that room, so it suits someone in the same home.'],
         limitFirst: true,
@@ -289,7 +289,7 @@ function pageWords(slug: UseSlug): UsePageWords {
         questions: [
           {
             question: 'Do they have to agree?',
-            answer: ['Yes. Set it up with them, show them what the camera sees, and let them choose the room and when it is off.'],
+            answer: ['Yes. Set the device up together, show them what the camera sees, and let them choose the room and when it is off.'],
           },
           {
             question: 'Will it tell me if they fall?',
@@ -315,7 +315,7 @@ function pageWords(slug: UseSlug): UsePageWords {
         more: [MOTION_AND_SOUND, { text: 'What works offline, and where things are kept', href: '/how-it-works/#offline-and-storage' }, FAQ],
         card: [
           [
-            'Set it up with their agreement. It alerts in the room on motion, a loud sound or a set time of stillness. It cannot tell why nothing has moved or whether someone needs help, and it calls no one.',
+            'Set the device up together, with their agreement. It alerts in the room on motion, a loud sound or a set time of stillness. It cannot tell why nothing has moved or whether someone needs help, and it calls no one.',
           ],
         ],
       };
@@ -420,7 +420,7 @@ function pageWords(slug: UseSlug): UsePageWords {
             head: ['Plug in the device and open safeos.sh.'],
             body: ['Press ', setupLabel, ' and allow the camera and microphone at step ', CAMERA_STEP, '.'],
           },
-          { head: ['Choose An empty place at step ', USE_STEP, '.'], body: ['Setup then opens Wildlife.'] },
+          { head: ['An empty place is chosen at step ', USE_STEP, '.'], body: ['Setup then opens Wildlife.'] },
           { head: ['Press Download detection model.'], body: ['It downloads ', N.modelMb, ' MB from Google’s storage, then runs with no connection.'] },
           { head: ['Press Start Monitoring.'], body: ['Each sighting is saved with its picture in this browser, up to ', N.maxWildlife, ' by default.'] },
         ],
@@ -454,10 +454,10 @@ function pageWords(slug: UseSlug): UsePageWords {
         ],
         still: {
           src: '/uses/wildlife-sighting.jpg',
-          width: 848,
-          height: 530,
-          alt: 'The Wildlife page watching the kitten clip: the camera’s picture of the kitten, and three sightings of a cat, each with its time, under Sightings to clear.',
-          caption: 'On the kitten clip, the Wildlife page lists each sighting of the cat with its time.',
+          width: 798,
+          height: 388,
+          alt: 'The Wildlife page’s camera picture of the kitten clip: a pale kitten sitting on a grey carpet.',
+          caption: 'The kitten clip in the Wildlife page’s camera picture, while it watches.',
         },
         more: [
           { text: 'The object-detection model in your browser', href: '/how-it-works/#models' },

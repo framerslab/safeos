@@ -31,7 +31,7 @@ import { PhoneBar } from '../app/PhoneBar';
 import { VisitorHeader } from '../visitor/VisitorHeader';
 import { VisitorFooter } from '../visitor/VisitorFooter';
 import { StatusBanner } from '../StatusBanner';
-import { isAppRoute, isLookBuiltRoute, showsPhoneBar } from '@/lib/app-routes';
+import { barePath, isAppRoute, isLookBuiltRoute, showsPhoneBar } from '@/lib/app-routes';
 import { DeviceAlertsProvider, useDeviceAlerts } from '@/lib/device-alerts';
 import { isHomeRoute } from '@/lib/visitor-routes';
 import { notePath } from '@/lib/visit-trail';
@@ -60,7 +60,7 @@ export function SiteShell({ children }: { children: React.ReactNode }) {
           <StatusBanner />
           {children}
         </div>
-        <VisitorFooter />
+        <VisitorFooter current={barePath(pathname)} />
       </div>
     );
   }
@@ -89,7 +89,7 @@ function AppFrame({ pathname, children }: { pathname: string | null; children: R
         {children}
       </div>
       <div className="app-shell__footer look-part">
-        <VisitorFooter newTab />
+        <VisitorFooter newTab current={barePath(pathname)} />
       </div>
       {bar && <PhoneBar newAlerts={count} />}
       <NewAlertsSaid count={count} ready={status === 'ready'} />

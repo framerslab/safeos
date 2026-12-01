@@ -312,9 +312,9 @@ export function InlineSettingsPanel({ defaultExpanded = ['detection'], serverCon
             <div className="flex-1">
               <div className="flex items-center">
                 <span className="type-word text-white">Pixel Detection</span>
-                <InfoTooltip content="Ultra-precise detection that counts exact pixels changed. Best for sleep monitoring where tiny movements matter." />
+                <InfoTooltip content="Counts the pixels that change in the picture. Suits a nap, where small movements matter." />
               </div>
-              <span className="type-word text-slate-500">Ultra-sensitive sleep monitoring</span>
+              <span className="type-word text-slate-500">Counts the pixels that change</span>
             </div>
             <ToggleSwitch
               enabled={globalSettings.pixelDetectionEnabled}

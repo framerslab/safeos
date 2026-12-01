@@ -75,7 +75,7 @@ const TUTORIALS: TutorialSection[] = [
       },
       {
         title: 'Choosing a Monitoring Mode',
-        content: `SafeOS Guardian offers several monitoring modes optimized for different scenarios: Baby/Infant monitoring, Pet monitoring, Elderly care, Security/Intrusion detection, and Lost & Found tracking.`,
+        content: `Setup asks what the camera watches: a pet, a baby, an elderly relative, an empty place or a lost pet. Each answer sets the Motion and sound setting the watch starts with.`,
         tips: [
           'Each mode has pre-configured sensitivity settings',
           'You can customize settings after selecting a mode',
@@ -84,7 +84,7 @@ const TUTORIALS: TutorialSection[] = [
       },
       {
         title: 'Understanding Alerts',
-        content: `When motion, sound, or other triggers are detected, SafeOS Guardian will alert you through sound, browser notifications, and visual indicators. You can customize alert sensitivity and volume in settings.`,
+        content: `When motion or sound crosses its line, SafeOS Guardian alerts you with a sound, a browser notification and a mark on the screen. You can customize alert sensitivity and volume in settings.`,
         tips: [
           'Grant notification permissions for browser alerts',
           'Keep your device volume up for audio alerts',
@@ -97,11 +97,11 @@ const TUTORIALS: TutorialSection[] = [
     id: 'baby-monitoring',
     title: 'Baby & Infant Monitoring',
     icon: <IconBaby size={24} />,
-    description: 'Optimized settings for monitoring sleeping infants with ultra-sensitive detection.',
+    description: 'Motion and sound alerts for a nap while you stay close enough to hear this device.',
     steps: [
       {
         title: 'Setting Up Baby Monitoring',
-        content: `Baby monitoring mode uses ultra-low detection thresholds to catch even the slightest movement or sound. This is ideal for monitoring sleeping infants.`,
+        content: `The A baby setting alerts on a small movement in the picture or a sound that stays loud. Use it for a nap while you stay close enough to hear this device.`,
         tips: [
           'Position camera to see the entire crib/bed area',
           'Keep the phone or laptop and its cable well out of reach of the crib',
@@ -173,9 +173,9 @@ const TUTORIALS: TutorialSection[] = [
   },
   {
     id: 'security-mode',
-    title: 'Security & Intrusion Detection',
+    title: 'People in View',
     icon: <IconShield size={24} />,
-    description: 'Person detection with an alert when more people are in view than you allow.',
+    description: 'An alert when more people are in view than you allow.',
     steps: [
       {
         title: 'Security Mode Overview',
@@ -223,7 +223,7 @@ const TUTORIALS: TutorialSection[] = [
     steps: [
       {
         title: 'How Lost & Found Works',
-        content: `Upload reference photos of your lost pet. SafeOS records their colours, a coarse edge grid and size. On Monitor, choose Lost and Found under Watch for; while the watch runs, it compares your camera's frames with them. It matches colours, so another animal or an object of similar colour can match too.`,
+        content: `Upload reference photos of your lost pet. SafeOS records their colours, a coarse edge grid and size. On Monitor, choose Lost and Found under Watch for; while the watch runs, it compares your camera's frames with them. It compares colours, so another animal or an object of a similar colour can raise an alert too.`,
         tips: [
           'Upload multiple photos from different angles',
           'Include photos in different lighting conditions',
@@ -241,16 +241,16 @@ const TUTORIALS: TutorialSection[] = [
       },
       {
         title: 'Sensitivity Settings',
-        content: `Adjust the confidence threshold for alerts and recording. Higher thresholds mean fewer false positives but might miss real matches. Lower thresholds are more sensitive but may have false alarms.`,
+        content: `Lost and Found's settings hold Colour sensitivity and the Alert line. A higher Alert line gives fewer alerts and may miss your pet. A lower one alerts more often, on other animals and objects of a similar colour too.`,
         tips: [
-          'Start with default 70% for alerts',
-          'Lower to 50-60% if missing real matches',
+          'Start with the Alert line as it is set',
+          'Lower it a little if your pet passes with no alert',
           'Review recorded frames to tune settings',
         ],
       },
       {
         title: 'Custom Media Alerts',
-        content: `Upload custom images and audio files to play when a match is detected. You can also configure TTS messages to speak repeatedly. This can help attract the attention of a lost pet.`,
+        content: `Upload custom images and audio files to play when a possible sighting comes. You can also configure TTS messages to speak repeatedly. This can help attract the attention of a lost pet.`,
         tips: [
           'Record your voice calling the pet\'s name',
           'Use familiar sounds that the pet responds to',
@@ -272,14 +272,14 @@ const TUTORIALS: TutorialSection[] = [
     id: 'wildlife',
     title: 'Wildlife Detection',
     icon: <IconWildlife size={20} className="text-emerald-400" />,
-    description: 'Detect ten kinds of animal and sort them by size and danger level.',
+    description: 'Alerts on ten kinds of animal and keeps a picture of each sighting.',
     steps: [
       {
         title: 'Wildlife Detection Overview',
-        content: `Wildlife detection runs the COCO-SSD model in your browser. It knows ten kinds of animal: dogs, cats, birds, horses, sheep, cows, elephants, bears, zebras and giraffes. Each is given a size (small, medium, large) and a danger level.`,
+        content: `Wildlife detection runs the COCO-SSD model in your browser. It knows ten kinds of animal: dogs, cats, birds, horses, sheep, cows, elephants, bears, zebras and giraffes. Each is given a size: small, medium or large.`,
         tips: [
           'It finds only those ten kinds of animal',
-          'Larger animals may be detected from further away',
+          'A larger animal can start it from further away',
           'Good light helps',
         ],
       },
@@ -293,12 +293,12 @@ const TUTORIALS: TutorialSection[] = [
         ],
       },
       {
-        title: 'Danger Levels',
-        content: `Each animal is given a danger level: none, low, medium, high, or extreme. A bear is extreme and an elephant high; they raise the most urgent alerts.`,
+        title: 'Alert Sounds',
+        content: `A bear plays the most urgent alert sound, then an elephant, then a zebra. Every other animal plays the standard alert sound.`,
         tips: [
-          'The alert sound gets more urgent with the danger level',
+          'A bear or an elephant also flags its notification as a warning',
           'Voice alerts name the animal',
-          'Low/none uses standard notification sounds',
+          'A cat, a bird or a dog plays the standard alert sound',
         ],
       },
     ],
@@ -322,7 +322,7 @@ const TUTORIALS: TutorialSection[] = [
         title: 'Preventing Data Loss',
         content: `To prevent data loss: 1) Don\'t clear browser cache/data, 2) Use the same browser profile, 3) Export important recordings, 4) Back up your browser profile folder.`,
         tips: [
-          'Export intrusion and match frames regularly',
+          'Export saved pictures regularly',
           'Settings are automatically saved',
           'Subject profiles persist in IndexedDB',
         ],

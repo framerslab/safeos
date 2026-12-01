@@ -16,7 +16,7 @@ import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { NotAMedicalDevice } from '@/components/NotAMedicalDevice';
 import { UseStartLink } from '@/components/home/UseStartLink';
-import { Say } from '@/components/uses/Say';
+import { Named, Say } from '@/components/uses/Say';
 import { UseRun } from '@/components/uses/UseRun';
 import { UseTrail } from '@/components/uses/UseTrail';
 import styles from '@/components/uses/uses.module.css';
@@ -166,7 +166,7 @@ export default function UsePage({ params }: Params) {
           <div className={styles.questions}>
             {words.questions.map(({ question, answer }) => (
               <div key={question}>
-                <h3 className="home-h3">{question}</h3>
+                <h3 className="home-h3"><Named text={question} /></h3>
                 <p className="home-p">
                   <Say words={answer} />
                 </p>
