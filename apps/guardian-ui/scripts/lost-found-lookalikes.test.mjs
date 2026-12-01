@@ -1,11 +1,20 @@
 // Tests for the look-alike report (scripts/lost-found-lookalikes-report.mjs):
 // how a watch's possible sightings are counted, the totals for each set of
-// photos, and the job summary's table.
+// photos, and the job summary's table; and for the runner's own rules
+// (scripts/lost-found-lookalikes-watch.mjs): when a watch counts as measured,
+// and that a clip's camera files never outlive it.
 // Run with: node --test scripts/lost-found-lookalikes.test.mjs
 import assert from 'node:assert/strict';
-import { test } from 'node:test';
+import { existsSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import { after, test } from 'node:test';
 import { barredWording } from './home-wording.cjs';
 import { buildReport, failedWatch, readWatchResult, summaryMarkdown, unmeasured } from './lost-found-lookalikes-report.mjs';
+import { watchProblem, withCameraFiles } from './lost-found-lookalikes-watch.mjs';
+
+const scratch = mkdtempSync(path.join(process.env.RUNNER_TEMP ?? os.tmpdir(), 'lookalike-camera-'));
+after(() => rmSync(scratch, { recursive: true, force: true }));
 
 const KITTEN = { id: 'T1', role: 'true', name: 'the kitten', seconds: 28.2, licence: 'CC0 1.0' };
 const STUDIO = { id: 'L1', role: 'look-alike', name: 'another champagne Burmese', seconds: 36, licence: 'CC BY-SA 3.0' };
@@ -109,4 +118,46 @@ test('the summary has a row for every clip in every set, numbers only, in words 
   assert.match(rows[2], /^\| L5 two dogs \| look-alike \| not measured: the camera did not start \|/);
   assert.match(summary, /abc1234/);
   assert.doesNotMatch(summary, barredWording);
+});
+
+test('a watch whose camera was live at every read and that saved every alert is measured', () => {
+  const phases = [{ seconds: 2, phase: 'live' }, { seconds: 4, phase: 'live' }, { seconds: 88, phase: 'live' }];
+  assert.equal(watchProblem({ phases, warnings: ['[Other] a warning of another part'] }), null);
+});
+
+test('a watch whose camera paused or stopped at any read during it is not measured, even when it came back', () => {
+  // Paused at 30 s and live again at 32 s: read only at the end, this watch looks whole.
+  const paused = [{ seconds: 2, phase: 'live' }, { seconds: 30, phase: 'paused' }, { seconds: 32, phase: 'live' }, { seconds: 88, phase: 'live' }];
+  assert.match(watchProblem({ phases: paused, warnings: [] }), /^the camera was paused 30 s into the watch$/);
+  const stopped = [{ seconds: 2, phase: 'stopped' }];
+  assert.match(watchProblem({ phases: stopped, warnings: [] }), /^the camera stopped 2 s into the watch \(the frame shows stopped\)$/);
+});
+
+test('a watch that could not save an alert is not measured, since a sighting held in memory alone is not read', () => {
+  const phases = [{ seconds: 2, phase: 'live' }];
+  const warnings = ['[Monitoring] Could not save alert history: QuotaExceededError'];
+  assert.match(watchProblem({ phases, warnings }), /^the watch could not save an alert: \[Monitoring\] Could not save alert history: QuotaExceededError$/);
+});
+
+test('a clip\'s camera files are deleted after its watches, and when making them fails half way', async () => {
+  const files = { video: path.join(scratch, 'L1.y4m'), audio: path.join(scratch, 'L1.wav') };
+  // The picture is made, then the sound fails: the failure is passed on and no file is left.
+  await assert.rejects(
+    withCameraFiles(files, async () => {
+      writeFileSync(files.video, 'frames');
+      throw new Error('ffmpeg ended with 1');
+    }, async () => 'not reached'),
+    /ffmpeg ended with 1/,
+  );
+  assert.equal(existsSync(files.video), false);
+  assert.equal(existsSync(files.audio), false);
+
+  // Made in full: the watches see both files, and neither is left after them.
+  const seen = await withCameraFiles(files, async () => {
+    writeFileSync(files.video, 'frames');
+    writeFileSync(files.audio, 'sound');
+  }, async (made) => existsSync(made.video) && existsSync(made.audio));
+  assert.equal(seen, true);
+  assert.equal(existsSync(files.video), false);
+  assert.equal(existsSync(files.audio), false);
 });
