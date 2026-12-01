@@ -438,16 +438,22 @@ export default function SecurityPage() {
     if (start) setStartAsked(start);
     setOpened(true);
   }, []);
+  // A start another tab took over leaves this page's camera closed: that tab
+  // watches now. The live picture opens again with the start key's press.
+  const [takenOver, setTakenOver] = useState(false);
   useEffect(() => {
     if (!startAsked || modelStatus !== 'ready' || armingState !== 'disarmed') return;
     setStartAsked(null);
     if (startHeld(startAsked)) useSecurityStore.getState().arm();
+    else setTakenOver(true);
   }, [startAsked, modelStatus, armingState]);
   // A start whose model is not downloaded starts nothing: the feed takes its
   // camera for the live picture, and the start key waits for the download.
   const modelMissing = modelStatus === 'idle' || modelStatus === 'error';
   useEffect(() => {
-    if (startAsked && modelMissing && opened) setStartAsked(null);
+    if (!startAsked || !modelMissing || !opened) return;
+    setStartAsked(null);
+    if (!startHeld(startAsked)) setTakenOver(true);
   }, [startAsked, modelMissing, opened]);
 
   // The watch runs from the press that starts it until it stops, and the
@@ -484,8 +490,12 @@ export default function SecurityPage() {
   // The live picture is on from the page's opening after setup, before the
   // watch starts, and stays on when the watch stops; leaving the page closes
   // it. A start from the dashboard turns it on as its wait starts, with the
-  // camera the dashboard opened.
-  const cameraOn = opened && (watchOn || (!startAsked && download.setupComplete));
+  // camera the dashboard opened; a start another tab took over keeps it off
+  // until the start key is pressed.
+  useEffect(() => {
+    if (watchOn) setTakenOver(false);
+  }, [watchOn]);
+  const cameraOn = opened && (watchOn || (!startAsked && !takenOver && download.setupComplete));
   const [peopleBoxes, setPeopleBoxes] = useState<PersonBox[]>([]);
   useEffect(() => {
     if (!cameraOn || modelStatus !== 'ready') setPeopleBoxes([]);
