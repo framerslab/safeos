@@ -729,7 +729,10 @@ credits, visible words, recording positions and file hashes in `runs.json`.
 The home page plays the square recordings at every width. Its two players
 stand side by side from 768 px, where a player is at most about 470 px wide,
 and the wide recordings need a 560 px frame (Lost and Found) and a 672 px
-frame (Watching) for their smallest words to show at 14 px. The recorder
+frame (Watching) for their smallest words to show at 14 px. A use page's
+run plays the wide recording from 1280 px, where its frame is about 730 px
+wide, and the square one below that (Lost and Found's page plays the square
+one at every width). The recorder
 makes both sizes. The square crop starts at a 390 px source view. Given its smallest label size
 `s` in CSS px, recapture at the largest even width up to `288 * s / 14`
 when the 288 px home box would display a label under 14 px. The source
