@@ -31,7 +31,7 @@ import { mapLiveBox } from '../../lib/alert-pictures/rules';
 import { startSecurityAlert, stopSecurityAlert } from '../../lib/tts-alerts';
 import { deleteIntrusionFrame, saveIntrusionFrame, type IntrusionFrameDB } from '../../lib/client-db';
 import { keepWatchTimes, rememberWay, watchEnded, watchStarted } from '../../lib/watch-session';
-import { announceWatch, useOtherTabWatch } from '../../lib/tab-channel';
+import { announceWatch, useOtherTabAnswer } from '../../lib/tab-channel';
 import { dropStart, releaseClaim, startHeld, takeStart, type StartRequest } from '../../lib/camera-handoff';
 import { useOnboardingStore } from '../../stores/onboarding-store';
 import { useStartGuard } from '../../lib/start-guard';
@@ -305,6 +305,9 @@ export default function SecurityPage() {
 
   const videoRef = useRef<HTMLVideoElement | null>(null);
   const detectionLoopBusyRef = useRef(false);
+  // Moves on each time the picture goes away, so a check of the picture
+  // before that counts for nothing, even when the same picture comes back.
+  const videoTurnRef = useRef(0);
   const lastForceDetectionRef = useRef(0);
   const detectorRef = useRef(getPersonDetector({
     confidenceThreshold: settings.confidenceThreshold,
@@ -477,14 +480,16 @@ export default function SecurityPage() {
   }, [startAsked, modelStatus, armingState]);
   // A start whose model is not downloaded starts nothing: the feed takes its
   // camera for the live picture, and the start key waits for the download.
+  // Before setup is done there is no live picture, so the camera is closed.
   const modelMissing = modelStatus === 'idle' || modelStatus === 'error';
   // No watch takes over the dashboard's claim then, so the page lets go of it.
   useEffect(() => {
     if (!startAsked || !modelMissing || !opened) return;
     setStartAsked(null);
-    if (startHeld(startAsked)) releaseClaim();
-    else setTakenOver(true);
-  }, [startAsked, modelMissing, opened]);
+    if (!startHeld(startAsked)) setTakenOver(true);
+    else if (download.setupComplete) releaseClaim();
+    else dropStart();
+  }, [startAsked, modelMissing, opened, download.setupComplete]);
 
   // The watch runs from the press that starts it until it stops, and the
   // other tabs hear of it from that press, before the camera is asked for.
@@ -532,8 +537,11 @@ export default function SecurityPage() {
     if (watchOn) setTakenOver(false);
   }, [watchOn]);
   const cameraAllowed = useCameraAllowed();
-  const otherTabWatches = useOtherTabWatch();
-  const previewOn = download.setupComplete && cameraAllowed && !otherTabWatches && !takenOver;
+  // A camera this page had, as after a grant at the start key, stays allowed.
+  const [cameraHad, setCameraHad] = useState(false);
+  // The other tabs are asked first: no answer yet opens no camera.
+  const otherTabAnswer = useOtherTabAnswer();
+  const previewOn = download.setupComplete && (cameraAllowed || cameraHad) && otherTabAnswer === false && !takenOver;
   const cameraOn = opened && (watchOn || (!startAsked && previewOn));
   const [peopleBoxes, setPeopleBoxes] = useState<PersonBox[]>([]);
   useEffect(() => {
@@ -554,11 +562,12 @@ export default function SecurityPage() {
       const video = videoRef.current;
       if (!video || video.readyState < 2) return;
 
+      const turn = videoTurnRef.current;
       detectionLoopBusyRef.current = true;
       try {
         const result = await detectorRef.current.forceDetection(video, { keepFrame: false });
         // A check of a picture that went away meanwhile shows nothing.
-        if (cancelled || !result || videoRef.current !== video) return;
+        if (cancelled || !result || videoTurnRef.current !== turn || videoRef.current !== video) return;
         setPeopleBoxes(result.detections.map((d) => d.bbox));
         setCurrentPersonCount(result.personCount);
       } finally {
@@ -726,9 +735,11 @@ export default function SecurityPage() {
                     audioEnabled={false}
                     onVideoReady={(video) => {
                       videoRef.current = video;
+                      if (video) setCameraHad(true);
                       // A lost or paused picture shows no boxes and, before
                       // the watch, no count, until a check reads it again.
                       if (!video) {
+                        videoTurnRef.current += 1;
                         setPeopleBoxes([]);
                         if (!isArmed) setCurrentPersonCount(0);
                       }

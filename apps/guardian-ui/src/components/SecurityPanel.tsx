@@ -184,6 +184,21 @@ function ArmButton({ armingState, armingTimeRemaining, onArm, onDisarm, onArmNow
     mainRef.current?.focus();
   };
 
+  // The same when the wait runs out while Start now has the focus. React lets
+  // go of the key's ref before it takes the key out of the page, so the focus
+  // can still be read there; a focus on any other control stays where it is.
+  const startNowKey = useRef<HTMLButtonElement | null>(null);
+  const focusMain = useRef(false);
+  const startNowRef = useCallback((key: HTMLButtonElement | null) => {
+    if (!key && startNowKey.current && document.activeElement === startNowKey.current) focusMain.current = true;
+    startNowKey.current = key;
+  }, []);
+  useEffect(() => {
+    if (isArming || !focusMain.current) return;
+    focusMain.current = false;
+    mainRef.current?.focus();
+  }, [isArming]);
+
   return (
     <div>
       <div className="flex items-stretch gap-2">
@@ -212,6 +227,7 @@ function ArmButton({ armingState, armingTimeRemaining, onArm, onDisarm, onArmNow
         </button>
         {isArming && (
           <button
+            ref={startNowRef}
             onClick={startNow}
             className="shrink-0 min-h-[44px] py-3 px-4 rounded-xl type-key whitespace-nowrap bg-emerald-600 hover:bg-emerald-700 text-white transition-colors"
           >

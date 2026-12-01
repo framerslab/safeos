@@ -496,7 +496,9 @@ before the watch starts, with a box on each person once the person model is
 ready. This picture sounds no alert and keeps nothing. It opens with no press
 when setup turned the camera on or the browser allows the camera; after a setup
 that went on without the camera, while another tab watches, or once another tab
-took over this page's watch, it opens with **Start watching**. Before the model is
+took over this page's watch, it opens with **Start watching**. It opens once the
+other tabs have answered that none of them watches, and a camera allowed at
+**Start watching** keeps the picture on when the watch stops. Before the model is
 downloaded the picture shows, and one line under the start key says the person
 model must download before watching can start. **Start watching** starts a
 short wait so you can step out of view: 10 seconds, or 0, 30 or 60 as set under
