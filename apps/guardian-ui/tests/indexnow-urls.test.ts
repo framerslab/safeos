@@ -186,6 +186,22 @@ describe('the commands when the live site is slow or fails', () => {
     ]);
   }, 25_000);
 
+  it.each([
+    ['an empty body', ''],
+    ['a page that is not a sitemap', '<!doctype html><title>Service unavailable</title><p>Try again later.</p>'],
+  ])('counts a live answer of 200 with %s as a failed read, tries again, then warns and lists nothing', async (_kind, body) => {
+    let asked = 0;
+    handle = (request, response) => {
+      asked += 1;
+      response.writeHead(200, { 'content-type': 'text/html' }).end(body);
+    };
+    const result = await run(SCRIPT, [built()], { INDEXNOW_LIVE_SITEMAP: `${origin}/sitemap.xml`, INDEXNOW_READ_MS: '2000', INDEXNOW_RETRY_MS: '100' });
+    expect(result.code).toBe(0);
+    expect(asked).toBe(3);
+    expect(result.out).toMatch(/::warning::/);
+    expect(result.out).toMatch(/^urls=\[\]$/m);
+  }, 25_000);
+
   it('stops waiting for a key file that never answers at the end of its wait, warns and posts nothing', async () => {
     handle = (request, response) => {
       if (request.method === 'POST') {
