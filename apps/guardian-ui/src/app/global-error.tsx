@@ -39,11 +39,11 @@ export default function GlobalError({ error }: { error: Error & { digest?: strin
       <body style={page}>
         <main style={{ maxWidth: 560, padding: '0 24px', textAlign: 'center' }}>
           {reloading ? (
-            <p role="status" style={{ fontSize: 18 }}>Loading the newest version of SafeOS.</p>
+            <p role="status" style={{ fontSize: 18, lineHeight: '28px' }}>Loading the newest version of SafeOS.</p>
           ) : (
             <>
-              <h1 style={{ fontSize: 30, margin: '0 0 16px' }}>This page stopped working</h1>
-              <p style={{ fontSize: 18, lineHeight: 1.6, margin: '0 0 32px', color: '#c9d4df' }}>
+              <h1 style={{ fontSize: 30, lineHeight: '34px', fontWeight: 700, margin: '0 0 16px' }}>This page stopped working</h1>
+              <p style={{ fontSize: 18, lineHeight: '28px', margin: '0 0 32px', color: '#c9d4df' }}>
                 Reload it to try again.
               </p>
               <div style={{ display: 'flex', gap: 12, justifyContent: 'center', flexWrap: 'wrap' }}>
@@ -53,7 +53,7 @@ export default function GlobalError({ error }: { error: Error & { digest?: strin
                   Go to the home page
                 </a>
               </div>
-              <details style={{ marginTop: 40, textAlign: 'left', fontSize: 16, color: '#c9d4df' }}>
+              <details style={{ marginTop: 40, textAlign: 'left', fontSize: 16, lineHeight: '24px', color: '#c9d4df' }}>
                 <summary style={{ cursor: 'pointer', minHeight: 44, display: 'flex', alignItems: 'center' }}>What went wrong</summary>
                 <p style={{ margin: '8px 0', fontFamily: 'ui-monospace, Menlo, monospace', overflowWrap: 'anywhere', color: '#e6edf3' }}>
                   {error.message || error.name}

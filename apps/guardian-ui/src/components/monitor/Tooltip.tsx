@@ -101,7 +101,7 @@ export function Tooltip({
         <div
           ref={tooltipRef}
           role="tooltip"
-          className="fixed z-[100] px-3 py-2 text-xs text-white bg-slate-900 rounded-lg shadow-xl border border-slate-700 max-w-[250px] animate-in fade-in duration-150"
+          className="fixed z-[100] px-3 py-2 type-word text-white bg-slate-900 rounded-lg shadow-xl border border-slate-700 max-w-[250px] animate-in fade-in duration-150"
           style={{
             left: coords.x,
             top: coords.y,

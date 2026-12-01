@@ -91,14 +91,14 @@ export function OnlineStatus() {
       {/* Text */}
       <div className="text-white">
         {isOnline ? (
-          <span className="text-sm font-medium">
+          <span className="type-label">
             {syncPending} pending changes
           </span>
         ) : (
           <div>
-            <span className="text-sm font-medium">You&apos;re offline</span>
+            <span className="type-label">You&apos;re offline</span>
             {syncPending > 0 && (
-              <span className="text-xs opacity-75 ml-2">
+              <span className="type-word opacity-75 ml-2">
                 ({syncPending} pending)
               </span>
             )}
@@ -111,7 +111,7 @@ export function OnlineStatus() {
         <button
           onClick={handleSync}
           disabled={isSyncing}
-          className="px-3 py-1.5 text-sm font-medium bg-white/20 hover:bg-white/30 rounded-lg transition-colors disabled:opacity-50"
+          className="px-3 py-1.5 type-label bg-white/20 hover:bg-white/30 rounded-lg transition-colors disabled:opacity-50"
         >
           {isSyncing ? (
             <svg className="w-4 h-4 animate-spin" fill="none" stroke="currentColor" viewBox="0 0 24 24">

@@ -93,7 +93,7 @@ export function QuickActions() {
     <div className="bg-slate-800/50 rounded-xl border border-slate-700/50 overflow-hidden">
       {/* Header */}
       <div className="p-4 border-b border-slate-700/50">
-        <h3 className="font-semibold text-white flex items-center gap-2">
+        <h3 className="type-label text-white flex items-center gap-2">
           <svg className="w-5 h-5 text-yellow-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
             <polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2" />
           </svg>
@@ -138,8 +138,8 @@ function ActionCard({ action }: ActionCardProps) {
       </div>
 
       {/* Content */}
-      <h4 className="font-medium text-white text-sm mb-1">{action.label}</h4>
-      <p className="text-xs text-slate-400 line-clamp-2">{action.description}</p>
+      <h4 className="type-label text-white mb-1">{action.label}</h4>
+      <p className="type-word text-slate-400 line-clamp-2">{action.description}</p>
 
       {/* Arrow indicator */}
       <div className="absolute top-4 right-4 text-slate-500 opacity-0 group-hover:opacity-100 transition-opacity" aria-hidden="true">

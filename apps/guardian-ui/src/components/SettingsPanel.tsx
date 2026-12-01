@@ -107,7 +107,7 @@ export function SettingsPanel() {
             key={tab.id}
             onClick={() => setActiveTab(tab.id)}
             className={`
-              flex items-center gap-2 px-4 py-3 text-sm font-medium transition-colors
+              flex items-center gap-2 px-4 py-3 type-label transition-colors
               ${activeTab === tab.id
                 ? 'text-emerald-400 border-b-2 border-emerald-400 bg-slate-700/30'
                 : 'text-slate-400 hover:text-white'
@@ -123,17 +123,17 @@ export function SettingsPanel() {
       {/* Content */}
       <div className="p-6">
         {saveError && (
-          <p role="alert" className="mb-4 text-sm text-red-400">{saveError}</p>
+          <p role="alert" className="mb-4 type-word text-red-400">{saveError}</p>
         )}
         {/* General Settings */}
         {activeTab === 'general' && (
           <div className="space-y-6">
             <div>
-              <h3 className="text-lg font-medium text-white mb-4">General Settings</h3>
+              <h3 className="type-entry text-white mb-4">General Settings</h3>
 
               {/* Default Scenario */}
               <div className="mb-6">
-                <label className="block text-sm text-slate-400 mb-2">Default Monitoring Profile</label>
+                <label className="block type-word text-slate-400 mb-2">Default Monitoring Profile</label>
                 <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
                   {(['pet', 'baby', 'elderly'] as const).map((scenario) => (
                     <button
@@ -147,7 +147,7 @@ export function SettingsPanel() {
                         }
                       `}
                     >
-                      <span className="text-2xl block mb-1">
+                      <span className="block mb-1">
                         {scenario === 'pet' ? (
                           <svg className="w-6 h-6 mx-auto" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
                             <circle cx="11" cy="4" r="2" />
@@ -168,7 +168,7 @@ export function SettingsPanel() {
                           </svg>
                         )}
                       </span>
-                      <span className="text-sm capitalize">{scenario}</span>
+                      <span className="type-word">{scenario}</span>
                     </button>
                   ))}
                 </div>
@@ -176,7 +176,7 @@ export function SettingsPanel() {
 
               {/* Motion Sensitivity */}
               <div className="mb-6">
-                <label className="block text-sm text-slate-400 mb-2">
+                <label className="block type-word text-slate-400 mb-2">
                   Motion Sensitivity: {Math.round(preferences.motionSensitivity * 100)}%
                 </label>
                 <input
@@ -187,7 +187,7 @@ export function SettingsPanel() {
                   onChange={(e) => save(updatePreferences({ motionSensitivity: parseInt(e.target.value) / 100 }))}
                   className="w-full h-2 bg-slate-700 rounded-lg appearance-none cursor-pointer accent-emerald-500"
                 />
-                <div className="flex justify-between text-xs text-slate-500 mt-1">
+                <div className="flex justify-between type-word text-slate-500 mt-1">
                   <span>Low</span>
                   <span>High</span>
                 </div>
@@ -195,7 +195,7 @@ export function SettingsPanel() {
 
               {/* Audio Sensitivity */}
               <div className="mb-6">
-                <label className="block text-sm text-slate-400 mb-2">
+                <label className="block type-word text-slate-400 mb-2">
                   Audio Sensitivity: {Math.round(preferences.audioSensitivity * 100)}%
                 </label>
                 <input
@@ -206,7 +206,7 @@ export function SettingsPanel() {
                   onChange={(e) => save(updatePreferences({ audioSensitivity: parseInt(e.target.value) / 100 }))}
                   className="w-full h-2 bg-slate-700 rounded-lg appearance-none cursor-pointer accent-emerald-500"
                 />
-                <div className="flex justify-between text-xs text-slate-500 mt-1">
+                <div className="flex justify-between type-word text-slate-500 mt-1">
                   <span>Low</span>
                   <span>High</span>
                 </div>
@@ -214,7 +214,7 @@ export function SettingsPanel() {
 
               {/* Alert Volume */}
               <div className="mb-6">
-                <label className="block text-sm text-slate-400 mb-2">
+                <label className="block type-word text-slate-400 mb-2">
                   Alert Volume: {Math.round(preferences.alertVolume * 100)}%
                 </label>
                 <input
@@ -229,14 +229,14 @@ export function SettingsPanel() {
 
               {/* Theme */}
               <div>
-                <label className="block text-sm text-slate-400 mb-2">Theme</label>
+                <label className="block type-word text-slate-400 mb-2">Theme</label>
                 <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
                   {(['dark', 'light', 'system'] as const).map((theme) => (
                     <button
                       key={theme}
                       onClick={() => save(updatePreferences({ theme }))}
                       className={`
-                        px-4 py-2 rounded-lg text-sm capitalize transition-all
+                        px-4 py-2 rounded-lg type-word transition-all
                         ${preferences.theme === theme
                           ? 'bg-emerald-500/20 border-2 border-emerald-500 text-emerald-400'
                           : 'bg-slate-700/50 border-2 border-slate-600 text-slate-300 hover:border-slate-500'
@@ -255,7 +255,7 @@ export function SettingsPanel() {
         {/* Notification Settings */}
         {activeTab === 'notifications' && (
           <div className="space-y-6">
-            <h3 className="text-lg font-medium text-white mb-4">Notification Channels</h3>
+            <h3 className="type-entry text-white mb-4">Notification Channels</h3>
 
             <div className="space-y-4">
               {/* Browser Notifications */}
@@ -267,8 +267,8 @@ export function SettingsPanel() {
                     </svg>
                   </div>
                   <div>
-                    <p className="text-white font-medium">Browser Notifications</p>
-                    <p className="text-sm text-slate-400">Alerts on this device while your browser/app is running</p>
+                    <p className="text-white type-label">Browser Notifications</p>
+                    <p className="type-word text-slate-400">Alerts on this device while your browser/app is running</p>
                   </div>
                 </div>
                 <div className="min-w-[44px] min-h-[44px] flex items-center justify-end">
@@ -298,8 +298,8 @@ export function SettingsPanel() {
                     </svg>
                   </div>
                   <div>
-                    <p className="text-white font-medium">SMS Alerts</p>
-                    <p className="text-sm text-slate-400">Optional (requires monitoring server + provider credentials)</p>
+                    <p className="text-white type-label">SMS Alerts</p>
+                    <p className="type-word text-slate-400">Optional (requires monitoring server + provider credentials)</p>
                   </div>
                 </div>
                 <div className="min-w-[44px] min-h-[44px] flex items-center justify-end">
@@ -330,8 +330,8 @@ export function SettingsPanel() {
                     </svg>
                   </div>
                   <div>
-                    <p className="text-white font-medium">Telegram</p>
-                    <p className="text-sm text-slate-400">Optional (requires monitoring server + bot credentials)</p>
+                    <p className="text-white type-label">Telegram</p>
+                    <p className="type-word text-slate-400">Optional (requires monitoring server + bot credentials)</p>
                   </div>
                 </div>
                 <div className="min-w-[44px] min-h-[44px] flex items-center justify-end">
@@ -359,20 +359,20 @@ export function SettingsPanel() {
         {/* Privacy Settings */}
         {activeTab === 'privacy' && (
           <div className="space-y-6">
-            <h3 className="text-lg font-medium text-white mb-4">Privacy & Data</h3>
+            <h3 className="type-entry text-white mb-4">Privacy & Data</h3>
 
             <div className="p-4 bg-emerald-500/10 border border-emerald-500/30 rounded-lg">
-              <h4 className="text-emerald-400 font-medium mb-2 flex items-center gap-2">
+              <h4 className="text-emerald-400 type-label mb-2 flex items-center gap-2">
                 <svg className="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
                   <rect x="3" y="11" width="18" height="11" rx="2" ry="2" />
                   <path d="M7 11V7a5 5 0 0 1 10 0v4" />
                 </svg>
                 Privacy First
               </h4>
-              <p className="text-sm text-slate-300">
+              <p className="type-word text-slate-300">
                 SafeOS is designed with privacy at its core:
               </p>
-              <ul className="text-sm text-slate-400 mt-2 space-y-1">
+              <ul className="type-word text-slate-400 mt-2 space-y-1">
                 <li>• Video frames are processed locally and discarded</li>
                 <li>• Only 5-10 minutes of data in rolling buffer</li>
                 <li>• No cloud storage of video or audio</li>
@@ -383,8 +383,8 @@ export function SettingsPanel() {
             <div className="space-y-4">
               <button className="w-full flex items-center justify-between p-4 bg-slate-700/30 rounded-lg text-left hover:bg-slate-700/50 transition-colors">
                 <div>
-                  <p className="text-white font-medium">Export My Data</p>
-                  <p className="text-sm text-slate-400">Download all your data</p>
+                  <p className="text-white type-label">Export My Data</p>
+                  <p className="type-word text-slate-400">Download all your data</p>
                 </div>
                 <svg className="w-5 h-5 text-slate-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                   <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
@@ -393,8 +393,8 @@ export function SettingsPanel() {
 
               <button className="w-full flex items-center justify-between p-4 bg-red-500/10 border border-red-500/30 rounded-lg text-left hover:bg-red-500/20 transition-colors">
                 <div>
-                  <p className="text-red-400 font-medium">Delete All Data</p>
-                  <p className="text-sm text-slate-400">Clear all local data</p>
+                  <p className="text-red-400 type-label">Delete All Data</p>
+                  <p className="type-word text-slate-400">Clear all local data</p>
                 </div>
                 <svg className="w-5 h-5 text-red-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                   <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
@@ -407,10 +407,10 @@ export function SettingsPanel() {
         {/* Advanced Settings */}
         {activeTab === 'advanced' && (
           <div className="space-y-6">
-            <h3 className="text-lg font-medium text-white mb-4">Advanced Settings</h3>
+            <h3 className="type-entry text-white mb-4">Advanced Settings</h3>
 
             <div className="p-4 bg-amber-500/10 border border-amber-500/30 rounded-lg" role="alert">
-              <p className="text-sm text-amber-400 flex items-start gap-2">
+              <p className="type-word text-amber-400 flex items-start gap-2">
                 <svg className="w-4 h-4 flex-shrink-0 mt-0.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
                   <path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z" />
                   <line x1="12" y1="9" x2="12" y2="13" />
@@ -423,8 +423,8 @@ export function SettingsPanel() {
             <div className="space-y-4">
               <div className="p-4 bg-slate-700/30 rounded-lg">
                 <div className="flex items-center justify-between mb-2">
-                  <p className="text-white font-medium">Analysis Interval</p>
-                  <span className="text-sm text-slate-400">5 seconds</span>
+                  <p className="text-white type-label">Analysis Interval</p>
+                  <span className="type-word text-slate-400">5 seconds</span>
                 </div>
                 <input
                   type="range"
@@ -433,7 +433,7 @@ export function SettingsPanel() {
                   defaultValue="5"
                   className="w-full h-2 bg-slate-600 rounded-lg appearance-none cursor-pointer accent-emerald-500"
                 />
-                <div className="flex justify-between text-xs text-slate-500 mt-1">
+                <div className="flex justify-between type-word text-slate-500 mt-1">
                   <span>1s (fast)</span>
                   <span>30s (battery saver)</span>
                 </div>
@@ -441,20 +441,20 @@ export function SettingsPanel() {
 
               <div className="p-4 bg-slate-700/30 rounded-lg">
                 <div className="flex items-center justify-between mb-2">
-                  <p className="text-white font-medium">Cloud Fallback</p>
-                  <span className="px-2 py-0.5 text-xs bg-emerald-500/20 text-emerald-400 rounded">Enabled</span>
+                  <p className="text-white type-label">Cloud Fallback</p>
+                  <span className="px-2 py-0.5 type-word bg-emerald-500/20 text-emerald-400 rounded">Enabled</span>
                 </div>
-                <p className="text-sm text-slate-400">
+                <p className="type-word text-slate-400">
                   Use cloud AI when local analysis fails or is too slow.
                 </p>
               </div>
 
               <div className="p-4 bg-slate-700/30 rounded-lg">
-                <p className="text-white font-medium mb-2">API Endpoint</p>
+                <p className="text-white type-label mb-2">API Endpoint</p>
                 <input
                   type="text"
                   defaultValue="http://localhost:3001"
-                  className="w-full px-3 py-2 bg-slate-600 border border-slate-500 rounded-lg text-sm text-white"
+                  className="w-full px-3 py-2 bg-slate-600 border border-slate-500 rounded-lg type-word text-white"
                 />
               </div>
             </div>

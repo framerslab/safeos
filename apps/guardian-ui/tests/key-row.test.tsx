@@ -135,6 +135,20 @@ it('moves the row at once for a person who asked for reduced motion', () => {
   }
 });
 
+it('moves the row at once when Reduce motion is on in the app\'s own settings, whatever the system asks', () => {
+  // Settings' Reduce motion marks the page with html.reduce-motion; the system here asks for motion.
+  document.documentElement.classList.add('reduce-motion');
+  const restore = giveWidths({ need: 420, room: 300 });
+  try {
+    twoKeys();
+    fireEvent.click(screen.getByRole('button', { name: 'Scroll right' }));
+    expect(scrollBy).toHaveBeenCalledWith({ left: 240, behavior: 'instant' });
+  } finally {
+    restore();
+    document.documentElement.classList.remove('reduce-motion');
+  }
+});
+
 it('sets the 404 page\'s two keys side by side in one row', () => {
   const restore = giveWidths({ need: 272, room: 280 });
   try {

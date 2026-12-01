@@ -433,14 +433,14 @@ export function SoundUploader({
     <div className={`bg-slate-800/50 border border-slate-700/50 rounded-xl overflow-hidden ${className}`}>
       {/* Header */}
       <div className="p-4 border-b border-slate-700/50 bg-slate-900/50">
-        <h3 className="text-lg font-semibold text-white flex items-center gap-2">
+        <h3 className="type-entry text-white flex items-center gap-2">
           <svg className="w-5 h-5 text-emerald-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
             <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5" />
             <path d="M19.07 4.93a10 10 0 0 1 0 14.14M15.54 8.46a5 5 0 0 1 0 7.07" />
           </svg>
           Custom Sound
         </h3>
-        <p className="text-sm text-slate-400 mt-1">
+        <p className="type-word text-slate-400 mt-1">
           {step === 'source'
             ? 'Upload an audio file or record from your microphone'
             : 'Configure playback settings and triggers'}
@@ -450,7 +450,7 @@ export function SoundUploader({
       {/* Content */}
       <div className="p-4 space-y-4">
         {error && (
-          <div className="p-3 bg-red-500/10 border border-red-500/30 rounded-lg text-sm text-red-400">
+          <div className="p-3 bg-red-500/10 border border-red-500/30 rounded-lg type-word text-red-400">
             {error}
           </div>
         )}
@@ -461,10 +461,10 @@ export function SoundUploader({
             <div className="flex gap-2">
               <button
                 onClick={() => setMode('upload')}
-                className={`flex-1 py-3 px-4 rounded-lg text-sm font-medium transition-colors ${
+                className={`flex-1 py-3 px-4 rounded-lg transition-colors ${
                   mode === 'upload'
-                    ? 'bg-blue-500/20 text-blue-400 border border-blue-500/50'
-                    : 'bg-slate-700/50 text-slate-400 border border-slate-600 hover:bg-slate-700'
+                    ? 'type-key bg-blue-500/20 text-blue-400 border border-blue-500/50'
+                    : 'type-key-rest bg-slate-700/50 text-slate-400 border border-slate-600 hover:bg-slate-700'
                 }`}
               >
                 <svg className="w-4 h-4 inline-block mr-1" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
@@ -474,10 +474,10 @@ export function SoundUploader({
               </button>
               <button
                 onClick={() => setMode('record')}
-                className={`flex-1 py-3 px-4 rounded-lg text-sm font-medium transition-colors ${
+                className={`flex-1 py-3 px-4 rounded-lg transition-colors ${
                   mode === 'record'
-                    ? 'bg-red-500/20 text-red-400 border border-red-500/50'
-                    : 'bg-slate-700/50 text-slate-400 border border-slate-600 hover:bg-slate-700'
+                    ? 'type-key bg-red-500/20 text-red-400 border border-red-500/50'
+                    : 'type-key-rest bg-slate-700/50 text-slate-400 border border-slate-600 hover:bg-slate-700'
                 }`}
               >
                 <svg className="w-4 h-4 inline-block mr-1" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
@@ -493,8 +493,8 @@ export function SoundUploader({
             {mode === 'upload' ? (
               /* File Upload */
               <div className="space-y-3">
-                <div className="text-xs text-slate-500 p-3 bg-slate-900/50 rounded-lg">
-                  <p className="font-medium text-slate-400 mb-1 flex items-center gap-1">
+                <div className="type-word text-slate-500 p-3 bg-slate-900/50 rounded-lg">
+                  <p className="type-label text-slate-400 mb-1 flex items-center gap-1">
                     <svg className="w-4 h-4 text-yellow-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
                       <path d="M9 18h6M10 22h4M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z" />
                     </svg>
@@ -526,14 +526,14 @@ export function SoundUploader({
                     <path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z" />
                   </svg>
                   <span>Click to select audio file</span>
-                  <span className="text-xs text-slate-500">or drag and drop</span>
+                  <span className="type-word text-slate-500">or drag and drop</span>
                 </button>
               </div>
             ) : (
               /* Microphone Recording */
               <div className="space-y-3">
-                <div className="text-xs text-slate-500 p-3 bg-slate-900/50 rounded-lg">
-                  <p className="font-medium text-slate-400 mb-1 flex items-center gap-1">
+                <div className="type-word text-slate-500 p-3 bg-slate-900/50 rounded-lg">
+                  <p className="type-label text-slate-400 mb-1 flex items-center gap-1">
                     <svg className="w-4 h-4 text-yellow-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
                       <path d="M9 18h6M10 22h4M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z" />
                     </svg>
@@ -582,7 +582,7 @@ export function SoundUploader({
                   </div>
 
                   {/* Duration */}
-                  <div className="text-2xl font-mono text-white">
+                  <div className="type-word text-white">
                     {formatDuration(recording.duration)}
                   </div>
 
@@ -592,7 +592,7 @@ export function SoundUploader({
                       <button
                         onClick={startRecording}
                         className="px-6 py-3 bg-red-500 hover:bg-red-600 text-white rounded-lg
-                                   font-medium transition-colors flex items-center gap-2"
+                                   type-key transition-colors flex items-center gap-2"
                         aria-label="Start Recording"
                       >
                         <svg className="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
@@ -608,7 +608,7 @@ export function SoundUploader({
                         <button
                           onClick={recording.isPaused ? resumeRecording : pauseRecording}
                           className="px-4 py-2 bg-yellow-500/20 text-yellow-400 rounded-lg
-                                     font-medium transition-colors flex items-center gap-1"
+                                     type-key transition-colors flex items-center gap-1"
                           aria-label={recording.isPaused ? 'Resume recording' : 'Pause recording'}
                         >
                           {recording.isPaused ? (
@@ -631,7 +631,7 @@ export function SoundUploader({
                         <button
                           onClick={stopRecording}
                           className="px-4 py-2 bg-slate-700 hover:bg-slate-600 text-white rounded-lg
-                                     font-medium transition-colors flex items-center gap-1"
+                                     type-key transition-colors flex items-center gap-1"
                           aria-label="Stop recording"
                         >
                           <svg className="w-4 h-4" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
@@ -672,10 +672,10 @@ export function SoundUploader({
                 )}
               </button>
               <div className="flex-1">
-                <div className="text-sm text-white font-medium">
+                <div className="type-label text-white">
                   {mode === 'upload' ? 'Uploaded file' : 'Recording'}
                 </div>
-                <div className="text-xs text-slate-500">
+                <div className="type-word text-slate-500">
                   Click to preview at current volume ({volume}%)
                 </div>
               </div>
@@ -683,7 +683,7 @@ export function SoundUploader({
 
             {/* Name */}
             <div>
-              <label className="block text-sm text-slate-400 mb-1">Sound Name *</label>
+              <label className="block type-body text-slate-400 mb-1">Sound Name *</label>
               <input
                 type="text"
                 value={name}
@@ -696,7 +696,7 @@ export function SoundUploader({
 
             {/* Description */}
             <div>
-              <label className="block text-sm text-slate-400 mb-1">Description (optional)</label>
+              <label className="block type-body text-slate-400 mb-1">Description (optional)</label>
               <textarea
                 value={description}
                 onChange={(e) => setDescription(e.target.value)}
@@ -709,9 +709,9 @@ export function SoundUploader({
 
             {/* Volume */}
             <div>
-              <div className="flex justify-between text-sm mb-1">
+              <div className="flex justify-between type-word mb-1">
                 <label className="text-slate-400">Volume</label>
-                <span className="text-emerald-400 font-mono">{volume}%</span>
+                <span className="text-emerald-400 type-readout">{volume}%</span>
               </div>
               <input
                 type="range"
@@ -740,13 +740,13 @@ export function SoundUploader({
                     className="w-4 h-4 rounded border-slate-600 bg-slate-900 text-emerald-500
                                focus:ring-emerald-500 focus:ring-offset-slate-800"
                   />
-                  <span className="text-sm text-slate-400">Loop continuously</span>
+                  <span className="type-word text-slate-400">Loop continuously</span>
                 </label>
               </div>
 
               {!loop && (
                 <div>
-                  <label className="block text-sm text-slate-400 mb-1">Repeat</label>
+                  <label className="block type-body text-slate-400 mb-1">Repeat</label>
                   <div className="flex items-center gap-2">
                     <input
                       type="number"
@@ -757,7 +757,7 @@ export function SoundUploader({
                       className="w-16 px-2 py-1 bg-slate-900/50 border border-slate-600 rounded-lg
                                  text-white text-center focus:border-blue-500 focus:outline-none"
                     />
-                    <span className="text-xs text-slate-500">times</span>
+                    <span className="type-word text-slate-500">times</span>
                   </div>
                 </div>
               )}
@@ -765,7 +765,7 @@ export function SoundUploader({
 
             {repeatCount > 0 && !loop && (
               <div>
-                <label className="block text-sm text-slate-400 mb-1">Delay between repeats</label>
+                <label className="block type-body text-slate-400 mb-1">Delay between repeats</label>
                 <div className="flex items-center gap-2">
                   <input
                     type="number"
@@ -777,16 +777,16 @@ export function SoundUploader({
                     className="w-24 px-2 py-1 bg-slate-900/50 border border-slate-600 rounded-lg
                                text-white text-center focus:border-blue-500 focus:outline-none"
                   />
-                  <span className="text-xs text-slate-500">ms</span>
+                  <span className="type-word text-slate-500">ms</span>
                 </div>
               </div>
             )}
 
             {/* Priority */}
             <div>
-              <div className="flex justify-between text-sm mb-1">
+              <div className="flex justify-between type-word mb-1">
                 <label className="text-slate-400">Priority</label>
-                <span className="text-blue-400 font-mono">{priority}/10</span>
+                <span className="text-blue-400 type-readout">{priority}/10</span>
               </div>
               <input
                 type="range"
@@ -799,14 +799,14 @@ export function SoundUploader({
                            [&::-webkit-slider-thumb]:h-4 [&::-webkit-slider-thumb]:bg-blue-500
                            [&::-webkit-slider-thumb]:rounded-full [&::-webkit-slider-thumb]:cursor-pointer"
               />
-              <p className="text-xs text-slate-500 mt-1">
+              <p className="type-word text-slate-500 mt-1">
                 Higher priority sounds will interrupt lower priority ones
               </p>
             </div>
 
             {/* Triggers */}
             <div>
-              <label className="block text-sm text-slate-400 mb-2">
+              <label className="block type-body text-slate-400 mb-2">
                 When should this sound play? *
               </label>
               <div className="grid grid-cols-2 gap-2">
@@ -823,9 +823,9 @@ export function SoundUploader({
                     >
                       <div className="flex items-center gap-2 mb-1">
                         <span className="flex-shrink-0">{getTriggerIcon(trigger)}</span>
-                        <span className="text-sm font-medium">{info.label}</span>
+                        <span className="type-label">{info.label}</span>
                       </div>
-                      <p className="text-xs text-slate-500 line-clamp-2">{info.description}</p>
+                      <p className="type-word text-slate-500 line-clamp-2">{info.description}</p>
                     </button>
                   )
                 )}
@@ -842,7 +842,7 @@ export function SoundUploader({
                   setAudioBlob(null);
                 }}
                 className="flex-1 py-2 bg-slate-700/50 text-slate-300 rounded-lg
-                           font-medium hover:bg-slate-700 transition-colors"
+                           type-key hover:bg-slate-700 transition-colors"
               >
                 ← Back
               </button>
@@ -850,7 +850,7 @@ export function SoundUploader({
                 onClick={handleSave}
                 disabled={isSubmitting || !name.trim() || triggers.length === 0}
                 className="flex-1 py-2 bg-emerald-500 text-white rounded-lg
-                           font-medium hover:bg-emerald-600 transition-colors
+                           type-key hover:bg-emerald-600 transition-colors
                            disabled:opacity-50 disabled:cursor-not-allowed"
               >
                 <span className="flex items-center justify-center gap-2">

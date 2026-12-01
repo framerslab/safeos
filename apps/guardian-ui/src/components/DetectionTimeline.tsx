@@ -155,7 +155,7 @@ export function DetectionTimeline({
     <div className={`space-y-4 ${className}`}>
       {/* Header */}
       <div className="flex items-center justify-between">
-        <h3 className="text-sm font-medium text-white flex items-center gap-2">
+        <h3 className="type-label text-white flex items-center gap-2">
           <TimelineIcon className="w-4 h-4 text-slate-400" />
           Detection Timeline
         </h3>
@@ -165,12 +165,12 @@ export function DetectionTimeline({
             {Object.entries(EVENT_COLORS).slice(0, 4).map(([type, color]) => (
               <div key={type} className="flex items-center gap-1.5">
                 <div className={`w-2 h-2 rounded-full ${color}`} />
-                <span className="text-xs text-slate-500 capitalize">{type}</span>
+                <span className="type-word text-slate-500">{type}</span>
               </div>
             ))}
           </div>
           {/* Time range */}
-          <span className="text-xs text-slate-500 font-mono">
+          <span className="type-readout text-slate-500">
             {formatTimeRange(timeRange.start, timeRange.end)}
           </span>
         </div>
@@ -197,7 +197,7 @@ export function DetectionTimeline({
                 className="absolute top-0 bottom-0 border-l border-slate-700"
                 style={{ left: `${position}%` }}
               >
-                <span className="absolute top-1 left-1 text-[10px] text-slate-600 font-mono">
+                <span className="absolute top-1 left-1 type-readout text-slate-600">
                   {marker.getHours().toString().padStart(2, '0')}:00
                 </span>
               </div>
@@ -273,8 +273,8 @@ export function DetectionTimeline({
               className="flex items-center gap-2 px-3 py-2 bg-slate-800/30 rounded-lg"
             >
               <div className={`w-2 h-2 rounded-full ${color}`} />
-              <span className="text-xs text-slate-400 capitalize flex-1">{type}</span>
-              <span className="text-xs font-mono text-slate-300">{count}</span>
+              <span className="type-word text-slate-400 flex-1">{type}</span>
+              <span className="type-readout text-slate-300">{count}</span>
             </div>
           );
         })}
@@ -302,8 +302,8 @@ function EventTooltip({ event, position }: EventTooltipProps) {
     >
       <div className="flex items-center gap-2 mb-1">
         <div className={`w-2 h-2 rounded-full ${EVENT_COLORS[event.type]}`} />
-        <span className="text-sm font-medium text-white capitalize">{event.type}</span>
-        <span className={`text-xs px-1.5 py-0.5 rounded ${
+        <span className="type-label text-white">{event.type}</span>
+        <span className={`type-word px-1.5 py-0.5 rounded ${
           event.severity === 'critical' ? 'bg-red-500/20 text-red-400' :
           event.severity === 'high' ? 'bg-amber-500/20 text-amber-400' :
           event.severity === 'medium' ? 'bg-blue-500/20 text-blue-400' :
@@ -312,8 +312,8 @@ function EventTooltip({ event, position }: EventTooltipProps) {
           {event.severity}
         </span>
       </div>
-      <p className="text-xs text-slate-400">{event.description}</p>
-      <p className="text-xs text-slate-500 font-mono mt-1">
+      <p className="type-word text-slate-400">{event.description}</p>
+      <p className="type-readout text-slate-500 mt-1">
         {event.timestamp.toLocaleTimeString()}
       </p>
     </div>
@@ -338,8 +338,8 @@ function EventDetailPanel({ event }: { event: TimelineEvent }) {
         {/* Details */}
         <div className="flex-1 min-w-0">
           <div className="flex items-center gap-2 mb-1">
-            <h4 className="font-medium text-white capitalize">{event.type} Detected</h4>
-            <span className={`text-xs px-2 py-0.5 rounded-full ${
+            <h4 className="type-label text-white">{event.type} Detected</h4>
+            <span className={`type-word px-2 py-0.5 rounded-full ${
               event.severity === 'critical' ? 'bg-red-500/20 text-red-400' :
               event.severity === 'high' ? 'bg-amber-500/20 text-amber-400' :
               event.severity === 'medium' ? 'bg-blue-500/20 text-blue-400' :
@@ -348,9 +348,9 @@ function EventDetailPanel({ event }: { event: TimelineEvent }) {
               {event.severity}
             </span>
           </div>
-          <p className="text-sm text-slate-400 mb-2">{event.description}</p>
-          <div className="flex items-center gap-4 text-xs text-slate-500">
-            <span className="font-mono">{event.timestamp.toLocaleString()}</span>
+          <p className="type-word text-slate-400 mb-2">{event.description}</p>
+          <div className="flex items-center gap-4 type-word text-slate-500">
+            <span className="type-readout">{event.timestamp.toLocaleString()}</span>
             {event.duration && <span>{event.duration}s duration</span>}
           </div>
         </div>

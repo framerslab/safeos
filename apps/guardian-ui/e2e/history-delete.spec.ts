@@ -616,6 +616,23 @@ for (const width of [1280, 1600]) {
   });
 }
 
+// A server of the person's own gives History its three views; where they fit, they start where the heading does.
+for (const width of [768, 1280]) {
+  test(`At ${width} px with a server of its own, History's three views start where its heading does`, async ({ page, context }) => {
+    await context.addInitScript(() => {
+      localStorage.setItem('safeos_backend_config', JSON.stringify({ apiUrl: 'http://127.0.0.1:9', wsUrl: 'ws://127.0.0.1:9/ws' }));
+    });
+    await page.setViewportSize({ width, height: 900 });
+    await page.goto('/history/');
+    const heading = page.getByRole('heading', { name: 'History', level: 1 });
+    const views = page.getByRole('tablist', { name: 'History' }).getByRole('tab');
+    await expect(views).toHaveCount(3);
+    await expect(views.first()).toBeVisible();
+    const [words, first] = [await heading.boundingBox(), await views.first().boundingBox()];
+    expect(words && first && Math.round(first.x - words.x), `the first view starts at ${first?.x}, the heading at ${words?.x}`).toBe(0);
+  });
+}
+
 test('At 320 px under 200% text and spacing the end of History scrolls clear of the select bar', async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 640 });
   await seedMotion(page, [HOUR, 2 * HOUR, 3 * HOUR]);

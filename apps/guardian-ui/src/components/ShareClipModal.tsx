@@ -200,7 +200,7 @@ export function ShareClipModal({ isOpen, onClose, clip, clips }: ShareClipModalP
       <div className="relative w-full max-w-md bg-slate-900 border border-slate-700 rounded-xl shadow-2xl">
         {/* Header */}
         <div className="flex items-center justify-between p-4 border-b border-slate-800">
-          <h2 className="text-lg font-semibold text-white">Share Clip</h2>
+          <h2 className="type-entry text-white">Share Clip</h2>
           <button
             onClick={onClose}
             className="p-2 rounded-lg hover:bg-slate-800 text-slate-400 hover:text-white transition-colors"
@@ -222,12 +222,12 @@ export function ShareClipModal({ isOpen, onClose, clip, clips }: ShareClipModalP
               </div>
             )}
             <div className="flex-1 min-w-0">
-              <h3 className="font-medium text-white truncate">{clip.title}</h3>
-              <p className="text-sm text-slate-400 mt-1">
+              <h3 className="type-label text-white truncate">{clip.title}</h3>
+              <p className="type-word text-slate-400 mt-1">
                 {clip.timestamp.toLocaleString()}
               </p>
               {clip.description && (
-                <p className="text-sm text-slate-500 mt-1 line-clamp-2">
+                <p className="type-word text-slate-500 mt-1 line-clamp-2">
                   {clip.description}
                 </p>
               )}
@@ -239,24 +239,24 @@ export function ShareClipModal({ isOpen, onClose, clip, clips }: ShareClipModalP
         <div className="p-4">
           {showExportOptions ? (
             <div className="space-y-3">
-              <p className="text-sm text-slate-400 mb-4">Choose export format:</p>
+              <p className="type-word text-slate-400 mb-4">Choose export format:</p>
               <button
                 onClick={() => handleExport('json')}
                 className="w-full p-3 bg-slate-800 hover:bg-slate-700 rounded-lg text-left transition-colors"
               >
-                <div className="font-medium text-white">JSON</div>
-                <div className="text-sm text-slate-400">Full data with metadata</div>
+                <div className="type-label text-white">JSON</div>
+                <div className="type-word text-slate-400">Full data with metadata</div>
               </button>
               <button
                 onClick={() => handleExport('csv')}
                 className="w-full p-3 bg-slate-800 hover:bg-slate-700 rounded-lg text-left transition-colors"
               >
-                <div className="font-medium text-white">CSV</div>
-                <div className="text-sm text-slate-400">Spreadsheet compatible</div>
+                <div className="type-label text-white">CSV</div>
+                <div className="type-word text-slate-400">Spreadsheet compatible</div>
               </button>
               <button
                 onClick={() => setShowExportOptions(false)}
-                className="w-full p-2 text-slate-400 hover:text-white text-sm transition-colors"
+                className="w-full p-2 text-slate-400 hover:text-white type-word transition-colors"
               >
                 Back to share options
               </button>
@@ -279,7 +279,7 @@ export function ShareClipModal({ isOpen, onClose, clip, clips }: ShareClipModalP
                         option.icon
                       )}
                     </div>
-                    <div className="text-sm font-medium text-white">{option.label}</div>
+                    <div className="type-label text-white">{option.label}</div>
                   </button>
                 ))}
             </div>
@@ -294,11 +294,11 @@ export function ShareClipModal({ isOpen, onClose, clip, clips }: ShareClipModalP
                 type="text"
                 value={shareLink}
                 readOnly
-                className="flex-1 px-3 py-2 bg-slate-800 border border-slate-700 rounded-lg text-sm text-slate-300 font-mono"
+                className="flex-1 px-3 py-2 bg-slate-800 border border-slate-700 rounded-lg type-readout text-slate-300"
               />
               <button
                 onClick={() => handleShare('clipboard')}
-                className={`px-3 py-2 rounded-lg text-sm font-medium transition-colors ${
+                className={`px-3 py-2 rounded-lg type-label transition-colors ${
                   copiedLink
                     ? 'bg-green-500/20 text-green-400'
                     : 'bg-slate-700 hover:bg-slate-600 text-white'
@@ -312,7 +312,7 @@ export function ShareClipModal({ isOpen, onClose, clip, clips }: ShareClipModalP
 
         {/* Status Message */}
         {message && (
-          <div className={`mx-4 mb-4 p-3 rounded-lg text-sm ${
+          <div className={`mx-4 mb-4 p-3 rounded-lg type-word ${
             status === 'success'
               ? 'bg-green-500/20 text-green-400 border border-green-500/30'
               : status === 'error'

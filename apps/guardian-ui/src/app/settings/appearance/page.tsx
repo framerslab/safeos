@@ -17,6 +17,7 @@ import {
 } from '@/components/icons';
 import { useTheme, useAccessibility } from '@/lib/theme-manager';
 import { BackButton } from '@/components/BackButton';
+import { KeyRow } from '@/components/KeyRow';
 
 // =============================================================================
 // Types
@@ -80,8 +81,8 @@ export default function AppearanceSettingsPage() {
           className="bg-slate-800 hover:bg-slate-700 text-slate-400 hover:text-white"
         />
         <div>
-          <h1 className="text-heading-lg">Appearance</h1>
-          <p className="text-sm text-slate-400 mt-1">
+          <h1 className="type-headline">Appearance</h1>
+          <p className="type-word text-slate-400 mt-1">
             Customize theme and accessibility settings
           </p>
         </div>
@@ -90,8 +91,8 @@ export default function AppearanceSettingsPage() {
       {/* Theme Selection */}
       <section className="panel">
         <div className="panel-header">
-          <h2 className="text-heading-sm">THEME</h2>
-          <span className="text-xs text-slate-500 font-mono">
+          <h2 className="type-group">THEME</h2>
+          <span className="type-word text-slate-500">
             Current: {resolvedTheme}
           </span>
         </div>
@@ -122,11 +123,11 @@ export default function AppearanceSettingsPage() {
                     >
                       <Icon size={20} />
                     </div>
-                    <span className={`font-medium ${isActive ? 'text-green-400' : 'text-slate-200'}`}>
+                    <span className={`type-label ${isActive ? 'text-green-400' : 'text-slate-200'}`}>
                       {option.label}
                     </span>
                   </div>
-                  <p className="text-xs text-slate-500">{option.description}</p>
+                  <p className="type-word text-slate-500">{option.description}</p>
                 </button>
               );
             })}
@@ -139,11 +140,11 @@ export default function AppearanceSettingsPage() {
         <div className="panel-header">
           <div className="flex items-center gap-2">
             <IconEye size={20} className="text-slate-400" />
-            <h2 className="text-heading-sm">ACCESSIBILITY</h2>
+            <h2 className="type-group">ACCESSIBILITY</h2>
           </div>
           <button
             onClick={resetAccessibility}
-            className="text-xs text-slate-500 hover:text-slate-400 font-mono"
+            className="type-key-rest text-slate-500 hover:text-slate-400"
           >
             Reset to defaults
           </button>
@@ -152,8 +153,8 @@ export default function AppearanceSettingsPage() {
           {/* Reduced Motion */}
           <div className="flex items-center justify-between py-3 border-b border-slate-800">
             <div>
-              <h3 className="font-medium text-slate-200">Reduce Motion</h3>
-              <p className="text-sm text-slate-500 mt-0.5">
+              <h3 className="type-body text-slate-200">Reduce Motion</h3>
+              <p className="type-word text-slate-500 mt-0.5">
                 Minimize animations throughout the interface
               </p>
             </div>
@@ -178,8 +179,8 @@ export default function AppearanceSettingsPage() {
           {/* High Contrast */}
           <div className="flex items-center justify-between py-3 border-b border-slate-800">
             <div>
-              <h3 className="font-medium text-slate-200">High Contrast</h3>
-              <p className="text-sm text-slate-500 mt-0.5">
+              <h3 className="type-body text-slate-200">High Contrast</h3>
+              <p className="type-word text-slate-500 mt-0.5">
                 Increase contrast for better visibility
               </p>
             </div>
@@ -204,8 +205,8 @@ export default function AppearanceSettingsPage() {
           {/* Large Text */}
           <div className="flex items-center justify-between py-3">
             <div>
-              <h3 className="font-medium text-slate-200">Large Text</h3>
-              <p className="text-sm text-slate-500 mt-0.5">
+              <h3 className="type-body text-slate-200">Large Text</h3>
+              <p className="type-word text-slate-500 mt-0.5">
                 Increase font sizes for easier reading
               </p>
             </div>
@@ -232,48 +233,48 @@ export default function AppearanceSettingsPage() {
       {/* Preview */}
       <section className="panel">
         <div className="panel-header">
-          <h2 className="text-heading-sm">PREVIEW</h2>
+          <h2 className="type-group">PREVIEW</h2>
         </div>
         <div className="panel-body">
           <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
             <div className="p-4 bg-slate-800 rounded-lg text-center">
               <div className="w-8 h-8 rounded-full bg-green-500 mx-auto mb-2" />
-              <span className="text-sm text-slate-300">Success</span>
+              <span className="type-word text-slate-300">Success</span>
             </div>
             <div className="p-4 bg-slate-800 rounded-lg text-center">
               <div className="w-8 h-8 rounded-full bg-amber-500 mx-auto mb-2" />
-              <span className="text-sm text-slate-300">Warning</span>
+              <span className="type-word text-slate-300">Warning</span>
             </div>
             <div className="p-4 bg-slate-800 rounded-lg text-center">
               <div className="w-8 h-8 rounded-full bg-red-500 mx-auto mb-2" />
-              <span className="text-sm text-slate-300">Error</span>
+              <span className="type-word text-slate-300">Error</span>
             </div>
             <div className="p-4 bg-slate-800 rounded-lg text-center">
               <div className="w-8 h-8 rounded-full bg-blue-500 mx-auto mb-2" />
-              <span className="text-sm text-slate-300">Info</span>
+              <span className="type-word text-slate-300">Info</span>
             </div>
           </div>
 
           <div className="mt-4 space-y-2">
-            <p className="text-sm text-slate-400">
+            <p className="type-body text-slate-400">
               Sample text at normal size. This helps you preview how content will appear.
             </p>
-            <p className="text-xs text-slate-500 font-mono">
+            <p className="type-word text-slate-500">
               MONO_LABEL: Sample monospace text for data display
             </p>
           </div>
 
-          <div className="mt-4 flex gap-2">
-            <button className="btn btn-primary">Primary</button>
+          <KeyRow className="key-row--start mt-4">
+            <button className="btn btn-primary type-key">Primary</button>
             <button className="btn btn-secondary">Secondary</button>
             <button className="btn btn-ghost">Ghost</button>
-          </div>
+          </KeyRow>
         </div>
       </section>
 
       {/* Keyboard Shortcut Hint */}
-      <div className="text-center text-sm text-slate-500">
-        <span className="font-mono bg-slate-800 px-2 py-1 rounded text-xs">?</span>
+      <div className="text-center type-word text-slate-500">
+        <span className="type-word bg-slate-800 px-2 py-1 rounded">?</span>
         {' '}to view keyboard shortcuts
       </div>
     </div>

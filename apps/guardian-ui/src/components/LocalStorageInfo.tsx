@@ -49,7 +49,7 @@ function AccordionItem({ title, icon, children, defaultOpen = false }: Accordion
         aria-expanded={isOpen}
       >
         <span className="text-[var(--color-copper-400)]">{icon}</span>
-        <span className="flex-1 font-medium text-[var(--color-steel-200)]">{title}</span>
+        <span className="flex-1 type-label text-[var(--color-steel-200)]">{title}</span>
         <IconChevronDown
           size={18}
           className={`text-[var(--color-steel-400)] transition-transform duration-200 ${
@@ -58,7 +58,7 @@ function AccordionItem({ title, icon, children, defaultOpen = false }: Accordion
         />
       </button>
       {isOpen && (
-        <div className="px-4 py-4 bg-[var(--color-steel-950)] text-[var(--color-steel-300)] text-sm leading-relaxed">
+        <div className="px-4 py-4 bg-[var(--color-steel-950)] text-[var(--color-steel-300)] type-word">
           {children}
         </div>
       )}
@@ -111,8 +111,8 @@ function BrowserStep({ browser, icon, steps }: BrowserStepProps) {
     <div className="flex items-start gap-3 p-3 rounded-lg bg-[var(--color-steel-900)] border border-[var(--color-steel-800)]">
       <span className="text-[var(--color-steel-300)] flex-shrink-0">{icon}</span>
       <div>
-        <div className="font-medium text-[var(--color-steel-200)] mb-1">{browser}</div>
-        <div className="text-xs text-[var(--color-steel-400)]">{steps}</div>
+        <div className="type-label text-[var(--color-steel-200)] mb-1">{browser}</div>
+        <div className="type-word text-[var(--color-steel-400)]">{steps}</div>
       </div>
     </div>
   );
@@ -132,7 +132,7 @@ export function LocalStorageInfo() {
         <div className="inline-flex items-center justify-center w-16 h-16 rounded-full bg-[var(--color-copper-500)]/10 border border-[var(--color-copper-500)]/30 mb-4">
           <IconDatabase size={32} className="text-[var(--color-copper-400)]" />
         </div>
-        <h2 className="text-2xl font-bold text-[var(--color-steel-100)] mb-2 font-[family-name:var(--font-space-grotesk)]">
+        <h2 className="type-part text-[var(--color-steel-100)] mb-2">
           {t('storage.title')}
         </h2>
         <p className="text-[var(--color-steel-400)]">
@@ -145,8 +145,8 @@ export function LocalStorageInfo() {
         <div className="flex items-start gap-3">
           <IconWarning size={24} className="text-yellow-400 flex-shrink-0 mt-0.5" />
           <div>
-            <h3 className="font-semibold text-yellow-400 mb-1">{t('storage.warning.title')}</h3>
-            <p className="text-yellow-200/80 text-sm">
+            <h3 className="type-label text-yellow-400 mb-1">{t('storage.warning.title')}</h3>
+            <p className="text-yellow-200/80 type-word">
               {t('storage.warning.text')}
             </p>
           </div>
@@ -154,7 +154,7 @@ export function LocalStorageInfo() {
       </div>
 
       {/* Intro */}
-      <p className="text-[var(--color-steel-300)] mb-6 leading-relaxed">
+      <p className="text-[var(--color-steel-300)] mb-6">
         {t('storage.intro')}
       </p>
 
@@ -228,23 +228,23 @@ export function LocalStorageInfo() {
         >
           <div className="space-y-4">
             <div className="p-3 rounded-lg bg-emerald-500/10 border border-emerald-500/30">
-              <h4 className="font-semibold text-emerald-400 mb-1">{t('storage.prevent.step1.title')}</h4>
-              <p className="text-emerald-200/80 text-sm">{t('storage.prevent.step1.text')}</p>
+              <h4 className="type-label text-emerald-400 mb-1">{t('storage.prevent.step1.title')}</h4>
+              <p className="text-emerald-200/80 type-word">{t('storage.prevent.step1.text')}</p>
             </div>
             
             <div className="p-3 rounded-lg bg-[var(--color-steel-900)] border border-[var(--color-steel-700)]">
-              <h4 className="font-semibold text-[var(--color-steel-200)] mb-1">{t('storage.prevent.step2.title')}</h4>
-              <p className="text-[var(--color-steel-400)] text-sm">{t('storage.prevent.step2.text')}</p>
+              <h4 className="type-label text-[var(--color-steel-200)] mb-1">{t('storage.prevent.step2.title')}</h4>
+              <p className="text-[var(--color-steel-400)] type-word">{t('storage.prevent.step2.text')}</p>
             </div>
             
             <div className="p-3 rounded-lg bg-[var(--color-steel-900)] border border-[var(--color-steel-700)]">
-              <h4 className="font-semibold text-[var(--color-steel-200)] mb-1">{t('storage.prevent.step3.title')}</h4>
-              <p className="text-[var(--color-steel-400)] text-sm">{t('storage.prevent.step3.text')}</p>
+              <h4 className="type-label text-[var(--color-steel-200)] mb-1">{t('storage.prevent.step3.title')}</h4>
+              <p className="text-[var(--color-steel-400)] type-word">{t('storage.prevent.step3.text')}</p>
             </div>
             
             <div className="p-3 rounded-lg bg-[var(--color-steel-900)] border border-[var(--color-steel-700)]">
-              <h4 className="font-semibold text-[var(--color-steel-200)] mb-1">{t('storage.prevent.step4.title')}</h4>
-              <p className="text-[var(--color-steel-400)] text-sm">{t('storage.prevent.step4.text')}</p>
+              <h4 className="type-label text-[var(--color-steel-200)] mb-1">{t('storage.prevent.step4.title')}</h4>
+              <p className="text-[var(--color-steel-400)] type-word">{t('storage.prevent.step4.text')}</p>
             </div>
           </div>
         </AccordionItem>
@@ -258,17 +258,17 @@ export function LocalStorageInfo() {
           
           <div className="space-y-4 mb-4">
             <div className="p-3 rounded-lg bg-[var(--color-copper-500)]/10 border border-[var(--color-copper-500)]/30">
-              <h4 className="font-semibold text-[var(--color-copper-400)] mb-1">{t('storage.clear.option1.title')}</h4>
-              <p className="text-[var(--color-copper-200)]/80 text-sm">{t('storage.clear.option1.text')}</p>
+              <h4 className="type-label text-[var(--color-copper-400)] mb-1">{t('storage.clear.option1.title')}</h4>
+              <p className="text-[var(--color-copper-200)]/80 type-word">{t('storage.clear.option1.text')}</p>
             </div>
             
             <div className="p-3 rounded-lg bg-[var(--color-steel-900)] border border-[var(--color-steel-700)]">
-              <h4 className="font-semibold text-[var(--color-steel-200)] mb-1">{t('storage.clear.option2.title')}</h4>
-              <p className="text-[var(--color-steel-400)] text-sm">{t('storage.clear.option2.text')}</p>
+              <h4 className="type-label text-[var(--color-steel-200)] mb-1">{t('storage.clear.option2.title')}</h4>
+              <p className="text-[var(--color-steel-400)] type-word">{t('storage.clear.option2.text')}</p>
             </div>
           </div>
 
-          <h4 className="font-medium text-[var(--color-steel-200)] mb-2">Browser-Specific Steps:</h4>
+          <h4 className="type-label text-[var(--color-steel-200)] mb-2">Browser-Specific Steps:</h4>
           <div className="grid gap-2">
             <BrowserStep
               browser="Chrome"

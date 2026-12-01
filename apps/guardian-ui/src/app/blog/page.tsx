@@ -42,7 +42,7 @@ function BlogCard({ post }: { post: PostEntry }) {
           {post.tags.map((tag) => (
             <span
               key={tag}
-              className="px-2 py-1 text-[0.9375rem] font-medium bg-emerald-500/10 text-emerald-100 rounded-full"
+              className="px-2 py-1 type-label bg-emerald-500/10 text-emerald-100 rounded-full"
             >
               {tag}
             </span>
@@ -50,7 +50,7 @@ function BlogCard({ post }: { post: PostEntry }) {
         </div>
 
         {/* Title */}
-        <h3 className="text-xl font-semibold text-white mb-2 underline-offset-4 group-hover:underline">
+        <h3 className="type-entry text-white mb-2 underline-offset-4 group-hover:underline">
           {post.title}
         </h3>
 
@@ -58,7 +58,7 @@ function BlogCard({ post }: { post: PostEntry }) {
         <p className="text-slate-200 mb-4 flex-grow">{post.description}</p>
 
         {/* Meta */}
-        <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-base text-slate-300">
+        <div className="flex flex-wrap items-center gap-x-4 gap-y-1 type-word text-slate-300">
           <span className="flex items-center gap-1">
             <IconClock size={14} />
             {post.date}
@@ -71,7 +71,7 @@ function BlogCard({ post }: { post: PostEntry }) {
         </div>
 
         {/* Read More */}
-        <div className="mt-4 flex items-center gap-2 text-[#34d399] [html.light_&]:text-[#064e3b] text-base font-medium group-hover:gap-3 transition-all">
+        <div className="mt-4 flex items-center gap-2 text-[#34d399] [html.light_&]:text-[#064e3b] type-label group-hover:gap-3 transition-all">
           Read article
           <IconChevronRight size={16} />
         </div>
@@ -94,14 +94,14 @@ export default function BlogPage() {
             <div className="flex items-center gap-4">
               <Link
                 href="/"
-                className="flex items-center gap-2 text-slate-300 hover:text-white"
+                className="type-key flex items-center gap-2 text-slate-300 hover:text-white"
               >
                 <IconChevronLeft size={20} />
                 <span className="hidden sm:inline">Back</span>
               </Link>
               <div className="flex items-center gap-2">
                 <IconFileText size={22} className="text-emerald-400" />
-                <h1 className="text-xl font-bold text-white">Blog</h1>
+                <h1 className="type-headline text-white">Blog</h1>
               </div>
             </div>
           </div>
@@ -112,10 +112,10 @@ export default function BlogPage() {
       <main className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
         {/* Hero */}
         <div className="text-center mb-12">
-          <h2 className="text-3xl font-bold text-white mb-4">
+          <h2 className="type-part text-white mb-4">
             SafeOS Guardian Blog
           </h2>
-          <p className="text-xl text-slate-200 max-w-2xl mx-auto">
+          <p className="type-body text-slate-200 max-w-2xl mx-auto">
             How SafeOS Guardian works and what it runs on your device, from the team at{' '}
             <a
               href="https://frame.dev"
@@ -156,7 +156,7 @@ export default function BlogPage() {
         {/* Subscribe CTA */}
         <section className="mt-16 text-center">
           <div className="p-8 bg-gradient-to-br from-emerald-500/10 to-blue-500/10 border border-emerald-500/30 rounded-2xl">
-            <h3 className="text-xl font-semibold text-white mb-4">
+            <h3 className="type-entry text-white mb-4">
               The code
             </h3>
             <p className="text-slate-200 mb-6">

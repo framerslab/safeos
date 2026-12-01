@@ -201,14 +201,14 @@ export default function ExportPage() {
     return (
       <div className="min-h-screen bg-slate-900 text-white flex items-center justify-center p-6">
         <div className="max-w-lg text-center">
-          <h1 className="text-2xl font-bold mb-3">No Monitoring Server (API) Online</h1>
+          <h1 className="type-headline mb-3">No Monitoring Server (API) Online</h1>
           <p className="text-slate-300 mb-6">
             SafeOS Guardian is running fully local/offline on this device. This page exports data from an optional monitoring server, which isn&apos;t available right now.
           </p>
           <div className="flex flex-col sm:flex-row gap-3 justify-center">
             <Link
               href="/history"
-              className="inline-flex items-center justify-center px-5 py-3 bg-emerald-600 hover:bg-emerald-500 rounded-lg transition-colors"
+              className="type-key inline-flex items-center justify-center px-5 py-3 bg-emerald-600 hover:bg-emerald-500 rounded-lg transition-colors"
             >
               Use Offline Export (History)
             </Link>
@@ -229,7 +229,7 @@ export default function ExportPage() {
     return (
       <div className="min-h-screen bg-slate-900 text-white flex items-center justify-center">
         <div className="text-center">
-          <h1 className="text-2xl font-bold mb-4">Please log in</h1>
+          <h1 className="type-headline mb-4">Please log in</h1>
           <Link href="/" className="text-emerald-400 hover:underline">
             Go to Home
           </Link>
@@ -249,8 +249,8 @@ export default function ExportPage() {
             </svg>
           </Link>
           <div>
-            <h1 className="text-xl font-bold text-white">Export Data</h1>
-            <p className="text-xs text-slate-400">Download your monitoring data</p>
+            <h1 className="type-headline text-white">Export Data</h1>
+            <p className="type-word text-slate-400">Download your monitoring data</p>
           </div>
         </div>
       </header>
@@ -269,7 +269,7 @@ export default function ExportPage() {
       <div className="max-w-3xl mx-auto p-4 sm:p-6 space-y-6">
         {/* Export Type Selection */}
         <div className="bg-slate-800/50 rounded-xl border border-slate-700/50 p-6">
-          <h2 className="text-lg font-semibold text-white mb-4">What to Export</h2>
+          <h2 className="type-entry text-white mb-4">What to Export</h2>
           <div className="grid sm:grid-cols-2 gap-3">
             {EXPORT_OPTIONS.map((option) => (
               <button
@@ -287,9 +287,9 @@ export default function ExportPage() {
               >
                 <div className="flex items-center gap-3 mb-2">
                   <span className="text-slate-300">{option.icon}</span>
-                  <span className="font-medium text-white">{option.label}</span>
+                  <span className="type-label text-white">{option.label}</span>
                 </div>
-                <p className="text-sm text-slate-400">{option.description}</p>
+                <p className="type-word text-slate-400">{option.description}</p>
               </button>
             ))}
           </div>
@@ -297,20 +297,20 @@ export default function ExportPage() {
 
         {/* Format & Options */}
         <div className="bg-slate-800/50 rounded-xl border border-slate-700/50 p-6">
-          <h2 className="text-lg font-semibold text-white mb-4">Export Options</h2>
+          <h2 className="type-entry text-white mb-4">Export Options</h2>
 
           <div className="grid sm:grid-cols-2 gap-4">
             {/* Format */}
             <div>
-              <label className="block text-sm font-medium text-slate-300 mb-2">Format</label>
+              <label className="block type-label text-slate-300 mb-2">Format</label>
               <div className="flex gap-2">
                 {selectedOption?.formats.map((format) => (
                   <button
                     key={format}
                     onClick={() => setSelectedFormat(format)}
-                    className={`px-4 py-2 rounded-lg text-sm font-medium transition-colors ${selectedFormat === format
-                      ? 'bg-emerald-500 text-white'
-                      : 'bg-slate-700 text-slate-300 hover:bg-slate-600'
+                    className={`px-4 py-2 rounded-lg transition-colors ${selectedFormat === format
+                      ? 'type-key bg-emerald-500 text-white'
+                      : 'type-key-rest bg-slate-700 text-slate-300 hover:bg-slate-600'
                       }`}
                   >
                     {format.toUpperCase()}
@@ -323,7 +323,7 @@ export default function ExportPage() {
             {['alerts', 'analysis'].includes(selectedType) && (
               <>
                 <div>
-                  <label className="block text-sm font-medium text-slate-300 mb-2">Start Date</label>
+                  <label className="block type-label text-slate-300 mb-2">Start Date</label>
                   <input
                     type="date"
                     value={dateRange.start}
@@ -332,7 +332,7 @@ export default function ExportPage() {
                   />
                 </div>
                 <div>
-                  <label className="block text-sm font-medium text-slate-300 mb-2">End Date</label>
+                  <label className="block type-label text-slate-300 mb-2">End Date</label>
                   <input
                     type="date"
                     value={dateRange.end}
@@ -350,7 +350,7 @@ export default function ExportPage() {
           <button
             onClick={handleExport}
             disabled={isExporting}
-            className="px-6 py-3 bg-gradient-to-r from-emerald-500 to-cyan-500 text-white rounded-lg font-medium hover:opacity-90 transition-opacity disabled:opacity-50 disabled:cursor-not-allowed flex items-center gap-2"
+            className="px-6 py-3 bg-gradient-to-r from-emerald-500 to-cyan-500 text-white rounded-lg type-key hover:opacity-90 transition-opacity disabled:opacity-50 disabled:cursor-not-allowed flex items-center gap-2"
           >
             {isExporting ? (
               <>
@@ -376,8 +376,8 @@ export default function ExportPage() {
           <div className="flex items-start gap-3">
             <span className="text-blue-400">ℹ️</span>
             <div>
-              <h3 className="font-medium text-blue-300 mb-1">Your Data, Your Control</h3>
-              <p className="text-sm text-slate-400">
+              <h3 className="type-entry text-blue-300 mb-1">Your Data, Your Control</h3>
+              <p className="type-body text-slate-400">
                 Server exports contain your account data. Full Data Export includes your profile,
                 sessions, owned monitoring settings and active choices, plus up to 1,000 streams
                 and 5,000 each of alerts and analysis results. Export browser-only history from History.

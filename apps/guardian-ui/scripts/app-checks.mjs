@@ -3573,7 +3573,7 @@ export async function checkApp(browser, baseUrl, outDir) {
             const least = option.includes(text.words) && width < 360 ? 15 : 16;
             check(text.size >= least - 0.5, `${where} is ${text.size} px, under ${least}`);
             check(!/mono/i.test(face(text.face)), `${where} is set in ${face(text.face)}`);
-            check(['400', '600'].includes(text.weight) || text.tag === 'h1', `${where} has weight ${text.weight}, not 400 or 600`);
+            check(['400', '700'].includes(text.weight) || text.tag === 'h1', `${where} has weight ${text.weight}, not 400 or 700`);
             const contrast = text.body ? 12 : 7;
             check(text.contrast >= contrast, `${where} has contrast ${text.contrast.toFixed(2)}, under ${contrast}`);
           }
@@ -3987,7 +3987,7 @@ export async function checkApp(browser, baseUrl, outDir) {
   // The words' sizes, faces, weights and colours at each layout width, then
   // every word of the dashboard measured, and its quiet words from their
   // own pixels.
-  const HEADING_TYPE = { 390: ['30px', '46px'], 820: ['40px', '60px'], 1280: ['48px', '72px'], 1920: ['52px', '78px'] };
+  const HEADING_TYPE = { 390: ['30px', '34px'], 820: ['40px', '46px'], 1280: ['48px', '52px'], 1920: ['52px', '56px'] };
   for (const width of LAYOUT_WIDTHS) {
     for (const look of LOOKS) {
       await open({ name: 'dashboard, readable', width, look }, async (page, context, check) => {
@@ -3996,7 +3996,7 @@ export async function checkApp(browser, baseUrl, outDir) {
         await page.evaluate(() => document.fonts.ready);
         const wide = width >= 1440;
         const body = wide ? ['20px', '30px'] : ['18px', '28px'];
-        const entry = wide ? ['22px', '34px'] : ['20px', '30px'];
+        const entry = wide ? ['22px', '28px'] : ['20px', '26px'];
         const keyInk = look === 'light' ? 'rgb(255, 255, 255)' : PAGE.dark;
         // [what, selector, face, weight, size, line, colour]; a null is not read.
         const parts = [
@@ -4004,8 +4004,8 @@ export async function checkApp(browser, baseUrl, outDir) {
           ['the line', '#dash-line', 'inter', '400', ...body, INK[look]],
           ['the statement', '.dash-statement', 'inter', '400', ...body, INK[look]],
           ['the new alerts sentence', 'p.dash-new', 'inter', '400', ...body, null],
-          ['the label of the ways', 'section.ways .dash-label', 'inter', '400', ...body, null],
-          ['the label of the alerts', 'section.since .dash-label', 'inter', '400', ...body, null],
+          ['the label of the ways', 'section.ways .dash-label', 'grotesk', '700', '16px', '24px', null],
+          ['the label of the alerts', 'section.since .dash-label', 'grotesk', '700', '16px', '24px', null],
           ["the key's label", '.dash-key-place .dash-key', 'inter', '700', '18px', null, keyInk],
           ["a way's name", '.way__name', 'grotesk', '700', ...entry, INK[look]],
           ["a way's line", '.way__line', 'inter', '400', '16px', '24px', QUIET[look]],
@@ -7113,7 +7113,10 @@ export async function checkApp(browser, baseUrl, outDir) {
       });
       check(seen.across === 1, `${seen.across} options stand across the bar's top line, not 1`);
       check(seen.before.content !== 'none' && seen.before.height === '24px', `the fade over the bar is ${JSON.stringify(seen.before)}`);
-      check(seen.lastWhole !== null && seen.top - seen.lastWhole <= 32, `the last whole option ends ${seen.lastWhole === null ? 'nowhere' : seen.top - seen.lastWhole} px above the bar`);
+      // The heading's two lines sit on the headline's 34 px lines, so the
+      // options stand 24 px higher than on 46 px lines and the cut option
+      // shows that much more above the bar.
+      check(seen.lastWhole !== null && seen.top - seen.lastWhole <= 48, `the last whole option ends ${seen.lastWhole === null ? 'nowhere' : seen.top - seen.lastWhole} px above the bar`);
       await choose(page, 'A baby');
       await toTheEnd(page);
       const end = await page.evaluate(() => {
@@ -7711,7 +7714,7 @@ export async function checkApp(browser, baseUrl, outDir) {
 
   // Setup's figures against the readable look: the type, every word's
   // contrast, the edges and glyphs, and the targets, in four states.
-  const HEADING_SIZES = { 390: ['30px', '46px'], 820: ['40px', '60px'], 1280: ['48px', '72px'], 1920: ['48px', '72px'] };
+  const HEADING_SIZES = { 390: ['30px', '34px'], 820: ['40px', '46px'], 1280: ['48px', '52px'], 1920: ['52px', '56px'] };
   const READABLE_STATES = [
     ['step1', 'step 1 at rest', FAKE_CAMERA, async () => {}],
     ['blocked', 'step 1 blocked', setupScript({ status: 'denied', set: { answer: 'NotAllowedError' } }), async (page) => {
@@ -7758,7 +7761,7 @@ export async function checkApp(browser, baseUrl, outDir) {
           }
           await typed('.setup-back', 'Inter', '700', '16px', '24px');
           if (state === 'step1' || state === 'blocked') {
-            await typed('.setup-skip', 'Inter', '700', '16px', '24px');
+            await typed('.setup-skip', 'Inter', '400', '16px', '24px');
             await typed('.setup-key', 'Inter', '700', '18px');
           }
           if (state === 'baby' || state === 'waiting') {
@@ -8655,8 +8658,8 @@ export async function checkApp(browser, baseUrl, outDir) {
   };
   const LIST_FIRST_STYLES = [
     styleOf('Space_Grotesk', '700', '16px', INK.dark), styleOf('Space_Grotesk', '400', '16px', QUIET.dark),
-    styleOf('Space_Grotesk', '600', '24px', INK.dark), styleOf('Inter', '400', '18px', INK.dark),
-    styleOf('Inter', '400', '16px', QUIET.dark), styleOf('Inter', '600', '16px', QUIET.dark),
+    styleOf('Space_Grotesk', '700', '30px', INK.dark), styleOf('Inter', '400', '18px', INK.dark),
+    styleOf('Inter', '400', '16px', QUIET.dark), styleOf('Space_Grotesk', '700', '16px', QUIET.dark),
     styleOf('Inter', '700', '16px', INK.dark),
   ];
   const LIST_FIRST_BOXES = [/^button\.settings-row$/, /^a\.settings-row$/, /^section\.set-group\..*set-group--headed/,

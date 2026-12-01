@@ -51,8 +51,8 @@
   gap: 6px;
   min-height: 3rem;
   padding: 6px 4px;
-  font-size: 1rem;
-  line-height: 1.4;
+  font-size: var(--type-word-size);
+  line-height: var(--type-word-line);
   font-weight: var(--weight-regular);
   text-align: center;
   color: var(--color-steel-50);
@@ -172,18 +172,19 @@
 }
 
 .watch-pet__name {
+  font-family: var(--font-display);
   margin: 0;
-  font-size: 1.125rem;
-  line-height: 1.55;
-  font-weight: 600;
+  font-size: var(--type-entry-size);
+  line-height: var(--type-entry-line);
+  font-weight: var(--weight-bold);
   overflow-wrap: anywhere;
 }
 
 .watch-pet__count,
 .watch-pet__line {
   margin: 0;
-  font-size: 1rem;
-  line-height: 1.5;
+  font-size: var(--type-word-size);
+  line-height: var(--type-word-line);
   color: var(--color-steel-50);
 }
 
@@ -193,8 +194,8 @@
 
 .watch-pet__limits {
   margin: 12px 0 0;
-  font-size: 1rem;
-  line-height: 1.5;
+  font-size: var(--type-word-size);
+  line-height: var(--type-word-line);
   color: var(--color-steel-50);
   text-wrap: pretty;
 }
@@ -204,8 +205,8 @@
   align-items: baseline;
   gap: 8px;
   margin: 0;
-  font-size: 1rem;
-  line-height: 1.5;
+  font-size: var(--type-word-size);
+  line-height: var(--type-word-line);
   color: var(--color-steel-50);
 }
 
@@ -231,9 +232,9 @@
   background: transparent;
   color: var(--color-steel-50);
   font-family: var(--font-sans);
-  font-size: 1rem;
-  line-height: 1.5;
-  font-weight: 400;
+  font-size: var(--type-word-size);
+  line-height: var(--type-word-line);
+  font-weight: var(--weight-regular);
   text-decoration: none;
   white-space: nowrap;
   cursor: pointer;
@@ -378,9 +379,9 @@
 .watch-dialog__heading {
   margin: 0;
   font-family: var(--font-display);
-  font-weight: 600;
-  font-size: 1.25rem;
-  line-height: 1.75rem;
+  font-weight: var(--weight-bold);
+  font-size: var(--type-entry-size);
+  line-height: var(--type-entry-line);
 }
 
 .watch-dialog__list {
@@ -443,15 +444,16 @@
 }
 
 .watch-dialog__name {
-  font-size: 1.125rem;
-  line-height: 1.55;
-  font-weight: 600;
+  font-family: var(--font-display);
+  font-size: var(--type-entry-size);
+  line-height: var(--type-entry-line);
+  font-weight: var(--weight-bold);
   overflow-wrap: anywhere;
 }
 
 .watch-dialog__count {
-  font-size: 1rem;
-  line-height: 1.5;
+  font-size: var(--type-word-size);
+  line-height: var(--type-word-line);
 }
 
 .watch-dialog__pet .watch-for__check {

@@ -60,7 +60,7 @@ const termsSections: TermSection[] = [
     content: (
       <div className="space-y-3">
         <div className="bg-amber-500/10 border border-amber-500/20 rounded-lg p-4">
-          <p className="text-amber-300 font-medium flex items-center gap-2">
+          <p className="text-amber-300 type-label flex items-center gap-2">
             <IconAlertTriangle size={18} className="text-amber-400 flex-shrink-0" />
             This service is provided &quot;as is&quot; without warranty of any kind.
           </p>
@@ -70,7 +70,7 @@ const termsSections: TermSection[] = [
           Motion detection might miss events. Alerts might not trigger. AI analysis 
           might be wrong.
         </p>
-        <p className="font-medium text-white">
+        <p className="type-label text-white">
           Do NOT rely solely on this tool for safety-critical monitoring.
         </p>
       </div>
@@ -169,7 +169,7 @@ const termsSections: TermSection[] = [
           <li>Use it for any illegal surveillance activities</li>
           <li>Attempt to reverse-engineer for malicious purposes</li>
         </ul>
-        <p className="text-sm text-slate-500">
+        <p className="type-body text-slate-500">
           Note: Since your camera feed never reaches us, we have no way to enforce these rules
           technically. This is a moral and legal obligation you accept.
         </p>
@@ -227,17 +227,17 @@ export default function TermsPage() {
           <div className="inline-flex items-center justify-center w-16 h-16 rounded-2xl bg-blue-500/10 border border-blue-500/20 mb-6">
             <IconFileText size={32} className="text-blue-400" />
           </div>
-          <h1 className="text-3xl md:text-4xl font-bold text-white font-[family-name:var(--font-space-grotesk)] mb-4">
+          <h1 className="type-headline text-white mb-4">
             Terms of Service
           </h1>
-          <p className="text-lg text-slate-400">
+          <p className="type-body text-slate-400">
             Plain-language terms for a free service.
           </p>
         </div>
 
         {/* Key Points Summary */}
         <div className="bg-blue-500/5 border border-blue-500/20 rounded-xl p-6 mb-10">
-          <h2 className="text-lg font-semibold text-blue-400 mb-3 font-[family-name:var(--font-space-grotesk)]">
+          <h2 className="type-entry text-blue-400 mb-3">
             Key Points
           </h2>
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
@@ -246,8 +246,8 @@ export default function TermsPage() {
                 <IconHeart size={16} className="text-emerald-400" />
               </div>
               <div>
-                <p className="text-sm font-medium text-white">Free on safeos.sh</p>
-                <p className="text-xs text-slate-400">No account, no paid tier</p>
+                <p className="type-label text-white">Free on safeos.sh</p>
+                <p className="type-body text-slate-400">No account, no paid tier</p>
               </div>
             </div>
             <div className="flex items-start gap-3">
@@ -255,8 +255,8 @@ export default function TermsPage() {
                 <IconAlertTriangle size={16} className="text-amber-400" />
               </div>
               <div>
-                <p className="text-sm font-medium text-white">No Warranty</p>
-                <p className="text-xs text-slate-400">Use at your own risk</p>
+                <p className="type-label text-white">No Warranty</p>
+                <p className="type-word text-slate-400">Use at your own risk</p>
               </div>
             </div>
             <div className="flex items-start gap-3">
@@ -264,8 +264,8 @@ export default function TermsPage() {
                 <IconShield size={16} className="text-purple-400" />
               </div>
               <div>
-                <p className="text-sm font-medium text-white">Use Responsibly</p>
-                <p className="text-xs text-slate-400">Don&apos;t be creepy</p>
+                <p className="type-label text-white">Use Responsibly</p>
+                <p className="type-word text-slate-400">Don&apos;t be creepy</p>
               </div>
             </div>
             <div className="flex items-start gap-3">
@@ -273,8 +273,8 @@ export default function TermsPage() {
                 <IconCheck size={16} className="text-cyan-400" />
               </div>
               <div>
-                <p className="text-sm font-medium text-white">Supplement Only</p>
-                <p className="text-xs text-slate-400">Don&apos;t replace supervision</p>
+                <p className="type-label text-white">Supplement Only</p>
+                <p className="type-word text-slate-400">Don&apos;t replace supervision</p>
               </div>
             </div>
           </div>
@@ -287,10 +287,10 @@ export default function TermsPage() {
               key={i}
               className="pb-8 border-b border-white/5 last:border-0"
             >
-              <h2 className="text-lg font-semibold text-white mb-4 font-[family-name:var(--font-space-grotesk)]">
+              <h2 className="type-part text-white mb-4">
                 {section.title}
               </h2>
-              <div className="text-slate-400 leading-relaxed">
+              <div className="text-slate-400 type-body">
                 {section.content}
               </div>
             </section>
@@ -299,7 +299,7 @@ export default function TermsPage() {
 
         {/* Contact */}
         <section className="mt-12 pt-8 border-t border-white/5">
-          <h2 className="text-lg font-semibold text-white mb-4 font-[family-name:var(--font-space-grotesk)]">
+          <h2 className="type-part text-white mb-4">
             Questions?
           </h2>
           <p className="text-slate-400">
@@ -314,7 +314,7 @@ export default function TermsPage() {
         </section>
 
         {/* Last Updated */}
-        <div className="text-center text-sm text-slate-500 mt-12">
+        <div className="text-center type-word text-slate-500 mt-12">
           Last updated: November 2026
         </div>
       </div>

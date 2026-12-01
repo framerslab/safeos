@@ -20,16 +20,16 @@ export default function GalleryPage() {
         <div className="mb-6">
           <Link
             href="/lost-found"
-            className="inline-flex items-center gap-2 text-[var(--color-steel-400)] hover:text-white transition-colors mb-4"
+            className="type-key inline-flex items-center gap-2 text-[var(--color-steel-400)] hover:text-white transition-colors mb-4"
           >
             <IconArrowLeft size={16} />
             Back to Lost & Found
           </Link>
           
-          <h1 className="text-2xl font-bold text-white mb-2">
+          <h1 className="type-headline text-white mb-2">
             Possible sightings
           </h1>
-          <p className="text-[var(--color-steel-400)]">
+          <p className="type-body text-[var(--color-steel-400)]">
             The pictures the watch saved when what it saw was like your pet’s photos.
           </p>
         </div>

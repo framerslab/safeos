@@ -22,13 +22,13 @@ export function ModelDownloadProgress({ onReady, onError, compact, className = '
 
   return (
     <section aria-label="Detection model" className={`rounded-xl border border-slate-700 bg-slate-800/50 ${compact ? 'p-3' : 'p-6'} ${className}`}>
-      <h3 className="font-medium text-white">Person and animal detection</h3>
-      <p className="mt-2 text-sm text-slate-400">
+      <h3 className="type-entry text-white">Person and animal detection</h3>
+      <p className="mt-2 type-word text-slate-400">
         Security and Wildlife share COCO-SSD. Download {MODEL_SIZE_MB} MB from Google model storage.
         Detection runs on this device; camera frames are not part of the download.
       </p>
       {!setupComplete ? (
-        <Link href="/setup/" className="mt-4 inline-block text-emerald-400 underline">Complete setup before downloading</Link>
+        <Link href="/setup/" className="type-key-rest mt-4 inline-block text-emerald-400 underline">Complete setup before downloading</Link>
       ) : status === 'ready' ? (
         saved ? (
           <p role="status" className="mt-3 text-emerald-400">Detection model ready. Saved for offline use unless browser storage is cleared or evicted.</p>
@@ -40,7 +40,7 @@ export function ModelDownloadProgress({ onReady, onError, compact, className = '
       ) : (
         <>
           {error && <p role="alert" className="mt-3 text-red-300">Download failed: {error}</p>}
-          <button type="button" onClick={download} className="mt-4 rounded-lg bg-emerald-600 px-4 py-2 text-white hover:bg-emerald-500 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-400">
+          <button type="button" onClick={download} className="type-key mt-4 rounded-lg bg-emerald-600 px-4 py-2 text-white hover:bg-emerald-500 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-400">
             {status === 'error' ? 'Retry model download' : 'Download detection model'}
           </button>
         </>
@@ -51,5 +51,5 @@ export function ModelDownloadProgress({ onReady, onError, compact, className = '
 
 export function ModelStatusBadge({ className = '' }: { className?: string }) {
   const { status } = useDetectionModel();
-  return <span className={`text-xs text-slate-300 ${className}`}>Model: {status === 'idle' ? 'Not downloaded' : status}</span>;
+  return <span className={`type-word text-slate-300 ${className}`}>Model: {status === 'idle' ? 'Not downloaded' : status}</span>;
 }

@@ -1101,23 +1101,25 @@ export default function HistoryPage() {
 
         {/* One Tab stop: the arrow keys, Home and End move between the tabs, and Enter or Space opens one. */}
         {hasServer && (
-          <div role="tablist" aria-label="History" className="history-tabs" onKeyDown={moveBetweenTabs}>
-            {VIEW_TABS.map(([mode, words]) => (
-              <button
-                key={mode}
-                id={`history-tab-${mode}`}
-                type="button"
-                role="tab"
-                aria-selected={viewMode === mode}
-                aria-controls="history-panel"
-                tabIndex={viewMode === mode ? 0 : -1}
-                className="history-tab"
-                onClick={() => { setViewMode(mode); setSelecting(false); setTicked(new Set()); setClearing(false); setProblem(null); }}
-              >
-                {words}
-              </button>
-            ))}
-          </div>
+          <KeyRow className="alert-pictures-keys--start">
+            <div role="tablist" aria-label="History" className="history-tabs" onKeyDown={moveBetweenTabs}>
+              {VIEW_TABS.map(([mode, words]) => (
+                <button
+                  key={mode}
+                  id={`history-tab-${mode}`}
+                  type="button"
+                  role="tab"
+                  aria-selected={viewMode === mode}
+                  aria-controls="history-panel"
+                  tabIndex={viewMode === mode ? 0 : -1}
+                  className="history-tab"
+                  onClick={() => { setViewMode(mode); setSelecting(false); setTicked(new Set()); setClearing(false); setProblem(null); }}
+                >
+                  {words}
+                </button>
+              ))}
+            </div>
+          </KeyRow>
         )}
 
         <div

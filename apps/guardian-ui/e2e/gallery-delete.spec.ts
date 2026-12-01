@@ -83,9 +83,14 @@ test('People\'s bar of ticked pictures stays one row at 320 px, with arrow keys 
   await page.getByRole('checkbox', { name: /^Select the picture from / }).first().check();
   await expect(page.getByText('1 selected', { exact: true })).toBeVisible();
 
-  // The gallery's head keeps Delete all and the downloads whole at 320 px.
+  // The gallery's head keeps Delete all and the downloads whole at 320 px. Ticking a picture
+  // scrolls the page to it, so each key is brought back into view before it is read.
   for (const name of ['Delete all 3 pictures', 'JSON', 'CSV']) {
-    await expect(page.locator('[data-people-head]').getByRole('button', { name, exact: true })).toBeInViewport({ ratio: 1 });
+    const key = page.locator('[data-people-head]').getByRole('button', { name, exact: true });
+    await key.scrollIntoViewIfNeeded();
+    await expect(key).toBeInViewport({ ratio: 1 });
+    // Brought into view up or down only: the page never scrolls sideways to show it.
+    expect(await page.evaluate(() => window.scrollX)).toBe(0);
   }
   const bar = page.locator('[data-people-select-bar]');
   const keys = ['Select all 3', 'Cancel', 'Delete 1 picture'].map((name) => bar.getByRole('button', { name, exact: true }));
@@ -182,7 +187,7 @@ test('Lost and Found\'s gallery asks before Delete all, counting what a filter h
   expect(left.map((frame) => frame.id)).toEqual(['saved-2']);
 });
 
-test('Lost and Found\'s tick boxes stand in 44 px targets, and Select all reads at 16 px', async ({ page, context }) => {
+test('Lost and Found\'s tick boxes stand in 44 px targets, and Select all reads as body, 18 px', async ({ page, context }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await seedDevice(context, { pictures: { noticeAnswered: true } });
   await seedSaved(page, 2, 0);
@@ -197,7 +202,8 @@ test('Lost and Found\'s tick boxes stand in 44 px targets, and Select all reads 
     expect(size && Math.round(size.width) === 24 && Math.round(size.height) === 24, `the box is ${size?.width} by ${size?.height} px`).toBe(true);
   }
   const words = await page.getByText('Select all (2)', { exact: true }).evaluate((el) => getComputedStyle(el).fontSize);
-  expect(words).toBe('16px');
+  // An option's words beside its tick box are body (styles/type.css).
+  expect(words).toBe('18px');
 });
 
 /** A tick box's drawn colours: its edge, its ground, and the tick's line when ticked. */

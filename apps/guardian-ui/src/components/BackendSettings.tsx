@@ -110,7 +110,7 @@ function ExpandableSection({
         onClick={() => setIsExpanded(!isExpanded)}
         className="flex items-center justify-between w-full px-4 py-3 text-left bg-slate-800/30 hover:bg-slate-800/50 transition-colors"
       >
-        <span className="flex items-center gap-2 text-sm font-medium text-slate-300">
+        <span className="flex items-center gap-2 type-label text-slate-300">
           {icon}
           {title}
         </span>
@@ -141,8 +141,8 @@ function TooltipInfo({ content, title }: { content: string; title?: string }) {
         <InfoIcon className="w-4 h-4" />
       </button>
       {isOpen && (
-        <div className="absolute z-50 left-1/2 -translate-x-1/2 bottom-full mb-2 w-64 p-3 bg-slate-800 border border-slate-600 rounded-lg shadow-xl text-xs text-slate-300">
-          {title && <p className="font-medium text-white mb-1">{title}</p>}
+        <div className="absolute z-50 left-1/2 -translate-x-1/2 bottom-full mb-2 w-64 p-3 bg-slate-800 border border-slate-600 rounded-lg shadow-xl type-word text-slate-300">
+          {title && <p className="type-label text-white mb-1">{title}</p>}
           <p className="whitespace-pre-wrap">{content}</p>
           <div className="absolute left-1/2 -translate-x-1/2 top-full -mt-1 w-2 h-2 bg-slate-800 border-r border-b border-slate-600 rotate-45" />
         </div>
@@ -160,13 +160,13 @@ function HostingBanner({ isLocalOnly }: { isLocalOnly: boolean }) {
           <GlobeIcon className={`w-5 h-5 ${isLocalOnly ? 'text-blue-400' : 'text-emerald-400'}`} />
         </div>
         <div className="flex-1">
-          <h3 className={`font-semibold text-sm ${isLocalOnly ? 'text-blue-300' : 'text-emerald-300'}`}>
+          <h3 className={`type-group ${isLocalOnly ? 'text-blue-300' : 'text-emerald-300'}`}>
             {isLocalOnly ? 'Offline-First (No Server Required)' : 'Connected to Monitoring Server'}
           </h3>
-          <p className="text-xs text-slate-400 mt-1 leading-relaxed">
+          <p className="type-word text-slate-400 mt-1">
             {isLocalOnly ? (
               <>
-                This app runs entirely in your browser - <span className="text-white font-medium">no server required!</span>
+                This app runs entirely in your browser - <span className="text-white type-label">no server required!</span>
                 {' '}All core monitoring features work offline. Optionally connect to a monitoring server for cloud history, webhooks, and remote alerts.
               </>
             ) : (
@@ -418,8 +418,8 @@ export function BackendSettings({ onClose, isModal = false, className = '' }: Ba
       {/* Header */}
       <div className="px-6 py-4 border-b border-slate-700/50 flex items-center justify-between">
         <div>
-          <h2 className="text-lg font-semibold text-white">Monitoring Server Configuration</h2>
-          <p className="text-xs text-slate-400 mt-0.5">
+          <h2 className="type-entry text-white">Monitoring Server Configuration</h2>
+          <p className="type-body text-slate-400 mt-0.5">
             Optional - The app works fully offline without a monitoring server
           </p>
         </div>
@@ -454,14 +454,14 @@ export function BackendSettings({ onClose, isModal = false, className = '' }: Ba
             }`}
           />
           <div className="flex-1">
-            <p className="text-sm font-medium text-white">
+            <p className="type-label text-white">
               {isConnected
                 ? 'Connected to Monitoring Server'
                 : isLocalOnly
                 ? 'Running in Local Mode'
                 : 'Disconnected'}
             </p>
-            <p className="text-xs text-slate-400">
+            <p className="type-word text-slate-400">
               {isConnected
                 ? 'All features available'
                 : isLocalOnly
@@ -479,8 +479,8 @@ export function BackendSettings({ onClose, isModal = false, className = '' }: Ba
           icon={<span className="text-blue-400">?</span>}
           defaultExpanded={isLocalOnly}
         >
-          <div className="text-xs text-slate-400 space-y-2">
-            <p className="text-slate-300 font-medium mb-2">
+          <div className="type-word text-slate-400 space-y-2">
+            <p className="text-slate-300 type-label mb-2">
               SafeOS Guardian uses advanced browser technologies:
             </p>
             <ul className="space-y-1.5">
@@ -509,7 +509,7 @@ export function BackendSettings({ onClose, isModal = false, className = '' }: Ba
                 <span>Service Worker enables full offline functionality</span>
               </li>
             </ul>
-            <p className="pt-2 text-emerald-400 font-medium">
+            <p className="pt-2 text-emerald-400 type-label">
               Your data never leaves your device unless you configure a server.
             </p>
           </div>
@@ -519,8 +519,8 @@ export function BackendSettings({ onClose, isModal = false, className = '' }: Ba
           title="What does the monitoring server provide?"
           icon={<span className="text-emerald-400">+</span>}
         >
-          <div className="text-xs text-slate-400 space-y-2">
-            <p className="text-slate-300 font-medium mb-2">
+          <div className="type-word text-slate-400 space-y-2">
+            <p className="text-slate-300 type-label mb-2">
               When connected to a SafeOS monitoring server, you get additional features:
             </p>
             <ul className="space-y-1.5">
@@ -560,8 +560,8 @@ export function BackendSettings({ onClose, isModal = false, className = '' }: Ba
           title="Deploy your own server"
           icon={<span className="text-orange-400">*</span>}
         >
-          <div className="text-xs text-slate-400 space-y-2">
-            <p className="text-slate-300 font-medium mb-2">
+          <div className="type-word text-slate-400 space-y-2">
+            <p className="text-slate-300 type-label mb-2">
               Want 24/7 server access? Deploy your own on Linode:
             </p>
             <ol className="list-decimal list-inside space-y-1.5">
@@ -575,7 +575,7 @@ export function BackendSettings({ onClose, isModal = false, className = '' }: Ba
                 href="https://www.linode.com/"
                 target="_blank"
                 rel="noopener noreferrer"
-                className="px-3 py-1.5 bg-slate-700 hover:bg-slate-600 rounded text-slate-300 transition-colors"
+                className="type-key-rest px-3 py-1.5 bg-slate-700 hover:bg-slate-600 rounded text-slate-300 transition-colors"
               >
                 Linode Signup
               </a>
@@ -583,7 +583,7 @@ export function BackendSettings({ onClose, isModal = false, className = '' }: Ba
                 href="https://github.com/framerslab/safeos/blob/master/docs/DEPLOYMENT.md"
                 target="_blank"
                 rel="noopener noreferrer"
-                className="px-3 py-1.5 bg-slate-700 hover:bg-slate-600 rounded text-slate-300 transition-colors"
+                className="type-key-rest px-3 py-1.5 bg-slate-700 hover:bg-slate-600 rounded text-slate-300 transition-colors"
               >
                 Documentation
               </a>
@@ -594,12 +594,12 @@ export function BackendSettings({ onClose, isModal = false, className = '' }: Ba
 
       {/* Configuration Form */}
       <div className="px-6 py-4 border-t border-slate-700/50 space-y-4">
-        <h3 className="text-sm font-medium text-slate-300">Server Configuration</h3>
+        <h3 className="type-group text-slate-300">Server Configuration</h3>
 
         {/* API URL */}
         <div>
           <div className="flex items-center gap-1 mb-1.5">
-            <label className="text-sm font-medium text-slate-300">
+            <label className="type-label text-slate-300">
               API URL
             </label>
             <TooltipInfo
@@ -628,7 +628,7 @@ Leave empty to use local-only mode."
         {/* WebSocket URL */}
         <div>
           <div className="flex items-center gap-1 mb-1.5">
-            <label className="text-sm font-medium text-slate-300">
+            <label className="type-label text-slate-300">
               WebSocket URL
             </label>
             <TooltipInfo
@@ -655,7 +655,7 @@ Example: wss://safeos-api.yourdomain.com"
           </div>
         </div>
 
-        <div className="text-sm text-slate-400">
+        <div className="type-body text-slate-400">
           <p>Model status comes from your SafeOS server. Configure Ollama on that server;
             your browser does not need access to the model server.</p>
           {testResults.ollama && <StatusIcon status={testResults.ollama} />}
@@ -666,21 +666,21 @@ Example: wss://safeos-api.yourdomain.com"
           <button
             onClick={handleTestAll}
             disabled={isTesting || (!apiUrl && !wsUrl && !ollamaUrl)}
-            className="px-4 py-2 text-sm font-medium text-slate-300 hover:text-white bg-slate-800 hover:bg-slate-700 border border-slate-700 rounded-lg transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+            className="px-4 py-2 type-key text-slate-300 hover:text-white bg-slate-800 hover:bg-slate-700 border border-slate-700 rounded-lg transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
           >
             {isTesting ? 'Testing...' : 'Test Connection'}
           </button>
           <button
             onClick={handleSave}
             disabled={!hasChanges}
-            className="px-4 py-2 text-sm font-medium text-white bg-emerald-600 hover:bg-emerald-500 rounded-lg transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+            className="px-4 py-2 type-key text-white bg-emerald-600 hover:bg-emerald-500 rounded-lg transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
           >
             Save Changes
           </button>
           {config.configured && (
             <button
               onClick={handleClear}
-              className="px-4 py-2 text-sm font-medium text-red-400 hover:text-red-300 hover:bg-red-500/10 rounded-lg transition-colors"
+              className="px-4 py-2 type-key text-red-400 hover:text-red-300 hover:bg-red-500/10 rounded-lg transition-colors"
             >
               Clear
             </button>
@@ -690,7 +690,7 @@ Example: wss://safeos-api.yourdomain.com"
 
       {/* Features */}
       <div className="px-6 py-4 border-t border-slate-700/50">
-        <h3 className="text-sm font-medium text-slate-300 mb-3">Feature Availability</h3>
+        <h3 className="type-group text-slate-300 mb-3">Feature Availability</h3>
         <div className="space-y-2">
           {BACKEND_FEATURES.map((feature) => {
             const isAvailable = feature.requiresOllama
@@ -714,7 +714,7 @@ Example: wss://safeos-api.yourdomain.com"
                   />
                   <div>
                     <div className="flex items-center gap-1">
-                      <p className={`text-sm ${isAvailable ? 'text-white' : 'text-slate-400'}`}>
+                      <p className={`type-word ${isAvailable ? 'text-white' : 'text-slate-400'}`}>
                         {feature.name}
                       </p>
                       {feature.setupHint && (
@@ -724,11 +724,11 @@ Example: wss://safeos-api.yourdomain.com"
                         />
                       )}
                     </div>
-                    <p className="text-xs text-slate-500">{feature.description}</p>
+                    <p className="type-word text-slate-500">{feature.description}</p>
                   </div>
                 </div>
                 {!isAvailable && (
-                  <span className="text-xs text-slate-500 bg-slate-700/50 px-2 py-0.5 rounded">
+                  <span className="type-word text-slate-500 bg-slate-700/50 px-2 py-0.5 rounded">
                     {feature.requiresOllama ? 'Needs Ollama' : 'Needs Monitoring Server'}
                   </span>
                 )}
@@ -740,8 +740,8 @@ Example: wss://safeos-api.yourdomain.com"
 
       {/* Local-Only Features Info */}
       <div className="px-6 py-4 border-t border-slate-700/50 bg-slate-800/30">
-        <h3 className="text-sm font-medium text-emerald-400 mb-2">Always Available (No Monitoring Server Required)</h3>
-        <ul className="grid grid-cols-2 gap-1.5 text-xs text-slate-400">
+        <h3 className="type-group text-emerald-400 mb-2">Always Available (No Monitoring Server Required)</h3>
+        <ul className="grid grid-cols-2 gap-1.5 type-word text-slate-400">
           <li className="flex items-center gap-1.5">
             <CheckIcon className="w-3.5 h-3.5 text-emerald-400" />
             Camera streaming
