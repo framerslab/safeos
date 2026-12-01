@@ -5,7 +5,8 @@
  * Crops each use page's picture to a 1200 by 630 JPEG with no words in it:
  * the camera picture of its recorded run's poster (Watching for the nap, pet
  * and elderly pages, Lost and Found for the lost pet page), or the Wildlife
- * page's capture. Chromium draws each crop into a canvas and saves it, so the
+ * page's capture. /uses/ gets its own card: the three pictures side by side.
+ * Chromium draws each crop into a canvas and saves it, so the
  * job needs no image tool beyond the browser the Pictures workflow installs.
  *
  * Each source is named with its SHA-256: a poster recorded again stops this
@@ -44,12 +45,21 @@ const WILDLIFE = {
   crop: { x: 29, y: 0, width: 739, height: 388 },
 };
 
+// /uses/ shows the three pictures side by side, each a 400 by 630 panel round
+// the kitten's head: Watching, Lost and Found with its box, and Wildlife.
+const USES_PANELS = [
+  { ...WATCHING, crop: { x: 656, y: 30, width: 640, height: 1008 } },
+  { ...LOST_FOUND, crop: { x: 476, y: 290, width: 269, height: 423 } },
+  { ...WILDLIFE, crop: { x: 411, y: 0, width: 246, height: 388 } },
+];
+
 const CARDS = [
-  ['baby-nap', WATCHING],
-  ['pet-out', WATCHING],
-  ['elderly-parent', WATCHING],
-  ['lost-pet', LOST_FOUND],
-  ['wildlife', WILDLIFE],
+  ['baby-nap', [WATCHING]],
+  ['pet-out', [WATCHING]],
+  ['elderly-parent', [WATCHING]],
+  ['lost-pet', [LOST_FOUND]],
+  ['wildlife', [WILDLIFE]],
+  ['uses', USES_PANELS],
 ];
 
 const out = process.argv[2];
@@ -62,31 +72,37 @@ mkdirSync(out, { recursive: true });
 const browser = await chromium.launch();
 try {
   const page = await browser.newPage();
-  for (const [slug, source] of CARDS) {
-    const bytes = readFileSync(path.join(APP, source.file));
-    const digest = createHash('sha256').update(bytes).digest('hex');
-    if (digest !== source.sha256) {
-      throw new Error(`${source.file} changed (sha256 ${digest}): measure its camera picture again before cropping its card`);
-    }
-    const type = source.file.endsWith('.webp') ? 'image/webp' : 'image/jpeg';
+  for (const [slug, sources] of CARDS) {
+    const panels = sources.map((source) => {
+      const bytes = readFileSync(path.join(APP, source.file));
+      const digest = createHash('sha256').update(bytes).digest('hex');
+      if (digest !== source.sha256) {
+        throw new Error(`${source.file} changed (sha256 ${digest}): measure its camera picture again before cropping its card`);
+      }
+      const type = source.file.endsWith('.webp') ? 'image/webp' : 'image/jpeg';
+      return { src: `data:${type};base64,${bytes.toString('base64')}`, crop: source.crop };
+    });
     const dataUrl = await page.evaluate(
-      async ({ src, crop, width, height }) => {
-        const image = new Image();
-        image.src = src;
-        await image.decode();
+      async ({ panels, width, height }) => {
         const canvas = document.createElement('canvas');
         canvas.width = width;
         canvas.height = height;
         const context = canvas.getContext('2d');
         context.imageSmoothingQuality = 'high';
-        context.drawImage(image, crop.x, crop.y, crop.width, crop.height, 0, 0, width, height);
+        const panelWidth = width / panels.length;
+        for (const [index, { src, crop }] of panels.entries()) {
+          const image = new Image();
+          image.src = src;
+          await image.decode();
+          context.drawImage(image, crop.x, crop.y, crop.width, crop.height, index * panelWidth, 0, panelWidth, height);
+        }
         return canvas.toDataURL('image/jpeg', 0.86);
       },
-      { src: `data:${type};base64,${bytes.toString('base64')}`, crop: source.crop, width: WIDTH, height: HEIGHT },
+      { panels, width: WIDTH, height: HEIGHT },
     );
     const file = path.join(out, `${slug}-card.jpg`);
     writeFileSync(file, Buffer.from(dataUrl.slice(dataUrl.indexOf(',') + 1), 'base64'));
-    console.log(`${file}: ${WIDTH} by ${HEIGHT}, from ${source.file}`);
+    console.log(`${file}: ${WIDTH} by ${HEIGHT}, from ${sources.map((source) => source.file).join(', ')}`);
   }
 } finally {
   await browser.close();

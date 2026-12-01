@@ -135,6 +135,11 @@ export const USES_PAGE = {
     'Free motion and sound alerts from an old phone, tablet or laptop: for a baby’s nap, a pet while you are out, an elderly parent, a lost pet or wildlife.',
   h1: 'Uses for an old phone, tablet or laptop with SafeOS',
   lead: 'SafeOS turns an old phone, tablet or laptop into a camera that sounds motion and sound alerts in its browser, free. Each use below has its own page: what it does for that use, how to set it up and what it cannot do.',
+  /** The picture of a shared link to /uses/: the three use pages' camera pictures side by side, with no words in it. */
+  socialCard: {
+    src: '/uses/uses-card.jpg',
+    alt: 'The kitten clip three times, side by side: in SafeOS’s camera picture, in Lost and Found’s with a box around a possible sighting, and on the Wildlife page.',
+  } satisfies UseSocialCard,
 };
 
 function pageWords(slug: UseSlug): UsePageWords {

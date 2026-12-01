@@ -38,7 +38,7 @@
 # there; a pull request that changes what the monitor draws commits them again.
 #
 # A fourth job, "Crop the use pages' cards", crops each use page's shared-link
-# card from committed pictures (scripts/use-cards.mjs) into the "use-cards"
+# card, and /uses/'s card of the three side by side, from committed pictures (scripts/use-cards.mjs) into the "use-cards"
 # artifact, committed under apps/guardian-ui/public/uses/ from there.
 #
 # The demos the home page plays (Lost and Found and Watching, under
@@ -496,7 +496,8 @@ jobs:
 
   # Each use page's shared-link card: a 1200 by 630 JPEG crop, with no words
   # in it, of the camera picture in its run's committed poster or the Wildlife
-  # capture (scripts/use-cards.mjs). It records nothing: it crops committed
+  # capture, and /uses/'s card of the three side by side
+  # (scripts/use-cards.mjs). It records nothing: it crops committed
   # files. The "use-cards" artifact is committed under
   # apps/guardian-ui/public/uses/.
   use-cards:
