@@ -671,7 +671,7 @@ describe('watching and alerting on one device', () => {
       ],
       [
         'Stay within earshot.',
-        'The alert is a sound on that device, so stay where you can hear it. An alert nobody acknowledges climbs five levels, each louder, and the top level repeats until it is acknowledged.',
+        'The alert is a sound on that device, so stay where you can hear it. A motion or sound alert nobody acknowledges climbs five levels, each louder, and the top level repeats until it is acknowledged.',
       ],
     ]);
     const section = words(one('#one-device'));
