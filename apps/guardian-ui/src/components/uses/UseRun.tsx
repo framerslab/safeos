@@ -17,7 +17,7 @@
  */
 
 import { useEffect, useRef, useState } from 'react';
-import { HOME_RUN_WIDE, mediaPath, type HomeRun, type RunLook, type RunSize } from '@/lib/home-runs';
+import { mediaPath, type HomeRun, type RunLook, type RunSize } from '@/lib/home-runs';
 import styles from './uses.module.css';
 
 type Intent = 'auto' | 'loop' | 'pause' | 'stop';
@@ -36,11 +36,14 @@ const offlineMessage = 'The recording needs a connection. Its picture shows the 
 const slowMessage = 'Press Play to load this recording.';
 const failedMessage = 'This recording did not load. Its picture shows the moment it records.';
 const PASSES = 2;
+// From 1280 px the frame is about 730 px wide, wide enough for the wide
+// recordings' smallest words to show at 14 px.
+const WIDE = '(min-width: 1280px)';
 
 function useEnvironment(wideAllowed: boolean) {
   const [environment, setEnvironment] = useState<Environment>();
   useEffect(() => {
-    const wide = matchMedia(HOME_RUN_WIDE);
+    const wide = matchMedia(WIDE);
     const systemLook = matchMedia('(prefers-color-scheme: dark)');
     const reduce = matchMedia('(prefers-reduced-motion: reduce)');
     const root = document.documentElement;
@@ -245,7 +248,7 @@ export function UseRun({ run, wide = true }: UseRunProps) {
             {(wide ? (['wide', 'square'] as const) : (['square'] as const)).flatMap((size) =>
               looks.map((look) => {
                 const file = run.variants[size][look].poster.webp;
-                const media = (size === 'wide' ? HOME_RUN_WIDE + ' and ' : wide ? '(width < 1280px) and ' : '')
+                const media = (size === 'wide' ? WIDE + ' and ' : wide ? '(width < 1280px) and ' : '')
                   + `(prefers-color-scheme: ${look})`;
                 return <source key={size + look} srcSet={mediaPath(file)} media={media} type="image/webp" />;
               }))}
