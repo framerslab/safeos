@@ -613,6 +613,9 @@ async function setUp(session: SessionState): Promise<void> {
   // A server token kept with no server, saved before SafeOS kept its server, is bound at once to the
   // address saved at this load, so no address saved while set-up waits receives it.
   const atLoad = session.get();
+  // The address saved as set-up starts: a saved session whose server is not known is asked about
+  // there, not at an address saved while set-up reads the session store.
+  const here = getApiUrl();
   const loadServer = serverToken(atLoad.sessionToken) && !atLoad.sessionServerUrl ? unconfirmedServer(atLoad.sessionToken) : null;
   session.write(work, { isLoading: true, ...(loadServer ? { sessionServerUrl: loadServer } : {}) });
 
@@ -666,7 +669,6 @@ async function setUp(session: SessionState): Promise<void> {
      * A saved session of the server at the address saved now comes first.
      */
     let otherServers: LocalSession | undefined;
-    const here = getApiUrl();
     if (localSession?.serverUrl && !sameServer(localSession.serverUrl, here)) {
       otherServers = localSession;
       try {

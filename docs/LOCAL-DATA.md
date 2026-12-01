@@ -52,11 +52,12 @@ cancels pending actions there. A server session belongs to the server that
 issued it. History, Webhooks, Export, Notifications, Test alerts, Admin, the
 live connection (on that server's host) and the session's own requests send its
 token only to that server; the address is compared by scheme, host (in any letter case, with or
-without its default port) and path. A session saved before SafeOS kept its
+without its default port) and path. The live connection comes back without a reload once the
+saved address names that server again. A session saved before SafeOS kept its
 server is bound, on the next load, to the server that takes its token; while no
 server answers for it, it stays with the address saved at that load, also on
 later loads, while the browser cannot read its saved sessions, and when another
-address is saved while its check waits. Restored while no address is saved, it
+address is saved while set-up reads or checks it. Restored while no address is saved, it
 goes to no server, and a server saved later gives this browser a new session. When the
 newly saved server cannot be reached, the session of the server used before
 stays on this device, its token goes nowhere, and saving that server's address

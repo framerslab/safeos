@@ -9,7 +9,7 @@
 'use client';
 
 import { useEffect, useRef, useState, useCallback } from 'react';
-import { getApiUrl, isStaticMode } from './env';
+import { getApiUrl, isStaticMode, onBackendConfigChanged } from './env';
 import { socketTokenFor } from './session-address';
 import { useAuthStore } from '../stores/auth-store';
 
@@ -255,6 +255,14 @@ export function useWebSocket(url: string, options: UseWebSocketOptions = {}) {
       disconnect();
     };
   }, [connect, disconnect, sessionToken]);
+
+  // A saved API address that names the session's server again lets the page connect without a
+  // reload; connect does nothing while a socket is open or opening, or while the address names
+  // another server.
+  useEffect(() => onBackendConfigChanged(() => {
+    reconnectAttemptsRef.current = 0;
+    connect();
+  }), [connect]);
 
   return {
     isConnected,
