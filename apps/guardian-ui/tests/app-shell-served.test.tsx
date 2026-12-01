@@ -124,3 +124,15 @@ it('opens each footer link to another site in a new tab on an app page, so a run
     ]);
   }
 });
+
+it('marks the footer link to the page being read as the current page, on a public page and an app page', () => {
+  const current = (pathname: string) =>
+    Array.from(pageAt(pathname).querySelectorAll('footer nav[aria-label="Site links"] a'))
+      .filter((link) => link.hasAttribute('aria-current'))
+      .map((link) => [words(link), link.getAttribute('aria-current')]);
+  expect(current('/uses/wildlife/')).toEqual([['Backyard wildlife', 'page']]);
+  expect(current('/uses/wildlife')).toEqual([['Backyard wildlife', 'page']]);
+  expect(current('/faq/')).toEqual([['FAQ', 'page']]);
+  expect(current('/uses/')).toEqual([]);
+  expect(current('/history/')).toEqual([]);
+});

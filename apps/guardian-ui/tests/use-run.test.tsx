@@ -1,0 +1,93 @@
+/** @jest-environment jsdom */
+/**
+ * The recorded run on a use's page, as it plays
+ *
+ * A recording that fails once it has played shows its poster again, with the
+ * failure's mark in the frame. A recording opened again at another look or
+ * width plays its two passes from the start, whatever the earlier file had
+ * played.
+ */
+
+import fs from 'fs';
+import path from 'path';
+import React from 'react';
+import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { UseRun } from '@/components/uses/UseRun';
+import type { HomeRun, HomeRunManifest } from '@/lib/home-runs';
+
+const manifest = JSON.parse(
+  fs.readFileSync(path.join(__dirname, '..', 'public', 'home', 'runs', 'runs.json'), 'utf8')
+) as HomeRunManifest;
+const run = manifest.runs.find(({ id }) => id === 'watching') as HomeRun;
+
+let seen: ((entries: Array<{ intersectionRatio: number }>) => void) | null = null;
+
+beforeEach(() => {
+  seen = null;
+  document.documentElement.className = '';
+  (window as unknown as { IntersectionObserver: unknown }).IntersectionObserver = class {
+    constructor(callback: (entries: Array<{ intersectionRatio: number }>) => void) {
+      seen = callback;
+    }
+    observe() {}
+    disconnect() {}
+  };
+  jest.spyOn(HTMLMediaElement.prototype, 'play').mockImplementation(() => Promise.resolve());
+  jest.spyOn(HTMLMediaElement.prototype, 'pause').mockImplementation(() => undefined);
+  Object.defineProperty(HTMLMediaElement.prototype, 'currentTime', { configurable: true, get: () => 0, set: () => undefined });
+});
+
+afterEach(() => {
+  cleanup();
+  jest.restoreAllMocks();
+});
+
+async function playing() {
+  const view = render(<UseRun run={run} />);
+  await act(async () => seen?.([{ intersectionRatio: 1 }]));
+  const video = view.container.querySelector('video') as HTMLVideoElement;
+  expect(video.getAttribute('src')).toMatch(/^\/home\/runs\/watching-/);
+  await act(async () => {
+    fireEvent.playing(video);
+  });
+  expect(screen.getByRole('button', { name: 'Pause the recording' })).toBeTruthy();
+  return { view, video };
+}
+
+it('shows the poster and the failure mark in the frame when the recording fails after it has played', async () => {
+  const { video } = await playing();
+  const frame = video.parentElement as HTMLElement;
+  expect((frame.querySelector('img') as HTMLImageElement).hidden).toBe(true);
+  await act(async () => {
+    fireEvent.error(video);
+  });
+  expect((frame.querySelector('img') as HTMLImageElement).hidden).toBe(false);
+  expect(video.hidden).toBe(true);
+  expect(frame.querySelector('.home-run__problem')).not.toBeNull();
+});
+
+it('plays two passes again after the look changes, counting from the new file', async () => {
+  const { view } = await playing();
+  let video = view.container.querySelector('video') as HTMLVideoElement;
+  // The first pass ends; the second starts.
+  await act(async () => {
+    fireEvent.ended(video);
+  });
+  const before = video.getAttribute('src');
+  // The look changes: the other look's file starts from its poster.
+  await act(async () => {
+    document.documentElement.classList.add('dark');
+  });
+  await act(async () => {});
+  video = view.container.querySelector('video') as HTMLVideoElement;
+  expect(video.getAttribute('src')).not.toBe(before);
+  await act(async () => {
+    fireEvent.playing(video);
+  });
+  // The new file's first pass ends: its second pass plays.
+  await act(async () => {
+    fireEvent.ended(video);
+  });
+  expect(video.getAttribute('src')).toMatch(/^\/home\/runs\/watching-.*-dark\.mp4$/);
+  expect(screen.getByRole('button', { name: 'Pause the recording' })).toBeTruthy();
+});

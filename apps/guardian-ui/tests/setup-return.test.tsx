@@ -125,7 +125,7 @@ it('running setup again keeps the way named', async () => {
   expect(words(lastKey())).toBe('Open People');
 });
 
-it("chooses A lost pet for Lost and Found's row and An empty place for People's, and none for the others", async () => {
+it("chooses A lost pet for Lost and Found's row and An empty place for People's and Wildlife's, and none for the others", async () => {
   await opened('/setup/?next=lost-found');
   expect(checked('A lost pet')).toBe(true);
   expect(checked('A pet')).toBe(false);
@@ -138,7 +138,13 @@ it("chooses A lost pet for Lost and Found's row and An empty place for People's,
   expect(checked('An empty place')).toBe(true);
   cleanup();
 
-  for (const address of ['/setup/?next=monitor', '/setup/?next=wildlife', '/setup/']) {
+  await opened('/setup/?next=wildlife');
+  expect(checkedNames()).toEqual(['An empty place']);
+  expect(words(lastKey())).toBe('Open Wildlife');
+  expect(useOnboardingStore.getState().selectedScenario).toBeNull();
+  cleanup();
+
+  for (const address of ['/setup/?next=monitor', '/setup/']) {
     await opened(address);
     expect(checkedNames()).toEqual([]);
     cleanup();

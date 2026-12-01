@@ -137,3 +137,38 @@ describe('the registry', () => {
     }
   });
 });
+
+describe('the use pages keep the name SafeOS as it is in a translated page', () => {
+  // The site's one not-medical sentence is written once, in its own component, for every page.
+  const MEDICAL = 'SafeOS is not a medical device:';
+  /** The words "SafeOS" stands in, outside any part a translation leaves as it is. */
+  const loose = (page: Document) => {
+    const found: string[] = [];
+    const walker = page.createTreeWalker(page.body, 4 /* NodeFilter.SHOW_TEXT */);
+    for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+      const text = node.textContent ?? '';
+      if (node.parentElement?.closest('script, style')) continue;
+      if (/SafeOS/.test(text) && !text.trim().startsWith(MEDICAL) && !node.parentElement?.closest('[translate="no"]')) found.push(text);
+    }
+    return found;
+  };
+
+  it.each(SLUGS)('on the page of the use "%s"', (slug) => {
+    // eslint-disable-next-line @typescript-eslint/no-var-requires
+    const UsePage = require('@/app/uses/[slug]/page').default as (props: { params: { slug: string } }) => React.ReactElement;
+    const page = served(renderToStaticMarkup(<UsePage params={{ slug }} />));
+    expect({ slug, loose: loose(page) }).toEqual({ slug, loose: [] });
+  });
+
+  it('on /uses/', () => {
+    // eslint-disable-next-line @typescript-eslint/no-var-requires
+    const UsesPage = require('@/app/uses/page').default as () => React.ReactElement;
+    expect(loose(served(renderToStaticMarkup(<UsesPage />)))).toEqual([]);
+  });
+
+  it('on the home page\'s use cards', () => {
+    // eslint-disable-next-line @typescript-eslint/no-var-requires
+    const { HomeUses } = require('@/components/home/HomeSections');
+    expect(loose(served(renderToStaticMarkup(<HomeUses />)))).toEqual([]);
+  });
+});
