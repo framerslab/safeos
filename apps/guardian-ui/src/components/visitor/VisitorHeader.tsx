@@ -19,6 +19,7 @@ import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { barePath } from '@/lib/visitor-routes';
 import { useSetupDone } from '@/lib/use-setup-done';
+import { USES_PATH, USES_TITLE } from '@/lib/uses';
 import { SiteMark } from './SiteMark';
 import { LookSwitch } from './LookSwitch';
 import { StartLink } from './StartLink';
@@ -31,6 +32,8 @@ interface HeaderLink {
   label: string;
   /** The page on which the link is marked as the page being read. */
   page?: string;
+  /** Marked on the pages under `page` too, as each use's page under /uses. */
+  section?: boolean;
   /** In the row from 1024 px only; under that the footer and the Menu hold it. */
   wide?: boolean;
 }
@@ -38,7 +41,7 @@ interface HeaderLink {
 // The row's links, in the order a first visit needs them.
 const LINKS: HeaderLink[] = [
   { href: '/how-it-works/', label: 'How it works', page: '/how-it-works' },
-  { href: '/#uses', label: 'Uses' },
+  { href: USES_PATH, label: USES_TITLE, page: '/uses', section: true },
   { href: '/tutorials/', label: 'Guides', page: '/tutorials' },
   { href: '/faq/', label: 'FAQ', page: '/faq' },
   { href: '/privacy/', label: 'Privacy', page: '/privacy', wide: true },
@@ -51,6 +54,12 @@ const MENU_LINKS: HeaderLink[] = [
   { href: '/about/', label: 'About SafeOS', page: '/about' },
   { href: '/blog/', label: 'Blog', page: '/blog' },
 ];
+
+/** Whether the link names the page being read, or the section it stands in. */
+function marksPage(link: HeaderLink, pathname: string): boolean {
+  if (!link.page) return false;
+  return pathname === link.page || (!!link.section && pathname.startsWith(`${link.page}/`));
+}
 
 // What takes focus when pressed and can be reached with Tab. The main content
 // takes focus on a press too (its tabindex of -1 lets the skip link move focus
@@ -265,7 +274,7 @@ export function VisitorHeader() {
               key={link.href}
               href={link.href}
               className={link.wide ? 'site-header__link site-header__link--wide' : 'site-header__link'}
-              aria-current={link.page && pathname === link.page ? 'page' : undefined}
+              aria-current={marksPage(link, pathname) ? 'page' : undefined}
             >
               {link.label}
             </Link>
@@ -307,7 +316,7 @@ export function VisitorHeader() {
             key={link.href}
             href={link.href}
             className="site-menu__row"
-            aria-current={link.page && pathname === link.page ? 'page' : undefined}
+            aria-current={marksPage(link, pathname) ? 'page' : undefined}
             onClick={closeMenu}
           >
             {link.label}

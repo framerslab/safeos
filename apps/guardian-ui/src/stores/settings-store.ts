@@ -377,13 +377,13 @@ export const DEFAULT_PRESETS: Record<PresetId, SecurityPreset> = {
   },
   
   // ==========================================================================
-  // Sleep Monitoring Presets - Ultra-sensitive, 100% local processing
+  // Sleep Monitoring Presets: the most sensitive settings, run in the browser
   // ==========================================================================
   
   infant_sleep: {
     id: 'infant_sleep',
     name: 'Infant Sleep Monitor',
-    description: 'Ultra-sensitive: 5px movement triggers alert. 100% local, instant response. For co-sleeping or nearby infant monitoring.',
+    description: 'Alerts on a small movement in the picture or a sound that stays loud. For a nap while you stay close enough to hear this device.',
     motionSensitivity: 98,
     audioSensitivity: 95,
     pixelThreshold: 2, // Very low percentage threshold

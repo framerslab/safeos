@@ -138,12 +138,21 @@ describe('sitemap', () => {
       generateStaticParams: () => Array<{ slug: string }>;
     };
     const builtPosts = new Set(generateStaticParams().map((p) => p.slug));
+    // eslint-disable-next-line @typescript-eslint/no-var-requires
+    const usePages = require('@/app/uses/[slug]/page') as { generateStaticParams: () => Array<{ slug: string }> };
+    const builtUses = new Set(usePages.generateStaticParams().map((p) => p.slug));
     const missing: string[] = [];
     for (const { url } of sitemap()) {
       const route = new URL(url).pathname.replace(/^\/|\/$/g, '');
       const post = route.match(/^blog\/([^/]+)$/);
       if (post) {
         if (!builtPosts.has(post[1])) missing.push(url);
+        continue;
+      }
+      // Each use's page is built from the uses registry by uses/[slug].
+      const use = route.match(/^uses\/([^/]+)$/);
+      if (use) {
+        if (!builtUses.has(use[1])) missing.push(url);
         continue;
       }
       const pageFile = path.join(APP_ROOT, 'src', 'app', route, 'page.tsx');

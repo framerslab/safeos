@@ -1,0 +1,415 @@
+/*
+ * The use pages and the use cards' names
+ *
+ * Built from the home page's own classes (styles/visitor.css: .home-part,
+ * .home-wrap, .home-h2, .home-h3, .home-p, .home-steps, .home-closing, the
+ * corner ticks) and the same tokens, so both looks hold by construction:
+ * the ink, the quiet tone, the edges and the green of the light and the dark
+ * look. Body text 18 px (20 px from 1440 px), every other word 16 px; 44 px
+ * press areas.
+ */
+
+/* A use's name on its card: the link to its page, bold with the 2 px green
+   underline 4 px under the words, 44 px tall. */
+.name {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  color: inherit;
+  text-decoration-line: underline;
+  text-decoration-color: var(--look-accent);
+  text-decoration-thickness: 2px;
+  text-underline-offset: 4px;
+}
+
+.name:hover {
+  text-decoration-thickness: 3px;
+}
+
+.name:focus-visible,
+.trail a:focus-visible,
+.page p a:focus-visible,
+.limits li a:focus-visible,
+.play:focus-visible {
+  outline: 2px solid var(--look-accent);
+  outline-offset: 2px;
+  border-radius: 2px;
+}
+
+/* Links in a sentence: underlined in the words' own colour, with 44 px of
+   press area through their padding, the line's height unchanged. */
+.page p a,
+.outside li a,
+.limits li a {
+  --inline-link-padding: max(0px, calc((44px - 1em) / 2));
+  display: inline;
+  padding-block: var(--inline-link-padding);
+  margin-block: calc(-1 * var(--inline-link-padding));
+  color: inherit;
+  text-decoration: underline;
+  text-underline-offset: 0.18em;
+  -webkit-box-decoration-break: clone;
+  box-decoration-break: clone;
+}
+
+.page p a:hover {
+  text-decoration-thickness: 2px;
+}
+
+/* The trail: one row of quiet 16 px words, Home and Uses underlined; the
+   page's own crumb ends in an ellipsis where the row is short. */
+.trail ol {
+  display: flex;
+  align-items: center;
+  min-width: 0;
+  margin: 0 0 8px;
+  padding: 0;
+  list-style: none;
+  color: var(--color-steel-200);
+  font-size: var(--type-word-size);
+  line-height: var(--type-word-line);
+  white-space: nowrap;
+}
+
+.trail li {
+  display: flex;
+  flex: none;
+  align-items: center;
+}
+
+.trail li:last-child {
+  flex: 0 1 auto;
+  min-width: 0;
+}
+
+.trail li:last-child span:last-child {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.trail a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  color: inherit;
+  text-decoration: underline;
+  text-underline-offset: 0.18em;
+}
+
+.trail .sep {
+  padding-inline: 8px;
+}
+
+/* =============================================================================
+   The first screen
+   ============================================================================= */
+
+.first {
+  padding-top: 16px;
+  padding-bottom: 40px;
+}
+
+.firstGrid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-items: start;
+}
+
+.page .h1 {
+  max-width: 18em;
+  text-align: left;
+}
+
+.limit,
+.lead {
+  margin-top: 16px;
+}
+
+.limit {
+  max-width: 35em;
+  margin-bottom: 0;
+  color: var(--color-steel-50);
+  font-size: var(--type-body-size);
+  line-height: 1.55;
+}
+
+.picture {
+  margin-top: 20px;
+}
+
+.key {
+  margin-top: 24px;
+}
+
+@media (min-width: 48em) {
+  .first {
+    padding-top: 24px;
+    padding-bottom: 56px;
+  }
+
+  .picture {
+    width: 100%;
+    max-width: 560px;
+  }
+}
+
+/* Desktop: the words in the left five of twelve columns, the recorded
+   screen in the right seven beside them. */
+@media (min-width: 64em) {
+  .first {
+    padding-bottom: 72px;
+  }
+
+  .firstGrid {
+    grid-template-columns: repeat(12, minmax(0, 1fr));
+    grid-template-rows: repeat(5, auto) 1fr;
+    column-gap: 24px;
+  }
+
+  .firstGrid > * {
+    grid-column: 1 / span 5;
+  }
+
+  .firstGrid > .picture {
+    grid-column: 6 / span 7;
+    grid-row: 1 / -1;
+    justify-self: end;
+    margin-top: 0;
+  }
+}
+
+@media (min-width: 1280px) {
+  .firstGrid > .picture[data-wide] {
+    max-width: 730px;
+  }
+}
+
+@media (min-width: 1441px) {
+  .firstGrid > .picture[data-wide] {
+    max-width: 820px;
+  }
+}
+
+/* =============================================================================
+   The recorded run, or the capture, inside the four green corner ticks
+   ============================================================================= */
+
+.run,
+.still {
+  min-width: 0;
+  margin: 0;
+}
+
+.frame {
+  position: relative;
+  aspect-ratio: 1;
+  background: var(--color-steel-900);
+}
+
+@media (min-width: 1280px) {
+  .run[data-wide] .frame {
+    aspect-ratio: 16 / 10;
+  }
+}
+
+.still .frame {
+  aspect-ratio: auto;
+}
+
+.poster,
+.frame video {
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
+.poster[hidden],
+.frame video[hidden] {
+  display: none;
+}
+
+.poster img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
+.still img {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+.frame[data-loading]::after {
+  position: absolute;
+  z-index: 1;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  height: 3px;
+  background: var(--look-accent);
+  transform-origin: left;
+  animation: loading 1.3s ease-in-out infinite;
+  content: '';
+}
+
+@keyframes loading {
+  from { transform: scaleX(0); }
+  to { transform: scaleX(1); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .frame[data-loading]::after {
+    animation: none;
+  }
+}
+
+:global(html.reduce-motion) .frame[data-loading]::after {
+  animation: none;
+}
+
+/* Play and Pause, under the frame on one row with the run's caption, on a
+   solid ground in the page's colour with the key's edge. */
+.foot {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  margin-top: 12px;
+}
+
+.footCaption {
+  flex: 1 1 auto;
+  min-width: 0;
+  padding-top: 10px;
+}
+
+.play {
+  flex: none;
+  min-width: 58px;
+  min-height: 44px;
+  padding: 9px 12px;
+  border: 1px solid var(--color-steel-300);
+  border-radius: var(--key-radius);
+  background: var(--color-steel-950);
+  color: var(--color-steel-50);
+  font-family: var(--font-sans);
+  font-size: var(--type-word-size);
+  line-height: var(--type-word-line);
+  font-weight: var(--weight-bold);
+  touch-action: manipulation;
+}
+
+.play:hover {
+  background: var(--color-steel-850);
+}
+
+.play:disabled {
+  cursor: default;
+}
+
+.caption {
+  margin-top: 12px;
+}
+
+/* The caption stays in the column on the narrowest phones (the home hero's
+   caption reaches into the margins there). */
+.foot .footCaption,
+.still .caption {
+  margin-inline: 0;
+  text-align: left;
+}
+
+/* =============================================================================
+   How to set it up, and what it cannot do
+   ============================================================================= */
+
+.howGrid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  row-gap: 32px;
+}
+
+.steps :global(.home-steps) {
+  max-width: 40em;
+}
+
+.outside {
+  margin-top: 32px;
+}
+
+.outside ul,
+.limits ul {
+  display: grid;
+  gap: 12px;
+  margin: 16px 0 0;
+  padding: 0 0 0 1.25em;
+}
+
+.outside li,
+.limits li {
+  max-width: 35em;
+  color: var(--color-steel-50);
+  font-size: var(--type-body-size);
+  line-height: 1.55;
+}
+
+.limits {
+  --color-steel-50: var(--visitor-panel-ink);
+  align-self: start;
+  padding: 24px;
+  border-radius: 12px;
+  background: var(--color-steel-900);
+}
+
+.limits :global(.home-h2) {
+  margin-bottom: 0;
+}
+
+@media (min-width: 64em) {
+  .howGrid {
+    grid-template-columns: repeat(12, minmax(0, 1fr));
+    column-gap: 24px;
+  }
+
+  .steps {
+    grid-column: 1 / span 7;
+  }
+
+  .limits {
+    grid-column: 8 / span 5;
+    padding: 32px;
+  }
+}
+
+/* =============================================================================
+   Questions, Read more and the /uses/ page
+   ============================================================================= */
+
+.questions {
+  display: grid;
+  gap: 28px;
+  max-width: 40em;
+}
+
+.questions :global(.home-p) {
+  margin-top: 8px;
+}
+
+.more {
+  display: grid;
+  gap: 4px;
+}
+
+.indexLead {
+  margin-top: 16px;
+  margin-bottom: 32px;
+}
+
+.cards :global(.home-use) .name {
+  font-size: inherit;
+}

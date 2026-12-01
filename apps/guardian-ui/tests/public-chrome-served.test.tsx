@@ -120,20 +120,23 @@ describe('with 58 stars counted on 18 November 2026', () => {
     const links = Array.from(header().querySelectorAll('.site-header__links a'));
     expect(links.map((link) => `${words(link)} ${bare(link.getAttribute('href'))}`)).toEqual([
       'How it works /how-it-works',
-      'Uses /#uses',
+      'Uses /uses',
       'Guides /tutorials',
       'FAQ /faq',
       'Privacy /privacy',
     ]);
   });
 
-  it('marks How it works, Guides, FAQ and Privacy as the page being read on their own pages', () => {
+  it('marks How it works, Uses, Guides, FAQ and Privacy as the page being read on their own pages, and Uses on each use\'s page', () => {
     const current = (pathname: string) =>
       Array.from(header(pathname).querySelectorAll('.site-header__links [aria-current="page"]')).map(words);
     expect(current('/how-it-works/')).toEqual(['How it works']);
     expect(current('/tutorials/')).toEqual(['Guides']);
     expect(current('/faq/')).toEqual(['FAQ']);
     expect(current('/privacy/')).toEqual(['Privacy']);
+    expect(current('/uses/')).toEqual(['Uses']);
+    expect(current('/uses/lost-pet/')).toEqual(['Uses']);
+    expect(current('/usesless/')).toEqual([]);
     expect(current('/')).toEqual([]);
   });
 
@@ -174,7 +177,7 @@ describe('with 58 stars counted on 18 November 2026', () => {
     expect(rows.map((row) => bare(row.getAttribute('href')))).toEqual([
       '/setup',
       '/how-it-works',
-      '/#uses',
+      '/uses',
       '/tutorials',
       '/faq',
       '/privacy',

@@ -532,14 +532,14 @@ describe('the calls beside the recorded runs', () => {
 describe('what people set it up for', () => {
   const entries = all('#uses ul.home-uses > li');
 
-  it('names five situations in order, each with its anchor on its H3', () => {
+  it('names five situations in order, each with its anchor on its H3 and its name linking its own page', () => {
     expect(words(one('#uses h2'))).toBe('What people set it up for');
-    expect(entries.map((entry) => `${entry.querySelector('h3')?.id}: ${words(entry.querySelector('h3'))}`)).toEqual([
-      "baby-nap: A baby's nap",
-      'pet-out: A pet while you are out',
-      'elderly-parent: An elderly parent',
-      'lost-pet: A lost pet near home',
-      'wildlife: Backyard wildlife',
+    expect(entries.map((entry) => `${entry.querySelector('h3')?.id}: ${words(entry.querySelector('h3'))} ${bare(entry.querySelector('h3 a')?.getAttribute('href'))}`)).toEqual([
+      "baby-nap: A baby's nap /uses/baby-nap",
+      'pet-out: A pet while you are out /uses/pet-out',
+      'elderly-parent: An elderly parent /uses/elderly-parent',
+      'lost-pet: A lost pet near home /uses/lost-pet',
+      'wildlife: Backyard wildlife /uses/wildlife',
     ]);
   });
 
@@ -553,7 +553,7 @@ describe('what people set it up for', () => {
       'Leave it watching for a short while. It can play a sound you recorded when it sees motion, and History lists each alert for when you are back.',
     ]);
     expect(body(2)).toEqual([
-      'Set it up together, with their agreement. It alerts in the room on motion, a loud sound or a set time of stillness. It cannot tell why nothing has moved or whether someone needs help. Reaching your own phone takes a server you run.',
+      'Set the device up together, with their agreement. It alerts in the room on motion, a loud sound or a set time of stillness. It cannot tell why nothing has moved or whether someone needs help, and it calls no one.',
     ]);
     expect(body(3)).toEqual([
       "Point a camera at the yard or the porch. SafeOS compares what it sees with the colours and shape in your pet's photos and alerts on a possible sighting. It cannot tell your pet from a look-alike, so post an alert on PawBoost or Petco Love Lost too.",
@@ -566,7 +566,8 @@ describe('what people set it up for', () => {
   it('carries the not-a-medical-device sentence once, under the baby entry, with its NIH link in a new tab', () => {
     const sentence = 'SafeOS is not a medical device: it does not monitor breathing and cannot prevent SIDS.';
     expect(count(sentence)).toBe(1);
-    const link = entries[0].querySelector('a');
+    // The entry's first link is its name, to its page; the sentence's link follows.
+    const link = entries[0].querySelector('p a');
     expect(words(link)).toBe('Safe-sleep guidance (NIH)');
     expect(link?.getAttribute('href')).toBe('https://safetosleep.nichd.nih.gov/reduce-risk/reduce');
     expect(link?.getAttribute('target')).toBe('_blank');

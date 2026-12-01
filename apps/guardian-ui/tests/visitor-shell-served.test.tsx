@@ -40,7 +40,7 @@ describe('visitor header, before script runs', () => {
     expect(bar.map((item) => `${item.getAttribute('aria-label') || words(item)} ${bare(item.getAttribute('href'))}`)).toEqual([
       'SafeOS Guardian, home /',
       'How it works /how-it-works',
-      'Uses /#uses',
+      'Uses /uses',
       'Guides /tutorials',
       'FAQ /faq',
       'Privacy /privacy',
@@ -141,11 +141,11 @@ describe('footer', () => {
     for (const group of groups) expect(group.querySelectorAll('ul > li > a').length).toBe(group.querySelectorAll('a').length);
     expect(links(groups[0])).toEqual(['Start setup /setup']);
     expect(links(groups[1])).toEqual([
-      "A baby's nap /#baby-nap",
-      'A pet while you are out /#pet-out',
-      'An elderly parent /#elderly-parent',
-      'A lost pet near home /#lost-pet',
-      'Backyard wildlife /#wildlife',
+      "A baby's nap /uses/baby-nap",
+      'A pet while you are out /uses/pet-out',
+      'An elderly parent /uses/elderly-parent',
+      'A lost pet near home /uses/lost-pet',
+      'Backyard wildlife /uses/wildlife',
     ]);
     expect(links(groups[2])).toEqual(['How it works /how-it-works', 'Guides /tutorials', 'FAQ /faq', 'Help /help', 'Blog /blog']);
     expect(links(groups[3])).toEqual([

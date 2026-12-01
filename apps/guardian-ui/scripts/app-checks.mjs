@@ -6239,7 +6239,7 @@ export async function checkApp(browser, baseUrl, outDir) {
 
   for (const look of LOOKS) {
     await open({ name: 'setup, chosen on opening', width: 390, look }, async (page, context, check) => {
-      for (const [next, want, key] of [['lost-found', ['A lost pet'], 'Open Lost and Found'], ['security', ['An empty place'], 'Open People'], ['monitor', [], null], ['wildlife', [], null], [null, [], null]]) {
+      for (const [next, want, key] of [['lost-found', ['A lost pet'], 'Open Lost and Found'], ['security', ['An empty place'], 'Open People'], ['monitor', [], null], ['wildlife', ['An empty place'], 'Open Wildlife'], [null, [], null]]) {
         await visit(page, next ? `/setup/?next=${next}` : '/setup/');
         await step1Shown(page);
         await continueOn(page);

@@ -88,3 +88,24 @@ export function articleGraph(data: ArticleData) {
     ],
   };
 }
+
+/**
+ * A breadcrumb trail on its own, for a page that is not an article (the use
+ * pages): Home first, the page last, each with its whole address.
+ */
+export function breadcrumbList(trail: { name: string; path: string }[]) {
+  return {
+    '@context': 'https://schema.org',
+    '@graph': [
+      {
+        '@type': 'BreadcrumbList',
+        itemListElement: trail.map((crumb, index) => ({
+          '@type': 'ListItem',
+          position: index + 1,
+          name: crumb.name,
+          item: `${SITE_URL}${crumb.path}`,
+        })),
+      },
+    ],
+  };
+}
