@@ -465,7 +465,8 @@ export default function HowItWorksPage() {
           <p>
             Once you agree to the model’s {N.modelMb} MB download, Lost and Found runs it too, after the same
             agreement as People and Wildlife. On each picture it compares, the model first reads its boxes on that very
-            picture, and every region that overlaps a box it draws round a person is skipped. For a pet saved as a dog
+            picture, and every region that overlaps a box it draws round a person is skipped. After each read the
+            model rests as long as the read took, so a slow device compares fewer pictures a second. For a pet saved as a dog
             or a cat, the regions give way to the model’s own dog or cat boxes, each grown by a tenth on every side,
             and only those are compared: the quick check of the whole picture is skipped, and a picture with no such
             box raises nothing. Each photo goes through the model when you add it. A photo whose only boxes are people

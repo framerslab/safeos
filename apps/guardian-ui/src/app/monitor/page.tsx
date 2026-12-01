@@ -301,6 +301,11 @@ export default function MonitorPage() {
 
   // The model reads one frame at a time; a check that comes while it reads is skipped.
   const readingBoxesRef = useRef(false);
+  // After each read the model rests as long as the read took, so on a slow
+  // device it reads at most half the time and leaves the rest to the page:
+  // the alerts' pictures, the meters and the controls. Lost and Found then
+  // compares fewer pictures a second.
+  const boxesRestUntilRef = useRef(0);
   // The watch and the pet as they are now, for a check that waited on the model.
   const lostFoundNowRef = useRef<{ watching: boolean; subjectId: string | null }>({ watching: false, subjectId: null });
   lostFoundNowRef.current = { watching: isLostFoundWatching, subjectId: activeSubject?.id ?? null };
@@ -315,13 +320,14 @@ export default function MonitorPage() {
     const matcher = matcherRef.current;
     let result: MatchResult | null;
     if (detectionModel.status === 'ready') {
-      if (readingBoxesRef.current) return;
+      if (readingBoxesRef.current || performance.now() < boxesRestUntilRef.current) return;
       const canvas = matcher.captureFrame(video);
       if (!canvas) return;
       const subjectId = activeSubject.id;
       const kind = activeSubject.type === 'pet' ? activeSubject.petKind ?? 'other' : null;
       let guide: FrameGuide | null = null;
       readingBoxesRef.current = true;
+      const readStarted = performance.now();
       try {
         guide = frameGuide(await readBoxes(canvas), kind, canvas.width, canvas.height);
       } catch {
@@ -329,6 +335,8 @@ export default function MonitorPage() {
         guide = null;
       } finally {
         readingBoxesRef.current = false;
+        const readEnded = performance.now();
+        boxesRestUntilRef.current = readEnded + (readEnded - readStarted);
       }
       const current = lostFoundNowRef.current;
       if (!current.watching || current.subjectId !== subjectId) return;
