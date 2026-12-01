@@ -17,6 +17,7 @@ import {
   cacheStream,
 } from './client-db';
 import { isStaticMode, getApiUrl } from './env';
+import { isServerToken, sessionTokenFor } from './session-address';
 
 // =============================================================================
 // Configuration
@@ -149,7 +150,7 @@ export async function syncPendingActions(): Promise<{
           method: action.method,
           headers: {
             'Content-Type': 'application/json',
-            'X-Session-Token': getSessionToken(),
+            'X-Session-Token': getSessionToken(apiUrl),
           },
           body: action.body ? JSON.stringify(action.body) : undefined,
         });
@@ -233,14 +234,21 @@ async function handleSyncResponse(action: string, data: any): Promise<boolean> {
 // Helper Functions
 // =============================================================================
 
-function getSessionToken(): string {
+/** The session token for the server at `apiUrl`, the address this sync sends to. */
+function getSessionToken(apiUrl: string): string {
   if (typeof localStorage === 'undefined') return '';
   
   try {
     const stored = localStorage.getItem('safeos-auth');
     if (stored) {
       const parsed = JSON.parse(stored);
-      return parsed.state?.sessionToken || '';
+      const state = parsed.state;
+      if (!state) return '';
+      // A server token kept here with no server is one whose binding storage refused to keep (the page
+      // binds it as it loads): it goes to no address.
+      if (isServerToken(state.sessionToken) && !state.sessionServerUrl) return '';
+      // A server session's token goes only to the server that issued it.
+      return sessionTokenFor(state, apiUrl) || '';
     }
   } catch {
     // Ignore

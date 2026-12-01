@@ -623,3 +623,24 @@ describe('Caddy preflight answer', () => {
     }
   });
 });
+
+it('leaves both the analysis result and job when the queued delete is refused, then lets the owner retry', async () => {
+  const id = await addAnalysis(aliceStream);
+  await db.run(
+    `INSERT INTO analysis_queue (id, stream_id, scenario, status, created_at)
+     VALUES (?, ?, 'baby', 'pending', ?)`,
+    [id, aliceStream, now()]
+  );
+  await db.exec(`CREATE TEMP TRIGGER refuse_queued_delete BEFORE DELETE ON analysis_queue
+    BEGIN SELECT RAISE(ABORT, 'Queued delete refused'); END`);
+  try {
+    expect((await call('DELETE', `/api/analysis/${id}`, { token: alice.token })).status).toBe(500);
+    expect(await db.get('SELECT id FROM analysis_queue WHERE id = ?', [id])).toEqual({ id });
+    expect(await db.get('SELECT id FROM analysis_results WHERE id = ?', [id])).toEqual({ id });
+  } finally {
+    await db.exec('DROP TRIGGER refuse_queued_delete');
+  }
+  expect((await call('DELETE', `/api/analysis/${id}`, { token: alice.token })).status).toBe(200);
+  expect(await db.get('SELECT id FROM analysis_queue WHERE id = ?', [id])).toBeFalsy();
+  expect(await db.get('SELECT id FROM analysis_results WHERE id = ?', [id])).toBeFalsy();
+});

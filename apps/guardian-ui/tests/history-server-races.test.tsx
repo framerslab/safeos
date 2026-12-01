@@ -8,7 +8,8 @@
  * way, every other Delete key is inactive. A delete the server refuses gives
  * focus back to the key that asked, and an analysis result's words name the
  * result's own keys. The tabs take one Tab stop, the arrow keys move between
- * them, and each names the panel it shows.
+ * them, and each names the panel it shows. A delete that answers just before
+ * the saved server address changes moves no focus on the new server's tab.
  */
 
 import React from 'react';
@@ -213,4 +214,86 @@ it('the tabs take one Tab stop, the arrow keys, Home and End move between them, 
   expect(await screen.findByText(RESULTS[0].description)).toBeTruthy();
   expect(screen.getAllByRole('tab').map((tab) => tab.tabIndex)).toEqual([-1, -1, 0]);
   expect(screen.getByRole('tabpanel').getAttribute('aria-labelledby')).toBe(tabs[2].id);
+});
+
+it('keeps an analysis read that finishes after a server alert delete', async () => {
+  const { take } = heldServer();
+  await openHistory('alerts');
+  await act(async () => { (await take(isAlerts)).resolve(answer(200, { alerts: ALERTS })); });
+  expect(await screen.findByText(ALERTS[0].message)).toBeTruthy();
+
+  fireEvent.click(within(row(ALERTS[0].message)).getByRole('button', { name: /^Delete alert: Motion, / }));
+  fireEvent.click(within(await screen.findByRole('alertdialog')).getByRole('button', { name: 'Delete alert' }));
+  const deleting = await take((request) => request.method === 'DELETE');
+  fireEvent.click(screen.getByRole('tab', { name: 'Server analysis' }));
+  const reading = await take(isResults);
+
+  await act(async () => { deleting.resolve(answer(200, { deleted: 'one' })); });
+  await act(async () => { reading.resolve(answer(200, { results: RESULTS })); });
+  expect(screen.queryByText('Reading History…')).toBeNull();
+  expect(screen.getByText(RESULTS[0].description)).toBeTruthy();
+});
+
+it('a server alert delete that answers after the person moved to Server analysis leaves focus and words on that tab', async () => {
+  const { take } = heldServer();
+  await openHistory('alerts');
+  await act(async () => { (await take(isAlerts)).resolve(answer(200, { alerts: ALERTS })); });
+  expect(await screen.findByText(ALERTS[0].message)).toBeTruthy();
+
+  fireEvent.click(within(row(ALERTS[0].message)).getByRole('button', { name: /^Delete alert: Motion, / }));
+  fireEvent.click(within(await screen.findByRole('alertdialog')).getByRole('button', { name: 'Delete alert' }));
+  const deleting = await take((request) => request.method === 'DELETE');
+  const analysis = screen.getByRole('tab', { name: 'Server analysis' });
+  analysis.focus();
+  fireEvent.click(analysis);
+  await act(async () => { (await take(isResults)).resolve(answer(200, { results: RESULTS })); });
+  expect(await screen.findByText(RESULTS[0].description)).toBeTruthy();
+
+  await act(async () => { deleting.resolve(answer(200, { deleted: 'one' })); });
+  await act(async () => { await new Promise((resolve) => setTimeout(resolve, 100)); });
+  expect(document.activeElement).toBe(analysis);
+  expect(screen.queryByText('Deleted 1 alert.')).toBeNull();
+  expect(screen.getByText(RESULTS[0].description)).toBeTruthy();
+});
+
+it('a server alert delete that answers just before the person moves to Server analysis moves no focus there', async () => {
+  const { take } = heldServer();
+  await openHistory('alerts');
+  await act(async () => { (await take(isAlerts)).resolve(answer(200, { alerts: ALERTS })); });
+  expect(await screen.findByText(ALERTS[0].message)).toBeTruthy();
+
+  fireEvent.click(within(row(ALERTS[0].message)).getByRole('button', { name: /^Delete alert: Motion, / }));
+  fireEvent.click(within(await screen.findByRole('alertdialog')).getByRole('button', { name: 'Delete alert' }));
+  const deleting = await take((request) => request.method === 'DELETE');
+  const analysis = screen.getByRole('tab', { name: 'Server analysis' });
+  // The delete answers; before the next frame the person moves to Server analysis.
+  await act(async () => { deleting.resolve(answer(200, { deleted: 'one' })); });
+  analysis.focus();
+  fireEvent.click(analysis);
+  await act(async () => { await new Promise((resolve) => setTimeout(resolve, 100)); });
+  expect(document.activeElement).toBe(analysis);
+});
+
+it.each([
+  ['answers deleted', 200],
+  ['is refused', 500],
+])('a server alert delete that %s just before the saved address changes in another tab moves no focus', async (_case, status) => {
+  const { take } = heldServer();
+  await openHistory('alerts');
+  await act(async () => { (await take(isAlerts)).resolve(answer(200, { alerts: ALERTS })); });
+  expect(await screen.findByText(ALERTS[0].message)).toBeTruthy();
+
+  fireEvent.click(within(row(ALERTS[0].message)).getByRole('button', { name: /^Delete alert: Motion, / }));
+  fireEvent.click(within(await screen.findByRole('alertdialog')).getByRole('button', { name: 'Delete alert' }));
+  const deleting = await take((request) => request.method === 'DELETE');
+  // The delete answers; before the next frame another tab saves a new server address.
+  await act(async () => { deleting.resolve(answer(status, status < 300 ? { deleted: 'one' } : { error: 'refused' })); });
+  const key = 'safeos_backend_config';
+  const newValue = JSON.stringify({ apiUrl: 'https://next.example' });
+  localStorage.setItem(key, newValue);
+  fireEvent(window, new StorageEvent('storage', { key, newValue }));
+  const before = document.activeElement;
+  await act(async () => { await new Promise((resolve) => setTimeout(resolve, 100)); });
+  expect(screen.queryByText(ALERTS[1].message)).toBeNull();
+  expect(document.activeElement).toBe(before);
 });

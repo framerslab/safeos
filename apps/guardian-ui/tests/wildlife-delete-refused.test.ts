@@ -47,3 +47,32 @@ it('answers deleted for a sighting whose delete was written', async () => {
   expect(useAnimalAlertStore.getState().detectionHistory.map((d) => d.id)).not.toContain('deer-kept');
   expect(JSON.parse(localStorage.getItem(STORE) ?? '{}').state.detectionHistory.map((d: { id: string }) => d.id)).not.toContain('deer-kept');
 });
+
+it('a one-time delete refusal leaves another tab’s newer saved list alone', async () => {
+  const at = Date.now();
+  useAnimalAlertStore.getState().addDetection({
+    id: 'sighting-to-keep', type: 'deer', displayName: 'Deer', sizeCategory: 'large', dangerLevel: 'low',
+    bbox: [0, 0, 10, 10], timestamp: at,
+  } as any);
+  const saved = JSON.parse(localStorage.getItem(STORE)!);
+  const first = saved.state.detectionHistory.find((entry: { id: string }) => entry.id === 'sighting-to-keep');
+  saved.state.detectionHistory = [{ ...first, id: 'sighting-from-other-tab' }, first];
+  const newer = JSON.stringify(saved);
+  localStorage.setItem(STORE, newer);
+
+  const write = localStorage.setItem.bind(localStorage);
+  let refused = false;
+  jest.spyOn(localStorage, 'setItem').mockImplementation((key, value) => {
+    if (key === STORE && !refused) {
+      refused = true;
+      throw new DOMException('The quota has been exceeded.', 'QuotaExceededError');
+    }
+    write(key, value);
+  });
+
+  const answer = await deleteEntries([{ source: 'wildlife', id: first.id, timestamp: at }]);
+  expect(answer.failed.map((entry) => entry.id)).toEqual([first.id]);
+  expect(useAnimalAlertStore.getState().detectionHistory.map((entry) => entry.id)).toContain(first.id);
+  expect(JSON.parse(localStorage.getItem(STORE)!).state.detectionHistory.map((entry: { id: string }) => entry.id))
+    .toEqual(['sighting-from-other-tab', first.id]);
+});

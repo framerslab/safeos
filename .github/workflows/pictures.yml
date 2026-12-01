@@ -36,6 +36,14 @@
 # shared-link card and provenance.json. They are uploaded as the run's
 # "home-pictures" artifact and committed under apps/guardian-ui/public/ from
 # there; a pull request that changes what the monitor draws commits them again.
+#
+# The demos the home page plays (Lost and Found and Watching, under
+# apps/guardian-ui/public/home/runs/) are recorded once and committed. The job
+# "Record the home page runs" runs only on a manual run with record set to
+# true (gh workflow run pictures.yml -f record=true); a pull request or a push
+# never records them, and no check fails because a source of a recording
+# changed. "Check the committed home runs" checks the committed files and
+# their hashes.
 
 name: Pictures
 
@@ -50,6 +58,11 @@ on:
         description: Routes to capture, separated by spaces
         required: true
         default: / /monitor/ /setup/ /settings/ /help/
+      record:
+        description: Record the home page demos again (Lost and Found and Watching)
+        type: boolean
+        required: false
+        default: false
   pull_request:
     types: [opened, labeled, synchronize, reopened]
     branches: [master]
@@ -69,6 +82,8 @@ jobs:
   # Playwright this app uses does not install its browsers.
   pictures:
     name: ${{ matrix.version == 'before' && 'Capture before pictures' || 'Capture pictures' }}
+    # A manual run that records the demos does nothing else.
+    if: ${{ !inputs.record }}
     strategy:
       fail-fast: false
       matrix:
@@ -267,6 +282,8 @@ jobs:
 
   setup-walks:
     name: Walk setup
+    # A manual run that records the demos does nothing else.
+    if: ${{ !inputs.record }}
     runs-on: ubuntu-24.04
     # Setup's two steps, walked on the pull request's own build in a job of
     # their own, so the capture of the other pages keeps inside its time.
@@ -328,6 +345,8 @@ jobs:
 
   home-captures:
     name: Capture the home page pictures
+    # A manual run that records the demos does nothing else.
+    if: ${{ !inputs.record }}
     runs-on: ubuntu-24.04
     # The home captures, the alert pictures in each state, width and look, then the probe.
     timeout-minutes: 45
@@ -471,8 +490,12 @@ jobs:
           if-no-files-found: error
           retention-days: 14
 
+  # The demos are recorded once, by hand, and committed. This job runs only on
+  # a manual run with record set to true; a pull request or a push never
+  # records them. See docs/DEVELOPMENT.md, "Recordings on the home page".
   record-home-runs:
     name: Record the home page runs
+    if: github.event_name == 'workflow_dispatch' && inputs.record
     runs-on: ubuntu-24.04
     timeout-minutes: 45
     defaults:
@@ -482,7 +505,7 @@ jobs:
       - name: Check out the recording source
         uses: actions/checkout@v4
         with:
-          ref: ${{ github.event_name == 'pull_request' && github.event.pull_request.head.sha || inputs.ref }}
+          ref: ${{ inputs.ref }}
           persist-credentials: false
 
       - name: Setup Node.js
@@ -556,6 +579,8 @@ jobs:
 
   check-home-runs:
     name: Check the committed home runs
+    # A manual run that records the demos does nothing else.
+    if: ${{ !inputs.record }}
     runs-on: ubuntu-24.04
     permissions:
       contents: read
@@ -578,9 +603,6 @@ jobs:
 
       - run: npm ci
 
-      - name: Check which files change the recording input digest
-        run: node scripts/home-run-inputs.mjs --prove-input-digest public
-
       - name: Check the source commit and producer artifact
         env:
           GH_TOKEN: ${{ github.token }}
@@ -598,8 +620,8 @@ jobs:
             echo "The producer artifact is no longer retained. The successful job and committed hashes still apply."
           fi
 
-      - name: Check source and file hashes of the committed runs
-        run: node scripts/home-run-inputs.mjs --verify-committed public
+      - name: Check the files and hashes of the committed runs
+        run: node scripts/home-run-inputs.mjs --verify-files public
 
       - name: Install ffmpeg
         if: ${{ !cancelled() }}

@@ -30,7 +30,15 @@ Each alert's picture leaves the row in `alert_picture` that says the person dele
 as Delete picture does, so a save of that picture that waits (for room, or behind
 another write) writes nothing afterwards; an alert whose own save failed, listed from
 memory, goes with the picture it shows. A sighting whose delete the browser refuses to
-write stays, and History says it could not be deleted.
+write stays in view. History reports the refusal and leaves the saved list from
+other tabs intact.
+
+People's gallery removes the thumbnails for each confirmed deletion as it happens.
+If the gallery cannot read the saved pictures again, it reports the read failure.
+A picture whose delete was refused keeps its retry message as you browse the open
+viewer. Close and Escape return keyboard focus to the picture's button, or to the
+gallery heading if that picture is gone, including when its delete finishes after
+the viewer closed.
 A delete names the entries at the press, so an alert a running watch adds meanwhile
 stays. Clear history counts from a full read of the stores each time it opens, and its
 age choices count at the time of that read: Delete deletes what the panel counted. A
@@ -38,6 +46,28 @@ read the browser refuses counts nothing and offers no choice. While a reload not
 stands (another tab updated SafeOS), every deleting key says "Reload this page before
 deleting." and acts on nothing, and a row's or the select bar's delete question open
 when the notice comes closes.
+
+Changing the saved server address clears the old server's History rows and
+cancels pending actions there. A server session belongs to the server that
+issued it. History, Webhooks, Export, Notifications, Test alerts, Admin, the
+live connection (on that server's host and port) and the session's own requests send its
+token only to that server; the address is compared by scheme, host (in any letter case, with or
+without its default port) and path. The live connection comes back without a reload once the
+saved address names that server again. A session saved before SafeOS kept its
+server is bound, on the next load, to the server that takes its token; while no
+server answers for it, it stays with the address saved at that load, also on
+later loads, while the browser cannot read its saved sessions, and when another
+address is saved while set-up reads or checks it. Restored while no address is saved, it
+goes to no server, and a server saved later gives this browser a new session. Kept by
+the browser, it is bound to the address saved as a page loads, so pages that start no set-up
+(History, Webhooks, Export, Admin) send it to no address saved later; when storage refuses
+to keep that binding, a sync sends it nowhere. When the
+newly saved server cannot be reached, the session of the server used before
+stays on this device, its token goes nowhere, and saving that server's address
+again uses it once more. Sign out ends a session at the server that issued it.
+A History delete that answers after you move to the other server tab leaves
+focus and its words with the tab you are on; one that answers just before
+another tab saves another server address moves no focus.
 
 **Settings → Data on this device → Clear all data on this device** clears the records in both SafeOS
 databases, including microphone recordings and uploaded sounds. It resets local

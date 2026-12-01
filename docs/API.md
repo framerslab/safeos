@@ -253,6 +253,14 @@ Resume a paused stream.
 
 All analysis routes: **signed in**. `GET /api/analysis`, `GET /api/analysis/:id` and `GET /api/analysis/stats/summary` return results of the caller's own streams only; another owner's result answers `404`.
 
+#### DELETE /api/analysis/:id
+
+Deletes the caller's analysis result and its queued job in one transaction.
+Returns `200` with `{ "deleted": "<id>" }` on success, `404` for a missing result
+or a result on someone else's stream, and `500` if the delete fails. A failed
+delete leaves both records available for a retry. A worker finishing a deleted
+job cannot put the result back.
+
 #### POST /api/analysis/frame
 Submit a frame for AI analysis.
 

@@ -110,12 +110,10 @@ def main():
     runs = json.loads(args.runs.read_text())["runs"] if args.runs else []
     poster_words = {}
     if runs:
-        expected.update({
-            f"home-readability-run-steps-390-{look}.png": "steps" for look in ("dark", "light")
-        })
+        # Both players play the square recordings at every width.
         poster_words = {
             f"home-readability-run-{run['id']}-{width}-{look}.png": [
-                word["word"] for word in run["variants"]["square" if width < 1280 else "wide"][look]["words"]
+                word["word"] for word in run["variants"]["square"][look]["words"]
             ]
             for run in runs
             for width in (320, 390, 768, 1024, 1280, 1440)
@@ -123,26 +121,19 @@ def main():
         }
         expected.update(dict.fromkeys(poster_words, "poster"))
     files = [source["file"] for source in sources]
-    # A run key the strip shows only in part at its start has a strip picture of its own.
-    expected.update({
-        file: "steps" for file in files
-        if any(file == f"home-readability-run-steps-{run['id']}-390-{look}.png"
-               for run in runs for look in ("dark", "light"))
-    })
     missing = expected.keys() - set(files)
     unexpected = set(files) - expected.keys()
     if missing or unexpected or len(files) != len(set(files)):
         errors.append(f"invalid home picture set: missing {sorted(missing)}, unexpected {sorted(unexpected)}"
                       f", {len(files) - len(set(files))} duplicates")
+    # Each player's title is sampled on the page's own picture.
     for width in (390, 1440):
         for look in ("dark", "light"):
-            files = {f"home-readability-{width}-{look}.png", f"home-readability-run-steps-{width}-{look}.png",
-                     *(f"home-readability-run-steps-{run['id']}-{width}-{look}.png" for run in runs)}
-            strip_views = [source["boxes"] for source in sources if source["file"] in files]
+            pages = [source["boxes"] for source in sources if source["file"] == f"home-readability-{width}-{look}.png"]
             for run in runs:
-                if not any(" ".join(box["name"] for box in boxes if box.get("runStep") == run["id"]) == run["key"]
-                           for boxes in strip_views):
-                    errors.append(f"{width} px {look}: missing {run['key']} step pixels")
+                if not any(" ".join(box["name"] for box in boxes if box.get("runTitle") == run["id"]) == run["key"]
+                           for boxes in pages):
+                    errors.append(f"{width} px {look}: missing {run['key']} title pixels")
     for source in sources:
         file = source["file"]
         card = expected.get(file)
@@ -169,8 +160,6 @@ def main():
         kinds = ["body"] if card else [kind for kind in FLOORS if kind != "poster"]
         if card == "poster":
             kinds = ["poster"]
-        if card == "steps":
-            kinds = ["label"]
         if card == "storage":
             kinds.append("label")
         for kind in kinds:

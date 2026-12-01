@@ -279,10 +279,7 @@ async function withOpenDisclosures(page, read) {
 // sampler tell a short glyph at 18 px from a longer glyph at a smaller size.
 function pageWordBoxes(disclosure) {
   const shell = document.querySelector('.visitor-shell');
-  const strip = shell.querySelector('.home-run__strip');
-  const root = disclosure === 'run-steps' ? strip
-    : disclosure ? shell.querySelector(`[data-card="${disclosure}"] .home-detection__body`) : shell;
-  const stripBounds = strip.getBoundingClientRect();
+  const root = disclosure ? shell.querySelector(`[data-card="${disclosure}"] .home-detection__body`) : shell;
   let clip;
   if (disclosure) {
     const rect = root.getBoundingClientRect();
@@ -322,11 +319,11 @@ function pageWordBoxes(disclosure) {
       const meaningful = /[\p{L}\p{N}]/u.test(label);
       for (const rect of rects) {
         if (rect.width < 1 || rect.height < 1) continue;
-        const run = element.closest('button[data-run]')?.dataset.run;
-        if (run && (rect.left < stripBounds.left || rect.right > stripBounds.right)) continue;
+        // A player's title names its run, so the sampler can find each title's letters.
+        const runTitle = element.closest('.home-run__title') ? element.closest('[data-player]')?.dataset.player : null;
         boxes.push({
           name: label, type: meaningful ? body ? 'body' : 'label' : 'glyph',
-          ...(run ? { runStep: run } : {}),
+          ...(runTitle ? { runTitle } : {}),
           size: parseFloat(style.fontSize),
           expectedInkHeight: rects.length === 1 ? metrics.actualBoundingBoxAscent + metrics.actualBoundingBoxDescent : null,
           ...rectangle(rect),
@@ -350,32 +347,45 @@ function pageWordBoxes(disclosure) {
   return { scale: window.devicePixelRatio, width: document.documentElement.clientWidth, height: document.documentElement.scrollHeight, boxes };
 }
 
-// Reads the calls under the recorded runs: the row of two links and the
-// sentence on People with its link, as a visitor sees them.
+// Reads the calls under the recorded runs as a visitor sees them: each
+// player's call on the row of its title, under its frame, and the sentence on
+// People with its link, once under both players.
 function readCalls() {
   const region = document.querySelector('.home-runs');
-  const row = region.querySelector('.home-run__calls');
   const line = region.querySelector('.home-run__people');
-  const caption = region.querySelector('[data-run-caption]');
+  const box = (element) => {
+    const rect = element.getBoundingClientRect();
+    return { left: rect.left, right: rect.right, top: rect.top, bottom: rect.bottom };
+  };
   const read = (link) => {
     const style = getComputedStyle(link);
-    const box = link.getBoundingClientRect();
     return {
       words: link.textContent.replace(/\s+/g, ' ').trim(),
       href: link.getAttribute('href'),
-      left: box.left, right: box.right, top: box.top, bottom: box.bottom,
+      ...box(link),
       targets: [...link.getClientRects()].map((rect) => rect.height),
       size: parseFloat(style.fontSize), weight: style.fontWeight, ink: style.color,
       underline: style.textDecorationLine, underlineColour: style.textDecorationColor, underlineThickness: style.textDecorationThickness,
       cut: link.scrollWidth > link.clientWidth + 1 || link.scrollHeight > link.clientHeight + 1,
     };
   };
+  const players = [...region.querySelectorAll('[data-player]')].map((player) => {
+    const call = player.querySelector('.home-run__call');
+    return {
+      id: player.dataset.player,
+      call: call ? read(call) : null,
+      title: box(player.querySelector('.home-run__title')),
+      frame: box(player.querySelector('.home-run__frame')),
+      captionInk: getComputedStyle(player.querySelector('[data-run-caption]')).color,
+      bottom: player.getBoundingClientRect().bottom,
+    };
+  });
   const lineStyle = line && getComputedStyle(line);
   return {
-    calls: row ? [...row.querySelectorAll('a')].map(read) : [],
-    captionBottom: caption.getBoundingClientRect().bottom,
-    captionInk: getComputedStyle(caption).color,
-    frameLeft: region.querySelector('.home-run__frame').getBoundingClientRect().left,
+    players,
+    calls: players.map(({ call }) => call).filter(Boolean),
+    captionInk: players[0]?.captionInk,
+    playersBottom: Math.max(...players.map(({ bottom }) => bottom)),
     line: line ? {
       words: line.textContent.replace(/\s+/g, ' ').trim(),
       top: line.getBoundingClientRect().top,
@@ -383,7 +393,7 @@ function readCalls() {
       rows: Math.round(line.getBoundingClientRect().height / parseFloat(lineStyle.lineHeight)),
       link: line.querySelector('a') ? read(line.querySelector('a')) : null,
     } : null,
-    arrows: region.querySelectorAll('[aria-label="Previous run"], [aria-label="Next run"]').length,
+    steps: region.querySelectorAll('[data-run]').length,
     sideways: document.documentElement.scrollWidth - document.documentElement.clientWidth,
   };
 }
@@ -522,13 +532,13 @@ export async function checkHomePage(browser, baseUrl, outDir) {
           footerStart: document.querySelector('footer nav a')?.textContent.trim(),
           background: getComputedStyle(document.body).backgroundColor,
           opacity,
-          poster: getComputedStyle(document.querySelector('.home-run__first-poster')).backgroundImage,
-          labels: [...document.querySelectorAll('.home-runs button[data-run]')].map((key) => key.textContent.trim()),
-          captions: document.querySelector('.home-runs noscript')?.textContent.trim(),
-          calls: [...document.querySelectorAll('.home-run__calls a, .home-run__people a')]
+          posters: [...document.querySelectorAll('.home-run__first-poster')].map((poster) => getComputedStyle(poster).backgroundImage),
+          labels: [...document.querySelectorAll('.home-runs .home-run__title')].filter(visible).map((title) => title.textContent.trim()),
+          captions: [...document.querySelectorAll('.home-runs [data-run-caption]')].filter(visible).map((caption) => caption.textContent.trim()),
+          calls: [...document.querySelectorAll('.home-run__call, .home-run__people a')]
             .map((link) => `${link.textContent.trim()} ${link.getAttribute('href')}${visible(link) ? '' : ' (not shown)'}`),
           people: document.querySelector('.home-run__people')?.textContent.replace(/\s+/g, ' ').trim(),
-          arrows: document.querySelectorAll('.home-runs [aria-label="Previous run"], .home-runs [aria-label="Next run"]').length,
+          steps: document.querySelectorAll('.home-runs [data-run]').length,
         };
       }, NEEDS_SCRIPT);
       expect(seen.h1 && seen.benefits === 3 && seen.statement, `first visit, scripts off, ${look}: the headline, benefits or statement is missing`);
@@ -541,12 +551,13 @@ export async function checkHomePage(browser, baseUrl, outDir) {
       expect(seen.footerStart === 'Start setup', `footer, scripts off, ${look}: the footer's start link reads "${seen.footerStart}"`);
       expect(seen.background === PAGE_COLOURS[look], `first visit, scripts off, ${look}: the page is ${seen.background}, not ${PAGE_COLOURS[look]}`);
       expect(seen.opacity === 1, `first visit, scripts off, ${look}: the headline's opacity is ${seen.opacity}`);
-      expect(seen.poster.includes(firstRun.variants.square[look].poster.webp.path), 'Scripts off: ' + firstRun.key + ' poster for ' + look);
-      expect(seen.labels.join(',') === runRecord.runs.map(({ key }) => key).join(','), 'Scripts off: every run label is present');
-      expect(runRecord.runs.slice(1).every(({ description }) => seen.captions?.includes(description)), 'Scripts off: every run caption is present');
+      expect(seen.posters.length === runRecord.runs.length && runRecord.runs.every((run, index) => seen.posters[index]?.includes(run.variants.square[look].poster.webp.path)),
+        'Scripts off: each player shows its own poster in ' + look + ': ' + seen.posters.join(', '));
+      expect(seen.labels.join(',') === runRecord.runs.map(({ key }) => key).join(','), 'Scripts off: every run title shows: ' + seen.labels.join(', '));
+      expect(seen.captions.join(' | ') === runRecord.runs.map(({ description }) => description).join(' | '), 'Scripts off: every run caption shows');
       expect(seen.calls.join(' | ') === [...CALLS, PEOPLE_CALL].map(([words, way]) => `${words} /setup/?next=${way}`).join(' | ')
         && plain(seen.people) === PEOPLE_LINE, `calls, scripts off, ${look}: the links are ${seen.calls.join(' | ')} and the line reads "${seen.people}"`);
-      expect(seen.arrows === 0, `run keys, scripts off, ${look}: an arrow key shows beside the run keys`);
+      expect(seen.steps === 0, `players, scripts off, ${look}: ${seen.steps} step keys show`);
       // A disclosure opens with scripts off.
       const question = page.locator('details.home-detection__card').nth(1);
       await question.locator('summary').click();
@@ -761,39 +772,9 @@ export async function checkHomePage(browser, baseUrl, outDir) {
           });
           variant.push({ file, disclosure: id, ...sample });
         });
-        if (width === 390) {
-          // Each run key the strip shows only in part at its start is pictured with the strip
-          // scrolled to it; the last picture holds the strip's end.
-          const hidden = await page.locator('.home-run__strip').evaluate((strip) => {
-            const outer = strip.getBoundingClientRect();
-            return [...strip.querySelectorAll('button[data-run]')].filter((key) => {
-              const box = key.getBoundingClientRect();
-              return box.left < outer.left || box.right > outer.right;
-            }).map((key) => key.dataset.run);
-          });
-          const stops = [
-            ...hidden.slice(0, -1).map((id) => ({ id, file: `home-readability-run-steps-${id}-${width}-${look}.png` })),
-            { id: null, file: `home-readability-run-steps-${width}-${look}.png` },
-          ];
-          for (const { id, file } of stops) {
-            await page.locator('.home-run__strip').evaluate((strip, id) => {
-              if (!id) {
-                strip.scrollLeft = strip.scrollWidth;
-                return;
-              }
-              const outer = strip.getBoundingClientRect();
-              const box = strip.querySelector(`button[data-run="${id}"]`).getBoundingClientRect();
-              strip.scrollLeft += box.right - outer.right + 8;
-            }, id);
-            await page.evaluate(paint);
-            const { clip, ...steps } = await page.evaluate(pageWordBoxes, 'run-steps');
-            await page.screenshot({ path: path.join(outDir, file), clip, fullPage: true, scale: 'device', caret: 'hide' });
-            variant.push({ file, ...steps });
-          }
-        }
         readability.push(...variant);
-        const stepIds = new Set(variant.flatMap(({ boxes }) => boxes.map(({ runStep }) => runStep)));
-        expect(runRecord.runs.every(({ id }) => stepIds.has(id)), `readability at ${width} px, ${look}: missing a run step's visible letters`);
+        const titled = new Set(variant.flatMap(({ boxes }) => boxes.map(({ runTitle }) => runTitle)));
+        expect(runRecord.runs.every(({ id }) => titled.has(id)), `readability at ${width} px, ${look}: missing a player title's visible letters`);
         const disclosureIds = await page.locator('.home-detection__card').evaluateAll((cards) => cards.map((card) => card.dataset.card));
         const measured = new Set(variant.filter((entry) => entry.boxes.some((box) => box.type === 'body'))
           .map(({ disclosure }) => disclosure));
@@ -814,9 +795,8 @@ export async function checkHomePage(browser, baseUrl, outDir) {
         reducedMotion: 'reduce', serviceWorkers: 'block' }, async (page) => {
         await visit(page);
         await page.evaluate(() => document.fonts.ready);
-        for (const [index, run] of runRecord.runs.entries()) {
-          if (index) await page.locator('button[data-run="' + run.id + '"]').click();
-          const variant = run.variants[width < 1280 ? 'square' : 'wide'][look];
+        for (const run of runRecord.runs) {
+          const variant = run.variants.square[look];
           const posterWords = variant.words.map(({ word }) => word).join(' ');
           if (run.id === 'lost-found') {
             expect(posterWords.includes('Could this be Toffee?'),
@@ -826,11 +806,11 @@ export async function checkHomePage(browser, baseUrl, outDir) {
             expect(posterWords.includes('Motion') && posterWords.includes('Sound'),
               'Watching poster omits a meter at ' + width + ' px, ' + look);
           }
-          const poster = page.locator('.home-run__poster img');
-          await page.waitForFunction((name) => {
-            const image = document.querySelector('.home-run__poster img');
+          const poster = page.locator(`[data-player="${run.id}"] .home-run__poster img`);
+          await page.waitForFunction(({ id, name }) => {
+            const image = document.querySelector(`[data-player="${id}"] .home-run__poster img`);
             return image?.complete && image.naturalWidth > 0 && new URL(image.currentSrc).pathname.startsWith(name);
-          }, '/' + variant.poster.webp.path.replace(/\.webp$/, ''), { timeout: 15000 });
+          }, { id: run.id, name: '/' + variant.poster.webp.path.replace(/\.webp$/, '') }, { timeout: 15000 });
           await poster.evaluate((image) => image.decode());
           await poster.scrollIntoViewIfNeeded();
           await page.evaluate(paint);
@@ -882,12 +862,13 @@ export async function checkHomePage(browser, baseUrl, outDir) {
         const bar = document.querySelector('nav[aria-label="Site"] .site-header__bar');
         const tops = [...bar.querySelectorAll('a, button')].filter((element) => element.getBoundingClientRect().width > 0)
           .map((element) => { const box = element.getBoundingClientRect(); return Math.round(box.top + box.height / 2); });
-        const cut = [...document.querySelectorAll('main a.key, main .link-row, main .home-run__calls a, main summary')].filter((element) => element.scrollWidth > element.clientWidth + 1).map((element) => element.textContent.trim());
+        const cut = [...document.querySelectorAll('main a.key, main .link-row, main .home-run__call, main summary')].filter((element) => element.scrollWidth > element.clientWidth + 1).map((element) => element.textContent.trim());
         const wordmark = bar.querySelector('.wordmark');
-        const calls = [...document.querySelectorAll('.home-run__calls a')].map((link) => link.getBoundingClientRect());
+        const heads = [...document.querySelectorAll('.home-run__head')].map((row) => [row.querySelector('.home-run__title'), row.querySelector('.home-run__call')]
+          .map((element) => element.getBoundingClientRect()));
         return {
-          calls: calls.length === 2 && Math.abs(calls[0].top - calls[1].top) < 1 && calls[0].right <= calls[1].left + 0.5
-            && calls.every((box) => box.height >= 43.5 && box.left >= -0.5 && box.right <= document.documentElement.clientWidth + 0.5),
+          calls: heads.length === 2 && heads.every(([title, call]) => call.top < title.bottom && title.top < call.bottom
+            && call.height >= 43.5 && call.left >= -0.5 && call.right <= document.documentElement.clientWidth + 0.5),
           rows: new Set(tops).size,
           over: bar.scrollWidth > bar.clientWidth + 1,
           menu: !!document.querySelector('.site-header__menu-key')?.getBoundingClientRect().width,
@@ -909,7 +890,7 @@ export async function checkHomePage(browser, baseUrl, outDir) {
       expect(row.deviceStacks, `larger text at ${width} px: the device section has not stacked`);
       if (width === 820) expect(row.menu, 'header, larger text at 820 px: the links did not move into the Menu');
       expect(row.cut.length === 0, `larger text at ${width} px: cut labels: ${row.cut.join(', ')}`);
-      expect(row.calls, `calls, larger text at ${width} px: the two links under the recorded runs are not side by side on one row, whole on the screen`);
+      expect(row.calls, `calls, larger text at ${width} px: a call under a recorded run does not share its title's row, whole on the screen`);
       await page.screenshot({ path: path.join(outDir, `home-larger-text-${width}-light.png`) });
     });
   }
@@ -1262,17 +1243,101 @@ export async function checkHomePage(browser, baseUrl, outDir) {
   }
 
   // ---------------------------------------------------------------------------
+  // Both demos at once: Lost and Found, then Watching, each its own player.
+  // ---------------------------------------------------------------------------
+
+  // Each player has its title, its video and its own Play or Pause key inside
+  // its frame, 44 px or more. From 768 px they stand side by side, Lost and
+  // Found on the left; under 768 px they stack, Lost and Found on top. No step
+  // key switches runs. Each plays its own square recording, muted, once it is
+  // in view.
+  for (const width of [390, 1280]) {
+    for (const look of LOOKS) {
+      await open({ name: 'both demos', width, height: width >= 768 ? 800 : 844, look,
+        reducedMotion: 'no-preference', serviceWorkers: 'block' }, async (page) => {
+        await visit(page);
+        const at = `at ${width} px, ${look}`;
+        const region = page.locator('section[aria-label="Recorded runs of SafeOS Guardian"]');
+        const seen = await region.evaluate((section) => {
+          const box = (element) => {
+            const rect = element?.getBoundingClientRect();
+            return rect ? { left: rect.left, right: rect.right, top: rect.top + scrollY, bottom: rect.bottom + scrollY, width: rect.width, height: rect.height } : null;
+          };
+          return {
+            steps: section.querySelectorAll('[data-run]').length,
+            players: [...section.querySelectorAll('[role="group"][data-player]')].map((player) => {
+              const frame = player.querySelector('.home-run__frame');
+              const key = frame?.querySelector('button');
+              const title = document.getElementById(player.getAttribute('aria-labelledby') ?? '');
+              const titleStyle = title && getComputedStyle(title);
+              return {
+                id: player.dataset.player,
+                title: title?.textContent.trim(),
+                titleShown: Boolean(title && title.getBoundingClientRect().height > 0 && titleStyle.visibility !== 'hidden'),
+                titleSize: titleStyle ? parseFloat(titleStyle.fontSize) : 0,
+                videos: frame?.querySelectorAll('video').length ?? 0,
+                frame: box(frame),
+                key: key ? { words: key.textContent.trim(), label: key.getAttribute('aria-label'), ...box(key) } : null,
+              };
+            }),
+            sideways: document.documentElement.scrollWidth - document.documentElement.clientWidth,
+          };
+        });
+        expect(seen.steps === 0, `both demos ${at}: the player holds ${seen.steps} step keys`);
+        expect(seen.players.map(({ id }) => id).join(',') === runRecord.runs.map(({ id }) => id).join(','),
+          `both demos ${at}: the players are ${seen.players.map(({ id }) => id).join(', ') || 'missing'}`);
+        const [lostFound, watching] = seen.players;
+        if (lostFound?.frame && watching?.frame) {
+          if (width >= 768) {
+            expect(lostFound.frame.right <= watching.frame.left && Math.abs(lostFound.frame.top - watching.frame.top) < 1,
+              `both demos ${at}: Lost and Found and Watching are not side by side, Lost and Found on the left`);
+          } else {
+            expect(lostFound.frame.bottom <= watching.frame.top && Math.abs(lostFound.frame.left - watching.frame.left) < 1,
+              `both demos ${at}: Lost and Found and Watching are not stacked, Lost and Found on top`);
+          }
+        }
+        for (const player of seen.players) {
+          const run = runRecord.runs.find(({ id }) => id === player.id);
+          expect(player.titleShown && player.title === run?.key && player.titleSize >= 14,
+            `both demos ${at}: ${player.id} shows the title "${player.title}" at ${player.titleSize} px`);
+          expect(player.videos === 1 && player.frame?.width > 0 && player.frame.height > 0,
+            `both demos ${at}: ${player.id} has ${player.videos} videos in a frame of ${player.frame?.width} by ${player.frame?.height} px`);
+          const { key, frame } = player;
+          expect(key && frame && key.left >= frame.left - 0.5 && key.right <= frame.right + 0.5
+            && key.top >= frame.top - 0.5 && key.bottom <= frame.bottom + 0.5 && key.width >= 43.5 && key.height >= 43.5
+            && ['Play', 'Pause'].includes(key.words) && key.label === `${key.words} ${player.title}`,
+          `both demos ${at}: ${player.id}'s key is ${JSON.stringify(key)} in a frame at ${JSON.stringify(frame)}`);
+        }
+        expect(seen.sideways <= 0, `both demos ${at}: the page scrolls sideways`);
+        for (const run of runRecord.runs) {
+          await region.locator(`[data-player="${run.id}"]`).scrollIntoViewIfNeeded().catch(() => {});
+          const file = '/' + run.variants.square[look].video.path;
+          const playing = await page.waitForFunction(({ id, file }) => {
+            const movie = document.querySelector(`[data-player="${id}"] video`);
+            return Boolean(movie && !movie.hidden && movie.muted && movie.readyState >= 2 && !movie.paused
+              && movie.currentTime > 0.2 && new URL(movie.currentSrc, location.href).pathname === file);
+          }, { id: run.id, file }, { timeout: 15_000 }).then(() => true, () => false);
+          expect(playing, `both demos ${at}: ${run.key} does not play its own muted recording, ${file}, in view`);
+        }
+        await page.evaluate(() => window.scrollTo({ top: 0, behavior: 'instant' }));
+        await page.screenshot({ path: path.join(outDir, `home-both-demos-${width}-${look}.png`) });
+        if (await region.count()) await region.screenshot({ path: path.join(outDir, `home-both-demos-player-${width}-${look}.png`) });
+      });
+    }
+  }
+
+  // ---------------------------------------------------------------------------
   // Headline, setup and first-screen player.
   // ---------------------------------------------------------------------------
 
   const firstScreenBounds = [];
-  const H1_LINES = { 320: [4, 4], 390: [3, 3], 768: [2, 2], 820: [2, 2], 1024: [3, 4], 1280: [3, 3], 1440: [3, 3], 1920: [3, 3] };
+  const H1_LINES = { 320: [4, 4], 390: [3, 3], 768: [2, 2], 820: [2, 2], 1024: [2, 4], 1280: [3, 3], 1440: [3, 3], 1920: [3, 3] };
   for (const width of Object.keys(H1_LINES).map(Number)) {
     for (const look of LOOKS) {
       const height = width === 1440 || width === 1920 ? 900 : width >= 768 ? 800 : 844;
       await open({ name: 'first screen', width, height, look, reducedMotion: 'reduce' }, async (page) => {
         await visit(page);
-        const expectedPoster = '/' + firstRun.variants[width < 1280 ? 'square' : 'wide'][look].poster.webp.path;
+        const expectedPoster = '/' + firstRun.variants.square[look].poster.webp.path;
         await page.waitForFunction((url) => {
           const image = document.querySelector('.home-run__poster img');
           return image?.currentSrc.endsWith(url) && image.complete && image.naturalWidth > 0;
@@ -1302,13 +1367,18 @@ export async function checkHomePage(browser, baseUrl, outDir) {
             caption: caption.textContent.trim(),
             captionLines: Math.round(captionHeight / parseFloat(captionStyle.lineHeight)),
             captionBottom: caption.getBoundingClientRect().bottom,
-            controlsBottom: box('.home-run__controls').bottom,
+            headBottom: box('.home-run__head').bottom,
             order: order.map((selector) => Math.round(box(selector).top)),
             bottoms: order.map((selector) => Math.round(box(selector).bottom)),
             lefts: { text: box('.home-first__text').left, textRight: box('.home-first__text').right, capture: frame.left, captureRight: frame.right, wrap: box('.home-first__grid').left, wrapRight: box('.home-first__grid').right },
             tops: { text: box('.home-first__text').top, capture: frame.top },
             keys: document.querySelectorAll('.home-first__start a, .home-first__start button').length,
-            steps: Array.from(document.querySelectorAll('.home-runs button[data-run]'), (key) => key.textContent.trim()),
+            steps: Array.from(document.querySelectorAll('.home-runs .home-run__title'), (title) => title.textContent.trim()),
+            captions: Array.from(document.querySelectorAll('.home-runs [data-run-caption]'), (element) => ({
+              lines: Math.round(element.getBoundingClientRect().height / parseFloat(getComputedStyle(element).lineHeight)),
+              bottom: element.getBoundingClientRect().bottom + scrollY,
+            })),
+            frames: Array.from(document.querySelectorAll('.home-runs .home-run__frame'), (element) => element.getBoundingClientRect().width),
             playerFollowsSetup: Boolean(document.querySelector('.home-first__start').compareDocumentPosition(document.querySelector('.home-runs')) & Node.DOCUMENT_POSITION_FOLLOWING),
             key: { width: key.getBoundingClientRect().width, height: key.getBoundingClientRect().height, column: box('.home-first__start').width, colour: keyStyle.color, fill: keyStyle.backgroundColor, href: key.getAttribute('href') },
             statementSize: parseFloat(getComputedStyle(document.querySelector('.home-statement')).fontSize),
@@ -1317,14 +1387,14 @@ export async function checkHomePage(browser, baseUrl, outDir) {
             ratio: frame.width / frame.height,
             width: frame.width,
             height: frame.height,
-            ticks: document.querySelectorAll('.home-run__frame .corner-ticks i').length,
-            groups: ['nav .look-switch', 'nav .site-header__menu-key', '.home-first__start a.key', '.home-run__controls']
+            ticks: document.querySelector('.home-run__frame').querySelectorAll('.corner-ticks i').length,
+            groups: ['nav .look-switch', 'nav .site-header__menu-key', '.home-first__start a.key', '.home-run__toggle']
               .filter((selector) => box(selector)?.width > 0).length,
             screen: window.innerHeight,
           };
         });
         const at = `at ${width} px, ${look}`;
-        const firstScreen = { viewportWidth: width, look, ...seen, alternateCaptions: [] };
+        const firstScreen = { viewportWidth: width, look, ...seen };
         firstScreenBounds.push(firstScreen);
         expect(seen.h1s === 1 && seen.headline === HEADLINE, `headline ${at}: ${seen.h1s} H1 reading "${seen.headline}"`);
         expect(seen.lockupName === 'SafeOS Guardian' && seen.lockup === (width >= 768), `headline ${at}: incorrect lockup visibility or name`);
@@ -1344,44 +1414,31 @@ export async function checkHomePage(browser, baseUrl, outDir) {
         expect(seen.steps.join(',') === runRecord.runs.map(({ key }) => key).join(','), 'Run order ' + at + ': ' + seen.steps);
         expect(seen.playerFollowsSetup, 'The player must follow setup in the page ' + at);
         expect(seen.ticks === 4, 'Recording corner ticks ' + at + ': ' + seen.ticks);
-        expect(Math.abs(seen.ratio - (width < 1280 ? 1 : 1.6)) < 0.005,
-          'Recording aspect ratio ' + at + ': ' + seen.ratio);
-        if (width < 1024) {
+        expect(Math.abs(seen.ratio - 1) < 0.005, 'Recording aspect ratio ' + at + ': ' + seen.ratio);
+        // Under 1280 px the words, the start key and the statement come first,
+        // then the two players; from 1280 px the players stand beside the words.
+        if (width < 1280) {
           for (let i = 0; i + 1 < seen.order.length; i += 1) {
             expect(seen.bottoms[i] <= seen.order[i + 1], 'First-screen blocks overlap ' + at + ' at ' + seen.bottoms[i] + ' and ' + seen.order[i + 1]);
           }
         } else {
-          expect(seen.lefts.capture > seen.lefts.textRight, 'The recording must be beside the copy ' + at);
-          expect(Math.abs(seen.tops.capture - seen.tops.text) < 1, 'The recording and lockup must start level ' + at);
+          expect(seen.lefts.capture > seen.lefts.textRight, 'The recordings must be beside the copy ' + at);
+          expect(Math.abs(seen.tops.capture - seen.tops.text) < 1, 'The recordings and lockup must start level ' + at);
         }
-        if ([320, 390, 768, 1440, 1920].includes(width)) {
-          const wanted = { 320: 288, 390: 358, 768: 480, 1440: 730, 1920: 820 }[width];
-          expect(Math.abs(seen.width - wanted) < 1, 'Recording width ' + at + ': ' + seen.width + ' px, expected ' + wanted);
-        }
+        // Side by side from 768 px: two frames of one width, each as wide as
+        // half the players' column.
+        const wanted = { 320: 288, 390: 358, 768: 340, 1280: 333, 1440: 365.67, 1920: 403 }[width];
+        expect(seen.frames.length === 2 && Math.abs(seen.frames[0] - seen.frames[1]) < 1, 'Recording widths ' + at + ': ' + seen.frames.join(', '));
+        if (wanted) expect(Math.abs(seen.width - wanted) < 1, 'Recording width ' + at + ': ' + seen.width + ' px, expected ' + wanted);
         if (width === 390) {
           expect(seen.groups === 4 && seen.key.width === 358, 'First-screen controls ' + at + ': ' + seen.groups + ' groups, setup ' + seen.key.width + ' px');
-          expect(seen.controlsBottom <= 788 && seen.captionBottom <= 836 && seen.captionLines <= 2,
-            'First-screen bounds ' + at + ': controls end at ' + seen.controlsBottom + ', description ends at ' + seen.captionBottom + ' over ' + seen.captionLines + ' lines');
+          expect(seen.headBottom <= seen.screen, 'First-screen bounds ' + at + ': Lost and Found\'s title and call end at ' + seen.headBottom);
         }
-        if (width >= 1280) expect(seen.captionLines === 1, 'Desktop caption lines ' + at + ': ' + seen.captionLines);
-        if (width === 320) {
-          expect(seen.captionLines <= 2 && seen.captionBottom <= seen.screen,
-            'First-screen caption ' + at + ': ends at ' + seen.captionBottom + ' over ' + seen.captionLines + ' lines');
-          expect((await sidewaysScroll(page)) <= 0, 'The first screen scrolls sideways ' + at);
+        if (width >= 1280) {
+          expect(seen.captions.every(({ bottom }) => bottom <= seen.screen), 'First-screen captions ' + at + ': ' + JSON.stringify(seen.captions));
         }
-        if (width === 320 || width === 390 || width >= 1280) {
-          for (const run of runRecord.runs.slice(1)) {
-            await page.locator('button[data-run="' + run.id + '"]').click();
-            const caption = await page.locator('[data-run-caption]').evaluate((element) => {
-              const box = element.getBoundingClientRect();
-              return { lines: Math.round(box.height / parseFloat(getComputedStyle(element).lineHeight)), bottom: box.bottom + scrollY };
-            });
-            firstScreen.alternateCaptions.push({ id: run.id, ...caption });
-            const maxLines = width >= 1280 ? 1 : 2;
-            expect(caption.lines <= maxLines && (width >= 1280 || caption.bottom <= (width === 390 ? 836 : height)),
-              run.key + ' caption ' + at + ': ends at ' + caption.bottom + ' over ' + caption.lines + ' lines');
-          }
-        }
+        expect(seen.captions.length === 2 && seen.captions.every(({ lines }) => lines >= 1 && lines <= 3), 'Caption lines ' + at + ': ' + JSON.stringify(seen.captions));
+        if (width === 320) expect((await sidewaysScroll(page)) <= 0, 'The first screen scrolls sideways ' + at);
       });
     }
   }
@@ -1392,10 +1449,10 @@ export async function checkHomePage(browser, baseUrl, outDir) {
   // The calls beside the recorded runs
   // ---------------------------------------------------------------------------
 
-  // Under the caption: one row of two links in the runs' order, then one
-  // sentence on People with its link. The row is one row at every width, each
-  // link is 44 px tall in the ink with the look's green under it, and no
-  // arrow key stands beside the run keys while both fit.
+  // Each run's call directly under its own player, on the row of the
+  // player's title, then one sentence on People with its link under both
+  // players. Each call is 44 px tall in the ink with the look's green under
+  // it, no step key shows, and nothing scrolls sideways.
   for (const width of [320, 360, 390, 430, 480, 768, 1280]) {
     for (const look of LOOKS) {
       await open({ name: 'calls beside the runs', width, height: width >= 768 ? 800 : 844, look, reducedMotion: 'reduce' }, async (page) => {
@@ -1404,18 +1461,19 @@ export async function checkHomePage(browser, baseUrl, outDir) {
         const seen = await page.evaluate(readCalls);
         const wanted = CALLS.map(([words, way]) => `${words} /setup/?next=${way}`).join(' | ');
         const got = seen.calls.map(({ words, href }) => `${words} ${href}`).join(' | ');
-        expect(got === wanted, `calls ${at}: the row reads ${got || 'nothing'}`);
-        const [first, second] = seen.calls;
-        if (first && second) {
-          expect(Math.abs(first.top - second.top) < 1 && Math.abs(first.bottom - second.bottom) < 1 && first.right <= second.left + 0.5,
-            `calls ${at}: the two links are not side by side on one row`);
-          expect(first.top >= seen.captionBottom - 0.5, `calls ${at}: the row starts at ${first.top}, above the caption's foot at ${seen.captionBottom}`);
-          expect(Math.abs(first.left - seen.frameLeft) < 1, `calls ${at}: the row starts ${first.left - seen.frameLeft} px from the recording's left edge`);
-          const apart = second.left - first.right;
-          expect(Math.abs(apart - (width < 352 ? 16 : 24)) < 1, `calls ${at}: the links are ${apart} px apart`);
+        expect(got === wanted, `calls ${at}: the calls read ${got || 'nothing'}`);
+        expect(seen.players.map(({ id }) => id).join(',') === runRecord.runs.map(({ id }) => id).join(','), `calls ${at}: the players are ${seen.players.map(({ id }) => id).join(', ')}`);
+        for (const { id, call, title, frame } of seen.players) {
+          if (!call) continue;
+          expect(call.top >= frame.bottom - 0.5 && title.top >= frame.bottom - 0.5, `calls ${at}: ${id}'s call or title starts above its frame's foot`);
+          expect(call.top < title.bottom && title.top < call.bottom && title.right <= call.left + 0.5,
+            `calls ${at}: ${id}'s call does not share its title's row`);
+          expect(Math.abs(title.left - frame.left) < 1 && Math.abs(call.right - frame.right) < 1,
+            `calls ${at}: ${id}'s row does not run from its frame's left edge to its right edge`);
         }
         for (const call of seen.calls) {
-          expect(call.targets.length === 1 && call.targets[0] >= 43.5, `calls ${at}: "${call.words}" is ${call.targets.join(', ')} px tall, expected 44 px`);
+          expect(call.targets.length >= 1 && call.targets.every((height) => height >= 43.5) && call.bottom - call.top >= 43.5,
+            `calls ${at}: "${call.words}" is ${call.targets.join(', ')} px tall, expected 44 px`);
           expect(call.size >= 16 && call.weight === '700' && call.ink === INK[look],
             `calls ${at}: "${call.words}" is ${call.size} px at weight ${call.weight} in ${call.ink}`);
           expect(call.underline === 'underline' && call.underlineColour === SOLID_KEY[look].fill && call.underlineThickness === '2px',
@@ -1424,9 +1482,9 @@ export async function checkHomePage(browser, baseUrl, outDir) {
         }
         expect(seen.line && plain(seen.line.words) === PEOPLE_LINE, `People line ${at}: reads "${seen.line?.words}"`);
         if (seen.line) {
-          if (second) expect(seen.line.top >= second.bottom - 0.5, `People line ${at}: starts above the calls' foot`);
+          expect(seen.line.top >= seen.playersBottom - 0.5, `People line ${at}: starts above the players' foot`);
           expect(seen.line.size >= 16 && seen.line.ink === seen.captionInk, `People line ${at}: ${seen.line.size} px in ${seen.line.ink}, the caption is ${seen.captionInk}`);
-          const most = width >= 1280 ? 1 : width >= 768 ? 2 : 3;
+          const most = width >= 1280 ? 2 : width >= 768 ? 2 : 3;
           expect(seen.line.rows >= 1 && seen.line.rows <= most, `People line ${at}: ${seen.line.rows} lines, at most ${most}`);
           const link = seen.line.link;
           expect(link && link.words === PEOPLE_CALL[0] && link.href === `/setup/?next=${PEOPLE_CALL[1]}`,
@@ -1438,7 +1496,7 @@ export async function checkHomePage(browser, baseUrl, outDir) {
               `People line ${at}: "${link.words}" is weight ${link.weight} in ${link.ink} with ${link.underline} in ${link.underlineColour}`);
           }
         }
-        expect(seen.arrows === 0, `run keys ${at}: an arrow key shows though both run keys fit`);
+        expect(seen.steps === 0, `players ${at}: ${seen.steps} step keys show`);
         expect(seen.sideways <= 0, `calls ${at}: the page scrolls sideways`);
         if (width === 390 || width === 1280) {
           await page.locator('.home-runs').screenshot({ path: path.join(outDir, `home-calls-${width}-${look}.png`) });

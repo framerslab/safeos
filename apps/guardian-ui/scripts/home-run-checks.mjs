@@ -2,94 +2,42 @@ import assert from 'node:assert/strict';
 import { readFile, rm, writeFile } from 'node:fs/promises';
 import { expect } from '@playwright/test';
 
+// The home page's demos: Lost and Found and Watching, each in its own player
+// (a group named by its title) inside this region. Each plays its own square
+// recording, muted and looping, once a quarter of it is in view, and has its
+// own Play or Pause key inside its frame.
 export const RUNS_NAME = 'Recorded runs of SafeOS Guardian';
-const PLAYER = 'section[aria-label="Recorded runs of SafeOS Guardian"]';
+const PLAYER = (id) => '[data-player="' + id + '"]';
 
-export async function waitForPlaying(page, after = 0, timeout = 5000) {
+export async function waitForPlaying(page, id, after = 0, timeout = 5000) {
   await page.waitForFunction(({ selector, after }) => {
     const movie = document.querySelector(`${selector} video`);
     return movie?.readyState >= 2 && movie.currentTime > after && !movie.paused;
-  }, { selector: PLAYER, after }, { timeout });
+  }, { selector: PLAYER(id), after }, { timeout });
 }
 
-export async function checkHomeRuns(browser, baseUrl, [opening, following]) {
-  const context = await browser.newContext({
-    viewport: { width: 1440, height: 900 },
-    colorScheme: 'dark',
-    reducedMotion: 'no-preference',
-    serviceWorkers: 'block',
-  });
-  try {
-    const page = await context.newPage();
-    await page.mouse.move(0, 0);
-    const firstVideo = new URL('/' + opening.variants.wide.dark.video.path, baseUrl).href;
-    const nextVideo = new URL('/' + following.variants.wide.dark.video.path, baseUrl).href;
-    const requested = page.waitForResponse((response) => response.url() === firstVideo
-      && [200, 206].includes(response.status()), { timeout: 15000 });
-    // A walk that fails before it reads the video closes the context, which
-    // rejects this wait. Handle that here so the failure is the one reported.
-    requested.catch(() => {});
-    const response = await page.goto(new URL('/', baseUrl).href, { waitUntil: 'domcontentloaded' });
-    assert.ok(response?.ok(), 'Home must serve the exported page');
-    const region = page.getByRole('region', { name: RUNS_NAME, exact: true });
-    await region.waitFor({ timeout: 5000 }).catch(() => { throw Error(`${RUNS_NAME} missing`); });
-    await requested;
-    await waitForPlaying(page);
-    const first = await region.locator('video').evaluate((movie) => ({
-      time: movie.currentTime, width: movie.videoWidth, muted: movie.muted, source: movie.currentSrc,
-    }));
-    assert.ok(first.muted && first.width > 0, opening.key + ' must have a decoded muted video');
-    assert.equal(first.source, firstVideo);
-    await waitForPlaying(page, first.time);
-    const video = region.locator('video');
-    await region.locator('.home-run__toggle').hover();
-    await page.waitForFunction((selector) => document.querySelector(selector + ' video')?.paused, PLAYER, { timeout: 5000 });
-    await region.getByRole('button', { name: 'Play the recordings' }).click();
-    await waitForPlaying(page).catch(() => { throw Error('Play must start the recording held under the pointer'); });
-    await region.getByRole('button', { name: 'Pause the recordings' }).click();
-    const held = await video.evaluate((movie) => movie.currentTime);
-    await page.waitForTimeout(300);
-    assert.equal(await video.evaluate((movie) => movie.currentTime), held, 'Pause must keep the current frame');
-    await region.getByRole('button', { name: 'Play the recordings' }).click();
-    await page.mouse.move(0, 0);
-    assert.equal(await page.evaluate(() => document.activeElement?.getAttribute('aria-label')), 'Pause the recordings');
-    await waitForPlaying(page, held).catch(() => { throw Error('Play must continue when the pointer leaves the focused toggle'); });
-    await region.locator(`[data-run="${following.id}"][aria-current="step"]`).waitFor({ timeout: 16000 });
-    await waitForPlaying(page);
-    assert.equal(await video.evaluate((movie) => movie.currentSrc), nextVideo);
+const region = (page) => page.getByRole('region', { name: RUNS_NAME, exact: true });
+const player = (page, id) => region(page).locator(PLAYER(id));
+const toggle = (page, id) => player(page, id).locator('.home-run__toggle');
+const isPaused = (page, id) => player(page, id).locator('video').evaluate((movie) => movie.paused || !movie.hasAttribute('src'));
 
-    console.log('The exported home pauses, resumes and advances its muted recordings');
-    return 0;
-  } catch (error) {
-    console.error(`Home playback: ${error.message}`);
-    return 1;
-  } finally {
-    await context.close();
-  }
-}
-
-const player = (page) => page.getByRole('region', { name: RUNS_NAME, exact: true });
-const button = (page, name) => player(page).getByRole('button', { name, exact: true });
-const selector = (page, id) => player(page).locator('[data-run="' + id + '"]');
-
-async function waitForPoster(page, id, size, look, format = 'webp') {
-  await page.waitForFunction(({ id, size, look, format }) => {
-    const image = document.querySelector('.home-run__poster img');
-    return image?.currentSrc.endsWith('/' + id + '-' + size + '-' + look + '.' + format)
+async function waitForPoster(page, id, look, format = 'webp') {
+  await page.waitForFunction(({ selector, id, look, format }) => {
+    const image = document.querySelector(selector + ' .home-run__poster img');
+    return image?.currentSrc.endsWith('/' + id + '-square-' + look + '.' + format)
       && image.complete && image.naturalWidth > 0;
-  }, { id, size, look, format }, { timeout: 15000 });
+  }, { selector: PLAYER(id), id, look, format }, { timeout: 15000 });
 }
 
-async function toggleReads(page, name, reason) {
-  const key = await player(page).locator('.home-run__toggle')
-    .evaluate((element) => ({ label: element.getAttribute('aria-label'), text: element.textContent }));
-  assert.deepEqual(key, { label: name + ' the recordings', text: name }, reason);
+async function toggleReads(page, id, title, name, reason) {
+  const key = await toggle(page, id).evaluate((element) => ({ label: element.getAttribute('aria-label'), text: element.textContent }));
+  assert.deepEqual(key, { label: name + ' ' + title, text: name }, reason);
 }
 
-async function timeStaysPut(page, reason) {
-  const video = player(page).locator('video');
+async function timeStaysPut(page, id, reason) {
+  const video = player(page, id).locator('video');
   await page.waitForFunction((selector) => document.querySelector(selector + ' video')?.paused,
-    PLAYER, { timeout: 5000 });
+    PLAYER(id), { timeout: 5000 });
   const at = await video.evaluate((movie) => movie.currentTime);
   await page.waitForTimeout(300);
   assert.equal(await video.evaluate((movie) => movie.currentTime), at, reason);
@@ -114,17 +62,60 @@ function mediaLog(context, page) {
   return { document, worker };
 }
 
+const sorted = (list) => [...new Set(list)].sort();
+
 const installedPosters = (page, paths, cacheName) => expect.poll(() => page.evaluate(async ({ paths, cacheName }) => {
   const store = cacheName ? await caches.open(cacheName) : caches;
   return (await Promise.all(paths.map((url) => store.match(url)))).every(Boolean);
 }, { paths, cacheName }), { timeout: 45000 }).toBe(true);
 
+// Both players play at once on a desktop screen, each its own recording; one
+// player's key pauses and plays that player alone.
+export async function checkHomeRuns(browser, baseUrl, runs) {
+  const context = await browser.newContext({
+    viewport: { width: 1440, height: 900 },
+    colorScheme: 'dark',
+    reducedMotion: 'no-preference',
+    serviceWorkers: 'block',
+  });
+  try {
+    const page = await context.newPage();
+    await page.mouse.move(0, 0);
+    const response = await page.goto(new URL('/', baseUrl).href, { waitUntil: 'domcontentloaded' });
+    assert.ok(response?.ok(), 'Home must serve the exported page');
+    await region(page).waitFor({ timeout: 5000 }).catch(() => { throw Error(`${RUNS_NAME} missing`); });
+    for (const run of runs) {
+      await waitForPlaying(page, run.id, 0, 15000).catch(() => { throw Error(run.key + ' does not play in view'); });
+      const movie = await player(page, run.id).locator('video').evaluate((element) => ({
+        width: element.videoWidth, muted: element.muted, loop: element.loop, source: element.currentSrc,
+      }));
+      assert.ok(movie.muted && movie.loop && movie.width > 0, run.key + ' must have a decoded muted looping video');
+      assert.equal(movie.source, new URL('/' + run.variants.square.dark.video.path, baseUrl).href, run.key + ' plays another recording');
+    }
+    const [first, second] = runs;
+    await player(page, first.id).getByRole('button', { name: 'Pause ' + first.key, exact: true }).click();
+    const held = await timeStaysPut(page, first.id, 'Pause must keep ' + first.key + "'s frame");
+    const other = await player(page, second.id).locator('video').evaluate((movie) => movie.currentTime);
+    await waitForPlaying(page, second.id, other).catch(() => { throw Error(first.key + "'s Pause must leave " + second.key + ' playing'); });
+    await player(page, first.id).getByRole('button', { name: 'Play ' + first.key, exact: true }).click();
+    await waitForPlaying(page, first.id, held).catch(() => { throw Error('Play must continue ' + first.key); });
+
+    console.log('The exported home plays both muted recordings at once, each with its own key');
+    return 0;
+  } catch (error) {
+    console.error(`Home playback: ${error.message}`);
+    return 1;
+  } finally {
+    await context.close();
+  }
+}
+
 export async function checkRunPolicies(browser, baseUrl, runs) {
   const issues = [];
   const home = new URL('/', baseUrl).href;
   const ids = runs.map((run) => run.id);
-  const opening = ids[0];
-  const openingFile = '/home/runs/' + opening;
+  const [opening, following] = runs;
+  const file = (id, look, format = 'webp') => '/home/runs/' + id + '-square-' + look + '.' + format;
   const paths = runs.flatMap(({ variants }) => ['dark', 'light'].map((look) => '/' + variants.square[look].poster.webp.path));
   const inContext = async (name, options, check) => {
     const context = await browser.newContext({
@@ -145,7 +136,9 @@ export async function checkRunPolicies(browser, baseUrl, runs) {
   };
   const open = (page) => page.goto(home, { waitUntil: 'load', timeout: 30000 });
 
-  await inContext('saved look, appearance and 1280 px switches', {
+  // Every width plays the square recordings, so a wider window asks for no
+  // other picture; the look switch swaps both players' posters.
+  await inContext('saved look, appearance and a wider window', {
     viewport: { width: 1279, height: 900 }, reducedMotion: 'reduce', serviceWorkers: 'block',
   }, async (page, context) => {
     await page.addInitScript(() => localStorage.setItem('guardian-theme', JSON.stringify({
@@ -153,15 +146,14 @@ export async function checkRunPolicies(browser, baseUrl, runs) {
     })));
     const log = mediaLog(context, page);
     await open(page);
-    await waitForPoster(page, opening, 'square', 'light');
-    assert.deepEqual(log.document, [openingFile + '-square-light.webp']);
-    await page.setViewportSize({ width: 1280, height: 900 });
-    await waitForPoster(page, opening, 'wide', 'light');
+    for (const id of ids) await waitForPoster(page, id, 'light');
+    assert.deepEqual(sorted(log.document), sorted(ids.map((id) => file(id, 'light'))));
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await page.waitForTimeout(500);
+    assert.deepEqual(sorted(log.document), sorted(ids.map((id) => file(id, 'light'))), 'A wider window asked for another picture');
     await page.getByRole('button', { name: 'Switch to the dark look', exact: true }).click();
-    await waitForPoster(page, opening, 'wide', 'dark');
-    assert.deepEqual(log.document, [
-      openingFile + '-square-light.webp', openingFile + '-wide-light.webp', openingFile + '-wide-dark.webp',
-    ]);
+    for (const id of ids) await waitForPoster(page, id, 'dark');
+    assert.deepEqual(sorted(log.document), sorted(ids.flatMap((id) => [file(id, 'light'), file(id, 'dark')])));
   });
 
   for (const restriction of ['reduce', 'save-data', '2g', 'slow-2g']) {
@@ -180,18 +172,19 @@ export async function checkRunPolicies(browser, baseUrl, runs) {
       const log = mediaLog(context, page);
       await open(page);
       await page.waitForFunction(() => Boolean(navigator.serviceWorker.controller), null, { timeout: 45000 });
-      await waitForPoster(page, opening, 'square', 'dark');
-      await button(page, 'Play the recordings').waitFor();
-      if (restriction !== 'reduce') await player(page).getByText('Press Play to load this recording.', { exact: true }).waitFor();
-      assert.deepEqual(log.document, [openingFile + '-square-dark.webp']);
+      for (const id of ids) await waitForPoster(page, id, 'dark');
+      for (const run of runs) await player(page, run.id).getByRole('button', { name: 'Play ' + run.key, exact: true }).waitFor();
+      if (restriction !== 'reduce') {
+        for (const id of ids) await player(page, id).getByText('Press Play to load this recording.', { exact: true }).waitFor();
+      }
+      assert.deepEqual(sorted(log.document), sorted(ids.map((id) => file(id, 'dark'))));
       assert.deepEqual(log.worker, []);
-      await button(page, 'Play the recordings').click();
-      await waitForPlaying(page);
-      assert.deepEqual([...new Set(log.document)], [
-        openingFile + '-square-dark.webp', openingFile + '-square-dark.mp4',
-      ]);
+      await player(page, opening.id).getByRole('button', { name: 'Play ' + opening.key, exact: true }).click();
+      await waitForPlaying(page, opening.id, 0, 15000);
+      assert.deepEqual(sorted(log.document), sorted([...ids.map((id) => file(id, 'dark')), file(opening.id, 'dark', 'mp4')]),
+        'Play must load its own recording alone');
       assert.deepEqual(log.worker, []);
-      assert.equal(await page.evaluate(async (movie) => Boolean(await caches.match(movie)), openingFile + '-square-dark.mp4'), false);
+      assert.equal(await page.evaluate(async (movie) => Boolean(await caches.match(movie)), file(opening.id, 'dark', 'mp4')), false);
       if (restriction === 'reduce') {
         await page.emulateMedia({ reducedMotion: 'no-preference' });
       } else {
@@ -217,34 +210,16 @@ export async function checkRunPolicies(browser, baseUrl, runs) {
         await installedPosters(page, paths);
         await context.setOffline(true);
         await page.reload({ waitUntil: 'load' });
-        await waitForPoster(page, ids[0], 'square', look);
-        for (const id of ids.slice(1)) {
-          await selector(page, id).click();
-          await waitForPoster(page, id, 'square', look);
-        }
-        await button(page, 'Play the recordings').click();
-        const message = 'The recordings need a connection. Each picture shows its moment.';
-        await player(page).getByRole('status').filter({ hasText: message }).waitFor();
-        assert.equal(await player(page).getByText(message, { exact: true }).count(), 1);
+        for (const id of ids) await waitForPoster(page, id, look);
+        await toggle(page, opening.id).click();
+        const message = 'This recording needs a connection. Its picture shows the moment it records.';
+        await player(page, opening.id).getByRole('status').filter({ hasText: message }).waitFor();
+        assert.equal(await region(page).getByText(message, { exact: true }).count(), 1, 'Only the pressed player says it needs a connection');
         assert.ok(log.worker.every((url) => paths.includes(url)), 'Only square WebP media may be saved by the worker');
         assert.equal(await page.evaluate(async () => {
           const keys = await Promise.all((await caches.keys()).map(async (name) => (await caches.open(name)).keys()));
           return keys.flat().some((request) => /\.mp4(?:$|\?)/.test(request.url));
         }), false);
-        if (width === 1440) {
-          const widePoster = openingFile + '-wide-' + look + '.avif';
-          // Block the upstream request as well as going offline in the page.
-          // The worker's own fetch can otherwise reach the test server.
-          await context.route('**' + widePoster, async (route) => {
-            if (route.request().serviceWorker()) await route.abort('internetdisconnected');
-            else await route.continue();
-          });
-          const fallback = await page.evaluate(async (url) => {
-            const answer = await fetch(url);
-            return { status: answer.status, type: answer.headers.get('Content-Type') };
-          }, widePoster);
-          assert.deepEqual(fallback, { status: 200, type: 'image/webp' });
-        }
       });
     }
   }
@@ -254,7 +229,7 @@ export async function checkRunPolicies(browser, baseUrl, runs) {
     await page.waitForFunction(() => Boolean(navigator.serviceWorker.controller), null, { timeout: 45000 });
     await page.evaluate(() => { window.homeLinkVisit = true; });
     await page.getByRole('link', { name: 'SafeOS Guardian, home', exact: true }).first().click();
-    await player(page).waitFor({ timeout: 15000 });
+    await region(page).waitFor({ timeout: 15000 });
     assert.equal(new URL(page.url()).pathname, '/');
     assert.equal(await page.evaluate(() => window.homeLinkVisit), true, 'The brand link must open home without a page load');
     await installedPosters(page, paths).catch(() => {
@@ -283,370 +258,290 @@ export async function checkRunPolicies(browser, baseUrl, runs) {
       });
       await context.setOffline(true);
       await page.reload({ waitUntil: 'load' });
-      await waitForPoster(page, ids[0], 'square', 'dark');
+      for (const id of ids) await waitForPoster(page, id, 'dark');
     });
   } finally {
     await rm(nextWorker, { force: true });
   }
 
-  await inContext('hover, keyboard focus, viewport and document visibility suspend playback', {
+  // A player plays while a quarter or more of it is in view and the page
+  // shows; it holds its frame otherwise and plays on when it is back.
+  await inContext('the viewport and document visibility suspend playback', {
     serviceWorkers: 'block',
   }, async (page) => {
+    const id = opening.id;
     await open(page);
-    await waitForPlaying(page);
-    await player(page).locator('.home-run__frame').hover();
-    let at = await timeStaysPut(page, 'Hover paused the recording');
-    await page.mouse.move(0, 0);
-    await waitForPlaying(page, at);
-    await selector(page, ids[0]).focus();
-    at = await timeStaysPut(page, 'Keyboard focus paused the recording');
-    await page.evaluate(() => document.activeElement.blur());
-    await waitForPlaying(page, at);
-    await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
-    at = await timeStaysPut(page, 'Leaving the viewport paused the recording');
-    await page.evaluate(() => window.scrollTo(0, 0));
-    await waitForPlaying(page, at);
-    const shown = await player(page).evaluate((section) => {
-      const top = section.getBoundingClientRect().top;
-      // The page scrolls smoothly; jump so the share is read where the scroll ends.
-      window.scrollTo({ top: window.scrollY + top + section.offsetHeight * 0.9, behavior: 'instant' });
-      const box = section.getBoundingClientRect();
+    await waitForPlaying(page, id, 0, 15000);
+    await page.evaluate(() => window.scrollTo({ top: document.body.scrollHeight, behavior: 'instant' }));
+    let at = await timeStaysPut(page, id, 'Leaving the viewport paused the recording');
+    await page.evaluate(() => window.scrollTo({ top: 0, behavior: 'instant' }));
+    await waitForPlaying(page, id, at);
+    const shown = await player(page, id).evaluate((element) => {
+      const top = element.getBoundingClientRect().top;
+      window.scrollTo({ top: window.scrollY + top + element.offsetHeight * 0.9, behavior: 'instant' });
+      const box = element.getBoundingClientRect();
       return (Math.min(box.bottom, window.innerHeight) - Math.max(box.top, 0)) / box.height;
     });
     assert.ok(shown > 0 && shown < 0.25, 'The scroll must leave under a quarter of the player in view, left ' + shown);
-    at = await timeStaysPut(page, 'Under a quarter of the player in view paused the recording');
-    await page.evaluate(() => window.scrollTo(0, 0));
-    await waitForPlaying(page, at);
+    at = await timeStaysPut(page, id, 'Under a quarter of the player in view paused the recording');
+    await page.evaluate(() => window.scrollTo({ top: 0, behavior: 'instant' }));
+    await waitForPlaying(page, id, at);
     await page.evaluate(() => {
       Object.defineProperty(document, 'hidden', { configurable: true, value: true });
       document.dispatchEvent(new Event('visibilitychange'));
     });
-    at = await timeStaysPut(page, 'A hidden document paused the recording');
+    at = await timeStaysPut(page, id, 'A hidden document paused the recording');
     await page.evaluate(() => {
       delete document.hidden;
       document.dispatchEvent(new Event('visibilitychange'));
     });
-    await waitForPlaying(page, at);
+    await waitForPlaying(page, id, at);
   });
 
-  await inContext('the toggle key reads Play while hover or focus holds the recording, and one press plays', {
+  // The key reads what a press does, for the pointer and the keyboard.
+  await inContext('each key reads Pause while its recording plays and Play while it is held', {
     serviceWorkers: 'block',
   }, async (page) => {
-    const toggle = player(page).locator('.home-run__toggle');
-    const reads = (name, reason) => toggleReads(page, name, reason);
+    const { id, key: title } = following;
+    const reads = (name, reason) => toggleReads(page, id, title, name, reason);
     await open(page);
-    await waitForPlaying(page);
+    await waitForPlaying(page, id, 0, 15000);
     await reads('Pause', 'A playing recording offers Pause');
-    await toggle.hover();
-    let at = await timeStaysPut(page, 'The pointer on the key held the recording');
-    await reads('Play', 'A recording held under the pointer offers Play');
-    await toggle.click();
-    await waitForPlaying(page, at).catch(() => { throw Error('One press on Play must play under the pointer'); });
-    await reads('Pause', 'The pressed key offers Pause while the recording plays');
-    await toggle.click();
-    at = await timeStaysPut(page, 'Pause held the frame under the pointer');
+    await toggle(page, id).hover();
+    await page.waitForTimeout(300);
+    assert.equal(await isPaused(page, id), false, 'The pointer on the key held the recording');
+    await toggle(page, id).click();
+    let at = await timeStaysPut(page, id, 'Pause held the frame');
     await reads('Play', 'A paused recording offers Play');
     await page.mouse.move(0, 0);
-    await page.evaluate(() => document.activeElement.blur());
-    assert.equal(await timeStaysPut(page, 'Leaving a paused player cannot start it'), at);
+    assert.equal(await timeStaysPut(page, id, 'Leaving a paused player cannot start it'), at);
+    await toggle(page, id).click();
+    await waitForPlaying(page, id, at).catch(() => { throw Error('One press on Play must play'); });
+    await reads('Pause', 'The pressed key offers Pause while the recording plays');
 
     await page.reload({ waitUntil: 'load' });
-    await waitForPlaying(page);
-    await toggle.focus();
-    at = await timeStaysPut(page, 'Keyboard focus on the key held the recording');
-    await reads('Play', 'A recording held by keyboard focus offers Play');
+    await waitForPlaying(page, id, 0, 15000);
+    await toggle(page, id).focus();
     await page.keyboard.press('Enter');
-    await waitForPlaying(page, at).catch(() => { throw Error('One Enter on Play must play while the key has focus'); });
-    await reads('Pause', 'The focused key offers Pause while the recording plays');
-    await page.keyboard.press('Enter');
-    await timeStaysPut(page, 'Enter on Pause held the frame');
+    at = await timeStaysPut(page, id, 'Enter on Pause held the frame');
     await reads('Play', 'A paused recording offers Play to the keyboard');
+    await page.keyboard.press('Enter');
+    await waitForPlaying(page, id, at).catch(() => { throw Error('One Enter on Play must play while the key has focus'); });
+    await reads('Pause', 'The focused key offers Pause while the recording plays');
   });
 
   await inContext('a tap on the key does what the key reads on a touch screen', {
     viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, serviceWorkers: 'block',
   }, async (page) => {
-    const toggle = player(page).locator('.home-run__toggle');
+    const { id, key: title } = opening;
     await open(page);
-    await waitForPlaying(page);
-    await toggleReads(page, 'Pause', 'A playing recording offers Pause to a tap');
-    await toggle.tap();
-    const at = await timeStaysPut(page, 'A tap on Pause held the frame').catch((error) => {
+    await waitForPlaying(page, id, 0, 15000);
+    await toggleReads(page, id, title, 'Pause', 'A playing recording offers Pause to a tap');
+    await toggle(page, id).tap();
+    const at = await timeStaysPut(page, id, 'A tap on Pause held the frame').catch((error) => {
       throw Error('A tap on Pause must pause the recording: ' + error.message.split('\n')[0]);
     });
-    await toggleReads(page, 'Play', 'A tap on Pause leaves the key offering Play');
-    await toggle.tap();
-    await waitForPlaying(page, at).catch(() => { throw Error('A tap on Play must play the recording'); });
-    await toggleReads(page, 'Pause', 'A tap on Play leaves the key offering Pause');
+    await toggleReads(page, id, title, 'Play', 'A tap on Pause leaves the key offering Play');
+    await toggle(page, id).tap();
+    await waitForPlaying(page, id, at).catch(() => { throw Error('A tap on Play must play the recording'); });
+    await toggleReads(page, id, title, 'Pause', 'A tap on Play leaves the key offering Pause');
   });
 
-  await inContext('Play loads a chosen recording again after it failed', { serviceWorkers: 'block' }, async (page, context) => {
+  await inContext('Play loads a recording again after it failed', { serviceWorkers: 'block' }, async (page, context) => {
+    const { id, key: title } = following;
     let blocked = true;
-    await context.route('**/home/runs/' + ids[1] + '-wide-dark.mp4', async (route) => {
+    await context.route('**' + file(id, 'dark', 'mp4'), async (route) => {
       if (blocked) await route.abort().catch(() => {});
       else await route.continue().catch(() => {});
     });
     await open(page);
-    await waitForPlaying(page);
-    await selector(page, ids[1]).click();
-    await player(page).getByText('This recording did not load. Its picture shows the moment it records.', { exact: true }).waitFor();
-    await toggleReads(page, 'Play', 'A failed recording offers Play');
+    await player(page, id).getByText('This recording did not load. Its picture shows the moment it records.', { exact: true }).waitFor({ timeout: 15000 });
+    await toggleReads(page, id, title, 'Play', 'A failed recording offers Play');
+    await waitForPlaying(page, opening.id, 0, 15000).catch(() => { throw Error('One failed recording must leave the other playing'); });
     blocked = false;
-    await player(page).locator('.home-run__toggle').click();
-    await waitForPlaying(page).catch(() => { throw Error('Play must load the failed recording again'); });
-    assert.equal(await player(page).locator('video').evaluate((movie, ending) => movie.currentSrc.endsWith(ending),
-      '/' + ids[1] + '-wide-dark.mp4'), true, 'Play must load the chosen recording, not another');
-    await toggleReads(page, 'Pause', 'A recording loaded again offers Pause');
+    await toggle(page, id).click();
+    await waitForPlaying(page, id, 0, 15000).catch(() => { throw Error('Play must load the failed recording again'); });
+    assert.equal(await player(page, id).locator('video').evaluate((movie, ending) => movie.currentSrc.endsWith(ending),
+      file(id, 'dark', 'mp4')), true, 'Play must load its own recording, not another');
+    await toggleReads(page, id, title, 'Pause', 'A recording loaded again offers Pause');
   });
 
-  await inContext('manual loop, step keys and polite selection', { serviceWorkers: 'block' }, async (page) => {
+  // Each recording loops: past its end it starts again and plays on.
+  await inContext('each recording loops', { serviceWorkers: 'block' }, async (page) => {
     await open(page);
-    await waitForPlaying(page);
-    await player(page).locator('.home-run__toggle').hover();
-    await button(page, 'Play the recordings').click();
-    await waitForPlaying(page);
-    await button(page, 'Pause the recordings').click();
-    const held = await timeStaysPut(page, 'Explicit Pause held the frame');
-    await page.mouse.move(0, 0);
-    await page.evaluate(() => document.activeElement.blur());
-    assert.equal(await timeStaysPut(page, 'Leaving a paused player cannot start it'), held);
-    // Every step key stands whole beside Play at this width, so the row holds no arrow key.
-    for (const name of ['Previous run', 'Next run']) {
-      assert.equal(await button(page, name).count(), 0, name + ' shows while every step key fits');
+    for (const id of ids) {
+      await waitForPlaying(page, id, 0, 15000);
+      assert.equal(await player(page, id).locator('video').evaluate((movie) => movie.loop), true, id + ' does not loop');
     }
-    const polite = player(page).locator('[aria-live="polite"]');
-    assert.equal(await polite.count(), 1);
-    for (let step = 1; step < ids.length; step += 1) {
-      await selector(page, ids[step]).click();
-      await waitForPlaying(page);
-      assert.equal(await selector(page, ids[step]).getAttribute('aria-current'), 'step');
-      assert.equal(await polite.textContent(), 'Showing ' + runs[step].key + ', ' + (step + 1) + ' of ' + runs.length);
-    }
-    const video = player(page).locator('video');
-    assert.equal(await video.evaluate((movie) => movie.loop), true);
-    await page.waitForFunction((query) => {
-      const movie = document.querySelector(query + ' video');
+    const id = opening.id;
+    await page.waitForFunction((selector) => {
+      const movie = document.querySelector(selector + ' video');
       return movie.currentTime > movie.duration - 0.5;
-    }, PLAYER, { timeout: 10000 });
-    await page.waitForFunction((query) => {
-      const movie = document.querySelector(query + ' video');
+    }, PLAYER(id), { timeout: 20000 });
+    await page.waitForFunction((selector) => {
+      const movie = document.querySelector(selector + ' video');
       return movie.currentTime < 0.5 && !movie.paused;
-    }, PLAYER, { timeout: 2000 });
-    assert.equal(await selector(page, ids.at(-1)).getAttribute('aria-current'), 'step');
+    }, PLAYER(id), { timeout: 3000 });
   });
 
-  // At a text size where the step keys cannot all stand whole beside Play, the
-  // strip scrolls inside its row and the previous and next arrows join it;
-  // back at the usual size they leave.
-  await inContext('larger text brings the arrow keys, and they step between the runs', {
-    viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, reducedMotion: 'reduce', serviceWorkers: 'block',
-  }, async (page) => {
+  // Under reduced motion each player shows its poster and plays only on its key.
+  await inContext('reduced motion shows the posters and plays a run only on its key', {
+    reducedMotion: 'reduce', serviceWorkers: 'block',
+  }, async (page, context) => {
+    const log = mediaLog(context, page);
     await open(page);
-    await button(page, 'Play the recordings').and(page.locator(':enabled')).waitFor();
-    for (const name of ['Previous run', 'Next run']) {
-      assert.equal(await button(page, name).count(), 0, name + ' shows at the usual text size');
-    }
-    const larger = await page.addStyleTag({ content: 'html { font-size: 200% !important; }' });
-    await button(page, 'Next run').waitFor({ timeout: 5000 });
-    assert.equal(await button(page, 'Previous run').isDisabled(), true, 'Previous run is active on the first run');
-    assert.equal(await button(page, 'Next run').isDisabled(), false, 'Next run is inactive on the first run');
-    const polite = player(page).locator('[aria-live="polite"]');
-    for (let step = 1; step < ids.length; step += 1) {
-      await button(page, 'Next run').click();
-      assert.equal(await selector(page, ids[step]).getAttribute('aria-current'), 'step');
-      assert.equal(await polite.textContent(), 'Showing ' + runs[step].key + ', ' + (step + 1) + ' of ' + runs.length);
-    }
-    assert.equal(await button(page, 'Next run').isDisabled(), true, 'Next run is active on the last run');
-    await player(page).locator('.home-run__strip-wrap[data-more-before]').waitFor({ timeout: 5000 })
-      .catch(() => { throw Error('The strip on its last run shows no fade at its start'); });
-    const row = await player(page).locator('.home-run__controls').evaluate((controls) => {
-      const strip = controls.querySelector('.home-run__strip');
-      const middles = [...controls.children].map((child) => {
-        const box = child.getBoundingClientRect();
-        return box.top + box.height / 2;
-      });
-      return {
-        spread: Math.max(...middles) - Math.min(...middles),
-        arrows: [...controls.querySelectorAll('.home-run__control:not(.home-run__toggle)')].map((key) => {
-          const box = key.getBoundingClientRect();
-          return [Math.round(box.width), Math.round(box.height)];
-        }),
-        overflows: strip.scrollWidth > strip.clientWidth + 1,
-        page: document.documentElement.scrollWidth,
-      };
-    });
-    assert.ok(row.spread <= 2, 'Play, the arrows and the strip leave one row at larger text: ' + JSON.stringify(row));
-    assert.ok(row.arrows.length === 2 && row.arrows.every(([width, height]) => width >= 44 && height >= 44),
-      'The arrow keys are under 44 px: ' + JSON.stringify(row.arrows));
-    assert.ok(row.overflows, 'The strip does not scroll inside its row at larger text: ' + JSON.stringify(row));
-    assert.equal(row.page, 390, 'The page scrolls sideways at larger text');
-    await button(page, 'Previous run').click();
-    assert.equal(await selector(page, ids.at(-2)).getAttribute('aria-current'), 'step');
-    // An arrow key that leaves the row while it has focus hands focus to the
-    // run key in view; it must not fall to the page.
-    await button(page, 'Next run').focus();
-    await larger.evaluate((style) => style.remove());
-    await button(page, 'Previous run').waitFor({ state: 'detached', timeout: 5000 });
-    assert.equal(await button(page, 'Next run').count(), 0, 'Next run stays at the usual text size');
-    const focused = await page.evaluate(() => {
-      const held = document.activeElement;
-      return held?.getAttribute('data-run') ?? held?.tagName ?? null;
-    });
-    assert.equal(focused, ids.at(-2), 'Focus left the row with the arrow key that had it');
-  });
-
-  await inContext('two full passes and a quiet reset', { serviceWorkers: 'block' }, async (page) => {
-    await page.addInitScript(() => {
-      const selected = [];
-      window.homeRunSelections = selected;
-      addEventListener('DOMContentLoaded', () => {
-        const region = document.querySelector('.home-runs');
-        const read = () => {
-          const id = region.querySelector('[data-run][aria-current="step"]')?.dataset.run;
-          if (id && selected.at(-1) !== id) selected.push(id);
-        };
-        new MutationObserver(read).observe(region, { attributes: true, attributeFilter: ['aria-current'], subtree: true });
-        read();
-      });
-    });
-    await open(page);
-    await waitForPlaying(page);
-    await page.waitForFunction(({ query, count }) => {
-      const region = document.querySelector(query);
-      return window.homeRunSelections.length >= count && !region.querySelector('video').hasAttribute('src');
-    }, { query: PLAYER, count: ids.length * 2 + 1 }, {
-      timeout: 20000 + 2000 * runs.reduce((total, run) => total + run.seconds, 0),
-    });
-    assert.deepEqual(await page.evaluate(() => window.homeRunSelections), [...ids, ...ids, ids[0]]);
-    assert.equal(await player(page).locator('[aria-live="polite"]').textContent(), '');
-    await button(page, 'Play the recordings').click();
-    await page.mouse.move(0, 0);
-    await waitForPlaying(page).catch(() => { throw Error('Play must resume the opening run after two passes'); });
-    assert.equal(await selector(page, ids[0]).getAttribute('aria-current'), 'step');
+    for (const id of ids) await waitForPoster(page, id, 'dark');
+    await page.waitForTimeout(1000);
+    for (const run of runs) await toggleReads(page, run.id, run.key, 'Play', run.key + ' plays by itself under reduced motion');
+    assert.deepEqual(log.document.filter((url) => url.endsWith('.mp4')), [], 'A recording loaded under reduced motion before Play');
+    await toggle(page, following.id).click();
+    await waitForPlaying(page, following.id, 0, 15000);
+    assert.equal(await isPaused(page, opening.id), true, 'Play on ' + following.key + ' started ' + opening.key);
+    await toggleReads(page, following.id, following.key, 'Pause', 'A pressed recording offers Pause');
   });
 
   await inContext('delayed and failed video', { serviceWorkers: 'block' }, async (page, context) => {
     let release;
     const held = new Promise((resolve) => { release = resolve; });
-    await context.route('**' + openingFile + '-wide-dark.mp4', async (route) => {
+    await context.route('**' + file(opening.id, 'dark', 'mp4'), async (route) => {
       await held;
       await route.abort().catch(() => {});
     });
     try {
       await page.goto(home, { waitUntil: 'domcontentloaded' });
-      await waitForPoster(page, opening, 'wide', 'dark');
-      const frame = player(page).locator('.home-run__frame');
+      await waitForPoster(page, opening.id, 'dark');
+      const frame = player(page, opening.id).locator('.home-run__frame');
       const before = await frame.boundingBox();
       await frame.and(page.locator('[data-loading="true"]')).waitFor();
       assert.equal(await frame.locator('img').isVisible(), true);
       release();
-      await player(page).getByText('This recording did not load. Its picture shows the moment it records.', { exact: true }).waitFor();
+      await player(page, opening.id).getByText('This recording did not load. Its picture shows the moment it records.', { exact: true }).waitFor();
       assert.equal(await frame.locator('.home-run__problem').count(), 0);
       assert.deepEqual(await frame.boundingBox(), before);
-      await waitForPlaying(page);
-      assert.equal(await selector(page, ids[1]).getAttribute('aria-current'), 'step');
+      assert.equal(await frame.locator('img').isVisible(), true, 'The failed recording keeps its picture');
     } finally {
       release();
     }
   });
 
-  // A poster that fails shows the problem glyph in the frame, which keeps its
-  // size. Nothing plays by itself under reduced motion, so the last run's
-  // poster is asked for only when its key is pressed.
+  // A poster that fails shows the problem glyph in its frame, which keeps its size.
   await inContext('failed poster', { reducedMotion: 'reduce', serviceWorkers: 'block' }, async (page, context) => {
-    await context.route('**/home/runs/' + ids.at(-1) + '-wide-dark.*', (route) => route.abort());
+    const { id } = following;
+    await context.route('**/home/runs/' + id + '-square-dark.*', (route) => route.abort());
     await open(page);
-    await waitForPoster(page, opening, 'wide', 'dark');
-    const frame = player(page).locator('.home-run__frame');
-    const before = await frame.boundingBox();
-    await selector(page, ids.at(-1)).click();
+    await waitForPoster(page, opening.id, 'dark');
+    const frame = player(page, id).locator('.home-run__frame');
     await frame.locator('.home-run__problem').waitFor();
-    assert.deepEqual(await frame.boundingBox(), before);
-    assert.equal(await player(page).locator('[data-run-caption]').textContent(), runs.at(-1).description);
+    const box = await frame.boundingBox();
+    const other = await player(page, opening.id).locator('.home-run__frame').boundingBox();
+    assert.ok(box && other && Math.abs(box.width - other.width) < 1 && Math.abs(box.height - other.height) < 1,
+      'The frame of the failed poster changed its size: ' + JSON.stringify([box, other]));
+    assert.equal(await player(page, id).locator('[data-run-caption]').textContent(), following.description);
   });
 
-  // The run keys stay one row at every phone and tablet width. Both stand
-  // whole beside Play at the usual text size, so the strip does not scroll,
-  // shows no fade and has no arrow key; nothing wraps to a second line.
-  for (const width of [320, 360, 390, 430, 480, 768]) {
-    await inContext('the run keys keep one row at ' + width + ' px', {
-      viewport: { width, height: 844 }, isMobile: width < 768, hasTouch: width < 768, reducedMotion: 'reduce', serviceWorkers: 'block',
+  // At every width each player's title and call share one row under its
+  // frame, the key in each frame is 44 px or more, nothing is under 14 px and
+  // the page does not scroll sideways. From 768 px the players stand side by
+  // side; under it they stack, Lost and Found first.
+  for (const width of [320, 360, 390, 430, 480, 768, 1024, 1280, 1440, 1920]) {
+    await inContext('both players at ' + width + ' px', {
+      viewport: { width, height: width < 768 ? 844 : 900 }, isMobile: width < 768, hasTouch: width < 768,
+      reducedMotion: 'reduce', serviceWorkers: 'block',
     }, async (page) => {
       await open(page);
-      await player(page).locator('.home-run__strip button[data-run]').first().waitFor();
-      const row = await player(page).locator('.home-run__controls').evaluate((controls) => {
-        const middle = (element) => {
-          const box = element.getBoundingClientRect();
-          return box.top + box.height / 2;
+      await toggle(page, opening.id).and(page.locator(':enabled')).waitFor();
+      const seen = await region(page).evaluate((section) => {
+        const box = (element) => {
+          const rect = element.getBoundingClientRect();
+          return { left: rect.left, right: rect.right, top: rect.top, bottom: rect.bottom, width: rect.width, height: rect.height };
         };
-        const strip = controls.querySelector('.home-run__strip');
-        const keys = [...strip.querySelectorAll('button[data-run]')];
-        const middles = [...controls.children, ...keys].map(middle);
+        const small = [];
+        const walker = document.createTreeWalker(section, NodeFilter.SHOW_TEXT);
+        for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+          const element = node.parentElement;
+          if (!node.textContent.trim() || element.closest('[hidden], template, .sr-only') || !element.getClientRects().length) continue;
+          const size = parseFloat(getComputedStyle(element).fontSize);
+          if (size < 14) small.push(node.textContent.trim().slice(0, 30) + ' ' + size);
+        }
         return {
-          keys: keys.map((key) => key.textContent.trim()),
-          spread: Math.max(...middles) - Math.min(...middles),
-          tall: keys.filter((key) => {
-            const range = document.createRange();
-            range.selectNodeContents(key);
-            return new Set([...range.getClientRects()].map((rect) => Math.round(rect.top))).size > 1;
-          }).map((key) => key.textContent.trim()),
-          arrows: ['Previous run', 'Next run'].map((name) => Boolean(controls.querySelector('[aria-label="' + name + '"]'))),
-          overflows: strip.scrollWidth > strip.clientWidth + 1,
-          fades: ['data-more-before', 'data-more-after'].map((name) => strip.parentElement.hasAttribute(name)),
-          cut: keys.filter((key) => {
-            const outer = strip.getBoundingClientRect();
-            const box = key.getBoundingClientRect();
-            return box.left < outer.left - 0.5 || box.right > outer.right + 0.5;
-          }).map((key) => key.textContent.trim()),
-          short: [...controls.querySelectorAll('button')].filter((key) => key.getBoundingClientRect().height < 43.5)
-            .map((key) => key.textContent.trim()),
+          players: [...section.querySelectorAll('[data-player]')].map((player) => ({
+            id: player.dataset.player,
+            frame: box(player.querySelector('.home-run__frame')),
+            key: box(player.querySelector('.home-run__toggle')),
+            title: box(player.querySelector('.home-run__title')),
+            call: box(player.querySelector('.home-run__call')),
+          })),
+          small,
           page: document.documentElement.scrollWidth,
         };
       });
-      assert.deepEqual(row.keys, ['Lost and Found', 'Watching'], 'The run keys at ' + width + ' px');
-      assert.ok(row.spread <= 2, 'Play and the run keys sit on more than one row at ' + width + ' px: ' + JSON.stringify(row));
-      assert.deepEqual(row.tall, [], 'A run key wraps at ' + width + ' px');
-      assert.deepEqual(row.arrows, [false, false], 'The previous and next arrows at ' + width + ' px');
-      assert.ok(!row.overflows && row.cut.length === 0, 'A run key is cut at ' + width + ' px: ' + JSON.stringify(row));
-      assert.deepEqual(row.fades, [false, false], 'The strip shows a fade at ' + width + ' px');
-      assert.deepEqual(row.short, [], 'A key of the row is under 44 px tall at ' + width + ' px');
-      assert.equal(row.page, width, 'The page scrolls sideways at ' + width + ' px');
+      assert.deepEqual(seen.players.map(({ id }) => id), ids, 'The players at ' + width + ' px');
+      const [left, right] = seen.players;
+      if (width >= 768) {
+        assert.ok(left.frame.right <= right.frame.left && Math.abs(left.frame.top - right.frame.top) < 1
+          && Math.abs(left.frame.width - right.frame.width) < 1,
+        'The players are not side by side at ' + width + ' px: ' + JSON.stringify([left.frame, right.frame]));
+      } else {
+        assert.ok(left.frame.bottom <= right.frame.top && Math.abs(left.frame.left - right.frame.left) < 1,
+          'The players are not stacked at ' + width + ' px: ' + JSON.stringify([left.frame, right.frame]));
+      }
+      for (const { id, frame, key, title, call } of seen.players) {
+        assert.ok(key.left >= frame.left && key.right <= frame.right && key.top >= frame.top && key.bottom <= frame.bottom
+          && key.width >= 43.5 && key.height >= 43.5, id + "'s key is not a 44 px key inside its frame at " + width + ' px: ' + JSON.stringify(key));
+        assert.ok(call.top < title.bottom && title.top < call.bottom && title.right <= call.left + 0.5,
+          id + "'s call does not share its title's row at " + width + ' px: ' + JSON.stringify([title, call]));
+        assert.ok(title.top >= frame.bottom - 0.5, id + "'s title is not under its frame at " + width + ' px');
+        assert.ok(call.height >= 43.5 && call.left >= 0 && call.right <= width, id + "'s call is cut or under 44 px at " + width + ' px');
+      }
+      assert.deepEqual(seen.small, [], 'Words under 14 px at ' + width + ' px');
+      assert.equal(seen.page, width, 'The page scrolls sideways at ' + width + ' px');
     });
   }
 
-  await inContext('each 320 px Tab stop shows whole, then the calls take the focus', {
+  // Larger text: each title and its call still share their row, and nothing
+  // scrolls sideways.
+  await inContext('larger text keeps each title and call on one row', {
+    viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, reducedMotion: 'reduce', serviceWorkers: 'block',
+  }, async (page) => {
+    await open(page);
+    await page.addStyleTag({ content: 'html { font-size: 200% !important; }' });
+    await page.waitForTimeout(300);
+    const rows = await region(page).evaluate((section) => [...section.querySelectorAll('.home-run__head')].map((row) => {
+      const [title, call] = [row.querySelector('.home-run__title'), row.querySelector('.home-run__call')].map((element) => element.getBoundingClientRect());
+      return { shared: call.top < title.bottom && title.top < call.bottom, right: call.right };
+    }));
+    assert.ok(rows.length === 2 && rows.every(({ shared, right }) => shared && right <= 390.5), 'At 200 per cent: ' + JSON.stringify(rows));
+    assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), 390, 'The page scrolls sideways at larger text');
+  });
+
+  // Tab goes through each player in turn: its key, then its call; then the
+  // line on People. Each stop shows whole with its ring.
+  await inContext('each 320 px Tab stop shows whole, a player at a time', {
     viewport: { width: 320, height: 844 }, isMobile: true, hasTouch: true, reducedMotion: 'reduce', serviceWorkers: 'block',
   }, async (page) => {
     await open(page);
-    await button(page, 'Play the recordings').focus();
-    for (const id of ids) {
-      await page.keyboard.press('Tab');
-      const focused = await selector(page, id).evaluate((key) => {
-        const strip = key.parentElement;
-        const outer = strip.getBoundingClientRect();
-        const box = key.getBoundingClientRect();
+    await toggle(page, opening.id).and(page.locator(':enabled')).waitFor();
+    await toggle(page, opening.id).focus();
+    const stops = [];
+    for (let step = 0; step < 5; step += 1) {
+      if (step) await page.keyboard.press('Tab');
+      stops.push(await page.evaluate(() => {
+        const element = document.activeElement;
+        const box = element.getBoundingClientRect();
         return {
-          active: document.activeElement === key,
-          inside: box.left >= outer.left + (strip.scrollLeft > 1 ? 8 : 0) - 1
-            && box.right <= outer.right - (strip.scrollLeft + strip.clientWidth < strip.scrollWidth - 1 ? 8 : 0) + 1,
-          scrolled: strip.scrollLeft,
+          words: element.textContent.trim(), player: element.closest('[data-player]')?.dataset.player ?? null,
+          inRegion: Boolean(element.closest('.home-runs')), ring: getComputedStyle(element).outlineStyle,
+          left: box.left, right: box.right,
         };
-      });
-      assert.ok(focused.active && focused.inside, id + ' must be fully visible on focus');
-      assert.equal(focused.scrolled, 0, 'The strip scrolls at 320 px though both keys fit');
+      }));
     }
-    for (const words of ['Find your lost pet', 'Start watching', 'set up People']) {
-      await page.keyboard.press('Tab');
-      const focused = await page.evaluate(() => {
-        const link = document.activeElement;
-        const box = link.getBoundingClientRect();
-        return {
-          words: link.textContent.trim(), inPlayer: Boolean(link.closest('.home-runs')),
-          ring: getComputedStyle(link).outlineStyle, left: box.left, right: box.right,
-        };
-      });
-      assert.deepEqual([focused.words, focused.inPlayer, focused.ring], [words, true, 'solid'], 'The Tab stop after the run keys: ' + JSON.stringify(focused));
-      assert.ok(focused.left >= 0 && focused.right <= 320, words + ' runs off the screen on focus');
+    assert.deepEqual(stops.map(({ words, player }) => words + ' ' + player), [
+      'Play ' + opening.id, 'Find your lost pet ' + opening.id, 'Play ' + following.id, 'Start watching ' + following.id, 'set up People null',
+    ], 'The Tab stops: ' + JSON.stringify(stops));
+    // The first stop takes focus from the script; the ring is read on the stops Tab reaches.
+    for (const [index, stop] of stops.entries()) {
+      assert.ok(stop.inRegion && (index === 0 || stop.ring === 'solid') && stop.left >= 0 && stop.right <= 320,
+        stop.words + ' on focus: ' + JSON.stringify(stop));
     }
     assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), 320);
   });

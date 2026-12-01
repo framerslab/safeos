@@ -111,9 +111,7 @@ analysisRoutes.get('/:id', validate(IdParamsSchema, 'params'), async (req: Reque
  * DELETE /api/analysis/:id - Delete one of the caller's analysis results
  *
  * Answers 404, and deletes nothing, for a result on a stream the caller does
- * not own. The queued job that wrote the result shares its id and goes with
- * it: a job that failed after it saved the result waits, pending, for a
- * retry, and that retry would write the result again.
+ * not own. The database deletes the result and its queued job together.
  */
 analysisRoutes.delete('/:id', validate(IdParamsSchema, 'params'), async (req: Request, res: Response) => {
   try {
@@ -123,7 +121,6 @@ analysisRoutes.delete('/:id', validate(IdParamsSchema, 'params'), async (req: Re
     if (!result || !result.changes) {
       return notFound(res, 'Analysis result');
     }
-    await db.run('DELETE FROM analysis_queue WHERE id = ?', [id]);
     res.json({ deleted: id });
   } catch (error) {
     console.error('Failed to delete analysis result:', error);
