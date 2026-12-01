@@ -840,22 +840,55 @@ describe('the browser checks and what stays on this device', () => {
   });
 });
 
+const WHY_FREE = 'SafeOS can be free because safeos.sh is a static site, built from its open-source code, and GitHub Pages hosts it at no charge. '
+  + 'The checks run in the browser of the device that holds the camera, and so does the deep-learning model People and Wildlife use.';
+
 describe('free and open source', () => {
-  it('says all four ways are free on this site, who builds it, its licence and that it is experimental', () => {
+  it('says all four ways are free on this site, why it can be, who builds it, its licence and that it is experimental', () => {
     expect(words(one('#free h2'))).toBe('Free on safeos.sh, with the code in the open');
     expect(all('#free .home-free__words p').map(words)).toEqual([
-      'All four ways to watch are free on safeos.sh, People, Wildlife and Lost and Found included. Frame builds SafeOS and pays for it.',
+      `All four ways to watch are free on safeos.sh, People, Wildlife and Lost and Found included. ${WHY_FREE} Frame builds SafeOS and pays for its development.`,
       'The code is MIT-licensed, so anyone can read it, change it and run their own copy.',
       'SafeOS is experimental software, provided as is.',
     ]);
   });
 
-  it('gives a repository key and four links for reading further', () => {
+  // Each part of the reason is held to the file that makes it true.
+  it('rests the reason it is free on the export, the Pages deploy and the model\'s own address', () => {
+    const repo = (...parts: string[]) => fs.readFileSync(path.join(APP_ROOT, '..', '..', ...parts), 'utf8');
+    // A static site: the build is an export of files.
+    expect(source('next.config.js')).toMatch(/output: 'export'/);
+    // GitHub Pages hosts it: the one deploy workflow uploads the export and deploys it to Pages.
+    const deploy = repo('.github', 'workflows', 'deploy-pages.yml');
+    expect(deploy).toContain('path: apps/guardian-ui/out');
+    expect(deploy).toContain('uses: actions/upload-pages-artifact@');
+    expect(deploy).toContain('uses: actions/deploy-pages@');
+    // The model's files come from Google's storage, so no line says GitHub serves the model.
+    expect(new URL(MODEL_URL).hostname).toBe('storage.googleapis.com');
+    const free = words(one('#free .home-free__words'));
+    for (const sentence of free.split(/(?<=[.?!])\s+(?=[A-Z])/)) {
+      expect([sentence, /GitHub/.test(sentence) && /model/i.test(sentence)]).toEqual([sentence, false]);
+    }
+    // Deep learning is said of People and Wildlife alone: Lost and Found and Motion and sound run no model.
+    const deep = free.split(/(?<=[.?!])\s+(?=[A-Z])/).filter((sentence) => /deep[- ]learning/i.test(sentence));
+    expect(deep).toEqual(['The checks run in the browser of the device that holds the camera, and so does the deep-learning model People and Wildlife use.']);
+    for (const file of [['src', 'lib', 'subject-matcher.ts'], ['src', 'lib', 'visual-fingerprint.ts'], ['src', 'app', 'monitor', 'page.tsx']]) {
+      expect([file.join('/'), /@tensorflow|detection-model/.test(source(...file))]).toEqual([file.join('/'), false]);
+    }
+    for (const file of [['src', 'lib', 'person-detection.ts'], ['src', 'lib', 'animal-detection.ts']]) {
+      expect([file.join('/'), /detection-model/.test(source(...file))]).toEqual([file.join('/'), true]);
+    }
+    // The page still says one absence, in the closing line.
+    expect(free).not.toMatch(/\bno server\b|\bnothing\b|\bnever\b/i);
+  });
+
+  it('gives a repository key and five links for reading further', () => {
     const github = one('#free .home-free__key');
     expect(github?.getAttribute('href')).toBe('https://github.com/framerslab/safeos');
     expect(words(github)).toBe('View on GitHub MIT License');
     expect(all('#free ul.home-free__links > li > a').map((link) => `${words(link)} ${bare(link.getAttribute('href'))}`)).toEqual([
       'The MIT License https://github.com/framerslab/safeos/blob/master/LICENSE',
+      'How to run your own copy https://github.com/framerslab/safeos#run-your-own-copy',
       'The offline check that runs before each deploy https://github.com/framerslab/safeos/blob/master/apps/guardian-ui/scripts/check-offline-start.mjs',
       'How SafeOS works, in detail /blog/how-safeos-guardian-works',
       'All questions and answers /faq',
