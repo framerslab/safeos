@@ -50,7 +50,7 @@ const WILDLIFE = {
 const USES_PANELS = [
   { ...WATCHING, crop: { x: 656, y: 30, width: 640, height: 1008 } },
   { ...LOST_FOUND, crop: { x: 476, y: 290, width: 269, height: 423 } },
-  { ...WILDLIFE, crop: { x: 411, y: 0, width: 246, height: 388 } },
+  { ...WILDLIFE, crop: { x: 440, y: 0, width: 246, height: 388 } },
 ];
 
 const CARDS = [
