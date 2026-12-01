@@ -27,13 +27,15 @@ function asked(width: number, dark: boolean) {
   ]);
 }
 
+// Side by side, a player is too narrow for the wide recordings' words, so the
+// home page shows the square poster of the look at every width.
 it.each<[number, boolean, string, string]>([
   [1279, true, '', 'square-dark'],
   [1279, false, '', 'square-light'],
-  [1280, true, '', 'wide-dark'],
-  [1280, false, '', 'wide-light'],
+  [1280, true, '', 'square-dark'],
+  [1280, false, '', 'square-light'],
   [390, true, 'light', 'square-light'],
-  [1440, false, 'dark', 'wide-dark'],
+  [1440, false, 'dark', 'square-dark'],
 ])('preloads one poster at %d px with OS dark=%s and site look %s', (width, dark, look, variant) => {
   document.documentElement.className = look;
   expect(asked(width, dark)).toEqual([['/home/runs/lost-found-' + variant + '.webp', 'image/webp', 'high']]);
@@ -44,5 +46,4 @@ it('preloads the square of the selected look offline at desktop width', () => {
   jest.spyOn(window.navigator, 'onLine', 'get').mockReturnValue(false);
   document.documentElement.className = 'light';
   expect(asked(1440, true)).toEqual([['/home/runs/lost-found-square-light.webp', 'image/webp', 'high']]);
-  expect(document.documentElement.dataset.homeOffline).toBe('true');
 });

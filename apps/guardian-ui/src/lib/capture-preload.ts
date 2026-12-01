@@ -1,24 +1,21 @@
-import { HOME_RUN_WIDE, mediaPath, type HomeRun, type RunSize } from './home-runs';
+import { HOME_RUN_SIZE, mediaPath, type HomeRun } from './home-runs';
 
-const sizes = ['square', 'wide'] as const;
 const looks = ['dark', 'light'] as const;
-const media = (size: RunSize) => size === 'wide' ? HOME_RUN_WIDE : '(width < 1280px)';
 
+/** The first player's poster in each look, as its frame paints it before the player starts. */
 export function homeRunPreloads(run: HomeRun) {
-  return sizes.flatMap((size) => looks.map((look) => ({
-    size, look, media: media(size) + ' and (prefers-color-scheme: ' + look + ')',
-    href: mediaPath(run.variants[size][look].poster.webp),
-  })));
+  return looks.map((look) => ({
+    look, media: '(prefers-color-scheme: ' + look + ')',
+    href: mediaPath(run.variants[HOME_RUN_SIZE][look].poster.webp),
+  }));
 }
 
 export function homeRunPreloadScript(run: HomeRun) {
   const entries = homeRunPreloads(run);
-  const urls = JSON.stringify(Object.fromEntries(entries.map(({ size, look, href }) => [size + '-' + look, href])))
+  const urls = JSON.stringify(Object.fromEntries(entries.map(({ look, href }) => [look, href])))
     .replace(/</g, '\\u003c');
   return "(function(){try{var root=document.documentElement;var look=root.classList.contains('light')?'light':"
     + "root.classList.contains('dark')||matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light';"
-    + "var offline=navigator.onLine===false;if(offline)root.dataset.homeOffline='true';"
-    + "var size=!offline&&matchMedia(" + JSON.stringify(HOME_RUN_WIDE) + ").matches?'wide':'square';"
     + "var link=document.createElement('link');link.setAttribute('rel','preload');link.setAttribute('as','image');link.setAttribute('type','image/webp');"
-    + "link.setAttribute('href'," + urls + "[size+'-'+look]);link.setAttribute('fetchpriority','high');document.head.appendChild(link);root.dataset.homePoster='true'}catch(e){}})();";
+    + "link.setAttribute('href'," + urls + "[look]);link.setAttribute('fetchpriority','high');document.head.appendChild(link);root.dataset.homePoster='true'}catch(e){}})();";
 }
