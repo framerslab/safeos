@@ -5,7 +5,7 @@
  * A recording that fails once it has played shows its poster again, with the
  * failure's mark in the frame. A recording opened again at another look or
  * width plays its two passes from the start, whatever the earlier file had
- * played.
+ * played, and is asked to play as soon as its source is set.
  */
 
 import fs from 'fs';
@@ -21,6 +21,7 @@ const manifest = JSON.parse(
 const run = manifest.runs.find(({ id }) => id === 'watching') as HomeRun;
 
 let seen: ((entries: Array<{ intersectionRatio: number }>) => void) | null = null;
+let play: jest.SpyInstance;
 
 beforeEach(() => {
   seen = null;
@@ -32,7 +33,7 @@ beforeEach(() => {
     observe() {}
     disconnect() {}
   };
-  jest.spyOn(HTMLMediaElement.prototype, 'play').mockImplementation(() => Promise.resolve());
+  play = jest.spyOn(HTMLMediaElement.prototype, 'play').mockImplementation(() => Promise.resolve());
   jest.spyOn(HTMLMediaElement.prototype, 'pause').mockImplementation(() => undefined);
   Object.defineProperty(HTMLMediaElement.prototype, 'currentTime', { configurable: true, get: () => 0, set: () => undefined });
 });
@@ -74,13 +75,15 @@ it('plays two passes again after the look changes, counting from the new file', 
     fireEvent.ended(video);
   });
   const before = video.getAttribute('src');
-  // The look changes: the other look's file starts from its poster.
+  const plays = play.mock.calls.length;
+  // The look changes: the other look's file starts from its poster, and is asked to play.
   await act(async () => {
     document.documentElement.classList.add('dark');
   });
   await act(async () => {});
   video = view.container.querySelector('video') as HTMLVideoElement;
   expect(video.getAttribute('src')).not.toBe(before);
+  expect(play.mock.calls.length).toBeGreaterThan(plays);
   await act(async () => {
     fireEvent.playing(video);
   });
