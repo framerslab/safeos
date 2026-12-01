@@ -441,7 +441,7 @@ prints an error and carries on.
 | `ci.yml` | Server tests | The Vitest suite passes and meets the coverage thresholds in `vitest.config.ts`; the coverage summary (`coverage-summary.json`, `lcov.info`) is uploaded as the `server-coverage` artifact |
 | `ci.yml` | Server build | `npm run build` (`tsc`) compiles the server |
 | `ci.yml` | Web app type check and lint | `tsc --noEmit` and `next lint` pass for `apps/guardian-ui` |
-| `ci.yml` | Web app tests | The web app's Jest suite passes, and every animation named in `src/styles/*.css` and `src/app/**/*.css` has its `@keyframes` in the CSS the app ships (`apps/guardian-ui/scripts/css-animations.test.mjs`, with `node --test`) |
+| `ci.yml` | Web app tests | The web app's Jest suite passes, and every animation named in `src/styles/*.css` and `src/app/**/*.css` has its `@keyframes` in the CSS the app ships (`apps/guardian-ui/scripts/css-animations.test.mjs`, with `node --test`), and the look-alike job's report counts one possible sighting a run, keeps the kitten's own out of the look-alikes' total and writes a row for every clip in every set (`apps/guardian-ui/scripts/lost-found-lookalikes.test.mjs`, with `node --test`) |
 | `ci.yml` | Web app Lost & Found browser test | In Chromium, on the static build: a subject enrolled from a striped picture is compared with the same stripes on the fake camera, and the sighting's saved alert keeps an Edge score above 0 (`apps/guardian-ui/e2e/lost-found-edge.spec.ts`); setup, the watch's pet meter and card, an alert's notification and full-screen pictures, the gallery and each page's title show no score, percentage or quality word, and a pet's count follows the pictures kept for it, and the FAQ's answer on how Lost and Found compares a pet's photos, the AI-models answer and the lead of the home's How it works read as written (`apps/guardian-ui/e2e/lost-found-words.spec.ts`); a sighting tops the alert list with the camera's picture, its box, the close-up and the pet's saved photo, repeats on its entry after the Cooldown Period, starts a new entry after 40 seconds out of view, opens large, lists in History beside an earlier version's frame with no score, keeps nothing with keeping off, sends a notification with no pet photo, and fills the pet's count and the gallery, where a delete reaches History too (`apps/guardian-ui/e2e/lost-found-sighting.spec.ts`); Monitor's Watch for offers Motion and sound and Lost and Found with the pet's photo, name, count and Change pet, No pet saved and Add a pet, Choose a pet, the comparison starting and stopping with the choice during a watch, setup and Monitor showing one choice, one row from 320 to 768 px, and axe finding nothing at 390 and 1280 px in both looks (`apps/guardian-ui/e2e/watch-for.spec.ts`, with axe-core from the dev dependencies); a press on the app header's GitHub mark, and then on the footer's GitHub link, during a watch on Monitor opens a new tab each time while the watch goes on with its camera live (`apps/guardian-ui/e2e/github-link-new-tab.spec.ts`) |
 | `ci.yml` | Web app History and gallery browser test | In Chromium, on the static build, each test run once: the app header's brand and its Website link open the home page, each app page's own back link says Dashboard and opens it, with none on History and Help, and on a phone focus on Website goes to the brand when larger text folds Website away (`apps/guardian-ui/e2e/site-link.spec.ts`); History's first screen, Delete alert, the select state, Clear history by age, by what a Show choice lists and whole, and Delete all alert pictures each ask once and delete from every store the app keeps, which a reload confirms; under the reload notice every deleting key is inactive and names the notice; from 768 px a row's keys stand in one column of equal widths 8 px apart, and at 1280 px a People row's picture is a Motion row's size; the select bar's question gives focus back to its key; at 320 px under 200% text keys that do not fit start at the row's start, focus after a delete skips an inactive arrow key and the end of History clears the select bar; the select bar's words start where the rows do at 1280 and 1600 px; with a server of its own, History's three views start where its heading does at 768 and 1280 px; the page holds still behind a delete question (`apps/guardian-ui/e2e/history-delete.spec.ts`); People's gallery deletes an opened picture and all its pictures, its bar of ticked pictures stays one row with arrow keys at 320 px, and Lost and Found's gallery asks before Delete all, counting what a filter hides, and before a selection's delete, with its tick boxes in 44 px targets (`apps/guardian-ui/e2e/gallery-delete.spec.ts`); the footer's five Uses links, from any page, and the home page's five use cards each open their use's page under `/uses/`, which the export holds with the use's h1, and the sitemap lists `/uses/` and the five use pages (`apps/guardian-ui/e2e/use-pages.spec.ts`) |
 | `ci.yml` | Web app alert walk | In Chromium, on the static build, with a test camera whose picture keeps changing and a tone on the microphone (`apps/guardian-ui/e2e/alerts-repeat.spec.ts`): a continuing motion, pixel or sound event alerts again once the longer of its severity's cooldown and the Cooldown Period has passed, on its one card with "Repeated N times"; a rise to critical alerts at once; a picture that pauses for a moment now and then is one event; after Stop and Start, or with a detector turned off and on again, a new event alerts at once on a new card. Then, from the sample clip on Chromium's fake camera (its `.y4m` and `.wav` made with ffmpeg in the job) and from canvas cameras, with two workers, and its notification walks after them with one (`apps/guardian-ui/e2e/alert-pictures.spec.ts`): each alert's picture, box and close-up on its card, the live box, the opened picture with Show the box, Save picture and Delete picture, History's rows, Keep alert pictures with its notice, ages and Delete all pictures, the room rule, other tabs and profiles, the notification's picture, the privacy page's sentences, its table of what leaves this device read whole at 390 px with no sideways scroll, and `/third-party-notices.txt`, and setup's camera step carrying the notice's choice. Both specs skip under Firefox; the same step then checks Settings > Notifications in Firefox itself (`apps/guardian-ui/e2e/notification-picture-firefox.spec.ts`), where the notification's picture switch is inactive because Firefox shows a notification's words alone |
@@ -458,6 +458,13 @@ prints an error and carries on.
 `master` and by hand, never on a pull request. It records how fast the watch,
 the detection model and Lost & Found matching run in Chromium with the CPU
 slowed, and a slow number does not fail it. See [Performance](./PERFORMANCE.md).
+
+`lost-found-lookalikes.yml` (Look-alikes) is apart from these too: it runs
+only when a file of Lost and Found's comparison or of the job itself changes,
+on a pull request and on `master`, and by hand. Its one job, "Compare Lost and
+Found with look-alikes", plays the kitten and six look-alike clips to the Lost
+and Found watch and reports the possible sightings each raises. See
+[Lost and Found and the look-alike clips](#lost-and-found-and-the-look-alike-clips).
 
 The star count beside the public header's GitHub link is read when the site is
 built, never by a visitor's browser. Before the build, `deploy-pages.yml` and
@@ -1007,6 +1014,104 @@ must have alerted on the committed photos and clip. The list is held by
 `tests/home-lost-found-photos.test.ts`, with each
 photo's size, digest, source, crop box and licence, so a photo or the clip
 changed without a new probe fails the test.
+
+#### Lost and Found and the look-alike clips
+
+The workflow `lost-found-lookalikes.yml` (Look-alikes) has one job, "Compare
+Lost and Found with look-alikes". It builds the static site from the commit,
+serves it inside the job and runs
+`apps/guardian-ui/scripts/lost-found-lookalikes.mjs`, which plays seven clips
+to the Lost and Found watch through Chromium's fake camera at the app's
+default settings and counts the possible sightings each raises. The clips,
+their records and their licences are in
+`apps/guardian-ui/e2e/fixtures/lookalikes/` (`clips.json`, `NOTICE.md`); they
+are test inputs only, never served.
+
+| Clip | What it shows | Kind | Licence |
+|---|---|---|---|
+| T1 | The kitten the example's photos show: the home page's sample clip (true) | video, 28.2 s | CC0 1.0 |
+| L1 | Another champagne Burmese kitten, on a yellow studio background | still | CC BY-SA 3.0 |
+| L2 | A dark Burmese of the same household as the kitten | still | CC0 1.0 |
+| L3 | A chocolate Burmese outdoors | still | CC BY 2.0 |
+| L4 | A cream cat walking outdoors, far away and then close | video, 17.1 s | CC BY-SA 4.0 |
+| L5 | Two dogs, a pale Labrador and a white and tan Boxer, on a lawn | video, 17.9 s | CC BY 2.0 |
+| L6 | The empty beige carpet below the kitten in photo 1's original | still | CC0 1.0 |
+
+The watch compares only the parts of the picture that moved (Motion priority,
+on by default), so a still that never moved would be compared on the first
+frame alone. Inside the job each still becomes a 36 s clip on a grey 640 by
+480 frame, which it crosses from left to right in 4 s, 4 s into each 12 s,
+three times. ffmpeg makes each clip's `.y4m` and `.wav` on the runner and
+deletes them after the clip; a file that is not the one its record names
+(its SHA-256) is not played.
+
+Each clip is watched twice, each time on a browser and device of its own, as
+the probe does: with photo 1 alone (set B, the home page run's photo) and with
+the three photos (set A). For each watch the script enrols "Toffee" through
+`/lost-found/`, starts the watch, waits 85 s and 3 s more, and reads what the
+watch kept from the browser's database. It sets no Lost and Found setting.
+
+It runs on a pull request or a push to `master` that changes one of these
+files, and by hand:
+
+- `apps/guardian-ui/src/lib/subject-matcher.ts`, `visual-fingerprint.ts`,
+  `pet-photo-limits.ts`, `detection-model.ts` and `alert-event.ts` (how a run
+  of checks becomes one alert)
+- `apps/guardian-ui/src/stores/lost-found-store.ts`,
+  `src/components/LostFoundSetup.tsx` (where the photos' fingerprints are
+  made), `src/app/monitor/page.tsx` (the watch's Lost and Found loop) and
+  `src/lib/watch-numbers.ts` (how often it compares)
+- the job's own files: the workflow, `scripts/lost-found-lookalikes*.mjs`,
+  `scripts/lost-found-walk.mjs`, `scripts/lost-found-verdict.mjs`,
+  `e2e/fixtures/lookalikes/`, `public/home/sample-clip.mp4` and
+  `public/home/lost-found/`
+
+To run it by hand on a branch (the workflow must be on `master` for this):
+
+```bash
+gh workflow run lost-found-lookalikes.yml -f ref=<branch>
+gh run watch "$(gh run list --workflow lost-found-lookalikes.yml --limit 1 --json databaseId --jq '.[0].databaseId')"
+gh run download <run-id> --name lost-found-lookalikes
+```
+
+To run it on your own machine (Chromium from Playwright and ffmpeg; about 25
+minutes of watching):
+
+```bash
+cd apps/guardian-ui
+NEXT_PUBLIC_STATIC_MODE=true NEXT_PUBLIC_API_URL= NEXT_PUBLIC_WS_URL= npm run build
+npx playwright install chromium
+python3 -m http.server 4173 --bind 127.0.0.1 --directory out &
+node scripts/lost-found-lookalikes.mjs http://127.0.0.1:4173 /tmp/lookalikes /tmp/lookalike-camera
+node --test scripts/lost-found-lookalikes.test.mjs   # the report's own test, no browser
+```
+
+How to read it. The job summary has a table for each set of photos, one row a
+clip:
+
+- **Role**: `true` for the kitten, `look-alike` for the others.
+- **Watched (s)** and **Plays**: 85 s, and how many times the clip played in
+  them (a still's clip holds three crossings a play).
+- **Possible sightings**: counted as the watch counts them, one a run: a run
+  starts with a check at or over the alert line and ends after 30 s with no
+  such check, so a clip that keeps raising checks gives one possible sighting
+  in the 85 s, and repeats inside a run are left out.
+- **First at (s)**: seconds after the watch went live, or `none`.
+- **Parts of the first**: colour, main colours, edges and size held by the
+  first possible sighting's entry. The watch keeps no score for a check, so a
+  clip with no possible sighting shows none.
+- **Frames saved**: frames the watch saved; this build saves none.
+
+Under each table: how many true clips raised a possible sighting, and how
+many look-alike clips did, with their possible sightings in all. A true
+clip's sighting is never counted with the look-alikes'. The same numbers, with
+each watch's alert and save lines and the time of every possible sighting,
+are in `lost-found-lookalikes.json` in the run's `lost-found-lookalikes`
+artifact (no picture is kept). A row that reads "not measured" names why; the
+job fails only then. A possible sighting on a look-alike fails nothing: the
+job measures, and a change to the comparison is read against the numbers on
+`master`. These numbers stay in CI and pull requests; none is shown on the
+site as a rate.
 
 ---
 
