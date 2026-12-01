@@ -2,8 +2,10 @@
  * The watch's two colour reads, the colour histogram and the dominant colours, give the same
  * answer as the reads they replaced, which made a string key or an object for each pixel, in a
  * fraction of their time. Those reads held the page's main thread for most of each comparison.
- * The reads below are copied as they were; each case compares their answer with the module's,
- * field by field, and the last compares their time.
+ * The reads below are copied as they were, except that a bucket's share is of the pixels that
+ * show, as the module counts it since a photo can have a hidden part (see-through pixels take no
+ * share); each case compares their answer with the module's, field by field, and the last
+ * compares their time.
  */
 
 import { performance } from 'node:perf_hooks';
@@ -36,8 +38,8 @@ function readHistogramByPixel(
   const colorCounts = new Map<string, { color: RGB; count: number }>();
   const levels = histogramLevels(buckets); // Levels per channel
   
-  const { data, width, height } = imageData;
-  const totalPixels = width * height;
+  const { data } = imageData;
+  let totalPixels = 0;
   
   // Count colors
   for (let i = 0; i < data.length; i += 4) {
@@ -48,6 +50,7 @@ function readHistogramByPixel(
     
     // Skip transparent pixels
     if (a < 128) continue;
+    totalPixels++;
     
     const key = quantizeColor(r, g, b, levels);
     const existing = colorCounts.get(key);
