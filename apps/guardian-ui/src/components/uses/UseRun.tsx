@@ -182,7 +182,9 @@ export function UseRun({ run, wide = true }: UseRunProps) {
     const element = movie.current;
     if (passes.current < PASSES && element) {
       element.currentTime = 0;
-      void element.play().catch(() => undefined);
+      // A pass that ends after a pause (out of view, hovered or focused)
+      // waits: the play effect starts the next pass once it may play again.
+      if (active) void element.play().catch(() => undefined);
       return;
     }
     // Two passes, then the poster, and Play starts it again.
