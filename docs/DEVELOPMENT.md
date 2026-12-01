@@ -776,7 +776,7 @@ its poster and plays only on its key. A recording that does not load keeps its
 picture and says so under its frame; its key loads it again.
 
 Under each frame one row holds the player's title and its call into setup:
-"Lost and Found" with "Find your lost pet", "Watching" with "Start watching".
+"Lost and Found" with "Watch for your lost pet", "Watching" with "Start watching".
 The caption follows; each poster and video is named by what its poster shows
 (`HOME_RUN_ALT` in `src/lib/home-runs.ts`), apart from the caption. The
 sentence "To get an alert when a person or one of 10 kinds of animal comes

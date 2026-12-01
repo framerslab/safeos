@@ -19,7 +19,7 @@ const failedMessage = 'This recording did not load. Its picture shows the moment
 // own: it opens with the way named, and sends a device whose setup is done
 // straight on to that way's page.
 const calls: Partial<Record<RunId, { href: string; words: string }>> = {
-  'lost-found': { href: '/setup/?next=lost-found', words: 'Find your lost pet' },
+  'lost-found': { href: '/setup/?next=lost-found', words: 'Watch for your lost pet' },
   watching: { href: '/setup/?next=monitor', words: 'Start watching' },
 };
 
