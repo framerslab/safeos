@@ -1560,12 +1560,13 @@ html.reduce-motion .home-run__frame[data-loading='true']::after {
   animation-play-state: paused;
 }
 
-/* Each player's own Play or Pause key, inside its frame at the bottom left,
-   44 px or more, solid so its words read over any frame. */
+/* Each player's own Play or Pause key, inside its frame at the top left,
+   44 px or more, solid so its words read over any frame. No recorded poster
+   holds words there; the words at its foot would sit under a key there. */
 .home-run__toggle {
   position: absolute;
   z-index: 2;
-  bottom: 8px;
+  top: 8px;
   left: 8px;
   display: inline-grid;
   place-items: center;
