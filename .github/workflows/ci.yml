@@ -185,6 +185,14 @@ jobs:
         if: ${{ !cancelled() }}
         run: node --test scripts/css-animations.test.mjs
 
+      # The report of the job "Compare Lost and Found with look-alikes"
+      # (lost-found-lookalikes.yml): how it counts possible sightings and
+      # what its summary shows. The job itself runs only when the comparison
+      # changes; this test runs on every pull request.
+      - name: Check the look-alike report
+        if: ${{ !cancelled() }}
+        run: node --test scripts/lost-found-lookalikes.test.mjs
+
   # Walks the monitor in Chromium against the static export: a test camera
   # whose picture keeps changing, and the alerts that come while it does
   # (e2e/alerts-repeat.spec.ts); then each alert's picture, its box and its
