@@ -2106,6 +2106,11 @@ html.reduce-motion .home-run__frame[data-loading='true']::after {
   row-gap: 16px;
 }
 
+/* The heading's own margin goes, so the row gap alone parts it from its line. */
+.home-closing .home-h2 {
+  margin-bottom: 0;
+}
+
 .home-closing__words {
   display: grid;
   row-gap: 8px;

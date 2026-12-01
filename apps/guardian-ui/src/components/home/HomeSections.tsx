@@ -82,8 +82,8 @@ export function HomeHow({ siteAddress }: { siteAddress: string }) {
               <div>
                 <h3 className="home-h3">Stay within earshot.</h3>
                 <p className="home-p">
-                  The alert is a sound on that device, so stay where you can hear it. An alert nobody acknowledges climbs
-                  five levels, each louder, and the top level repeats until it is acknowledged.
+                  The alert is a sound on that device, so stay where you can hear it. A motion or sound alert nobody
+                  acknowledges climbs five levels, each louder, and the top level repeats until it is acknowledged.
                 </p>
               </div>
             </li>
