@@ -138,7 +138,7 @@ export function VisitorFooter({ newTab = false, current }: { newTab?: boolean; c
           <p className="site-footer__name" translate="no">
             SafeOS Guardian
           </p>
-          <p className="site-footer__line">Motion and sound alerts that run in your browser.</p>
+          <p className="site-footer__line">Motion, sound, people, animal and lost-pet alerts that run in your browser.</p>
           <FrameProfiles newTab={newTab} />
         </div>
 
