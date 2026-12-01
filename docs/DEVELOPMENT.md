@@ -1050,6 +1050,11 @@ the probe does: with photo 1 alone (set B, the home page run's photo) and with
 the three photos (set A). For each watch the script enrols "Toffee" through
 `/lost-found/`, starts the watch, waits 85 s and 3 s more, and reads what the
 watch kept from the browser's database. It sets no Lost and Found setting.
+It reads the camera's phase every 2 s and once at the end, and listens for the
+app's warning that an alert could not be saved. A watch whose camera was not
+live at a read, even if it came back, or that lost an alert's save, is not
+measured: the first compared nothing for a while, and the second's alert was
+held in memory where the database read cannot find it.
 
 It runs on a pull request or a push to `master` that changes one of these
 files, and by hand:
@@ -1061,10 +1066,16 @@ files, and by hand:
   `src/components/LostFoundSetup.tsx` (where the photos' fingerprints are
   made), `src/app/monitor/page.tsx` (the watch's Lost and Found loop) and
   `src/lib/watch-numbers.ts` (how often it compares)
+- `apps/guardian-ui/src/stores/monitoring-store.ts` and `src/lib/client-db.ts`
+  (how an alert is kept, where the job reads its possible sightings)
 - the job's own files: the workflow, `scripts/lost-found-lookalikes*.mjs`,
   `scripts/lost-found-walk.mjs`, `scripts/lost-found-verdict.mjs`,
+  `scripts/home-capture-settings.json` (the settings the walk seeds),
   `e2e/fixtures/lookalikes/`, `public/home/sample-clip.mp4` and
   `public/home/lost-found/`
+
+A change to the app's dependencies alone does not start it: the comparison's
+own code imports no package.
 
 To run it by hand on a branch (the workflow must be on `master` for this):
 

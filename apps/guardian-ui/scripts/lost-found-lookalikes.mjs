@@ -9,7 +9,8 @@
 // (clips.json, NOTICE.md): T1 is the home page's sample clip, the kitten the
 // example's photos show; L1 to L6 are look-alikes. Before a clip plays, its
 // file is held to the SHA-256 in its record, and ffmpeg makes the fake
-// camera's .y4m and .wav from it in <work-dir>, deleted after the clip. A
+// camera's .y4m and .wav from it in <work-dir>, deleted after the clip, also
+// when making them fails. A
 // video plays as it is. A still is made into a 36 s clip in which it crosses
 // a grey frame three times (clips.json, "crossing"), since the watch compares
 // only the parts of the picture that moved.
@@ -20,8 +21,11 @@
 // the three photos. For each watch it enrols "Toffee" through /lost-found/,
 // starts the watch, waits 85 s and 3 s more for a last save, then reads what
 // the watch kept from the browser's database (scripts/lost-found-walk.mjs).
-// It sets no Lost and Found setting: the alert and save lines it reports are
-// read from the device.
+// It reads the camera's phase every 2 s and once at the end, and listens for
+// the app's warning that an alert could not be saved: a watch whose camera
+// was not live at a read, or that lost an alert's save, is not measured
+// (scripts/lost-found-lookalikes-watch.mjs). It sets no Lost and Found
+// setting: the alert and save lines it reports are read from the device.
 //
 // It writes <out-dir>/lost-found-lookalikes.json and the job summary's table,
 // <out-dir>/lost-found-lookalikes.md (scripts/lost-found-lookalikes-report.mjs):
@@ -30,11 +34,12 @@
 // a possible sighting on a look-alike fails nothing.
 import { spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
-import { mkdir, readFile, rm, writeFile } from 'node:fs/promises';
+import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { chromium } from '@playwright/test';
 import { buildReport, failedWatch, readWatchResult, summaryMarkdown, unmeasured } from './lost-found-lookalikes-report.mjs';
+import { watchProblem, withCameraFiles } from './lost-found-lookalikes-watch.mjs';
 import { enrol, readWatch, seededContext, startWatch, watchPhase } from './lost-found-walk.mjs';
 
 const [baseUrl, outDir, workDir] = process.argv.slice(2);
@@ -48,12 +53,15 @@ const PUBLIC = path.join(APP_ROOT, 'public');
 const FIXTURES = path.join(APP_ROOT, 'e2e', 'fixtures', 'lookalikes');
 const NAME = 'Toffee';
 const WATCH_MS = 85_000;
+// How often the camera's phase is read during a watch.
+const READ_EVERY_MS = 2_000;
 // The watch saves a frame after it makes the frame's thumbnail, so what it
 // kept is read once the watch has had this long more.
 const SETTLE_MS = 3_000;
 
 const sha256 = (bytes) => createHash('sha256').update(bytes).digest('hex');
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+const tenths = (value) => Math.round(value * 10) / 10;
 // A failure's reason as one short line that a table cell can hold.
 const oneLine = (message) => String(message ?? 'no reason given').split('\n')[0].replace(/\|/g, '/').slice(0, 200);
 
@@ -76,15 +84,13 @@ async function recordedDigest(clip) {
   throw new Error(`${clip.id} has no SHA-256 in its record`);
 }
 
-/** Makes the fake camera's .y4m and .wav for a clip; returns their paths. */
-async function cameraFiles(clip) {
+/** Makes the fake camera's .y4m and .wav for a clip at the paths given. */
+async function makeCameraFiles(clip, { video, audio }) {
   const source = path.join(FIXTURES, clip.file);
   const digest = sha256(await readFile(source));
   const wanted = await recordedDigest(clip);
   if (digest !== wanted) throw new Error(`${clip.file} is not the file its record names (SHA-256 ${digest}, not ${wanted})`);
 
-  const video = path.join(workDir, `${clip.id}.y4m`);
-  const audio = path.join(workDir, `${clip.id}.wav`);
   const { width, height, framesPerSecond } = record.camera;
   if (clip.kind === 'video') {
     ffmpeg(['-i', source, '-an', '-pix_fmt', 'yuv420p', video]);
@@ -106,7 +112,6 @@ async function cameraFiles(clip) {
   } else {
     ffmpeg(['-f', 'lavfi', '-i', 'anullsrc=r=48000:cl=mono', '-t', String(Math.ceil(clip.seconds)), '-c:a', 'pcm_s16le', audio]);
   }
-  return { video, audio };
 }
 
 /** Enrols the set's photos, watches the clip for 85 s and returns what the watch kept, read as numbers. */
@@ -126,6 +131,10 @@ async function watchClip(clip, camera, entry) {
     });
     const context = await seededContext(browser, { viewport: { width: 1280, height: 1000 }, deviceScaleFactor: 1, colorScheme: 'dark' });
     const page = await context.newPage();
+    const warnings = [];
+    page.on('console', (message) => {
+      if (message.type() === 'warning' || message.type() === 'error') warnings.push(message.text());
+    });
     await enrol(page, baseUrl, { name: NAME, photos: entry.files.map((photo) => path.join(PUBLIC, photo.file)) });
 
     const liveAt = await startWatch(page);
@@ -135,11 +144,17 @@ async function watchClip(clip, camera, entry) {
     saveLine = settings.minConfidenceForRecord;
     say(`watch live; alert line ${alertLine}, save line ${saveLine}`);
 
-    await sleep(Math.max(0, liveAt + WATCH_MS - Date.now()) + SETTLE_MS);
+    const phases = [];
+    const readPhase = async () => phases.push({ seconds: tenths((Date.now() - liveAt) / 1000), phase: await watchPhase(page) });
+    while (Date.now() - liveAt < WATCH_MS) {
+      await sleep(Math.min(READ_EVERY_MS, Math.max(0, liveAt + WATCH_MS - Date.now())));
+      await readPhase();
+    }
+    await sleep(SETTLE_MS);
     const watch = await readWatch(page);
-    const phase = await watchPhase(page);
-    if (phase === 'paused') throw new Error('the camera was paused at the end of the watch');
-    if (phase !== 'live') throw new Error(`the camera stopped during the watch (the frame shows ${phase})`);
+    await readPhase();
+    const problem = watchProblem({ phases, warnings });
+    if (problem) throw new Error(problem);
 
     const result = readWatchResult({ clip, set: entry.set, liveAt, watchMs: WATCH_MS, alertLine, saveLine, ...watch });
     say(`${result.sightings} possible ${result.sightings === 1 ? 'sighting' : 'sightings'} in ${result.watchedSeconds} s`
@@ -160,18 +175,17 @@ await mkdir(workDir, { recursive: true });
 // Every clip and set runs, so a watch that fails still leaves the others' numbers.
 const watches = [];
 for (const clip of record.clips) {
-  let camera = null;
+  const files = { video: path.join(workDir, `${clip.id}.y4m`), audio: path.join(workDir, `${clip.id}.wav`) };
   try {
-    camera = await cameraFiles(clip);
+    // watchClip never throws: a failure here is the camera's files not being made.
+    await withCameraFiles(files, (camera) => makeCameraFiles(clip, camera), async (camera) => {
+      for (const entry of SETS) watches.push(await watchClip(clip, camera, entry));
+    });
   } catch (err) {
     const reason = oneLine(`the camera's files were not made: ${err.message}`);
     console.error(`${clip.id}: ${reason}`);
     for (const entry of SETS) watches.push(failedWatch({ clip, set: entry.set, reason }));
-    continue;
   }
-  for (const entry of SETS) watches.push(await watchClip(clip, camera, entry));
-  await rm(camera.video, { force: true });
-  await rm(camera.audio, { force: true });
 }
 
 // Each set's watches together, in the order of the sets.

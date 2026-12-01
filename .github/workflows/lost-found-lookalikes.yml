@@ -12,11 +12,14 @@
 # lost-found-lookalikes artifact; no picture is kept. The clips, their sources
 # and licences are in apps/guardian-ui/e2e/fixtures/lookalikes/.
 #
-# It runs only when a file of Lost and Found's comparison or of this job
-# changes, on a pull request and on master, and by hand
+# It runs only when a file of Lost and Found's comparison, of how its alerts
+# are kept, or of this job changes, on a pull request and on master, and by
+# hand
 # (gh workflow run lost-found-lookalikes.yml -f ref=<branch>). It fails only
-# when a watch could not be measured; a possible sighting on a look-alike
-# fails nothing. See docs/DEVELOPMENT.md, "Lost and Found and the look-alike
+# when a watch could not be measured (its camera not live at a read, an alert
+# it could not save, a failed step); a possible sighting on a look-alike fails
+# nothing. A change to the app's dependencies does not start it: the
+# comparison's own code imports no package. See docs/DEVELOPMENT.md, "Lost and Found and the look-alike
 # clips".
 
 name: Look-alikes
@@ -40,10 +43,11 @@ on:
       - apps/guardian-ui/src/components/LostFoundSetup.tsx
       - apps/guardian-ui/src/app/monitor/page.tsx
       - apps/guardian-ui/src/lib/watch-numbers.ts
-      - apps/guardian-ui/scripts/lost-found-lookalikes.mjs
-      - apps/guardian-ui/scripts/lost-found-lookalikes-report.mjs
-      - apps/guardian-ui/scripts/lost-found-lookalikes.test.mjs
+      - apps/guardian-ui/src/lib/client-db.ts
+      - apps/guardian-ui/src/stores/monitoring-store.ts
+      - apps/guardian-ui/scripts/lost-found-lookalikes*.mjs
       - apps/guardian-ui/scripts/lost-found-walk.mjs
+      - apps/guardian-ui/scripts/home-capture-settings.json
       - apps/guardian-ui/scripts/lost-found-verdict.mjs
       - apps/guardian-ui/e2e/fixtures/lookalikes/**
       - apps/guardian-ui/public/home/sample-clip.mp4
@@ -61,10 +65,11 @@ on:
       - apps/guardian-ui/src/components/LostFoundSetup.tsx
       - apps/guardian-ui/src/app/monitor/page.tsx
       - apps/guardian-ui/src/lib/watch-numbers.ts
-      - apps/guardian-ui/scripts/lost-found-lookalikes.mjs
-      - apps/guardian-ui/scripts/lost-found-lookalikes-report.mjs
-      - apps/guardian-ui/scripts/lost-found-lookalikes.test.mjs
+      - apps/guardian-ui/src/lib/client-db.ts
+      - apps/guardian-ui/src/stores/monitoring-store.ts
+      - apps/guardian-ui/scripts/lost-found-lookalikes*.mjs
       - apps/guardian-ui/scripts/lost-found-walk.mjs
+      - apps/guardian-ui/scripts/home-capture-settings.json
       - apps/guardian-ui/scripts/lost-found-verdict.mjs
       - apps/guardian-ui/e2e/fixtures/lookalikes/**
       - apps/guardian-ui/public/home/sample-clip.mp4
@@ -97,6 +102,8 @@ jobs:
         uses: actions/checkout@v4
         with:
           ref: ${{ github.event_name == 'pull_request' && github.event.pull_request.head.sha || (github.event_name == 'workflow_dispatch' && inputs.ref || '') }}
+          # Nothing here pushes, so the token is not left in the clone for the scripts that run after.
+          persist-credentials: false
 
       - name: Setup Node.js
         uses: actions/setup-node@v4
