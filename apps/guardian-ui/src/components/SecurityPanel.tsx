@@ -3,8 +3,8 @@
 /**
  * Security Panel Component
  * 
- * Main control panel for the anti-theft/intruder detection system.
- * Features arm/disarm controls, person count settings, and alert mode configuration.
+ * People's control panel: the start key, the wait before watching starts,
+ * the number of people allowed in view and the alert mode.
  * 
  * @module components/SecurityPanel
  */
@@ -25,7 +25,7 @@ import {
   IconChevronUp,
 } from './icons';
 import { peopleInView } from '../lib/alert-pictures/words';
-import { useSecurityStore, AlertMode, getAlertModeLabel, getArmingStateLabel } from '../stores/security-store';
+import { useSecurityStore, AlertMode, getAlertModeLabel, getArmingStateLabel, START_WAIT_CHOICES } from '../stores/security-store';
 import { getTTSManager, PRESET_MESSAGES } from '../lib/tts-alerts';
 
 // =============================================================================
@@ -111,49 +111,62 @@ function AlertModeToggle({ value, onChange, disabled }: AlertModeToggleProps) {
   );
 }
 
+/** The line beside the wait, on why there is one. */
+export const START_WAIT_LINE = 'Watching starts after a short wait so you can step out of view.';
+
 interface ArmButtonProps {
   armingState: 'disarmed' | 'arming' | 'armed' | 'triggered';
   armingTimeRemaining: number;
-  /** Given the key that was pressed, so a question before arming can return focus to it. */
+  /** Given the key that was pressed, so a question before the watch can return focus to it. */
   onArm: (opener: HTMLElement) => void;
   onDisarm: () => void;
-  /** Why arming is not possible yet; disarming always stays possible. */
+  /** Ends the wait and starts watching at once. */
+  onArmNow: () => void;
+  /** Why watching cannot start yet; stopping always stays possible. */
   armBlockedReason?: string;
 }
 
-function ArmButton({ armingState, armingTimeRemaining, onArm, onDisarm, armBlockedReason }: ArmButtonProps) {
+/**
+ * The start key. It reads Start watching; during the wait, "Starting in N s"
+ * (pressed, it stops the wait) beside Start now, with one line on why the
+ * wait is there; while watching, Stop; while an alert sounds, Stop alert.
+ */
+function ArmButton({ armingState, armingTimeRemaining, onArm, onDisarm, onArmNow, armBlockedReason }: ArmButtonProps) {
   const isArmed = armingState === 'armed' || armingState === 'triggered';
   const isArming = armingState === 'arming';
   const armBlocked = !isArmed && !isArming && Boolean(armBlockedReason);
   const reasonId = useId();
-  
+  const waitLineId = useId();
+
+  // One key through every state, so the focus stays on it as it changes from
+  // Start watching to the wait key and then to Stop.
+  const mainRef = useRef<HTMLButtonElement>(null);
+
   const getButtonStyle = () => {
     switch (armingState) {
       case 'disarmed':
-        return 'bg-emerald-600 hover:bg-emerald-700 text-white';
+        return 'py-6 px-8 type-start bg-emerald-600 hover:bg-emerald-700 text-white';
       case 'arming':
-        return 'bg-yellow-600 hover:bg-yellow-700 text-black animate-pulse';
+        return 'py-3 px-3 type-key bg-yellow-600 hover:bg-yellow-700 text-black';
       case 'armed':
-        return 'bg-red-600 hover:bg-red-700 text-white';
+        return 'py-6 px-8 type-start bg-red-600 hover:bg-red-700 text-white';
       case 'triggered':
-        return 'bg-red-600 text-white animate-pulse ring-4 ring-red-400';
+        return 'py-6 px-8 type-start bg-red-600 text-white animate-pulse ring-4 ring-red-400';
       default:
-        return 'bg-slate-600 text-white';
+        return 'py-6 px-8 type-start bg-slate-600 text-white';
     }
   };
 
   const getButtonText = () => {
     switch (armingState) {
-      case 'disarmed':
-        return 'ARM SYSTEM';
       case 'arming':
-        return `ARMING (${armingTimeRemaining}s)`;
+        return `Starting in ${armingTimeRemaining} s`;
       case 'armed':
-        return 'DISARM';
+        return 'Stop';
       case 'triggered':
-        return 'DISARM (ALERT!)';
+        return 'Stop alert';
       default:
-        return 'ARM';
+        return 'Start watching';
     }
   };
 
@@ -165,29 +178,118 @@ function ArmButton({ armingState, armingTimeRemaining, onArm, onDisarm, armBlock
     }
   };
 
+  // Start now goes away as the watch starts: the focus moves to the key, which reads Stop.
+  const startNow = () => {
+    onArmNow();
+    mainRef.current?.focus();
+  };
+
+  // The same when the wait runs out while Start now has the focus. React lets
+  // go of the key's ref before it takes the key out of the page, so the focus
+  // can still be read there; a focus on any other control stays where it is.
+  const startNowKey = useRef<HTMLButtonElement | null>(null);
+  const focusMain = useRef(false);
+  const startNowRef = useCallback((key: HTMLButtonElement | null) => {
+    if (!key && startNowKey.current && document.activeElement === startNowKey.current) focusMain.current = true;
+    startNowKey.current = key;
+  }, []);
+  useEffect(() => {
+    if (isArming || !focusMain.current) return;
+    focusMain.current = false;
+    mainRef.current?.focus();
+  }, [isArming]);
+
   return (
-    <>
-    <button
-      onClick={handleClick}
-      disabled={armBlocked}
-      aria-describedby={armBlocked ? reasonId : undefined}
-      className={`w-full py-6 px-8 rounded-xl type-start transition-all disabled:cursor-not-allowed disabled:opacity-50 ${getButtonStyle()}`}
-    >
-      <div className="flex items-center justify-center gap-3">
-        {armingState === 'triggered' ? (
-          <IconAlertTriangle size={28} className="animate-bounce" />
-        ) : isArmed ? (
-          <IconShieldCheck size={28} />
-        ) : (
-          <IconShield size={28} />
+    <div>
+      <div className="flex items-stretch gap-2">
+        <button
+          ref={mainRef}
+          onClick={handleClick}
+          disabled={armBlocked}
+          aria-label={isArming ? `Starting in ${armingTimeRemaining} s, press to stop` : undefined}
+          aria-describedby={isArming ? waitLineId : armBlocked ? reasonId : undefined}
+          className={`flex-1 min-w-0 min-h-[44px] rounded-xl transition-all disabled:cursor-not-allowed disabled:opacity-50 ${getButtonStyle()}`}
+        >
+          {isArming ? (
+            getButtonText()
+          ) : (
+            <div className="flex items-center justify-center gap-3">
+              {armingState === 'triggered' ? (
+                <IconAlertTriangle size={28} className="animate-bounce" />
+              ) : isArmed ? (
+                <IconShieldCheck size={28} />
+              ) : (
+                <IconShield size={28} />
+              )}
+              {getButtonText()}
+            </div>
+          )}
+        </button>
+        {isArming && (
+          <button
+            ref={startNowRef}
+            onClick={startNow}
+            className="shrink-0 min-h-[44px] py-3 px-4 rounded-xl type-key whitespace-nowrap bg-emerald-600 hover:bg-emerald-700 text-white transition-colors"
+          >
+            Start now
+          </button>
         )}
-        {getButtonText()}
       </div>
-    </button>
-    {armBlocked && (
-      <p id={reasonId} className="mt-2 type-word text-amber-300">{armBlockedReason}</p>
-    )}
-    </>
+      {isArming && <p id={waitLineId} className="mt-2 type-body text-slate-300">{START_WAIT_LINE}</p>}
+      {armBlocked && (
+        <p id={reasonId} className="mt-2 type-word text-amber-300">{armBlockedReason}</p>
+      )}
+    </div>
+  );
+}
+
+interface StartWaitChoiceProps {
+  value: number;
+  onChange: (seconds: number) => void;
+  disabled?: boolean;
+}
+
+/**
+ * People's setting for the wait before watching starts: 0, 10, 30 or 60
+ * seconds, in one row. Native radios, so the arrow keys move between them.
+ */
+function StartWaitChoice({ value, onChange, disabled }: StartWaitChoiceProps) {
+  const labelId = useId();
+  // Each panel's group has a name of its own (the page and its settings sheet each show one).
+  const name = useId();
+  return (
+    <div className="space-y-3">
+      <span id={labelId} className="type-label text-slate-300">Wait before watching starts</span>
+      <div role="radiogroup" aria-labelledby={labelId} className="grid grid-cols-4 gap-2">
+        {START_WAIT_CHOICES.map((seconds) => {
+          const chosen = value === seconds;
+          return (
+            <label
+              key={seconds}
+              className={`relative flex items-center justify-center min-h-[44px] px-1 rounded-lg border-2 whitespace-nowrap transition-colors focus-within:ring-2 focus-within:ring-emerald-400 focus-within:ring-offset-2 focus-within:ring-offset-slate-900 ${
+                chosen
+                  ? 'border-emerald-500 bg-emerald-500/20 text-emerald-300 type-key'
+                  : 'border-slate-700 bg-slate-800/50 text-slate-300 hover:border-slate-600 type-key-rest'
+              } ${disabled ? 'opacity-50 cursor-not-allowed' : 'cursor-pointer'}`}
+            >
+              <input
+                type="radio"
+                name={name}
+                value={seconds}
+                checked={chosen}
+                onChange={() => onChange(seconds)}
+                disabled={disabled}
+                className="sr-only"
+              />
+              <span>{seconds} s</span>
+            </label>
+          );
+        })}
+      </div>
+      <p className="type-word text-slate-400">
+        {value === 0 ? 'Watching starts as soon as you press Start watching.' : 'Start now skips the wait.'}
+      </p>
+    </div>
   );
 }
 
@@ -314,9 +416,9 @@ function CustomMessageEditor({ messages, onAdd, onRemove }: CustomMessageEditorP
 interface SecurityPanelProps {
   className?: string;
   onTrigger?: () => void;
-  /** Set while the system cannot watch (for example, no detection model yet). */
+  /** Set while watching cannot start (for example, no person model yet). */
   armBlockedReason?: string;
-  /** Runs the arm press through the page's question before a second watch. */
+  /** Runs the start press through the page's question before a second watch. */
   guardArm?: (arm: () => void, opener: HTMLElement) => void;
 }
 
@@ -328,6 +430,8 @@ export function SecurityPanel({ className = '', onTrigger, armBlockedReason, gua
     armingTimeRemaining,
     arm,
     disarm,
+    armNow,
+    updateSettings,
     setArmingTimeRemaining,
     setArmingState,
     setAllowedPersons,
@@ -414,11 +518,19 @@ export function SecurityPanel({ className = '', onTrigger, armBlockedReason, gua
         armingTimeRemaining={armingTimeRemaining}
         onArm={(opener) => (guardArm ? guardArm(arm, opener) : arm())}
         onDisarm={disarm}
+        onArmNow={armNow}
         armBlockedReason={armBlockedReason}
       />
 
-      {/* Settings (disabled when armed) */}
+      {/* Settings (fixed while watching or during the wait) */}
       <div className={`space-y-6 transition-opacity ${isArmedOrArming ? 'opacity-50' : ''}`}>
+        {/* The wait before watching starts */}
+        <StartWaitChoice
+          value={settings.armingCountdown}
+          onChange={(seconds) => updateSettings({ armingCountdown: seconds })}
+          disabled={isArmedOrArming}
+        />
+
         {/* Person Count */}
         <PersonCountSlider
           value={settings.allowedPersons}

@@ -89,6 +89,17 @@ export function startHeld(request: StartRequest): boolean {
   return held !== null && held.taken && held.request === request;
 }
 
+/**
+ * Lets go of the tab's claim on the watch and keeps the held camera for the
+ * page's feed: the page took the start but shows only its live picture, with
+ * no watch to take the claim over (People before its model is downloaded).
+ */
+export function releaseClaim(): void {
+  const release = held?.release;
+  if (held) held.release = undefined;
+  release?.();
+}
+
 /** The held camera, once, for the feed of the page that took the start. The feed owns it from here. */
 export function takeHeldCamera(): MediaStream | null {
   if (!held || !held.taken) return null;

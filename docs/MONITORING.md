@@ -491,10 +491,29 @@ waits its turn behind an earlier one of its event, it sends that notification wi
 
 ## People and Wildlife alerts
 
+People shows the camera's live picture as soon as the page opens after setup,
+before the watch starts, with a box on each person once the person model is
+ready. This picture sounds no alert and keeps nothing. It opens with no press
+when setup turned the camera on or the browser allows the camera; after a setup
+that went on without the camera, while another tab watches, or once another tab
+took over this page's watch, it opens with **Start watching**. It opens once the
+other tabs have answered that none of them watches, and a camera allowed at
+**Start watching** keeps the picture on when the watch stops. Before the model is
+downloaded the picture shows, and one line under the start key says the person
+model must download before watching can start. **Start watching** starts a
+short wait so you can step out of view: 10 seconds, or 0, 30 or 60 as set under
+"Wait before watching starts" in People's settings (0 starts at once). A wait
+saved before keeps its value. During the wait the key reads "Starting in N s"
+(pressed, it stops the wait) beside **Start now**, which starts the watch at
+once. While watching the key reads **Stop**, and while an alert sounds,
+**Stop alert**. The state reads Not watching, Starting, Watching or Alert.
+Stopping keeps the live picture on while the page is open; leaving the page
+closes the camera.
+
 People shows how many people are in view. Above the allowed count, the alert and
 its browser notification say when the watch saw them and that the count is more
-than this watch allows. The alert stays on the page with its **DISARM** key until
-the watch is disarmed, also once the people have left. It gives the count and
+than this watch allows. The alert stays on the page with its **Stop alert** key
+until the watch stops, also once the people have left. It gives the count and
 time of the alert the watch saved. While the count stays above the allowed
 count, a check inside the cooldown saves nothing and leaves the alert as it is.
 When the count falls to or below the allowed count and then rises above it, the
