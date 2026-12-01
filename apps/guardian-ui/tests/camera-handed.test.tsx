@@ -308,13 +308,12 @@ it('a page left before its feed took the camera closes it', async () => {
   expect(browser.video.stop).toHaveBeenCalled();
 });
 
-it('People arms itself from a start and its feed takes the camera when the countdown ends', async () => {
+it('People starts its wait from a start and its feed takes the held camera as the wait starts', async () => {
   holdStart({ way: 'security' }, browser.stream);
   render(<SecurityPage />);
   await act(async () => {});
   await act(async () => {});
   expect(useSecurityStore.getState().armingState).toBe('arming');
-  act(() => useSecurityStore.getState().setArmingState('armed'));
   await act(async () => {});
   expect(screen.getByText('LIVE')).toBeTruthy();
   expect(browser.getUserMedia).not.toHaveBeenCalled();
@@ -333,26 +332,53 @@ it('Wildlife starts from a start with the held camera', async () => {
   expect(browser.getUserMedia).not.toHaveBeenCalled();
 });
 
-it('People disarmed during its countdown closes the held camera', async () => {
-  const release = jest.fn();
-  holdStart({ way: 'security' }, browser.stream, release);
-  render(<SecurityPage />);
+it('People stopped during its wait keeps its live picture on the held camera, and leaving the page closes it', async () => {
+  holdStart({ way: 'security' }, browser.stream);
+  const view = render(<SecurityPage />);
   await act(async () => {});
   await act(async () => {});
   expect(useSecurityStore.getState().armingState).toBe('arming');
   act(() => useSecurityStore.getState().disarm());
+  await act(async () => {});
+  expect(browser.video.stop).not.toHaveBeenCalled();
+  expect(screen.getByText('LIVE')).toBeTruthy();
+  expect(browser.getUserMedia).not.toHaveBeenCalled();
+  view.unmount();
   expect(browser.video.stop).toHaveBeenCalled();
-  expect(release).toHaveBeenCalledTimes(1);
+});
+
+it('People opened with a start while its model is not downloaded shows the held camera and starts nothing', async () => {
+  mockModel.status = 'idle';
+  holdStart({ way: 'security' }, browser.stream);
+  render(<SecurityPage />);
+  await act(async () => {});
+  await act(async () => {});
+  expect(useSecurityStore.getState().armingState).toBe('disarmed');
+  expect(screen.getByText('LIVE')).toBeTruthy();
+  expect(browser.getUserMedia).not.toHaveBeenCalled();
+  expect(screen.getByText('The person model must download before watching can start.')).toBeTruthy();
+});
+
+it('People opened after setup shows its live picture before the watch starts', async () => {
+  render(<SecurityPage />);
+  await act(async () => {});
+  await act(async () => {});
+  expect(useSecurityStore.getState().armingState).toBe('disarmed');
+  expect(screen.getByText('LIVE')).toBeTruthy();
+  expect(browser.getUserMedia).toHaveBeenCalledTimes(1);
+  expect(screen.getByRole('button', { name: 'Start watching' })).toBeTruthy();
 });
 
 it("each way's own start key asks first while another tab watches", async () => {
   jest.mocked(askOtherTabs).mockResolvedValue({ watching: true, way: 'monitor' });
   // The watch page's second key keeps the other tab; the other ways' keep Cancel.
+  // People's live picture is on before its key is pressed: the key asks for no further camera.
   const asks = async (key: HTMLElement, keep = 'Cancel') => {
+    const asked = browser.getUserMedia.mock.calls.length;
     fireEvent.click(key);
     await act(async () => {});
     const dialog = screen.getByRole('dialog', { name: QUESTION });
-    expect(browser.getUserMedia).not.toHaveBeenCalled();
+    expect(browser.getUserMedia).toHaveBeenCalledTimes(asked);
     const keys = within(dialog).getAllByRole('button').map((button) => button.textContent);
     expect(keys).toEqual(['Watch here', keep]);
     expect(document.activeElement?.textContent).toBe(keep);
@@ -379,7 +405,7 @@ it("each way's own start key asks first while another tab watches", async () => 
   render(<SecurityPage />);
   await act(async () => {});
   await act(async () => {});
-  await asks(screen.getByRole('button', { name: 'ARM SYSTEM' }));
+  await asks(screen.getByRole('button', { name: 'Start watching' }));
   expect(useSecurityStore.getState().armingState).toBe('disarmed');
   cleanup();
 

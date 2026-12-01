@@ -363,7 +363,7 @@ it("People's notification gives the count, the time and what went over the line"
   expect(options?.body).toContain(timeWords(at));
 });
 
-it("keeps People's alert and its DISARM key after the people leave, until the watch is disarmed", async () => {
+it("keeps People's alert and its Stop alert key after the people leave, until the watch stops", async () => {
   const { container, at } = await peopleInView();
   const words = () => container.querySelector('video')?.closest('main')?.textContent ?? '';
   jest.spyOn(getPersonDetector(), 'forceDetection').mockResolvedValueOnce({
@@ -373,7 +373,7 @@ it("keeps People's alert and its DISARM key after the people leave, until the wa
   expect(useSecurityStore.getState()).toMatchObject({ armingState: 'triggered', currentPersonCount: 0 });
   expect(words()).toContain('0 people in view');
   expect(words()).toContain(`2 people in view at ${timeWords(at)}`);
-  fireEvent.click(screen.getByRole('button', { name: 'DISARM' }));
+  fireEvent.click(screen.getAllByRole('button', { name: 'Stop alert' })[0]);
   expect(useSecurityStore.getState().armingState).toBe('disarmed');
   expect(words()).not.toContain('2 people in view at');
 });
