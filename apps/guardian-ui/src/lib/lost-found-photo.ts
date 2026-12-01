@@ -48,7 +48,8 @@ const CUT_QUALITY = 0.9;
 
 /**
  * One of the pet's photos as Lost and Found keeps it, from the model's boxes
- * on it: refused when its only boxes are people; for a dog or a cat cut to
+ * on it: refused as photoPlan says (only people, or a person filling half of
+ * it with no animal); for a dog or a cat cut to
  * its own box of that kind (`kind`), otherwise whole; every person box in
  * what is kept made see-through, saved as PNG so it stays so. A photo the
  * plan leaves as it was is answered unchanged.
@@ -88,6 +89,7 @@ export async function preparePetPhoto(src: string, kind: PetKind | null, read: R
  * pets and things; the police come first for a missing person.
  */
 export const PERSON_PHOTO_REFUSED =
-  'This photo shows only a person, so Lost and Found does not keep it: it compares pets and things, never people. ' +
+  'Lost and Found does not keep this photo: the person in it would be most of what it compares, and it compares pets and things, never people. ' +
+  'Crop it close to your pet or thing and add it again. ' +
   'If a person is missing, call the police first: 911 in the US, where NCMEC also answers on 1-800-843-5678 for a missing child; ' +
   '999 in the UK, where Missing People answers on 116 000; 112 in the EU; your local emergency number anywhere else.';

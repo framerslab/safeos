@@ -140,22 +140,24 @@ export function LostFoundSetup({ onComplete, onCancel }: LostFoundSetupProps) {
   }, [modelKind]);
 
   // Photos added before the model was ready have their boxes read once it is,
-  // and again from the photo as added when the pet's kind changes.
+  // and again from the photo as added when the pet's kind changes. Each photo
+  // is read once for a kind: a read in flight is not started again.
+  const readsInFlight = useRef(new Set<string>());
   useEffect(() => {
     if (model.status !== 'ready') return;
-    const waiting = images.filter((image) => !image.prepared || image.preparedFor !== modelKind);
-    if (waiting.length === 0) return;
-    let alive = true;
-    void (async () => {
-      for (const image of waiting) {
-        const kept = await keepPhoto(image.original);
-        if (!alive) return;
+    for (const image of images) {
+      if (image.prepared && image.preparedFor === modelKind) continue;
+      const read = `${image.id}:${modelKind}`;
+      if (readsInFlight.current.has(read)) continue;
+      readsInFlight.current.add(read);
+      const kind = modelKind;
+      void keepPhoto(image.original).then((kept) => {
+        readsInFlight.current.delete(read);
         setImages((prev) => kept
-          ? prev.map((each) => (each.id === image.id ? { ...each, ...kept, prepared: true, preparedFor: modelKind } : each))
+          ? prev.map((each) => (each.id === image.id ? { ...each, ...kept, prepared: true, preparedFor: kind } : each))
           : prev.filter((each) => each.id !== image.id));
-      }
-    })();
-    return () => { alive = false; };
+      });
+    }
   }, [model.status, images, keepPhoto, modelKind]);
 
   // Handle file selection
@@ -236,13 +238,40 @@ export function LostFoundSetup({ onComplete, onCancel }: LostFoundSetupProps) {
     setProcessingProgress(0);
     
     try {
+      // With the model agreed to, every photo is read as the model keeps it
+      // before its fingerprint is made: one added before the model was ready,
+      // or read for another kind, is read now. A photo it refuses sends the
+      // person back to the photos with the refusal shown.
+      let photos = images;
+      if (mayUseModel()) {
+        photos = [];
+        let refused = false;
+        for (const image of images) {
+          if (image.prepared && image.preparedFor === modelKind) {
+            photos.push(image);
+            continue;
+          }
+          const kept = await keepPhoto(image.original);
+          if (!kept) {
+            refused = true;
+            continue;
+          }
+          photos.push({ ...image, ...kept, ...(kept.prepared ? { preparedFor: modelKind } : {}) });
+        }
+        if (refused) {
+          setImages(photos);
+          setStep('upload');
+          return;
+        }
+      }
+
       // Generate fingerprints for each image
       const fingerprints: VisualFingerprint[] = [];
       
-      for (let i = 0; i < images.length; i++) {
-        const fp = await generateFingerprint(images[i].src, name);
+      for (let i = 0; i < photos.length; i++) {
+        const fp = await generateFingerprint(photos[i].src, name);
         fingerprints.push(fp);
-        setProcessingProgress(Math.round(((i + 1) / images.length) * 80));
+        setProcessingProgress(Math.round(((i + 1) / photos.length) * 80));
       }
       
       // Merge fingerprints
@@ -250,7 +279,7 @@ export function LostFoundSetup({ onComplete, onCancel }: LostFoundSetupProps) {
       setProcessingProgress(90);
       
       // Create subject profile
-      const referenceImages = images.map(img => img.src);
+      const referenceImages = photos.map(img => img.src);
       const subject = createSubjectProfile(
         name.trim(),
         subjectType,
@@ -291,7 +320,7 @@ export function LostFoundSetup({ onComplete, onCancel }: LostFoundSetupProps) {
     } finally {
       setIsProcessing(false);
     }
-  }, [images, name, description, subjectType, petKind, addSubject, setActiveSubject, onComplete]);
+  }, [images, name, description, subjectType, petKind, modelKind, keepPhoto, addSubject, setActiveSubject, onComplete]);
 
   // Render step content
   const renderStep = () => {

@@ -251,8 +251,10 @@ export function extractColorHistogram(
   const levelOf = new Uint8Array(256);
   for (let value = 0; value < 256; value++) levelOf[value] = Math.floor(value / step);
 
-  const { data, width, height } = imageData;
-  const totalPixels = width * height;
+  const { data } = imageData;
+  // Shares are of the pixels that show: a see-through pixel (a part of a
+  // pet's photo hidden because a person was there) takes no share.
+  let totalPixels = 0;
 
   // Each bucket's count and representative colour, by the bucket's number, with
   // no string or object made for a pixel: the watch reads every pixel of each
@@ -272,6 +274,7 @@ export function extractColorHistogram(
 
     // Skip transparent pixels
     if (a < 128) continue;
+    totalPixels++;
 
     const cell = (levelOf[r] * levels + levelOf[g]) * levels + levelOf[b];
     const count = counts[cell] + 1;
@@ -305,13 +308,15 @@ export function extractColorHistogram(
 
 /** Only the cells occupied by opaque pixels need storage on a wide grid. */
 function extractSparseHistogram(imageData: ImageData, buckets: number, step: number): ColorBucket[] {
-  const { data, width, height } = imageData;
+  const { data } = imageData;
   const levelOf = new Float64Array(256);
   for (let value = 0; value < levelOf.length; value++) levelOf[value] = Math.floor(value / step);
 
   const occupied = new Map<string, { color: RGB; count: number }>();
+  let shown = 0;
   for (let i = 0; i < data.length; i += 4) {
     if (data[i + 3] < 128) continue;
+    shown++;
     const r = data[i];
     const g = data[i + 1];
     const b = data[i + 2];
@@ -332,7 +337,7 @@ function extractSparseHistogram(imageData: ImageData, buckets: number, step: num
   return Array.from(occupied.values(), ({ color, count }) => ({
     color,
     count,
-    percentage: (count / (width * height)) * 100,
+    percentage: shown > 0 ? (count / shown) * 100 : 0,
   })).sort((a, b) => b.count - a.count).slice(0, buckets);
 }
 
@@ -517,7 +522,10 @@ export function extractEdgeStrengths(imageData: ImageData, gridSize: number = 8)
           const idxRight = idx + 4;
           const idxDown = idx + width * 4;
 
-          if (idxRight < data.length && idxDown < data.length) {
+          // A see-through pixel is a hidden part of a photo: no edge is read
+          // across it, so its border draws no outline.
+          if (idxRight < data.length && idxDown < data.length &&
+              data[idx + 3] >= 128 && data[idxRight + 3] >= 128 && data[idxDown + 3] >= 128) {
             // Horizontal gradient
             const hGrad = Math.abs(data[idx] - data[idxRight]) +
                          Math.abs(data[idx + 1] - data[idxRight + 1]) +
@@ -587,7 +595,9 @@ export function edgeGridSide(signature: number[]): number {
  */
 export function estimateSizeRatio(imageData: ImageData): number {
   const { data, width, height } = imageData;
-  const totalPixels = width * height;
+  // A see-through pixel (a hidden part of a pet's photo) is neither subject
+  // nor background: it is left out of the corners, the count and the total.
+  let totalPixels = 0;
   
   // Detect background by sampling corners
   const cornerSamples: RGB[] = [];
@@ -606,6 +616,7 @@ export function estimateSizeRatio(imageData: ImageData): number {
     for (let y = cy; y < cy + sampleSize; y++) {
       for (let x = cx; x < cx + sampleSize; x++) {
         const idx = (y * width + x) * 4;
+        if (data[idx + 3] < 128) continue;
         r += data[idx];
         g += data[idx + 1];
         b += data[idx + 2];
@@ -635,13 +646,15 @@ export function estimateSizeRatio(imageData: ImageData): number {
   const bgThreshold = BACKGROUND_DISTANCE;
   
   for (let i = 0; i < data.length; i += 4) {
+    if (data[i + 3] < 128) continue;
+    totalPixels++;
     const pixel = { r: data[i], g: data[i + 1], b: data[i + 2] };
     if (colorDistance(pixel, bgColor) > bgThreshold) {
       foregroundPixels++;
     }
   }
   
-  return foregroundPixels / totalPixels;
+  return totalPixels > 0 ? foregroundPixels / totalPixels : 0;
 }
 
 // =============================================================================

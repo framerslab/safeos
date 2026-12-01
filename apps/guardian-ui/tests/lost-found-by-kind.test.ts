@@ -73,13 +73,14 @@ describe('the frame guide', () => {
 
 describe('a pet’s photo', () => {
   it('is cut to its own grown box of the pet’s kind, with a person box inside it hidden', () => {
-    const plan = photoPlan([seen('cat', 40, 40, 100, 100), seen('person', 120, 0, 80, 200)], 'cat', 200, 200);
+    // The person stands beside the cat, inside the grown box's margin.
+    const plan = photoPlan([seen('cat', 40, 40, 100, 100), seen('person', 145, 0, 55, 200)], 'cat', 200, 200);
     expect(plan.refused).toBe(false);
     if (plan.refused) return;
     const crop = growBox(box(40, 40, 100, 100), 200, 200);
     expect(plan.crop).toEqual(crop);
     // The person's box, in the cut photo's own pixels.
-    expect(plan.mask).toEqual([box(120 - crop.x, 0, crop.x + crop.width - 120, crop.height)]);
+    expect(plan.mask).toEqual([box(145 - crop.x, 0, crop.x + crop.width - 145, crop.height)]);
   });
 
   it('is cut to the box the model is surest of when it holds two of the kind', () => {

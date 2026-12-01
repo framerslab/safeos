@@ -469,9 +469,11 @@ export default function HowItWorksPage() {
             model rests as long as the read took, so a slow device compares fewer pictures a second. For a pet saved as a dog
             or a cat, the regions give way to the model’s own dog or cat boxes, each grown by a tenth on every side,
             and only those are compared: the quick check of the whole picture is skipped, and a picture with no such
-            box raises nothing. Each photo goes through the model when you add it. A photo whose only boxes are people
-            is not kept; a dog’s or a cat’s photo is cut to the box of its kind the model is surest of; and every
-            person box in what is kept is made see-through, so its colours are not read. Another animal and a thing
+            box raises nothing. Each photo goes through the model when you add it. A photo is not kept when its only
+            boxes are people, or when a person’s box covers half of it or more and the model boxes no animal; a dog’s
+            or a cat’s photo is cut to the box of its kind the model is surest of; and every person box in what is
+            kept is made see-through, so its colours, outline and size are not read, except the pet’s own box, so a
+            cat in its owner’s arms keeps its own pixels. Another animal and a thing
             keep the regions, with people left out. Until the model is ready, or when it cannot load, every region
             that moved is compared, people included, photos are kept as they are, and the watch says so. The boxes
             are read in memory and never kept.

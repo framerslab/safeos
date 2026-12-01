@@ -66,6 +66,15 @@ export const DETECT_MAX_BOXES = 20;
 /** A pet's box is grown by this share of its width and height on each side, so ears and tail stay in. */
 export const PET_BOX_GROWTH = 0.1;
 
+/**
+ * A photo whose person box covers at least this share of it, with no animal
+ * the model boxes, is refused: the person would be most of what is compared.
+ */
+export const PERSON_PHOTO_SHARE = 0.5;
+
+/** COCO-SSD's animal classes: a photo with one of these beside a person is kept. */
+const ANIMAL_CLASSES = new Set(['bird', 'cat', 'dog', 'horse', 'sheep', 'cow', 'elephant', 'bear', 'zebra', 'giraffe']);
+
 /** The box of a model's answer. */
 const boxOf = ({ bbox: [x, y, width, height] }: DetectedObject): FrameBox => ({ x, y, width, height });
 
@@ -86,6 +95,24 @@ export function growBox(box: FrameBox, width: number, height: number, share = PE
   const right = Math.min(width, Math.round(box.x + box.width + box.width * share));
   const bottom = Math.min(height, Math.round(box.y + box.height + box.height * share));
   return { x: left, y: top, width: Math.max(0, right - left), height: Math.max(0, bottom - top) };
+}
+
+/** The parts of `box` outside `hole`: up to four boxes, none when the hole covers it. */
+function outside(box: FrameBox, hole: FrameBox): FrameBox[] {
+  if (!boxesOverlap(box, hole)) return [box];
+  const right = box.x + box.width;
+  const bottom = box.y + box.height;
+  const holeRight = hole.x + hole.width;
+  const holeBottom = hole.y + hole.height;
+  const top = Math.max(box.y, hole.y);
+  const low = Math.min(bottom, holeBottom);
+  const parts: FrameBox[] = [
+    { x: box.x, y: box.y, width: box.width, height: hole.y - box.y },
+    { x: box.x, y: holeBottom, width: box.width, height: bottom - holeBottom },
+    { x: box.x, y: top, width: hole.x - box.x, height: low - top },
+    { x: holeRight, y: top, width: right - holeRight, height: low - top },
+  ];
+  return parts.filter((part) => part.width > 0 && part.height > 0);
 }
 
 /** The part of `box` inside `within`, in `within`'s own pixels, or null when they share no area. */
@@ -129,10 +156,13 @@ export type PhotoPlan =
 
 /**
  * What becomes of a photo of `width` by `height` the model gave `objects`
- * for. A photo whose only boxes are people is refused. For a dog or a cat it
- * is cut to the grown box of that kind the model is surest of; with none, or
- * for another animal or a thing, it is kept whole. Every person box inside
- * what is kept is hidden, in the kept part's own pixels.
+ * for. A photo is refused when its only boxes are people, or when a person
+ * box covers at least PERSON_PHOTO_SHARE of it and the model boxes no animal
+ * (a portrait with a tie or a bag). For a dog or a cat it is cut to the grown
+ * box of that kind the model is surest of; with none, or for another animal
+ * or a thing, it is kept whole. Every person box inside what is kept is
+ * hidden, in the kept part's own pixels, except the pet's own box: a cat in
+ * its owner's arms keeps its own pixels.
  */
 export function photoPlan(
   objects: DetectedObject[],
@@ -143,6 +173,9 @@ export function photoPlan(
   const persons = people(objects);
   const others = objects.filter((object) => object.class !== 'person' && object.score >= DETECT_MIN_SCORE);
   if (persons.length > 0 && others.length === 0) return { refused: true };
+  const animal = others.some((object) => ANIMAL_CLASSES.has(object.class));
+  const largest = Math.max(0, ...persons.map((person) => (person.width * person.height) / (width * height)));
+  if (!animal && largest >= PERSON_PHOTO_SHARE) return { refused: true };
 
   const boxed = boxedKind(kind);
   const pet = boxed
@@ -150,9 +183,11 @@ export function photoPlan(
     : null;
   const crop = pet ? growBox(boxOf(pet), width, height) : null;
   const kept = crop ?? { x: 0, y: 0, width, height };
+  const own = pet ? insideOf(boxOf(pet), kept) : null;
   const mask = persons
     .map((person) => insideOf(person, kept))
-    .filter((part): part is FrameBox => part !== null);
+    .filter((part): part is FrameBox => part !== null)
+    .flatMap((part) => (own ? outside(part, own) : [part]));
   return { refused: false, crop, mask };
 }
 

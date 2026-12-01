@@ -306,6 +306,10 @@ export default function MonitorPage() {
   // the alerts' pictures, the meters and the controls. Lost and Found then
   // compares fewer pictures a second.
   const boxesRestUntilRef = useRef(0);
+  // Whether the loaded model's reads fail, so the watch compares as without
+  // it; the line beside the pet says so, and the first failure is logged.
+  const [boxesFailing, setBoxesFailing] = useState(false);
+  const boxesFailingRef = useRef(false);
   // The watch and the pet as they are now, for a check that waited on the model.
   const lostFoundNowRef = useRef<{ watching: boolean; subjectId: string | null }>({ watching: false, subjectId: null });
   lostFoundNowRef.current = { watching: isLostFoundWatching, subjectId: activeSubject?.id ?? null };
@@ -330,9 +334,18 @@ export default function MonitorPage() {
       const readStarted = performance.now();
       try {
         guide = frameGuide(await readBoxes(canvas), kind, canvas.width, canvas.height);
-      } catch {
+        if (boxesFailingRef.current) {
+          boxesFailingRef.current = false;
+          setBoxesFailing(false);
+        }
+      } catch (error) {
         // A frame the model could not read is scanned as without the model.
         guide = null;
+        if (!boxesFailingRef.current) {
+          console.warn('[LostFound] The detection model could not read the picture; it is compared whole, people included.', error);
+          boxesFailingRef.current = true;
+          setBoxesFailing(true);
+        }
       } finally {
         readingBoxesRef.current = false;
         const readEnded = performance.now();
@@ -1755,7 +1768,7 @@ export default function MonitorPage() {
       <div className="watch-grid__side">
         {petCard && <WatchForPet watchFor={watchFor} layout="card" />}
         {watchFor.way === 'lost_found' && watchFor.pet && (
-          <LostFoundModelLine kind={watchFor.pet.type === 'pet' ? watchFor.pet.petKind ?? 'other' : null} />
+          <LostFoundModelLine kind={watchFor.pet.type === 'pet' ? watchFor.pet.petKind ?? 'other' : null} failing={boxesFailing} />
         )}
         <AlertPanel showMute={false} />
         {watchFor.comparing && (
