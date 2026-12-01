@@ -105,14 +105,22 @@ async function capture(name, size, look, locator) {
   console.log(`saved ${file}`);
 }
 
-/** Runs one state; a state that fails is named and the run goes on. */
-async function state(name, size, look, steps) {
+/**
+ * Runs one state; a state that fails is named with the step it was at, the
+ * page as it stood is saved as failed-<name>-<width>-<look>.png, and the run
+ * goes on. `steps` is handed a function that names the step it is at.
+ */
+async function state(name, size, look, page, steps) {
+  let at = 'the start';
   try {
-    await steps();
+    await steps((step) => {
+      at = step;
+    });
   } catch (err) {
-    const line = `${name} at ${size.width} px, ${look}: ${String(err.message).split('\n')[0]}`;
+    const line = `${name} at ${size.width} px, ${look}, at ${at}: ${String(err.message).split('\n')[0]}`;
     console.error(`not saved: ${line}`);
     missing.push(line);
+    await page.screenshot({ path: path.join(outDir, `failed-${name}-${size.width}-${look}.png`), fullPage: true }).catch(() => {});
     throw err;
   }
 }
@@ -124,7 +132,7 @@ async function walk(browser, size, look) {
   const context = await seeded(browser, size, look);
   const page = await context.newPage();
   try {
-    await state('kind-step', size, look, async () => {
+    await state('kind-step', size, look, page, async () => {
       await page.goto(address('/lost-found/'), { waitUntil: 'networkidle', timeout: 60_000 });
       await page.getByText('Add New Subject to Watch').click({ timeout: 60_000 });
       await page.getByText('What are you looking for?').waitFor({ timeout: 30_000 });
@@ -134,34 +142,44 @@ async function walk(browser, size, look) {
       await capture('kind-step', size, look, panel);
     });
 
-    await state('sighting', size, look, async () => {
+    await state('sighting', size, look, page, async (step) => {
+      step('the photo step');
       await page.getByRole('button', { name: 'Continue', exact: true }).click();
       const fileInput = page.locator('input[type="file"]');
       await fileInput.waitFor({ state: 'attached', timeout: 30_000 });
+      step('the model on setup');
       const model = page.locator('[data-lost-found-model]');
       if (await shows(model, 5_000)) await model.getByText(/Detection model ready/).waitFor({ timeout: MODEL_WAIT_MS });
+      step('adding the photo');
       await page.locator('input[type="text"]').first().fill(NAME);
       await fileInput.setInputFiles(PHOTO);
       await page.waitForFunction(() => document.querySelectorAll('img[src^="data:image"]').length >= 1, null, { timeout: 120_000 });
+      step('saving the pet');
       await page.getByRole('button', { name: 'Continue', exact: true }).click({ timeout: 60_000 });
-      await page.getByRole('button', { name: 'Start Watching', exact: true }).click();
+      await page.getByRole('button', { name: 'Start Watching', exact: true }).click({ timeout: 60_000 });
       const done = page.getByRole('button', { name: 'Done', exact: true });
       const watching = page.getByText('Currently Watching', { exact: true });
       await done.or(watching).first().waitFor({ timeout: 120_000 });
       if (await done.isVisible()) await done.click();
       await watching.waitFor({ timeout: 60_000 });
 
+      step('opening the watch');
       await page.getByRole('button', { name: 'Start Monitoring' }).first().click({ timeout: 60_000 });
       await page.waitForURL(/\/monitor\/(\?.*)?$/, { timeout: 60_000 });
+      step('the model on the watch');
       const line = page.locator('.watch-model-line');
       if (await shows(line, 15_000)) {
         await page.locator('.watch-model-line[data-lost-found-model="ready"]').waitFor({ timeout: MODEL_WAIT_MS });
       }
+      step('starting the camera');
       await page.getByRole('button', { name: 'Start watching', exact: true }).click({ timeout: 60_000 });
-      await page.locator('.watch-frame[data-phase="live"]').waitFor({ timeout: 30_000 });
+      await page.locator('.watch-frame[data-phase="live"]').waitFor({ timeout: 60_000 });
+      step('the possible sighting');
       const card = page.locator('[data-alert-card]').filter({ hasText: `Could this be ${NAME}?` }).first();
       await card.waitFor({ timeout: 120_000 });
-      await card.locator('.alert-picture[data-status="shown"] img').first().waitFor({ timeout: 30_000 });
+      step('the sighting\'s picture');
+      await card.locator('.alert-picture[data-status="shown"] img').first().waitFor({ timeout: 60_000 });
+      step('the picture of the card');
       await page.getByRole('button', { name: 'Stop watching', exact: true }).click();
       await capture('sighting', size, look, card);
     });

@@ -3921,6 +3921,7 @@ describeInBothLooks('The privacy page and the notices, 1280 px', () => {
       'For each Motion and Picture change alert on the monitor page, SafeOS keeps the camera\'s picture of the moment and, where it can mark what changed, a box round it and a close-up of that box.',
       'A box over more than half of the picture has no close-up, and a Picture change over more than half of the picture has no box.',
       'A Sound alert keeps the picture with no box, and a Lost & Found alert keeps the camera\'s picture with a box round the part like your pet\'s photos.',
+      'For a dog or a cat, with the model on, that box is the one the model drew round the animal, grown a little.',
       'They are kept in this browser\'s IndexedDB on this device; Frame, which runs safeos.sh, never receives them.',
       'They are deleted after the time you choose under Keep alert pictures (3 days unless you choose 1, 7 or 30 days, or until you delete them); the alert\'s words stay in History.',
       'A picture is also deleted with its alert when the alert leaves under the limits above.',
@@ -3933,7 +3934,7 @@ describeInBothLooks('The privacy page and the notices, 1280 px', () => {
       'Clear all data on this device, on Settings, Data on this device, also removes recorded sounds, alert pictures and the offline cache.',
       'clears the alerts and their pictures, frames, recordings and personal settings saved in this browser',
       'If you turn on Show the picture in alert notifications, the picture shows in the notification, and on some phones on the lock screen, to anyone who can see this device.',
-      'Last updated: November 26, 2026',
+      'Last updated: December 1, 2026',
     ]) {
       expect(words, `the privacy page says: ${sentence}`).toContain(sentence);
     }
