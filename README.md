@@ -335,6 +335,11 @@ See [CONTRIBUTING.md](../../CONTRIBUTING.md). The four ground rules:
 
 MIT. Built by [Frame](https://frame.dev) (Framers Lab, Inc.), which pays for its development.
 
+The MIT licence covers the code. The test clips and photos in
+[`apps/guardian-ui/e2e/fixtures/lookalikes/`](apps/guardian-ui/e2e/fixtures/lookalikes/NOTICE.md)
+keep their own licences (CC0 1.0, CC BY 2.0, CC BY-SA 3.0 and CC BY-SA 4.0),
+listed with their sources in that folder's `NOTICE.md`.
+
 ## Acknowledgments
 
 - [TensorFlow.js](https://www.tensorflow.org/js) and the [`tfjs-models`](https://github.com/tensorflow/tfjs-models) team for the COCO-SSD port.
