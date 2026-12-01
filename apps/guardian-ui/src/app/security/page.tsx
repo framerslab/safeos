@@ -557,7 +557,8 @@ export default function SecurityPage() {
       detectionLoopBusyRef.current = true;
       try {
         const result = await detectorRef.current.forceDetection(video, { keepFrame: false });
-        if (cancelled || !result) return;
+        // A check of a picture that went away meanwhile shows nothing.
+        if (cancelled || !result || videoRef.current !== video) return;
         setPeopleBoxes(result.detections.map((d) => d.bbox));
         setCurrentPersonCount(result.personCount);
       } finally {
