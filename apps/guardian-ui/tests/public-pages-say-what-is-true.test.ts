@@ -4,7 +4,8 @@
  * Reads the source of every page a visitor can open before using the app (the
  * home page, About, FAQ, Help and its guides, Tutorials, Tutorial, the blog,
  * the old support address, Privacy, Terms, Security, Lost & Found and its
- * match gallery, Setup, the dashboard and Nap Mode), every component those
+ * match gallery, Setup, the dashboard, Nap Mode and Settings, Sounds, where
+ * the pet and elderly use pages send readers), every component those
  * pages and the root layout render (listed below with the page that renders
  * it; every file of the folders of the components built in the readable
  * look: the home page's, the visitor header's and footer's, and the app
@@ -115,6 +116,7 @@ const PUBLIC_FILES = [
   component('visitor', 'StartLink.tsx'), // visitor header and footer, home
   component('layout', 'SiteShell.tsx'), // root layout: every page
   app('src', 'lib', 'page-metadata.ts'), // every public page's title and cards
+  app('src', 'app', 'settings', 'sounds', 'page.tsx'), // the pet and elderly use pages send readers to Settings, Sounds
   component('NotAMedicalDevice.tsx'), // home, FAQ, Help, Tutorials, blog post, Terms
   component('ModelDownloadProgress.tsx'), // Security
   component('CameraFeed.tsx'), // Security
@@ -320,6 +322,18 @@ const UNBACKED_CLAIMS: Phrase[] = [
   },
   ...HEALTH_CLAIMS,
   // What SafeOS is called
+  // Nap Mode: a nap watch is for a parent within earshot. It promises no
+  // catch of a small movement, and its alert is not there to wake a parent
+  // who sleeps.
+  { pattern: /ultra-sensitive/i, why: 'a nap watch is for a parent within earshot and promises no small-movement catch' },
+  { pattern: /rolling over|reaching arms|shifting position/i, why: 'a nap watch is for a parent within earshot and promises no small-movement catch' },
+  { pattern: /\bwake you\b/i, why: 'a nap watch is for a parent within earshot; its alert is not there to wake a parent who sleeps' },
+  { pattern: /\b(while|before) you rest\b/i, why: 'a nap watch is for a parent within earshot, never for a parent who sleeps' },
+  // A stillness alert is never offered, shown or suggested for a baby.
+  {
+    pattern: /\bbab(y|ies)\b[^.!?]{0,200}\bno movement\b|\bno movement\b[^.!?]{0,200}\bbab(y|ies)\b/i,
+    why: 'a no-movement alert is never offered, shown or suggested for a baby',
+  },
   { pattern: /babysit/i, why: 'SafeOS is never called a babysitter, not even in the negative' },
   { pattern: /\bcarers?\b/i, why: 'SafeOS is never called a carer' },
   { pattern: /security systems?/i, why: 'SafeOS is never described as a security system' },

@@ -159,8 +159,12 @@ jobs:
       run:
         working-directory: apps/guardian-ui
     steps:
+      # The whole history: the sitemap test reads the day each use page's
+      # files last changed from git log.
       - name: Checkout
         uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
 
       - name: Setup Node.js
         uses: actions/setup-node@v4

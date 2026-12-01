@@ -14,6 +14,7 @@ import path from 'path';
 import React from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { bare, served, words } from './helpers/served-html';
+import { jpegIsWhole, pictureSize } from './helpers/picture-size';
 
 jest.mock('next/navigation', () => ({
   usePathname: () => '/',
@@ -170,5 +171,59 @@ describe('the use pages keep the name SafeOS as it is in a translated page', () 
     // eslint-disable-next-line @typescript-eslint/no-var-requires
     const { HomeUses } = require('@/components/home/HomeSections');
     expect(loose(served(renderToStaticMarkup(<HomeUses />)))).toEqual([]);
+  });
+});
+
+describe('each use page answers what people search, and shares a card of its own', () => {
+  // The phrase people search for each use, as its title, lead and step heading say it.
+  const PHRASE: Record<string, RegExp> = {
+    'baby-nap': /baby monitor/i,
+    'pet-out': /pet camera/i,
+    'elderly-parent': /camera for an elderly parent/i,
+    'lost-pet': /lost (pet|cat or dog)/i,
+    wildlife: /wildlife camera/i,
+  };
+
+  const usePage = (slug: string) => {
+    // eslint-disable-next-line @typescript-eslint/no-var-requires
+    const UsePage = require('@/app/uses/[slug]/page').default as (props: { params: { slug: string } }) => React.ReactElement;
+    return served(renderToStaticMarkup(<UsePage params={{ slug }} />));
+  };
+  const questions = (slug: string) =>
+    Array.from(usePage(slug).querySelectorAll('[aria-labelledby="questions-title"] h3')).map((heading) => words(heading));
+
+  it.each(SLUGS)('the steps of "%s" open with a heading that names the searched phrase', (slug) => {
+    const heading = words(usePage(slug).querySelector('#how-title'));
+    expect({ slug, heading: PHRASE[slug].test(heading) ? 'names it' : heading }).toEqual({ slug, heading: 'names it' });
+  });
+
+  it('the elderly parent page answers whether it works without Wi-Fi', () => {
+    expect(questions('elderly-parent')).toContain('Does it work without Wi-Fi?');
+  });
+
+  it('the nap page asks what people type about breathing', () => {
+    expect(questions('baby-nap')).toContain('Does it monitor breathing?');
+  });
+
+  it.each(SLUGS)('the page of "%s" shares its own card: a committed 1200 by 630 JPEG, never the home page\'s', (slug) => {
+    // eslint-disable-next-line @typescript-eslint/no-var-requires
+    const { generateMetadata } = require('@/app/uses/[slug]/page') as {
+      generateMetadata: (props: { params: { slug: string } }) => {
+        openGraph?: { images?: { url: string; width: number; height: number; alt: string; type: string }[] };
+        twitter?: { images?: { url: string; alt: string }[] };
+      };
+    };
+    const meta = generateMetadata({ params: { slug } });
+    const card = meta.openGraph?.images?.[0];
+    const shared = meta.twitter?.images?.[0];
+    const own = `/uses/${slug}-card.jpg`;
+    expect({ slug, card: card?.url, x: shared?.url }).toEqual({ slug, card: own, x: own });
+    expect({ slug, width: card?.width, height: card?.height, type: card?.type }).toEqual({ slug, width: 1200, height: 630, type: 'image/jpeg' });
+    expect({ slug, alt: shared?.alt }).toEqual({ slug, alt: card?.alt });
+    expect({ slug, alt: card?.alt }).toEqual({ slug, alt: expect.stringMatching(/\S/) });
+    const file = path.resolve(__dirname, '..', 'public', own.slice(1));
+    expect({ slug, committed: fs.existsSync(file) }).toEqual({ slug, committed: true });
+    const bytes = fs.readFileSync(file);
+    expect({ slug, size: pictureSize(bytes), whole: jpegIsWhole(bytes) }).toEqual({ slug, size: { width: 1200, height: 630 }, whole: true });
   });
 });
