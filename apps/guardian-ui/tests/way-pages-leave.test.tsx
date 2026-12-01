@@ -197,17 +197,21 @@ it("leaving People's page disarms it and ends its spoken alert", async () => {
   expect(stopSecurityAlert).toHaveBeenCalled();
 });
 
-it("opening People's page after it was left starts no camera", async () => {
+it("opening People's page after it was left starts no watch, only its live picture", async () => {
   useSecurityStore.setState({ armingState: 'triggered' });
   const view = render(<SecurityPage />);
   await act(async () => {});
   view.unmount();
   mockFeedProps.length = 0;
   render(<SecurityPage />);
-  // The detector is ready, so only the watch's own state could enable the feed.
   await act(async () => {});
+  act(() => { jest.advanceTimersByTime(Math.max(1000, useSecurityStore.getState().settings.detectionInterval) * 2); });
+  // The live picture is on from the page's opening; the watch is not.
   expect(mockFeedProps.length).toBeGreaterThan(0);
-  expect(mockFeedProps[mockFeedProps.length - 1].enabled).toBe(false);
+  expect(mockFeedProps[mockFeedProps.length - 1].enabled).toBe(true);
+  expect(useSecurityStore.getState().armingState).toBe('disarmed');
+  expect(personDetector().processFrame).not.toHaveBeenCalled();
+  expect(saveIntrusionFrame).not.toHaveBeenCalled();
 });
 
 it("leaving Wildlife's page stops its watch and its voice", async () => {

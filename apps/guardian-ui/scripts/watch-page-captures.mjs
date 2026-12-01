@@ -75,6 +75,47 @@ function standInCamera(way) {
   };
 }
 
+// People's live picture: a device set up for People with its model agreed,
+// five people allowed (so no alert sounds while it is captured) and a canvas
+// camera that draws two figures where the fixture model's two boxes fall.
+function standInPeopleLive() {
+  localStorage.setItem('safeos-detection-model-consent', '1');
+  localStorage.setItem('safeos-security', JSON.stringify({ version: 0, state: { settings: { allowedPersons: 5 } } }));
+  Object.defineProperty(navigator.mediaDevices, 'getUserMedia', { configurable: true, value: async () => {
+    const canvas = document.createElement('canvas');
+    canvas.width = 640;
+    canvas.height = 480;
+    const draw = canvas.getContext('2d');
+    let tick = 0;
+    const figure = (cx, sway) => {
+      draw.fillStyle = '#c9b8a6';
+      draw.beginPath();
+      draw.arc(cx + sway, 150, 34, 0, Math.PI * 2);
+      draw.fill();
+      draw.fillStyle = '#3b5b7a';
+      draw.beginPath();
+      draw.roundRect(cx - 52 + sway, 192, 104, 190, 36);
+      draw.fill();
+    };
+    const frame = () => {
+      tick += 1;
+      const wall = draw.createLinearGradient(0, 0, 0, 480);
+      wall.addColorStop(0, '#5d6b73');
+      wall.addColorStop(0.72, '#46525a');
+      wall.addColorStop(0.72, '#2f3438');
+      wall.addColorStop(1, '#25292c');
+      draw.fillStyle = wall;
+      draw.fillRect(0, 0, 640, 480);
+      const sway = Math.sin(tick / 6) * 3;
+      figure(160, sway);
+      figure(448, -sway);
+    };
+    frame();
+    setInterval(frame, 120);
+    return canvas.captureStream(12);
+  } });
+}
+
 // The contrast of each element's words against the grounds behind them, the
 // translucent ones laid over one another down to the page's.
 function readContrast(elements) {
@@ -147,7 +188,9 @@ export async function captureWatchPages(browser, baseUrl, outDir, routes, openCo
 
   for (const look of ['light', 'dark']) {
     for (const [route, name, classes, start, widths] of [
-      ['/security/', 'people', [1, 1], 'ARM SYSTEM', [390, 1280, 1440]],
+      // People's start key read ARM SYSTEM before it read Start watching; the base build of a
+      // pull request made before the change shows the old words, so the capture reads either.
+      ['/security/', 'people', [1, 1], /^(ARM SYSTEM|Start watching)$/, [390, 1280, 1440]],
       ['/wildlife/', 'wildlife', [24], 'Start Monitoring', [1280]],
     ]) {
       for (const width of widths) {
@@ -155,11 +198,11 @@ export async function captureWatchPages(browser, baseUrl, outDir, routes, openCo
           await supplyModel(context, classes);
           await context.addInitScript(standInCamera, route.split('/')[1]);
           await page.goto(address);
-          await page.getByRole('button', { name: start, exact: true }).click({ timeout: 30_000 });
+          await page.getByRole('button', typeof start === 'string' ? { name: start, exact: true } : { name: start }).first().click({ timeout: 30_000 });
           const notice = await page.waitForFunction(() => window.watchNotice, null, { timeout: 20_000 });
           const suffix = `${width}-${look}.png`;
           const sighting = name === 'people'
-            ? page.getByRole('button', { name: 'DISARM', exact: true }).locator('xpath=../..')
+            ? page.getByRole('button', { name: /^(DISARM|Stop alert)$/ }).first().locator('xpath=../..')
             : page.getByText('Caution', { exact: true }).first().locator('xpath=..');
           await sighting.screenshot({ path: path.join(outDir, `${name}-sighting-${suffix}`) });
           if (name === 'people' && width !== 1280) {
@@ -188,6 +231,44 @@ export async function captureWatchPages(browser, baseUrl, outDir, routes, openCo
           await captureNotice(page, await notice.jsonValue(), path.join(outDir, `${name}-notification-${suffix}`));
         });
       }
+    }
+  }
+
+  // People's page after setup, before the watch starts: the base build shows
+  // no camera there; the head shows the live picture with a box on each
+  // person. The head is then captured during the wait and while watching.
+  for (const look of ['light', 'dark']) {
+    for (const width of [390, 1280]) {
+      await capture('/security/', look, width, async (context, page, address) => {
+        await supplyModel(context, [1, 1]);
+        await context.addInitScript(standInPeopleLive);
+        await page.goto(address);
+        const suffix = `${width}-${look}.png`;
+        const start = page.getByRole('button', { name: /^(ARM SYSTEM|Start watching)$/ }).first();
+        await start.waitFor({ timeout: 30_000 });
+        // The model is ready once the start key takes a press.
+        await page.waitForFunction(() => {
+          const keys = [...document.querySelectorAll('main button')].filter((key) => /ARM SYSTEM|Start watching/.test(key.textContent || ''));
+          return keys.length > 0 && keys.every((key) => !key.disabled);
+        }, null, { timeout: 30_000 });
+        if (after) {
+          await page.waitForFunction(() => {
+            const video = document.querySelector('main video');
+            return video && video.srcObject && !video.paused && video.readyState >= 2;
+          }, null, { timeout: 20_000 });
+          await page.locator('[data-people-box]').nth(1).waitFor({ timeout: 30_000 });
+        } else {
+          await page.waitForTimeout(3_000);
+        }
+        await page.screenshot({ path: path.join(outDir, `people-live-open-${suffix}`), fullPage: true });
+        if (!after) return;
+        await start.click();
+        await page.getByRole('button', { name: 'Start now', exact: true }).first().waitFor();
+        await page.screenshot({ path: path.join(outDir, `people-live-wait-${suffix}`), fullPage: true });
+        await page.getByRole('button', { name: 'Start now', exact: true }).first().click();
+        await page.getByRole('button', { name: 'Stop', exact: true }).first().waitFor();
+        await page.screenshot({ path: path.join(outDir, `people-live-watching-${suffix}`), fullPage: true });
+      });
     }
   }
 

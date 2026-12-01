@@ -72,13 +72,16 @@ export interface SecuritySettings {
   // Custom TTS messages
   customMessages: string[];
   
-  // Arming
-  armingCountdown: number; // seconds
+  // The wait before watching starts, in seconds: one of START_WAIT_CHOICES.
+  armingCountdown: number;
   triggerCooldown: number; // ms between triggers
   
   // Frame storage
   maxStoredFrames: number;
 }
+
+/** The waits before watching starts that People's settings offer, in seconds. 0 starts at once. */
+export const START_WAIT_CHOICES = [0, 10, 30, 60] as const;
 
 export const DEFAULT_SECURITY_SETTINGS: SecuritySettings = {
   allowedPersons: 0,
@@ -102,7 +105,8 @@ export const DEFAULT_SECURITY_SETTINGS: SecuritySettings = {
     },
   },
   customMessages: [],
-  armingCountdown: 30,
+  // A saved wait (30 seconds was the default before) is kept as the person left it.
+  armingCountdown: 10,
   triggerCooldown: 5000,
   maxStoredFrames: 100,
 };
@@ -132,6 +136,8 @@ export interface SecurityState {
   // Actions
   arm: () => void;
   disarm: () => void;
+  /** Ends the wait and starts watching at once; does nothing when no wait runs. */
+  armNow: () => void;
   setArmingState: (state: ArmingState) => void;
   setArmingTimeRemaining: (seconds: number) => void;
   
@@ -181,10 +187,15 @@ export const useSecurityStore = create<SecurityState>()(
       // Arming actions
       arm: () => {
         const { settings } = get();
-        set({ 
-          armingState: 'arming',
-          armingTimeRemaining: settings.armingCountdown,
-        });
+        const wait = Math.max(0, Math.round(settings.armingCountdown || 0));
+        set(wait > 0
+          ? { armingState: 'arming', armingTimeRemaining: wait }
+          : { armingState: 'armed', armingTimeRemaining: 0 });
+      },
+
+      armNow: () => {
+        if (get().armingState !== 'arming') return;
+        set({ armingState: 'armed', armingTimeRemaining: 0 });
       },
 
       disarm: () => {
@@ -458,16 +469,16 @@ export function getAlertModeDescription(mode: AlertMode): string {
 }
 
 /**
- * Get arming state label
+ * The watch's state in plain words, as People shows it.
  */
 export function getArmingStateLabel(state: ArmingState): string {
   switch (state) {
     case 'disarmed':
-      return 'Disarmed';
+      return 'Not watching';
     case 'arming':
-      return 'Arming...';
+      return 'Starting';
     case 'armed':
-      return 'Armed';
+      return 'Watching';
     case 'triggered':
       return 'Alert';
     default:
