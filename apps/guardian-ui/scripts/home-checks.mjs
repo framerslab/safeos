@@ -24,7 +24,7 @@ const STATEMENT = 'SafeOS adds an alert. It does not replace a person nearby. A 
 const NEEDS_SCRIPT = 'Setup needs JavaScript. The rest of this page reads without it.';
 // The calls beside the recorded runs: each link's words, the way its address
 // names to setup, and the page a device whose setup is done ends on.
-const CALLS = [['Find your lost pet', 'lost-found', '/lost-found/'], ['Start watching', 'monitor', '/monitor/']];
+const CALLS = [['Watch for your lost pet', 'lost-found', '/lost-found/'], ['Start watching', 'monitor', '/monitor/']];
 const PEOPLE_CALLS = [['set up People', 'security', '/security/'], ['Wildlife', 'wildlife', '/wildlife/']];
 const PEOPLE_LINE = 'To get an alert when a person or one of 10 kinds of animal comes into view, set up People or Wildlife.';
 const DESCRIPTION = 'Turn an old phone, laptop or webcam into a free camera that compares what it sees with photos of your lost pet and shows a possible sighting. '

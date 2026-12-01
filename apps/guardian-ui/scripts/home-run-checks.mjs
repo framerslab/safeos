@@ -548,7 +548,7 @@ export async function checkRunPolicies(browser, baseUrl, runs) {
       }));
     }
     assert.deepEqual(stops.map(({ words, player }) => words + ' ' + player), [
-      'Play ' + opening.id, 'Find your lost pet ' + opening.id, 'Play ' + following.id, 'Start watching ' + following.id, 'set up People null',
+      'Play ' + opening.id, 'Watch for your lost pet ' + opening.id, 'Play ' + following.id, 'Start watching ' + following.id, 'set up People null',
       'Wildlife null',
     ], 'The Tab stops: ' + JSON.stringify(stops));
     // The first stop takes focus from the script; the ring is read on the stops Tab reaches.

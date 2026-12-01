@@ -537,7 +537,7 @@ describe('the calls beside the recorded runs', () => {
       const call = player.querySelector('.home-run__call');
       return `${player.getAttribute('data-player')}: ${words(call)} ${bare(call?.getAttribute('href') ?? null)}`;
     })).toEqual([
-      'lost-found: Find your lost pet /setup?next=lost-found',
+      'lost-found: Watch for your lost pet /setup?next=lost-found',
       'watching: Start watching /setup?next=monitor',
     ]);
     for (const player of players) {
