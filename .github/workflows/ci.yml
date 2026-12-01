@@ -321,7 +321,9 @@ jobs:
   # It walks the watch's Watch for (e2e/watch-for.spec.ts) with axe in both
   # looks, a pet changed while the watch compares
   # (e2e/watch-for-pet-change.spec.ts), and a sighting's entry with the camera's
-  # picture beside the pet's photo (e2e/lost-found-sighting.spec.ts), and
+  # picture beside the pet's photo (e2e/lost-found-sighting.spec.ts). It opens
+  # People after setup and reads its live picture before the watch, the wait
+  # and Start now (e2e/people-live-view.spec.ts), and
   # reads every page's type (e2e/type-system.spec.ts). The other specs in e2e/
   # are not run here.
   # ---------------------------------------------------------------------------
@@ -374,7 +376,7 @@ jobs:
             e2e/quiet-hours-critical.spec.ts e2e/detection-use-values.spec.ts e2e/set-times-apply.spec.ts \
             e2e/lost-found-sound.spec.ts e2e/lost-found-sound-stop.spec.ts e2e/sound-pitch-range.spec.ts e2e/watch-for.spec.ts \
             e2e/watch-for-pet-change.spec.ts e2e/lost-found-sighting.spec.ts e2e/lost-found-words.spec.ts \
-            e2e/github-link-new-tab.spec.ts \
+            e2e/github-link-new-tab.spec.ts e2e/people-live-view.spec.ts \
             --project=chromium
 
       # Every page's type against the roles (e2e/type-system.spec.ts): each

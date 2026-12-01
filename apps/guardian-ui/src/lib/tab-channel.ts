@@ -400,7 +400,16 @@ export function takeOverWatch(): Promise<boolean> {
  * watching tab the system closed with no word reads as not watching.
  */
 export function useOtherTabWatch(): boolean {
-  const [watching, setWatching] = useState(false);
+  return useOtherTabAnswer() === true;
+}
+
+/**
+ * As `useOtherTabWatch`, with `null` until the first answer comes: a page that
+ * opens a camera with no press waits for it, so it opens none beside another
+ * tab's watch.
+ */
+export function useOtherTabAnswer(): boolean | null {
+  const [watching, setWatching] = useState<boolean | null>(null);
   useEffect(() => {
     let live = true;
     const off = onTabMessage((message) => {
