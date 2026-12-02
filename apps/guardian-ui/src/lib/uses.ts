@@ -2,7 +2,7 @@
  * The uses registry
  *
  * The five things people set SafeOS up for, each written here once: its
- * name, its page's address under /uses/, the way to watch its setup opens,
+ * name, its page's address under /uses/, the way to watch its setup is for,
  * its setup key's words and the recorded run its page plays. The footer's
  * Uses group, the home page's use cards, /uses/, the five use pages and the
  * sitemap read this list, so they cannot disagree. Each page's own words are
@@ -25,7 +25,7 @@ export interface Use {
   name: string;
   /** Its page, with the closing slash. */
   path: string;
-  /** The way to watch its setup opens. */
+  /** The way to watch its setup is for: setup names it, and the dashboard's Start watching uses it. */
   way: WayId;
   /** The setup key's words before setup is done on the device. */
   setupLabel: string;

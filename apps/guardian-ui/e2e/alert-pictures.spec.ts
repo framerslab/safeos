@@ -992,7 +992,7 @@ for (const look of ['dark', 'light'] as const) {
       await expect(page.getByRole('heading', { level: 1, name: 'What is it watching?' })).toBeVisible({ timeout: 30_000 });
       await expect(keepsGroup(page)).toHaveCount(0);
       await page.getByRole('radio', { name: 'A pet', exact: true }).check();
-      await page.getByRole('button', { name: 'Open dashboard', exact: true }).click();
+      await page.getByRole('button', { name: 'Open the dashboard', exact: true }).click();
       await expect(page).toHaveURL(/\/dashboard\/?$/);
       expect((await storedPictures(page)).noticeAnswered ?? false).toBe(false);
 
