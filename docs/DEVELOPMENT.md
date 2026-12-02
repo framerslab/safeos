@@ -125,7 +125,7 @@ Repository root (the server):
 | Script | Description |
 |--------|-------------|
 | `npm test` | Run the web app's Jest suite (`apps/guardian-ui/tests`) |
-| `npm run lint` | Run `next lint` (`.eslintrc.json`). The lockfile carries no ESLint, so first run `npm install --no-save eslint@8.57.1 eslint-config-next@14.2.35`, the same command CI runs |
+| `npm run lint` | Run `next lint` (`.eslintrc.json`). The lockfile carries no ESLint, so first run `npm install --no-save eslint@8.57.1 eslint-config-next@15.5.29`, the same command CI runs |
 | `npx tsc --noEmit` | Type check the web app |
 | `npm run build` | Build the static export into `out/`. Its `prebuild` step first runs `node scripts/generate-site-qr.mjs`, which writes the home page's QR code of the site's address (`NEXT_PUBLIC_SITE_URL`, read from the environment and the same `.env` files Next.js reads, or `https://safeos.sh`) to `public/home/site-qr.svg` with the `qrcode` package, then `node scripts/generate-notices.mjs`, which writes `public/third-party-notices.txt` from `package-lock.json`: each package the lockfile does not mark `dev` or `devOptional` (an optional package npm left out on the build machine, such as a compiler build for another platform, is not listed), with its version, its licence and the first copyright line of its licence file, the COCO dataset's line, the three fonts the site serves itself (Inter, Space Grotesk and JetBrains Mono, which `next/font/google` downloads at build time) with their copyright lines, and each package's licence text whole, once for the packages that share it word for word (a package with no licence file of its own and the licence Apache-2.0 takes `scripts/licenses/Apache-2.0.txt`), then each font's SIL Open Font License 1.1 text from `scripts/licenses/` (the font's `OFL.txt` from the google/fonts repository, committed, never fetched). Neither file is committed |
 
@@ -521,6 +521,7 @@ install from a committed `package-lock.json`. `deps.yml` checks them:
 |---|---|---|
 | Lockfiles | On a pull request | Each committed `package-lock.json` is what npm resolves from its `package.json`. On Node 20 the job runs `npm install --package-lock-only --ignore-scripts` in both folders (the root with `--legacy-peer-deps`), uploads the two results as the artifact `lockfiles`, and fails when either differs from the committed file or the committed file is missing. It installs nothing and runs no package's script |
 | Dependency audit (root) | On a pull request, on `master` and every Monday | `npm audit --audit-level=high` on the root's committed lockfile finds no advisory rated high or critical, in the packages the server runs and in the ones its tests and tools use. It prints advisories rated moderate or low and they do not fail it |
+| Dependency audit (apps/guardian-ui) | On a pull request, on `master` and every Monday | The same check on the web app's committed lockfile, in the packages the site ships and in the ones its build, tests and tools use |
 
 A lockfile is changed by committing the Lockfiles job's files, never by a
 resolve on a developer's machine, so every lockfile comes from the same npm on
