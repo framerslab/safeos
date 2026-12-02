@@ -23,9 +23,13 @@ const WAYS_HEADING = 'Computer vision in your browser for motion, people and ani
 const STATEMENT = 'SafeOS adds an alert. It does not replace a person nearby. A phone or a browser can sleep, lose power or drop the camera, so stay within reach.';
 const NEEDS_SCRIPT = 'Setup needs JavaScript. The rest of this page reads without it.';
 // The calls beside the recorded runs: each link's words, the way its address
-// names to setup, and the page a device whose setup is done ends on.
-const CALLS = [['Watch for your lost pet', 'lost-found', '/lost-found/'], ['Start watching', 'monitor', '/monitor/']];
-const PEOPLE_CALLS = [['set up People', 'security', '/security/'], ['Wildlife', 'wildlife', '/wildlife/']];
+// names to setup, and the start line of the dashboard a device whose setup is
+// done is sent on to.
+const CALLS = [
+  ['Watch for your lost pet', 'lost-found', "Start watching uses Lost and Found. Add your pet's photos first."],
+  ['Start watching', 'monitor', 'Start watching uses Motion and sound.'],
+];
+const PEOPLE_CALLS = [['set up People', 'security', 'Start watching uses People.'], ['Wildlife', 'wildlife', 'Start watching uses Wildlife.']];
 const PEOPLE_LINE = 'To get an alert when a person or one of 10 kinds of animal comes into view, set up People or Wildlife.';
 const DESCRIPTION = 'Turn an old phone, laptop or webcam into a free camera that compares what it sees with photos of your lost pet and shows a possible sighting. '
   + 'SafeOS Guardian also alerts you to motion, loud sound, people and 10 kinds of animal, and its open-source computer vision runs in your browser.';
@@ -1535,8 +1539,8 @@ export async function checkHomePage(browser, baseUrl, outDir) {
   }
 
   // Each call opens setup with its way named. A device whose setup is done is
-  // sent on to the way's own page.
-  for (const [words, way, destination] of [...CALLS, ...PEOPLE_CALLS]) {
+  // sent on to the dashboard, whose Start watching then uses that way.
+  for (const [words, way, startLine] of [...CALLS, ...PEOPLE_CALLS]) {
     await open({ name: `calls, "${words}"`, width: 390 }, async (page) => {
       await visit(page);
       await Promise.all([
@@ -1552,9 +1556,13 @@ export async function checkHomePage(browser, baseUrl, outDir) {
       const href = await call.getAttribute('href');
       expect(href === `/setup/?next=${way}`, `calls, setup done: "${words}" opens ${href}`);
       await Promise.all([
-        page.waitForURL((url) => url.pathname.replace(/\/$/, '') === destination.replace(/\/$/, ''), { timeout: 15_000 }),
+        page.waitForURL((url) => url.pathname.replace(/\/$/, '') === '/dashboard', { timeout: 15_000 }),
         call.click(),
       ]);
+      const line = page.locator('#dash-line');
+      await line.filter({ hasText: /Start watching uses|Set up this device first/ }).waitFor({ timeout: 10_000 }).catch(() => {});
+      const said = plain(await line.innerText({ timeout: 2_000 }).catch(() => ''));
+      expect(said.startsWith(startLine), `calls, setup done: after "${words}" the dashboard says "${said}"`);
     }, { setupDone: true });
   }
 

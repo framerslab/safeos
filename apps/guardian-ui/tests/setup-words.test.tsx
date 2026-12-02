@@ -126,17 +126,9 @@ const PHRASES = [
   'SafeOS sounds an alert here when anything moves in the picture or this device hears a sound. Point it at a room, a doorway or a yard.',
   LOST_PET_WORDS,
   'Choose what this device is watching.',
-  // The last key.
-  'Open dashboard',
-  'Open Motion and sound',
-  'Open Lost and Found',
-  'Open People',
-  'Open Wildlife',
+  // The last key, whatever row opened setup.
+  'Open the dashboard',
   'Opening the dashboard…',
-  'Opening Motion and sound…',
-  'Opening Lost and Found…',
-  'Opening People…',
-  'Opening Wildlife…',
   'This browser did not save setup. SafeOS works for this visit and asks for setup again next time.',
   NEEDS_SCRIPT,
   ', opens in a new tab',
@@ -265,6 +257,16 @@ const STATES: Array<[string, () => Promise<void>]> = [
     chooseUse('A pet');
     await pressLastKey();
   }],
+  ...['monitor', 'lost-found', 'security', 'wildlife'].map((way): [string, () => Promise<void>] => [
+    `the last key opening, from the row of ${way}`,
+    async () => {
+      openSetup(`/setup/?next=${way}`);
+      await settle();
+      await continueWithoutCamera();
+      chooseUse(way === 'lost-found' ? 'A lost pet' : 'A pet');
+      await pressLastKey();
+    },
+  ]),
 ];
 
 it.each(STATES)('says only its own words: %s', async (_state, reach) => {

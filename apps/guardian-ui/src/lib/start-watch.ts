@@ -2,10 +2,11 @@
  * Start watching
  *
  * The dashboard's key starts the way last watched, and Motion and sound
- * before any watch on this device. Once setup ended with a lost pet and
- * before any watch, it starts Lost and Found for the first saved pet, and
- * with none saved it opens the Lost and Found page, where the photos are
- * added. It opens the camera while the dashboard is
+ * before any watch on this device. Once setup ended or sent a set-up device
+ * on from a way's row (/setup/?next=<way>), it starts that way. Once setup
+ * ended with a lost pet and before any watch, it starts Lost and Found for
+ * the first saved pet, and with none saved it opens the Lost and Found page,
+ * where the photos are added. It opens the camera while the dashboard is
  * on screen, so the dashboard can say why the camera did not open, and holds
  * the open camera for the way's page, which takes it with no second request
  * (lib/camera-handoff). The tab holds the device's one watch from before the
