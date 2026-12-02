@@ -76,7 +76,7 @@ export const post: PostEntry = {
   slug: SLUG,
   title: TITLE,
   description:
-    'How SafeOS feeds Chromium’s fake camera and microphone a CC0 clip in CI, hands the page a canvas in place of getUserMedia, slows the processor with CDP, and what no test covers.',
+    'How SafeOS feeds Chromium’s fake camera and microphone a CC0 clip in CI, swaps getUserMedia for a canvas, slows the processor with CDP, and what no test covers.',
   date: 'November 28, 2026',
   author: 'Frame.dev Team',
   readTime: '10 min read',

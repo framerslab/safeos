@@ -14,7 +14,7 @@ import { Providers } from '@/components/Providers';
 import { ErrorBoundary } from '@/components/ErrorBoundary';
 import { KeyboardShortcutsProvider } from '@/components/KeyboardShortcutsProvider';
 import { ThemeProvider } from '@/components/ThemeProvider';
-import { HOME_DESCRIPTION, HOME_FULL_TITLE, socialImage } from '@/lib/page-metadata';
+import { HOME_DESCRIPTION, HOME_FULL_TITLE, TITLE_TEMPLATE, socialImage } from '@/lib/page-metadata';
 import { LOOK_PAGE_COLOURS } from '@/lib/look-colours';
 import { STALE_BUILD_RECOVERY } from '@/lib/stale-build-script';
 import './globals.css';
@@ -56,7 +56,7 @@ export const metadata: Metadata = {
   metadataBase: new URL(process.env.NEXT_PUBLIC_SITE_URL || 'https://safeos.sh'),
   title: {
     default: HOME_FULL_TITLE,
-    template: '%s | SafeOS Guardian',
+    template: TITLE_TEMPLATE,
   },
   description: HOME_DESCRIPTION,
   authors: [{ name: 'Frame', url: 'https://frame.dev' }],
@@ -72,9 +72,6 @@ export const metadata: Metadata = {
     ],
     apple: [
       { url: '/apple-touch-icon.png', sizes: '180x180', type: 'image/png' },
-    ],
-    other: [
-      { rel: 'mask-icon', url: '/safari-pinned-tab.svg', color: '#22C55E' },
     ],
   },
 

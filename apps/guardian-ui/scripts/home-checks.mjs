@@ -1755,11 +1755,17 @@ export async function checkHomePage(browser, baseUrl, outDir) {
     expect(seen.last === `© ${new Date().getFullYear()} Frame. SafeOS code is MIT-licensed.${STARS ? ` ${STARS.sentence}` : ''}`, `footer: the last line reads "${seen.last}"`);
     // The structured data.
     const kinds = seen.structured.map((block) => block['@type']).sort().join(', ');
-    expect(kinds === 'Organization, WebApplication, WebSite', `search and card: the structured data blocks are ${kinds}`);
+    expect(kinds === 'Organization, SoftwareSourceCode, WebApplication, WebSite', `search and card: the structured data blocks are ${kinds}`);
+    const frame = 'https://frame.dev/#organization';
     const site = seen.structured.find((block) => block['@type'] === 'WebSite') || {};
-    expect(site.name === 'SafeOS Guardian' && site.alternateName === 'SafeOS' && site.url === 'https://safeos.sh/',
+    expect(site.name === 'SafeOS Guardian' && site.alternateName === 'SafeOS' && site.url === 'https://safeos.sh/' && site.publisher?.['@id'] === frame,
       `search and card: the WebSite block is ${JSON.stringify(site)}`);
+    const code = seen.structured.find((block) => block['@type'] === 'SoftwareSourceCode') || {};
+    expect(code.codeRepository === 'https://github.com/framerslab/safeos' && code.author?.['@id'] === frame,
+      `search and card: the SoftwareSourceCode block is ${JSON.stringify(code)}`);
     const application = seen.structured.find((block) => block['@type'] === 'WebApplication') || {};
+    expect(application.author?.['@id'] === frame && application.publisher?.['@id'] === frame && application.isBasedOn?.['@id'] === code['@id'],
+      `search and card: the WebApplication's author, publisher and source are ${JSON.stringify([application.author, application.publisher, application.isBasedOn])}`);
     expect(application.description === DESCRIPTION && application.applicationCategory === 'UtilitiesApplication' && application.offers?.price === '0'
       && /^\d+\.\d+\.\d+/.test(application.softwareVersion || '') && !application.aggregateRating && !application.review,
     `search and card: the WebApplication block is ${JSON.stringify(application).slice(0, 300)}`);
