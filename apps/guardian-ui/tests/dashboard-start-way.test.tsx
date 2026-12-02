@@ -100,7 +100,7 @@ const LOST_FOUND = "Start watching uses Lost and Found. Add your pet's photos fi
 const MOTION = 'Start watching uses Motion and sound.';
 const PEOPLE = 'Start watching uses People.';
 const WILDLIFE = 'Start watching uses Wildlife.';
-const ASKS = 'Your browser will ask you to allow the camera and microphone.';
+const ASKS = 'It asks for the camera and the microphone first.';
 const BLOCKED = "The camera is blocked for safeos.sh in this browser. Allow it in the site's settings, then press Try again.";
 
 const LINES: ReadonlyArray<[string, string]> = [
@@ -294,10 +294,11 @@ describe("a new device's key", () => {
     expect(record.lostFoundChosen).toBe(true);
     expect(record.cameraPermissionGranted).toBe(true);
     expect(record.microphonePermissionGranted).toBe(true);
-    // Setup's camera is closed; Start watching opens the way's own.
+    // Setup's camera is closed. With no pet saved, Start watching opens the
+    // Lost and Found page, where the photos are added, and asks for no camera.
     for (const track of camera.tracks) expect(track.stop).toHaveBeenCalled();
-    expect(started).toHaveBeenCalledTimes(1);
-    expect(started.mock.calls[0][0]).toEqual({ way: 'lost-found' });
+    expect(started).not.toHaveBeenCalled();
+    expect(mockPush).toHaveBeenCalledTimes(1);
     expect(mockPush).toHaveBeenCalledWith('/lost-found/');
   });
 
@@ -318,6 +319,23 @@ describe("a new device's key", () => {
     expect(started.mock.calls[0][0]).toEqual({ way });
     expect(mockPush).toHaveBeenCalledWith(page);
     expect(readLastWay()).toEqual({ way });
+  });
+
+  it.each([
+    ['baby', 'baby'],
+    ['elderly', 'elderly'],
+    ['nap', 'pet'],
+  ])("for a use page's call (&use=%s) records the use %s and drops the query", async (named, use) => {
+    getUserMedia.mockResolvedValue(stream().value);
+    opened(`/dashboard/?way=monitor&use=${named}`);
+    await shown();
+    expect(window.location.search).toBe('');
+    expect(words(line())).toBe(`${MOTION} ${ASKS}`);
+    await press(screen.getByRole('button', { name: 'Start watching' }));
+
+    expect(useOnboardingStore.getState().selectedScenario).toBe(use);
+    expect(useOnboardingStore.getState().lostFoundChosen).toBe(false);
+    expect(mockPush).toHaveBeenCalledWith('/monitor/');
   });
 
   it('says what setup says when the camera is refused, and offers Try again and Open setup with the way', async () => {

@@ -96,7 +96,7 @@ jest.mock('@/stores/onboarding-store', () => {
 
 const { canSkipOnboarding: storeReading } = jest.requireActual<typeof import('@/stores/onboarding-store')>('@/stores/onboarding-store');
 
-const BEFORE_SETUP = 'Start watching uses Motion and sound. Your browser will ask you to allow the camera and microphone.';
+const BEFORE_SETUP = 'Start watching uses Motion and sound. It asks for the camera and the microphone first.';
 
 const savedSubjects = jest.mocked(getAllSubjectProfiles);
 const deviceAlerts = jest.mocked(useDeviceAlerts);

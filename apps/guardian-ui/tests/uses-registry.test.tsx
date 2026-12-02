@@ -95,9 +95,9 @@ describe('the registry', () => {
     const { USES, USES_PATH } = registry();
     expect(USES_PATH).toBe('/uses/');
     expect(USES.map(({ slug, name, path: address, setupLabel, startHref }) => ({ slug, name, address, setupLabel, startHref }))).toEqual([
-      { slug: 'baby-nap', name: NAMES[0], address: '/uses/baby-nap/', setupLabel: SETUP_KEYS[0], startHref: '/dashboard/?way=monitor' },
-      { slug: 'pet-out', name: NAMES[1], address: '/uses/pet-out/', setupLabel: SETUP_KEYS[1], startHref: '/dashboard/?way=monitor' },
-      { slug: 'elderly-parent', name: NAMES[2], address: '/uses/elderly-parent/', setupLabel: SETUP_KEYS[2], startHref: '/dashboard/?way=monitor' },
+      { slug: 'baby-nap', name: NAMES[0], address: '/uses/baby-nap/', setupLabel: SETUP_KEYS[0], startHref: '/dashboard/?way=monitor&use=baby' },
+      { slug: 'pet-out', name: NAMES[1], address: '/uses/pet-out/', setupLabel: SETUP_KEYS[1], startHref: '/dashboard/?way=monitor&use=pet' },
+      { slug: 'elderly-parent', name: NAMES[2], address: '/uses/elderly-parent/', setupLabel: SETUP_KEYS[2], startHref: '/dashboard/?way=monitor&use=elderly' },
       { slug: 'lost-pet', name: NAMES[3], address: '/uses/lost-pet/', setupLabel: SETUP_KEYS[3], startHref: '/dashboard/?way=lost-found' },
       { slug: 'wildlife', name: NAMES[4], address: '/uses/wildlife/', setupLabel: SETUP_KEYS[4], startHref: '/dashboard/?way=wildlife' },
     ]);

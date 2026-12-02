@@ -3,7 +3,9 @@
  *
  * Whether this device is watching and the one key that starts it, the four
  * ways to watch, and the alerts since the person last looked. A device whose
- * setup is not done sees the same page, with Start setup as its one key.
+ * setup is not done sees the same page; its one key reads Start watching and
+ * does setup's camera step first. The watching state reads a start call's
+ * way (?way=).
  *
  * @module components/dashboard/Dashboard
  */

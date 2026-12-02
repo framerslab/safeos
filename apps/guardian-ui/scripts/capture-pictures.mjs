@@ -1503,7 +1503,7 @@ async function checkHomeUseSetup(browser, baseUrl) {
   // setup's two steps with the camera left off end on the dashboard, and its
   // Start watching opens that way's page. Lost and Found's setup shows A lost
   // pet chosen with no press; wildlife's is answered A pet.
-  const asks = 'Your browser will ask you to allow the camera and microphone.';
+  const asks = 'It asks for the camera and the microphone first.';
   for (const [start, line, way, choose] of [
     ['Set it up for a lost pet', 'Start watching uses Lost and Found. Add your pet’s photos first.', 'lost-found', null],
     ['Set it up for wildlife', 'Start watching uses Wildlife.', 'wildlife', 'A pet'],

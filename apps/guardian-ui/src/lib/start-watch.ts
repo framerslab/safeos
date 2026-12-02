@@ -2,8 +2,10 @@
  * Start watching
  *
  * The dashboard's key starts the way last watched, and Motion and sound
- * before any watch on this device. Once setup ended or sent a set-up device
- * on from a way's row (/setup/?next=<way>), it starts that way. Once setup
+ * before any watch on this device. Once a start call opened the dashboard
+ * with a way (/dashboard/?way=<way>, takeStartWay), or setup ended or sent a
+ * set-up device on from a way's row (/setup/?next=<way>), it starts that
+ * way. Once setup
  * ended with a lost pet and before any watch, it starts Lost and Found for
  * the first saved pet, and with none saved it opens the Lost and Found page,
  * where the photos are added. It opens the camera while the dashboard is
@@ -15,14 +17,60 @@
  * @module lib/start-watch
  */
 
-import { WAYS, type WayId } from './app-routes';
+import { WAYS, wayFromParam, type WayId } from './app-routes';
 import { cameraProblem, openCamera } from './camera-constraints';
 import { closeCamera, dropStart, holdStart } from './camera-handoff';
 import type { SubjectProfileDB } from './client-db';
 import { modelOnDevice } from './model-on-device';
+import { rememberStart } from './setup-answers';
+import { SETUP_CHOICES, type SetupUse } from './setup-steps';
 import { claimWatch } from './tab-channel';
 import type { LastWay } from './watch-session';
 import { useCameraStore } from '@/stores/camera-store';
+
+/** What a start call named: its way and, from a use page, the use its Start watching records before setup. */
+export interface StartCall {
+  way: WayId;
+  use: SetupUse | null;
+}
+
+/**
+ * The way a start call named (/dashboard/?way=<way>, with `&use=<use>` from
+ * a use page), taken once as the dashboard opens. The way is remembered as
+ * the way Start watching uses, as setup remembers the way its address names
+ * (rememberStart: Lost and Found keeps the pet it last watched); a refused
+ * write throws nothing and is held for the visit. The query leaves the
+ * address in place, with no reload and no new history entry. A value that
+ * names no way, or no use, is dropped and counts for nothing. Returns what
+ * the call named, or null.
+ */
+export function takeStartWay(): StartCall | null {
+  if (typeof window === 'undefined') return null;
+  let url: URL;
+  try {
+    url = new URL(window.location.href);
+  } catch {
+    return null;
+  }
+  if (!url.searchParams.has('way') && !url.searchParams.has('use')) return null;
+  const way = wayFromParam(url.searchParams.get('way'));
+  const asked = url.searchParams.get('use');
+  const use = SETUP_CHOICES.find((choice): choice is SetupUse => choice !== 'lost_found' && choice === asked) ?? null;
+  url.searchParams.delete('way');
+  url.searchParams.delete('use');
+  try {
+    window.history.replaceState(window.history.state, '', `${url.pathname}${url.search}${url.hash}`);
+  } catch {
+    // An address that cannot change keeps its query; the page stays as it is.
+  }
+  if (!way) return null;
+  try {
+    rememberStart(way.id === 'lost-found', way.id);
+  } catch {
+    // The page names the way for this visit all the same.
+  }
+  return { way: way.id, use };
+}
 
 /** What Start watching uses. */
 export interface StartChoice {

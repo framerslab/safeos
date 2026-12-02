@@ -1,10 +1,12 @@
 'use client';
 
 /**
- * A use's way into setup
+ * A use's start call
  *
- * Opens setup with the use's way chosen, in the setup key's words the uses
- * registry gives it. Once setup is done on this device it opens the way's
+ * Opens the dashboard with the use's way named (/dashboard/?way=<way>), in
+ * the words the uses registry gives it. The dashboard's Start watching then
+ * uses that way and, on a device whose setup is not done, asks for the
+ * camera there. Once setup is done on this device the call opens the way's
  * own page and reads "Open" and the way's name. The served HTML holds the
  * first-visit words and address, so it works with scripts off.
  *
@@ -31,7 +33,7 @@ export function UseStartLink({ use, className = 'home-use__key', arrow = false }
   const words = setupDone ? `Open ${way.name}` : use.setupLabel;
 
   return (
-    <Link className={className} href={setupDone ? way.href : use.setupHref}>
+    <Link className={className} href={setupDone ? way.href : use.startHref}>
       {arrow ? (
         <>
           <span>{words}</span>

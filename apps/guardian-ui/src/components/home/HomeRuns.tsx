@@ -4,6 +4,7 @@ import Link from 'next/link';
 import { useEffect, useRef, useState, type CSSProperties } from 'react';
 import { HOME_RUN_SIZE, mediaPath, runAlt, type HomeRun, type RunId, type RunLook } from '@/lib/home-runs';
 import { COCO_ANIMAL_CLASSES } from '@/lib/animal-kinds';
+import { startHref } from '@/lib/app-routes';
 import { Num } from '@/components/visitor/Num';
 
 type Intent = 'auto' | 'play' | 'pause';
@@ -12,15 +13,15 @@ type Environment = { look: RunLook; reduced: boolean; limited: boolean; online: 
 
 const looks = ['dark', 'light'] as const;
 const offlineMessage = 'This recording needs a connection. Its picture shows the moment it records.';
-const slowMessage = 'Press Play to load this recording.';
+const slowMessage = 'Press Play example to load this recording.';
 const failedMessage = 'This recording did not load. Its picture shows the moment it records.';
 
-// Each run's call into setup, under its own player. The addresses are setup's
-// own: it opens with the way named, and sends a device whose setup is done
-// straight on to the dashboard, whose Start watching then uses that way.
+// Each run's start call, under its own player. Each opens the dashboard, the
+// app's hub, with the way named: its Start watching then uses that way and,
+// on a device whose setup is not done, asks for the camera there.
 const calls: Partial<Record<RunId, { href: string; words: string }>> = {
-  'lost-found': { href: '/setup/?next=lost-found', words: 'Watch for your lost pet' },
-  watching: { href: '/setup/?next=monitor', words: 'Start watching' },
+  'lost-found': { href: startHref('lost-found'), words: 'Watch for your lost pet' },
+  watching: { href: startHref('monitor'), words: 'Start watching' },
 };
 
 function useRunEnvironment() {
@@ -89,7 +90,7 @@ function posterTemplate(entry: HomeRun) {
     + attribute(runAlt(entry)) + '" width="' + fallback.width + '" height="' + fallback.height + '"></picture>';
 }
 
-// One run's player: its own Play or Pause key at the top of its frame, then
+// One run's player: its own Play example or Pause key at the top of its frame, then
 // its poster and its muted looping video under the key, then its title with
 // its call, then its caption. Every corner of both recordings holds words in
 // some frame, so the key stands above the recording and covers none of it.
@@ -124,7 +125,8 @@ function RunPlayer({ run, environment }: { run: HomeRun; environment?: Environme
     || (intent === 'auto' && !environment.reduced && !environment.limited)));
   const starting = allowed && !failed && !showFrame;
   // The key follows the video: a run held by the viewport or a hidden page
-  // offers Play, and one press plays it.
+  // offers Play example, and one press plays it. Its name says which example
+  // it plays.
   const playing = allowed && !failed;
   const title = run.key;
   const alt = runAlt(run);
@@ -202,8 +204,8 @@ function RunPlayer({ run, environment }: { run: HomeRun; environment?: Environme
       <div className="home-run__frame" style={firstPoster} data-enhanced={Boolean(environment)}
         data-offline={environment?.online === false || undefined} data-loading={starting || undefined}>
         <button type="button" className="home-run__toggle" disabled={!environment} onClick={toggle}
-          aria-label={(playing ? 'Pause ' : 'Play ') + title}>
-          {playing ? 'Pause' : 'Play'}
+          aria-label={playing ? 'Pause ' + title : 'Play the ' + title + ' example'}>
+          {playing ? 'Pause' : 'Play example'}
         </button>
         <div className="home-run__screen">
           {!environment && <div role="img" aria-label={alt} className="home-run__first-poster" />}
@@ -253,7 +255,7 @@ export function HomeRuns({ runs }: { runs: HomeRun[] }) {
       </div>
       <p className="home-run__people" data-run-note>
         To get an alert when a person or one of <Num>{COCO_ANIMAL_CLASSES.length}</Num> kinds of animal comes into view,{' '}
-        <Link href="/setup/?next=security">set up People</Link> or <Link href="/setup/?next=wildlife">Wildlife</Link>.
+        <Link href={startHref('security')}>set up People</Link> or <Link href={startHref('wildlife')}>Wildlife</Link>.
       </p>
     </section>
   );

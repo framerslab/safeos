@@ -14,7 +14,7 @@ import { N, listOf } from '@/app/how-it-works/numbers';
 import { CORD_SAFETY_URL, SAFE_SLEEP_URL } from '@/components/NotAMedicalDevice';
 import { DEFAULT_DELETE_AFTER_DAYS } from './alert-pictures/rules';
 import { KEEP_SWITCH } from './alert-pictures/words';
-import { SETUP_CAMERA_STEP, SETUP_STEPS, SETUP_STEP_COUNT } from './setup-steps';
+import { WAYS } from './app-routes';
 import { USES, type Use, type UseSlug } from './uses';
 
 export interface WordLink {
@@ -86,8 +86,6 @@ export interface UseStill {
 }
 
 /** The setup step where the browser asks for the camera, and the one where you say what it watches. */
-const CAMERA_STEP = SETUP_CAMERA_STEP;
-const USE_STEP = SETUP_STEPS.indexOf('use') + 1;
 
 const use = (slug: UseSlug): Use => {
   const found = USES.find((each) => each.slug === slug);
@@ -131,7 +129,7 @@ export const OUTSIDE_LINES: readonly string[] = [
 
 /** The closing band of every use page, as the home page's. */
 export const CLOSING_TITLE = 'Start with the device you have';
-export const CLOSING_LINE: Words = ['Setup has ', SETUP_STEP_COUNT, ' short steps and asks for the camera at step ', CAMERA_STEP, '.'];
+export const CLOSING_LINE: Words = ['No account and no paid plan. The browser asks for the camera and the microphone before the first watch.'];
 
 /** The /uses/ page's own words. */
 export const USES_PAGE = {
@@ -148,9 +146,13 @@ export const USES_PAGE = {
 };
 
 function pageWords(slug: UseSlug): UsePageWords {
-  const { setupLabel } = use(slug);
+  const { setupLabel, way } = use(slug);
+  const wayName = WAYS.find(({ id }) => id === way)?.name ?? 'Motion and sound';
+  // The use's call opens the dashboard with its way; its Start watching asks
+  // for the camera and the microphone there.
   const openAndPress: Words = ['Open safeos.sh and press ', setupLabel, '.'];
-  const cameraAsk: Words = ['At step ', CAMERA_STEP, ' the browser asks for the camera and microphone.'];
+  const dashboardOpens: Words = ['The dashboard opens, set to ', wayName, '.'];
+  const pressStart: Words = ['Press Start watching and allow the camera and microphone.'];
 
   switch (slug) {
     case 'baby-nap':
@@ -167,8 +169,8 @@ function pageWords(slug: UseSlug): UsePageWords {
         stepsTitle: 'How to set up an old phone as a baby monitor for naps',
         steps: [
           { head: ['Plug in the device that will watch.'], body: ['An old phone, tablet or laptop works. Set its screen to stay on.'] },
-          { head: openAndPress, body: cameraAsk },
-          { head: ['Choose A baby at step ', USE_STEP, '.'], body: ['Setup shows the safe-sleep and cord guidance, then opens the dashboard, whose Start watching opens the watch.'] },
+          { head: openAndPress, body: dashboardOpens },
+          { head: pressStart, body: ['SafeOS saves A baby as what it watches, then opens the watch.'] },
           {
             head: ['Place it ', { text: '3 feet (1 metre) or more', href: CORD_SAFETY_URL }, ' from the crib.'],
             body: ['Keep the device and its cord out of reach, with the whole sleep space in view.'],
@@ -236,10 +238,10 @@ function pageWords(slug: UseSlug): UsePageWords {
             head: ['Plug in the device you will leave at home.'],
             body: ['Set its screen to stay on, out of direct sun, with the cable out of your pet’s reach.'],
           },
-          { head: openAndPress, body: cameraAsk },
-          { head: ['Choose A pet at step ', USE_STEP, '.'], body: ['Setup then opens the dashboard.'] },
+          { head: openAndPress, body: dashboardOpens },
           { head: ['Point it where your pet spends its time.'], body: ['Bowls and bed in view work well.'] },
-          { head: ['Press Start watching and leave the page open in front.'], body: ['When you are back, open History on that device.'] },
+          { head: pressStart, body: ['SafeOS saves A pet as what it watches and opens the watch. Leave the page open in front.'] },
+          { head: ['Open History on that device when you are back.'], body: ['Each alert is listed with its time.'] },
         ],
         outside: false,
         limits: [
@@ -301,7 +303,7 @@ function pageWords(slug: UseSlug): UsePageWords {
           { head: ['Plug in a spare phone, tablet or laptop there.'], body: ['Set its screen to stay on.'] },
           {
             head: openAndPress,
-            body: ['Allow the camera and microphone at step ', CAMERA_STEP, ' and choose An elderly relative at step ', USE_STEP, '.'],
+            body: ['On the dashboard, press Start watching and allow the camera and microphone. SafeOS saves An elderly relative as what it watches.'],
           },
           {
             head: ['Turn on the stillness alert if you want one.'],
@@ -378,7 +380,7 @@ function pageWords(slug: UseSlug): UsePageWords {
             head: ['Plug in a spare phone, tablet or laptop where it can see the door.'],
             body: ['Point it at the door your pet left by, or the step it would come back to, from above if you can.'],
           },
-          { head: openAndPress, body: [...cameraAsk, ' A lost pet is chosen at step ', USE_STEP, '. Setup then opens the dashboard; with no pet saved, its Start watching opens the Lost and Found page.'] },
+          { head: openAndPress, body: [...dashboardOpens, ' Press Start watching and allow the camera and microphone. With no pet saved, it opens the Lost and Found page.'] },
           {
             head: ['Add ', numberWord(N.petPhotosMin), ' to ', numberWord(N.petPhotosMax), ' photos of your pet.'],
             body: ['Crop each photo close to your pet: the background counts too.'],
@@ -465,9 +467,9 @@ function pageWords(slug: UseSlug): UsePageWords {
           },
           {
             head: ['Plug in the device and open safeos.sh.'],
-            body: ['Press ', setupLabel, ' and allow the camera and microphone at step ', CAMERA_STEP, '.'],
+            body: ['Press ', setupLabel, '. The dashboard opens, set to Wildlife.'],
           },
-          { head: ['An empty place is chosen at step ', USE_STEP, '.'], body: ['Setup then opens the dashboard, whose Start watching opens Wildlife.'] },
+          { head: pressStart, body: ['SafeOS saves An empty place as what it watches, then opens Wildlife.'] },
           { head: ['Press Download detection model.'], body: ['It downloads ', N.modelMb, ' MB from Google’s storage, then runs with no connection.'] },
           { head: ['Press Start Monitoring.'], body: ['Each sighting is saved with its picture in this browser, up to ', N.maxWildlife, ' by default.'] },
         ],

@@ -3101,7 +3101,7 @@ export async function checkApp(browser, baseUrl, outDir) {
   // nothing opens over it.
 
   const STATEMENT = 'SafeOS adds an alert. It does not replace a person nearby. A phone or a browser can sleep, lose power or drop the camera, so stay within reach.';
-  const ASKS = 'Your browser will ask you to allow the camera and microphone.';
+  const ASKS = 'It asks for the camera and the microphone first.';
   const BEFORE_SETUP = `Start watching uses Motion and sound. ${ASKS}`;
   const MOTION_LINE = 'Start watching uses Motion and sound.';
   const NOTHING_NEW = 'Nothing new since you last looked.';

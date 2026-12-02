@@ -1543,7 +1543,7 @@ export async function checkHomePage(browser, baseUrl, outDir) {
   // a device whose setup is done. The dashboard takes the query out of the
   // address and its line names the way; on a new device its key reads Start
   // watching and the line says the browser will ask for the camera.
-  const ASKS = 'Your browser will ask you to allow the camera and microphone.';
+  const ASKS = 'It asks for the camera and the microphone first.';
   const dashboardLine = async (page) => {
     const line = page.locator('#dash-line');
     await line.filter({ hasText: /Start watching uses/ }).waitFor({ timeout: 10_000 }).catch(() => {});
@@ -1747,7 +1747,7 @@ export async function checkHomePage(browser, baseUrl, outDir) {
     same(seen.h2s, [WAYS_HEADING, 'One device does the watching and the alerting', 'What people set it up for', 'Free on safeos.sh, with the code in the open'], 'home section order');
     same(seen.benefits, [], 'benefit headings');
     expect(/^COCO-SSD on TensorFlow\.js · \d+\.\d+ MB, after you agree$/.test(seen.model) && seen.wildlifeModel === seen.model, `model card tags: ${seen.model}, ${seen.wildlifeModel}`);
-    same(seen.useLinks, ['monitor', 'monitor', 'monitor', 'lost-found', 'wildlife'].map((way) => `/dashboard/?way=${way}`), 'home use card destinations');
+    same(seen.useLinks, ['monitor&use=baby', 'monitor&use=pet', 'monitor&use=elderly', 'lost-found', 'wildlife'].map((way) => `/dashboard/?way=${way}`), 'home use card destinations');
     expect(seen.noteLink === 'https://github.com/framerslab/safeos/blob/master/docs/DEPLOYMENT.md#option-b-full-stack-deployment', `server guide: ${seen.noteLink}`);
     expect(seen.codeLink === 'https://github.com/framerslab/safeos/tree/master/apps/guardian-ui/src/lib', `detection code: ${seen.codeLink}`);
     expect(seen.qr === 'QR code for https://safeos.sh/', `device: QR alternative text is "${seen.qr}"`);

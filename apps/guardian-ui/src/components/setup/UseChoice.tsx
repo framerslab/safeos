@@ -31,7 +31,7 @@ export const CHOICE_NAMES: Readonly<Record<SetupChoice, string>> = {
 export const BABY_STATEMENT = 'SafeOS is not a medical device. It does not watch breathing or any vital sign and cannot detect or prevent SIDS. Follow safe-sleep guidance.';
 
 /** What setup says while A lost pet is chosen. One string, so a page check finds it whole. */
-export const LOST_PET_WORDS = 'SafeOS watches for your pet’s colours near home and keeps a picture of each possible sighting. Add your pet’s photos on the Lost and Found page, then press Start Monitoring there.';
+export const LOST_PET_WORDS = 'SafeOS watches for your pet’s colours near home and keeps a picture of each possible sighting. On the dashboard, Start watching opens Lost and Found to add your pet’s photos. Once they are saved, it watches for your pet.';
 
 export interface UseChoiceProps {
   /** The answer shown chosen; null shows none. */

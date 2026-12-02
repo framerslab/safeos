@@ -49,9 +49,9 @@ async function decoded(page, region, id, file) {
 }
 
 const uses = [
-  ['Set it up for a nap', 'monitor'],
-  ['Set it up for your pet', 'monitor'],
-  ['Set it up together', 'monitor'],
+  ['Set it up for a nap', 'monitor&use=baby'],
+  ['Set it up for your pet', 'monitor&use=pet'],
+  ['Set it up together', 'monitor&use=elderly'],
   ['Set it up for a lost pet', 'lost-found'],
   ['Set it up for wildlife', 'wildlife'],
 ];

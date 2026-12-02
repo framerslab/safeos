@@ -76,7 +76,7 @@ const IN_USE = 'The camera is in use by another tab or app. Close it, then press
 const FAILED = 'The camera did not start. Press Start watching to try again.';
 const NOTIFICATIONS_BLOCKED = 'Alerts show in this tab only. Notifications are blocked for safeos.sh in this browser.';
 const FORGETS = 'This browser forgets SafeOS when the window closes. Your settings and alerts last for this visit.';
-const BEFORE_SETUP = 'Start watching uses Motion and sound. Your browser will ask you to allow the camera and microphone.';
+const BEFORE_SETUP = 'Start watching uses Motion and sound. It asks for the camera and the microphone first.';
 const QUESTION = 'Watch here instead? The other tab stops.';
 
 function subject(id: string, name: string, type: SubjectProfileDB['type']): SubjectProfileDB {
