@@ -34,8 +34,8 @@ export const SITE_NAME = 'SafeOS Guardian';
 export const HOME_TITLE = 'Free motion, people and animal detection camera from an old phone or webcam';
 export const HOME_FULL_TITLE = `${HOME_TITLE} | ${SITE_NAME}`;
 
-/** The home page's H1, in words a person would say: the photos come first, and the phone does the watching. */
-export const HOME_HEADLINE = 'Add photos of your lost pet and an old phone watches for it';
+/** The home page's H1, in words a person would say: open a web page on an old phone, and the phone does the watching. */
+export const HOME_HEADLINE = 'Open a web page on an old phone and it watches for your lost pet';
 
 /** The first paragraph under the H1: the camera, the browser, the limit beside the claim and the other jobs. */
 export const HOME_LEAD =

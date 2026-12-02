@@ -21,7 +21,7 @@ export const USES_LAST_CHANGED = '2026-12-01';
 
 export const PAGE_LAST_CHANGED: Record<string, string> = {
   ...Object.fromEntries([USES_PATH, ...USES.map(({ path }) => path)].map((path) => [path.replace(/\/$/, ''), USES_LAST_CHANGED])),
-  '/': '2026-12-01',
+  '/': '2026-12-02',
   '/how-it-works': '2026-12-01',
   '/about': '2026-11-28',
   '/faq': '2026-12-01',

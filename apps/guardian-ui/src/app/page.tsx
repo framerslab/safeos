@@ -39,7 +39,7 @@ export const metadata: Metadata = pageMetadata({
 
 const RECORD = recording as unknown as HomeRunManifest;
 
-// A no-break space before the H1's last word, so "it" never stands on a line of its own.
+// A no-break space before the H1's last word, so "pet" never stands on a line of its own.
 const HEADLINE = HOME_HEADLINE.replace(/ (\S+)$/, '\u00a0$1');
 const ANIMALS = new Intl.ListFormat('en-GB', { type: 'conjunction' }).format(COCO_ANIMAL_CLASSES);
 
