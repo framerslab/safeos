@@ -7,7 +7,9 @@
 # raises a possible sighting of the example's kitten and starts its alert
 # sound. The phone's screen recording, a picture of the page and the result
 # (the phone, its Android and Chrome versions, the counts) go to the
-# lost-found-phone artifact.
+# lost-found-phone artifact, with the phone's own record of the watch: its log,
+# Android's reasons for any Chrome process that ended, and a memory reading of
+# the phone, Chrome's processes and the page every few seconds.
 #
 # An emulated phone runs Chrome for Android's own code, not a phone's camera
 # or its speed. It runs by hand (gh workflow run phone.yml -f ref=<branch>)

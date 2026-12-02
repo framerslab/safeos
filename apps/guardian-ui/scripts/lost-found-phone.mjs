@@ -18,10 +18,25 @@
 // recorded for the whole watch; the recording, a picture of the page at the end
 // and lost-found-phone.json (the phone, its Android and Chrome versions, the
 // result) go to <out-dir>. It exits 1 otherwise, with the same files.
-import { execFileSync, spawn } from 'node:child_process';
+//
+// The run also keeps the phone's own record of the watch in <out-dir>, so a run
+// that ends early says why:
+//   logcat.txt            the phone's whole log from before Chrome starts
+//   logcat-chrome.txt     its lines about Chrome, ended processes and low memory
+//   chrome-exit-info.txt  Android's reasons for each Chrome process that ended
+//   meminfo-*.txt         Android's memory report for Chrome at the start, the
+//                         middle and the end of the watch
+//   kernel-log.txt        the kernel's log, where the phone lets it be read
+//   phone-screen.png      the phone's screen at the end, as its display shows it
+// and lost-found-phone.json holds a memory reading every few seconds: what the
+// phone has free, how long its tasks stalled waiting for memory, each Chrome
+// process's resident memory, and the page's script heap and element counts.
+import { execFile, execFileSync, spawn } from 'node:child_process';
+import { closeSync, openSync } from 'node:fs';
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { promisify } from 'node:util';
 import { _android as android } from 'playwright';
 import { judgeWatch } from './lost-found-verdict.mjs';
 import { enrol, readWatch, seededContext, startWatch, watchPhase } from './lost-found-walk.mjs';
@@ -35,12 +50,66 @@ if (!baseUrl || !outDir || !videoFile || !audioFile) {
 const APP_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const PUBLIC = path.join(APP_ROOT, 'public');
 const NAME = 'Toffee';
+const CHROME = 'com.android.chrome';
 const WATCH_MS = 85_000;
 const READ_EVERY_MS = 2_000;
 const SETTLE_MS = 3_000;
+// A memory reading is taken with every third read of the watch.
+const MEMORY_EVERY_READS = 3;
 const ON_PHONE = { video: '/data/local/tmp/sample-clip.y4m', audio: '/data/local/tmp/sample-clip.wav', screen: '/sdcard/lost-found-phone.mp4' };
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+const seconds = (ms) => Math.round(ms / 100) / 10;
+const mb = (kb) => (Number.isFinite(kb) ? Math.round(kb / 1024) : null);
 const adb = (...args) => execFileSync('adb', args, { encoding: 'utf8' }).trim();
+const run = promisify(execFile);
+
+/** An adb command that cannot hold the walk: its output, or null with the reason logged. */
+async function adbOut(args, { ms = 15_000, encoding = 'utf8' } = {}) {
+  try {
+    return (await run('adb', args, { encoding, timeout: ms, maxBuffer: 256 * 1024 * 1024 })).stdout;
+  } catch (err) {
+    console.log(`phone: adb ${args.slice(0, 3).join(' ')} gave nothing: ${String(err.message).split('\n')[0]}`);
+    return null;
+  }
+}
+
+/** The promise's value, or undefined once `ms` have passed; a late failure is dropped. */
+const within = (promise, ms) => Promise.race([promise.catch(() => undefined), sleep(ms).then(() => undefined)]);
+
+/**
+ * The phone's memory at one moment: what the kernel counts free and available,
+ * the share of the last 10 s its tasks stalled waiting for memory, and each
+ * Chrome process's resident memory, split into its own pages, file pages and
+ * shared pages, with what it has in swap.
+ */
+async function phoneMemory() {
+  const out = await adbOut(['shell', 'cat /proc/meminfo; echo ==; cat /proc/pressure/memory; echo ==; ps -A -o PID,NAME']);
+  if (!out) return null;
+  const [meminfo = '', pressure = '', ps = ''] = out.split(/^==\r?$/m);
+  const kb = (name) => Number(meminfo.match(new RegExp(`^${name}:\\s+(\\d+) kB`, 'm'))?.[1] ?? NaN);
+  const stalled = (kind) => Number(pressure.match(new RegExp(`^${kind} avg10=([\\d.]+)`, 'm'))?.[1] ?? NaN);
+  const chrome = ps.split(/\r?\n/).map((line) => line.trim().match(/^(\d+)\s+(\S+)$/)).filter((found) => found && found[2].startsWith(CHROME))
+    .map(([, pid, name]) => ({ pid: Number(pid), name: name === CHROME ? 'browser' : name.slice(CHROME.length + 1).split(':')[0] }));
+  const reading = {
+    availableMb: mb(kb('MemAvailable')),
+    freeMb: mb(kb('MemFree')),
+    swapFreeMb: mb(kb('SwapFree')),
+    stalledSome: stalled('some'),
+    stalledFull: stalled('full'),
+    processes: [],
+  };
+  if (chrome.length === 0) return reading;
+  const status = await adbOut(['shell', `for p in ${chrome.map(({ pid }) => pid).join(' ')}; do echo "== $p"; grep -E "^(VmRSS|RssAnon|RssFile|RssShmem|VmSwap):" /proc/$p/status; done`]);
+  for (const block of (status ?? '').split(/^== /m).slice(1)) {
+    const pid = Number(block.match(/^(\d+)/)?.[1]);
+    const field = (name) => mb(Number(block.match(new RegExp(`^${name}:\\s+(\\d+) kB`, 'm'))?.[1] ?? NaN));
+    const owner = chrome.find((entry) => entry.pid === pid);
+    if (owner && field('VmRSS') !== null) {
+      reading.processes.push({ ...owner, residentMb: field('VmRSS'), ownMb: field('RssAnon'), fileMb: field('RssFile'), sharedMb: field('RssShmem'), swapMb: field('VmSwap') });
+    }
+  }
+  return reading;
+}
 
 await mkdir(outDir, { recursive: true });
 const record = JSON.parse(await readFile(path.join(PUBLIC, 'home', 'lost-found', 'photos.json'), 'utf8'));
@@ -50,6 +119,10 @@ const result = { run: process.env.CAPTURE_RUN ?? null, commit: process.env.CAPTU
 let context;
 let page;
 let screen;
+let logcat;
+let liveAt = null;
+const reports = [];
+const since = () => (liveAt === null ? 'before the watch' : `${seconds(Date.now() - liveAt)} s into the watch`);
 try {
   const [device] = await android.devices();
   if (!device) throw new Error('no Android device answered adb');
@@ -57,7 +130,8 @@ try {
     model: device.model(),
     android: (await device.shell('getprop ro.build.version.release')).toString().trim(),
     sdk: (await device.shell('getprop ro.build.version.sdk')).toString().trim(),
-    chrome: (await device.shell('dumpsys package com.android.chrome')).toString().match(/versionName=(\S+)/)?.[1] ?? null,
+    chrome: (await device.shell(`dumpsys package ${CHROME}`)).toString().match(/versionName=(\S+)/)?.[1] ?? null,
+    memoryMb: mb(Number((await device.shell('cat /proc/meminfo')).toString().match(/^MemTotal:\s+(\d+) kB/m)?.[1] ?? NaN)),
   };
   console.log(`phone: ${JSON.stringify(result.phone)}`);
 
@@ -68,7 +142,13 @@ try {
 
   // Android 13 asks whether Chrome may post notifications on its first start, and
   // that prompt covered the page for the whole recording (run 46831639971).
-  try { adb('shell', 'pm', 'grant', 'com.android.chrome', 'android.permission.POST_NOTIFICATIONS'); } catch (err) { console.log(`phone: notification grant refused: ${err.message}`); }
+  try { adb('shell', 'pm', 'grant', CHROME, 'android.permission.POST_NOTIFICATIONS'); } catch (err) { console.log(`phone: notification grant refused: ${err.message}`); }
+
+  // The phone's log from here on, every buffer it lets the shell read.
+  await adbOut(['logcat', '-b', 'all', '-c']);
+  const logFile = openSync(path.join(outDir, 'logcat.txt'), 'w');
+  logcat = spawn('adb', ['logcat', '-b', 'all', '-v', 'threadtime'], { stdio: ['ignore', logFile, 'ignore'] });
+  closeSync(logFile);
 
   context = await device.launchBrowser({
     args: [
@@ -77,8 +157,11 @@ try {
       `--use-file-for-fake-video-capture=${ON_PHONE.video}`,
       `--use-file-for-fake-audio-capture=${ON_PHONE.audio}`,
       '--autoplay-policy=no-user-gesture-required',
+      // The page's script heap is reported to the byte, not in coarse steps.
+      '--enable-precise-memory-info',
     ],
   });
+  context.on('close', () => console.log(`phone: Chrome's connection closed, ${since()}`));
   // The fake UI flag answers the camera prompt too; a grant Chrome on the phone refuses is logged.
   await context.grantPermissions(['camera', 'microphone'], { origin: baseUrl }).catch((err) => console.log(`phone: no permission grant: ${err.message}`));
   // The walk seeds a context it makes from a browser; on the phone Chrome gives
@@ -98,25 +181,88 @@ try {
   // Chrome for Android here (run 46830891827: "Cannot read properties of undefined
   // (reading '_page')"), so the walk uses that tab.
   page = context.pages()[0] ?? await context.waitForEvent('page', { timeout: 30_000 });
+  page.on('crash', () => console.log(`phone: the page's process ended, ${since()}`));
+  page.on('close', () => console.log(`phone: the page closed, ${since()}`));
+  page.on('pageerror', (err) => console.log(`phone: page error, ${since()}: ${String(err.message).slice(0, 300)}`));
+  // Chrome's own counts for the page (script heap, elements, listeners, audio nodes), where it gives them.
+  const counters = await context.newCDPSession(page).then(async (session) => { await session.send('Performance.enable'); return session; })
+    .catch((err) => { console.log(`phone: no page counters: ${String(err.message).split('\n')[0]}`); return null; });
 
   await enrol(page, baseUrl, { name: NAME, photos });
   console.log(`enrolled ${NAME} with ${photos.length} photos`);
   screen = spawn('adb', ['shell', 'screenrecord', '--time-limit', '150', ON_PHONE.screen], { stdio: 'ignore' });
-  const liveAt = await startWatch(page);
+  liveAt = await startWatch(page);
   // What the watch keeps is stamped by the phone's clock; the moment it went live
   // is read on that clock too (the runner's differed by seconds in run 46831639971).
   const phoneLiveAt = await page.evaluate((elapsed) => Date.now() - elapsed, Date.now() - liveAt);
   const settings = await page.evaluate(() => JSON.parse(localStorage.getItem('safeos-lost-found') || '{}').state?.settings ?? null);
   if (!settings) throw new Error('the phone holds no Lost and Found settings');
   result.alertLine = settings.minConfidenceForAlert;
+  console.log(`phone: the watch is live; the phone's clock is ${seconds(phoneLiveAt - liveAt)} s from the runner's`);
 
+  /** Android's memory report for Chrome's processes, kept as a file; it is not waited for. */
+  const report = (label) => reports.push(adbOut(['shell', 'dumpsys', 'meminfo', CHROME], { ms: 45_000 })
+    .then((out) => (out ? writeFile(path.join(outDir, `meminfo-${label}.txt`), out) : null)));
+
+  /** One memory reading of the phone and the page, logged and kept in the result. */
+  result.memory = [];
+  const readMemory = async () => {
+    const at = seconds(Date.now() - liveAt);
+    const phone = await phoneMemory();
+    const pageHeap = await within(page.evaluate(() => ({
+      heapUsedMb: performance.memory ? Math.round(performance.memory.usedJSHeapSize / 1048576) : null,
+      heapTotalMb: performance.memory ? Math.round(performance.memory.totalJSHeapSize / 1048576) : null,
+      heapLimitMb: performance.memory ? Math.round(performance.memory.jsHeapSizeLimit / 1048576) : null,
+      elements: document.getElementsByTagName('*').length,
+      canvases: document.getElementsByTagName('canvas').length,
+      pictures: document.images.length,
+      soundsStarted: window.__soundsStarted?.length ?? null,
+    })), 5_000);
+    const counted = counters ? await within(counters.send('Performance.getMetrics'), 5_000) : undefined;
+    const count = (name) => counted?.metrics?.find((metric) => metric.name === name)?.value ?? null;
+    const reading = {
+      at,
+      ...phone,
+      page: pageHeap ?? null,
+      counters: counted ? { nodes: count('Nodes'), listeners: count('JSEventListeners'), audioHandlers: count('AudioHandlers'), documents: count('Documents'), resources: count('Resources'), layoutObjects: count('LayoutObjects') } : null,
+    };
+    result.memory.push(reading);
+    const processes = (phone?.processes ?? []).map((entry) => `${entry.name} ${entry.residentMb} MB (own ${entry.ownMb}, shared ${entry.sharedMb}, swap ${entry.swapMb})`).join(', ');
+    console.log(`memory at ${at} s: phone available ${phone?.availableMb ?? '?'} MB, free ${phone?.freeMb ?? '?'} MB, swap free ${phone?.swapFreeMb ?? '?'} MB, `
+      + `stalled ${phone?.stalledSome ?? '?'} / ${phone?.stalledFull ?? '?'}; ${processes || 'no Chrome process'}; `
+      + (pageHeap ? `page heap ${pageHeap.heapUsedMb} of ${pageHeap.heapTotalMb} MB, ${pageHeap.elements} elements, ${pageHeap.soundsStarted} sounds started` : 'the page gave no heap reading in 5 s')
+      + (reading.counters ? `, ${reading.counters.audioHandlers} audio nodes, ${reading.counters.listeners} listeners` : ''));
+  };
+
+  /** A read of what the watch kept, with a line when the page is slow to answer. */
+  result.slowestReadSeconds = 0;
+  const timedRead = async () => {
+    const began = Date.now();
+    const waiting = setInterval(() => console.log(`phone: the page has not answered a read for ${seconds(Date.now() - began)} s, ${since()}`), 5_000);
+    try {
+      return await readWatch(page);
+    } finally {
+      clearInterval(waiting);
+      result.slowestReadSeconds = Math.max(result.slowestReadSeconds, seconds(Date.now() - began));
+    }
+  };
+
+  report('start');
+  await readMemory();
   let watch = { saved: [], sightings: [] };
+  let reads = 0;
+  let reportedMiddle = false;
   while (Date.now() - liveAt < WATCH_MS) {
     await sleep(READ_EVERY_MS);
-    watch = await readWatch(page);
+    watch = await timedRead();
+    reads += 1;
+    if (reads % MEMORY_EVERY_READS === 0) await readMemory();
+    if (!reportedMiddle && Date.now() - liveAt > WATCH_MS / 2) { reportedMiddle = true; report('middle'); }
   }
   await sleep(SETTLE_MS);
-  watch = await readWatch(page);
+  watch = await timedRead();
+  await readMemory();
+  report('end');
   result.phase = await watchPhase(page);
   const verdict = judgeWatch({ ...watch, liveAt: phoneLiveAt, watchMs: WATCH_MS, alertLine: result.alertLine });
   const sounds = await page.evaluate(() => window.__soundsStarted);
@@ -126,7 +272,8 @@ try {
   result.alerted = verdict.alerted;
   result.firstAlertSeconds = verdict.firstAlert ? Math.round((verdict.firstAlert.at - phoneLiveAt) / 100) / 10 : null;
   console.log(`watch: ${result.saved} frames saved, ${result.sightings} sightings, alerted ${result.alerted}, `
-    + `first alert ${result.firstAlertSeconds ?? 'none'} s, ${result.sounds} sounds started, camera ${result.phase} at the end`);
+    + `first alert ${result.firstAlertSeconds ?? 'none'} s, ${result.sounds} sounds started, camera ${result.phase} at the end, `
+    + `${reads} reads, the slowest ${result.slowestReadSeconds} s`);
   if (result.phase !== 'live') throw new Error(`the camera was ${result.phase} at the end of the watch`);
   if (!result.alerted) throw new Error(`no possible sighting in ${WATCH_MS / 1000} s`);
   if (!result.sounds) throw new Error('the watch raised a sighting and started no sound');
@@ -134,15 +281,43 @@ try {
 } catch (err) {
   result.passed = false;
   result.failed = err.message;
-  console.error(`phone: failed: ${err.message}`);
+  result.failedAt = since();
+  console.error(`phone: failed, ${since()}: ${err.message}`);
 } finally {
   if (page) await page.screenshot({ path: path.join(outDir, 'lost-found-phone.png') }).catch(() => {});
+  // The phone's screen as its display shows it, which a closed page cannot give.
+  const shown = await adbOut(['exec-out', 'screencap', '-p'], { encoding: 'buffer' });
+  if (shown?.length) await writeFile(path.join(outDir, 'phone-screen.png'), shown);
   if (screen) {
     // screenrecord finishes its file when it is interrupted on the phone.
     try { adb('shell', 'pkill', '-INT', 'screenrecord'); } catch { /* it ended at its time limit */ }
     await sleep(3_000);
     screen.kill();
     try { adb('pull', ON_PHONE.screen, path.join(outDir, 'lost-found-phone.mp4')); } catch (err) { console.error(`phone: no screen recording: ${err.message}`); }
+  }
+
+  // Why each Chrome process that ended did, in Android's own words.
+  const exits = await adbOut(['shell', 'dumpsys', 'activity', 'exit-info', CHROME]);
+  if (exits) {
+    await writeFile(path.join(outDir, 'chrome-exit-info.txt'), exits);
+    const ended = exits.split(/\r?\n/).filter((line) => /ApplicationExitInfo|timestamp=|process=|reason=|subreason=|description=|pss=|rss=/.test(line));
+    console.log(`phone: Android's record of ended Chrome processes (${ended.length} lines):`);
+    for (const line of ended.slice(0, 60)) console.log(`  ${line.trim()}`);
+  }
+  await Promise.allSettled(reports);
+  const kernel = (await adbOut(['shell', 'su', '0', 'dmesg'])) ?? (await adbOut(['shell', 'dmesg']));
+  if (kernel) await writeFile(path.join(outDir, 'kernel-log.txt'), kernel);
+  if (logcat) {
+    logcat.kill();
+    await sleep(500);
+    const lines = (await readFile(path.join(outDir, 'logcat.txt'), 'utf8').catch(() => '')).split(/\r?\n/);
+    // Ended processes, low memory and crashes; and, for the file, every line about Chrome.
+    const ENDED = /lowmemorykiller|lmkd|killinfo|am_kill|am_proc_died|am_crash|am_anr|am_low_memory|am_wtf|Killing \d+:|has died|Low on memory|Out of memory|oom_reaper|FATAL EXCEPTION|Fatal signal|F DEBUG|ANR in|Watchdog|WIN DEATH|crashpad|Force stopping|force-stop|Scheduling restart of crashed/i;
+    const ABOUT_CHROME = /chromium|cr_[A-Za-z]+|com\.android\.chrome|sandboxed_process|privileged_process/;
+    await writeFile(path.join(outDir, 'logcat-chrome.txt'), `${lines.filter((line) => ENDED.test(line) || ABOUT_CHROME.test(line)).join('\n')}\n`);
+    const ended = lines.filter((line) => ENDED.test(line));
+    console.log(`phone: ${lines.length} log lines kept; ${ended.length} about ended processes, low memory or crashes${ended.length > 150 ? ', the last 150 shown' : ''}:`);
+    for (const line of ended.slice(-150)) console.log(`  ${line.slice(0, 400)}`);
   }
   if (context) await context.close().catch(() => {});
 }
