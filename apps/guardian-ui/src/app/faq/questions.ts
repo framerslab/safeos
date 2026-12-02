@@ -15,6 +15,7 @@
  */
 
 import { MODEL_SIZE_MB } from '@/lib/detection-model-facts';
+import { USES_PATH, USE_PAGE } from '@/lib/uses';
 import { DEFAULT_PRESETS, SLEEP_PRESETS } from '@/stores/settings-store';
 import { N, listOf } from '../how-it-works/numbers';
 
@@ -78,7 +79,9 @@ export const FAQ_GROUPS: FaqGroup[] = [
           'Yes. Open safeos.sh in its browser, allow the camera when the browser asks, and leave the device plugged in with its screen set to stay on, since SafeOS keeps no screen awake. A browser gives a page its camera only on a secure address, such as https://safeos.sh, and only after you say yes. ',
           `On a phone the page asks for the back camera, at ${N.cameraWidth} by ${N.cameraHeight}, and `,
           { href: '/how-it-works/', text: 'How SafeOS watches a room' },
-          ' shows what the device does next.',
+          ' shows what the device does next, and ',
+          { href: USES_PATH, text: 'the uses for an old phone, tablet or laptop' },
+          ' each have a page with their steps.',
         ],
       },
       {
@@ -120,7 +123,9 @@ export const FAQ_GROUPS: FaqGroup[] = [
           `Picture change is a second check on the same frames: it counts the pixels whose colour changed against the frame ${N.pictureBackMs} ms before. Under the default setting, ${N.defaultPresetName}, it alerts when ${N.pictureShare} per cent of the picture stays changed for a set window. `,
           `${ultimate.name} and the three sleep settings alert on a count of changed pixels instead: ${ultimate.absolutePixelThreshold} for ${ultimate.name}, ${infant.absolutePixelThreshold} for ${infant.name}, the one Nap Mode starts, ${petSleep.absolutePixelThreshold} for ${petSleep.name} and ${deepSleep.absolutePixelThreshold} for ${deepSleep.name}. `,
           { href: '/how-it-works/#motion-and-sound', text: 'How the motion and sound checks work' },
-          ' draws both checks step by step.',
+          ' draws both checks step by step. For a nap, read ',
+          { href: USE_PAGE.babyNap, text: 'how to set up an old phone as a baby monitor for naps' },
+          '.',
         ],
       },
       {
@@ -147,7 +152,9 @@ export const FAQ_GROUPS: FaqGroup[] = [
         answer: [
           `The ${N.animals} animals the model knows: ${listOf(N.animalNames)}. COCO-SSD knows ${N.classes} classes of object, and Wildlife keeps these ${N.animals}; it has no class for any other animal. `,
           { href: '/how-it-works/#models', text: 'The model on How it works' },
-          ' shows where the list comes from.',
+          ' shows where the list comes from. To watch a feeder or a path, ',
+          { href: USE_PAGE.wildlife, text: 'set up an old phone as a backyard wildlife camera' },
+          '.',
         ],
       },
       {
@@ -187,7 +194,9 @@ export const FAQ_GROUPS: FaqGroup[] = [
         answer: [
           `Up to twice a second, the browser compares the colours of the whole camera picture with your pet’s photos. When they are far apart, it goes no further. When they are close, it compares each part of the picture that moved since the comparison before, or every part on the first picture after you start watching, with your pet’s photos: their colours, main colours, `,
           { href: '/blog/image-similarity-by-colour-and-edges/', text: `outline on an ${N.edgeGrid} by ${N.edgeGrid} grid and size` },
-          '. When a part comes close enough, Lost and Found shows a possible sighting with that picture beside your photo, so you can check it yourself. It reads colours and outline with no model, so another animal, or a cushion or bag of similar colours, can raise one too. Crop each photo close to your pet: the background in a photo counts as well.',
+          '. When a part comes close enough, Lost and Found shows a possible sighting with that picture beside your photo, so you can check it yourself. It reads colours and outline with no model, so another animal, or a cushion or bag of similar colours, can raise one too. Crop each photo close to your pet: the background in a photo counts as well. At home, ',
+          { href: USE_PAGE.lostPet, text: 'watch the door for a lost cat or dog' },
+          ' with an old phone.',
         ],
       },
       {

@@ -104,7 +104,7 @@ export const NAP_MODE_DISCLAIMER = `
 [TIME] NAP TIME MONITORING - CRITICAL NOTICE
 
 This feature is designed ONLY for brief daytime naps (15-60 minutes)
-when a caregiver needs to rest while a child sleeps nearby.
+while a parent stays awake and within earshot of the sleeping child.
 
 [WARNING] THIS IS NOT:
 • A replacement for human supervision
@@ -116,13 +116,13 @@ when a caregiver needs to rest while a child sleeps nearby.
 • Ensure the child is in a safe, childproofed environment
 • Position camera to clearly see the child's sleep area
 • Test that your device volume is LOUD and unmuted
-• Set a backup phone alarm for your maximum nap time
+• Set a backup alarm for the end of the nap
 • Keep your device close enough to hear alerts
 
 [IMPORTANT] IMPORTANT REMINDERS:
 • Children can move silently - detection is not guaranteed
 • You are FULLY RESPONSIBLE for child safety at all times
-• If you feel too tired to respond to alerts, do NOT nap
+• If you may not hear or answer an alert, do NOT use Nap Mode
 • Consider having another adult available if possible
 
 By activating Nap Mode, you acknowledge this is a SUPPLEMENTARY

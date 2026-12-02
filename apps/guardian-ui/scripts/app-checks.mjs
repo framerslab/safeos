@@ -7169,13 +7169,16 @@ export async function checkApp(browser, baseUrl, outDir) {
       await step1Shown(page);
       await continueOn(page);
       await choose(page, 'A baby');
-      for (const [name, url] of [['Safe-sleep guidance from the NIH', 'https://safetosleep.nichd.nih.gov/reduce-risk/reduce'], ['Cord safety from the CPSC', 'https://www.cpsc.gov/content/baby-monitor-cords-have-strangled-children']]) {
+      for (const [name, url] of [['Safe-sleep guidance from the NIH', 'https://safetosleep.nichd.nih.gov/reduce-risk/reduce'], ['Cord safety from the CPSC', 'https://www.cpsc.gov/s3fs-public/5066.pdf']]) {
         const [opened] = await Promise.all([
           context.waitForEvent('page', { timeout: 10_000 }),
           setupMain(page).getByRole('link', { name: `${name}, opens in a new tab`, exact: true }).click(),
         ]);
+        // A PDF may arrive as a download in headless Chromium: its address is then the download's.
+        const download = opened.waitForEvent('download', { timeout: 10_000 }).catch(() => null);
         await opened.waitForLoadState('domcontentloaded').catch(() => {});
-        check(opened.url() === url, `${name} opened ${opened.url()}`);
+        const fetched = opened.url() === url ? null : await download;
+        check(opened.url() === url || fetched?.url() === url, `${name} opened ${fetched?.url() ?? opened.url()}`);
         await opened.close();
         check(await isChosen(page, 'A baby'), `after ${name} A baby is not chosen`);
       }

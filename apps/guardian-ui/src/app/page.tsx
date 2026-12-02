@@ -50,7 +50,7 @@ const ANIMALS = new Intl.ListFormat('en-GB', { type: 'conjunction' }).format(COC
 // app that starts later hides the line through CSS.
 const HIDE_NEEDS_SCRIPT = `(function(){var line=document.getElementById('home-needs-script');if(!line)return;var root=document.documentElement;line.hidden=true;setTimeout(function(){if(root.getAttribute('data-app-started')==='true')return;line.hidden=false},5000)})();`;
 
-/** What the page says, for a search engine: the app and who builds it. */
+/** What the page says, for a search engine: the app, who builds it and the site's name. */
 function structuredData() {
   const card = socialImage();
   const webApplication = {
@@ -94,7 +94,18 @@ function structuredData() {
     email: 'team@frame.dev',
     sameAs: [...ORGANIZATION_SAME_AS],
   };
-  return [webApplication, organization];
+  // The site's name, as the titles and the cards give it: Google reads a
+  // site's name from WebSite data on its home page
+  // (https://developers.google.com/search/docs/appearance/site-names).
+  const webSite = {
+    '@context': 'https://schema.org',
+    '@type': 'WebSite',
+    '@id': `${SITE_URL}/#website`,
+    name: SITE_NAME,
+    alternateName: 'SafeOS',
+    url: `${SITE_URL}/`,
+  };
+  return [webApplication, organization, webSite];
 }
 
 export default function HomePage() {

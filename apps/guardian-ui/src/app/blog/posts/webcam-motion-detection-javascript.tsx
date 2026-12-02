@@ -18,6 +18,7 @@ import { D2B, Flow, TwoFrames } from '@/app/how-it-works/diagrams';
 import { N, listOf } from '@/app/how-it-works/numbers';
 import { DEFAULT_ALERT_ESCALATION_LEVELS, DEFAULT_PRESETS } from '@/stores/settings-store';
 import { lineForSensitivity } from '@/lib/watch-numbers';
+import { USE_PAGE } from '@/lib/uses';
 import { Excerpt, type PostEntry } from './parts';
 
 const SLUG = 'webcam-motion-detection-javascript';
@@ -64,7 +65,9 @@ export const post: PostEntry = {
         earlier post on <Link href="/blog/how-safeos-guardian-works/">how SafeOS Guardian checks for motion before it runs a model</Link>{' '}
         follows a frame from this check to the detection model, and{' '}
         <Link href="/blog/object-detection-in-the-browser/">object detection in the browser</Link> takes that
-        model apart. Nothing in this post loads one.
+        model apart. Nothing in this post loads one. The same checks run when you use{' '}
+        <Link href={USE_PAGE.petOut}>an old phone as a pet camera while you are out</Link> or{' '}
+        <Link href={USE_PAGE.babyNap}>an old phone as a nap monitor</Link>.
       </p>
 
       <h2>Reading frames: the camera, a canvas and getImageData every {N.motionMs} ms</h2>
@@ -420,7 +423,8 @@ severityCooldowns: {
         <Code file="~/src/stores/settings-store.ts" from={720} to={721} />;{' '}
         <Code file="~/src/lib/stillness-bounds.ts" from={10} to={14} />;{' '}
         <Code file="~/src/app/monitor/page.tsx" from={1460} to={1475} />;{' '}
-        <Code file="~/src/app/monitor/page.tsx" from={1235} to={1239} />).
+        <Code file="~/src/app/monitor/page.tsx" from={1235} to={1239} />). The page on{' '}
+        <Link href={USE_PAGE.elderlyParent}>an old phone as a camera for an elderly parent</Link> shows where it fits.
       </p>
 
       <h2>Limits</h2>

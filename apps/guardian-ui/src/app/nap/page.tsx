@@ -196,9 +196,9 @@ export default function NapModePage() {
         stopSampling();
         setTestStatus(prev => ({ ...prev, motion: 'testing' }));
 
-        // Initialize pixel detection with infant preset (ultra-sensitive)
+        // Pixel detection with the infant preset's count of changed pixels
         const detector = getPixelDetectionEngine({
-            absolutePixelThreshold: 5, // Ultra-sensitive
+            absolutePixelThreshold: 5, // the infant preset's count of changed pixels
             useAbsoluteThreshold: true,
             instantLocalMode: true,
             threshold: 2,
@@ -423,15 +423,14 @@ export default function NapModePage() {
                                 </li>
                                 <li className="flex items-start gap-3">
                                     <span className="w-6 h-6 rounded-full bg-blue-500/20 text-blue-400 flex items-center justify-center type-label flex-shrink-0">4</span>
-                                    <span>A loud alarm sounds immediately to wake you</span>
+                                    <span>The alert sounds on this device.</span>
                                 </li>
                             </ol>
                             <div className="mt-4 p-3 bg-slate-800/50 rounded-lg">
                                 <p className="type-word text-slate-400">
-                                    <strong className="text-emerald-400">5px threshold</strong> = Ultra-sensitive.
-                                    Even subtle movements like rolling over, reaching arms, or shifting position
-                                    will trigger the alarm. This runs <strong className="text-emerald-400">100% locally</strong> on
-                                    your device with zero network latency.
+                                    A <strong className="text-emerald-400">5-pixel threshold</strong> reacts to a small
+                                    change in the picture. A fan, a curtain or changing light can set it off too. The
+                                    check runs in this browser.
                                 </p>
                             </div>
                         </div>
@@ -449,7 +448,7 @@ export default function NapModePage() {
                                 </li>
                                 <li className="flex items-start gap-2">
                                     <CheckIcon className="w-4 h-4 text-emerald-500 mt-0.5 flex-shrink-0" />
-                                    Caregiver resting in the same room or nearby
+                                    A parent in the same room or within earshot
                                 </li>
                                 <li className="flex items-start gap-2">
                                     <CheckIcon className="w-4 h-4 text-emerald-500 mt-0.5 flex-shrink-0" />
@@ -528,7 +527,7 @@ export default function NapModePage() {
                                 Pre-Nap Test
                             </h2>
                             <p className="type-body text-slate-400">
-                                Let&apos;s make sure everything is working before you rest.
+                                Check the camera, motion and sound before the nap starts.
                             </p>
                         </div>
 
@@ -593,8 +592,8 @@ export default function NapModePage() {
                         <div className="bg-orange-500/10 border border-orange-500/20 rounded-xl p-4">
                             <p className="type-word text-orange-300 flex items-start gap-2">
                                 <VolumeIcon className="w-5 h-5 flex-shrink-0 mt-0.5" aria-hidden="true" />
-                                <span><strong>Volume Check:</strong> Make sure your device is unmuted and at
-                                maximum volume. The alert sound should be LOUD enough to wake you.</span>
+                                <span><strong>Volume check:</strong> Unmute this device and set it loud enough to
+                                hear from where you will be during the nap.</span>
                             </p>
                             {silence === 'now' && (
                                 <p className="type-word text-orange-200 mt-2">

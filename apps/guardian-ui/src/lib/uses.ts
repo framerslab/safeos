@@ -56,3 +56,22 @@ export const USES: readonly Use[] = [
 export function findUse(slug: string): Use | undefined {
   return USES.find((use) => use.slug === slug);
 }
+
+function pageOf(slug: UseSlug): string {
+  const found = findUse(slug);
+  if (!found) throw new Error(`No use ${slug} in the registry`);
+  return found.path;
+}
+
+/**
+ * Each use's page by a name for code, for a link from a post, the FAQ or How
+ * it works. The link's words are the linking page's own and say what the
+ * page is for, never the use's bare name.
+ */
+export const USE_PAGE = {
+  babyNap: pageOf('baby-nap'),
+  petOut: pageOf('pet-out'),
+  elderlyParent: pageOf('elderly-parent'),
+  lostPet: pageOf('lost-pet'),
+  wildlife: pageOf('wildlife'),
+} as const;

@@ -11,6 +11,14 @@
 
 export const SAFE_SLEEP_URL = 'https://safetosleep.nichd.nih.gov/reduce-risk/reduce';
 
+/**
+ * The CPSC's sheet on baby monitor cords: "Place cords at least three feet
+ * away from any part of the crib, bassinet, play yard" (read 1 Dec 2026).
+ * Setup and the nap page link it; the CPSC's content page on the same cords
+ * refuses requests (403).
+ */
+export const CORD_SAFETY_URL = 'https://www.cpsc.gov/s3fs-public/5066.pdf';
+
 export function NotAMedicalDevice({ className = '' }: { className?: string }) {
   return (
     <p className={className}>

@@ -87,7 +87,8 @@ describe('what is it watching?', () => {
     expect(words(parts[3])).toBe('Keep this device and its cord at least 3 feet (1 metre) from the crib.');
     const cpsc = screen.getByRole('link', { name: 'Cord safety from the CPSC, opens in a new tab' });
     expect(parts[4]).toBe(cpsc);
-    expect(cpsc.getAttribute('href')).toBe('https://www.cpsc.gov/content/baby-monitor-cords-have-strangled-children');
+    // The CPSC's sheet on monitor cords, which answers; its old content page refuses requests (403).
+    expect(cpsc.getAttribute('href')).toBe('https://www.cpsc.gov/s3fs-public/5066.pdf');
     expect(BABY_STATEMENT).toBe(BABY);
   });
 

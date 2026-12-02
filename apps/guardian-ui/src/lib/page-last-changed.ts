@@ -13,14 +13,16 @@ import { USES, USES_PATH } from './uses';
 
 /**
  * The day /uses/ or any use's page last changed. The use pages are listed
- * from the uses registry, so they share one day: change it with any of them.
+ * from the uses registry, so they share one day: change it with any of them,
+ * to the UTC day of the commit (tests/sitemap-articles.test.ts reads the
+ * history).
  */
-export const USES_LAST_CHANGED = '2026-11-30';
+export const USES_LAST_CHANGED = '2026-12-01';
 
 export const PAGE_LAST_CHANGED: Record<string, string> = {
   ...Object.fromEntries([USES_PATH, ...USES.map(({ path }) => path)].map((path) => [path.replace(/\/$/, ''), USES_LAST_CHANGED])),
   '/': '2026-12-01',
-  '/how-it-works': '2026-11-28',
+  '/how-it-works': '2026-12-01',
   '/about': '2026-11-28',
   '/faq': '2026-12-01',
   '/help': '2026-11-27',
@@ -34,9 +36,9 @@ export const PAGE_LAST_CHANGED: Record<string, string> = {
   '/help/integrations/twilio': '2026-11-13',
   '/help/integrations/resend': '2026-11-13',
   '/help/integrations/ollama': '2026-11-27',
-  '/blog/object-detection-in-the-browser': '2026-11-28',
-  '/blog/webcam-motion-detection-javascript': '2026-11-28',
-  '/blog/image-similarity-by-colour-and-edges': '2026-11-28',
+  '/blog/object-detection-in-the-browser': '2026-12-01',
+  '/blog/webcam-motion-detection-javascript': '2026-12-01',
+  '/blog/image-similarity-by-colour-and-edges': '2026-12-01',
   '/blog/how-a-pwa-works-offline': '2026-11-28',
   '/blog/self-hosted-camera-ai-ollama': '2026-11-28',
   '/blog/playwright-fake-camera-ci': '2026-11-28',

@@ -15,6 +15,7 @@ import Link from 'next/link';
 import { Code, Out } from '@/app/how-it-works/code';
 import { D1, Flow } from '@/app/how-it-works/diagrams';
 import { N, listOf } from '@/app/how-it-works/numbers';
+import { USE_PAGE } from '@/lib/uses';
 import { Excerpt, type PostEntry } from './parts';
 
 const SLUG = 'object-detection-in-the-browser';
@@ -49,7 +50,8 @@ export const post: PostEntry = {
         TensorFlow.js inside the page that watches. This post follows one camera frame through the code
         that does it: the agreement before a {N.modelMb} MB download, Cache Storage, the choice between
         WebGL and the processor, a {N.canvasWidth} by {N.canvasHeight} canvas, a gate that keeps the model
-        idle while the picture holds still, and the boxes that come out.
+        idle while the picture holds still, and the boxes that come out. To try it on a feeder at home,{' '}
+        <Link href={USE_PAGE.wildlife}>set up an old phone as a backyard wildlife camera</Link>.
       </p>
 
       <p>

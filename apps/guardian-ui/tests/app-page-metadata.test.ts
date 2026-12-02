@@ -40,7 +40,7 @@ const PAGES: [string, string, string, Metadata][] = [
     'Set up SafeOS on this device in two steps: turn on the camera, then say what it is watching.',
     setupMetadata,
   ],
-  ['/nap/', 'Nap Mode', 'A watch while you rest, with a reminder when your planned time is up.', napMetadata],
+  ['/nap/', 'Nap Mode', 'A nap watch on this device, with a reminder when the planned time is up.', napMetadata],
 ];
 
 const WAY_PAGES: Record<WayId, Metadata> = {

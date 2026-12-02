@@ -604,7 +604,7 @@ describe('what people set it up for', () => {
       'SafeOS is not a medical device: it does not monitor breathing and cannot prevent SIDS. Safe-sleep guidance (NIH)',
     ]);
     expect(body(1)).toEqual([
-      'Leave it watching for a short while. It can play a sound you recorded when it sees motion, and History lists each alert for when you are back.',
+      'Leave an old phone watching for a short while. It can play a sound you recorded when it sees motion, and History lists each alert for when you are back.',
     ]);
     expect(body(2)).toEqual([
       'Set the device up together, with their agreement. It alerts in the room on motion, a loud sound or a set time of stillness. It cannot tell why nothing has moved or whether someone needs help, and it calls no one.',

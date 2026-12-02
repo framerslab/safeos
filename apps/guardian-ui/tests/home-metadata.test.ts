@@ -144,8 +144,8 @@ describe('structured data', () => {
   const application = blocks.find((block) => block['@type'] === 'WebApplication') || {};
   const organization = blocks.find((block) => block['@type'] === 'Organization') || {};
 
-  it('is one WebApplication block and one Organization block, with no rating, review or FAQ block', () => {
-    expect(blocks.map((block) => block['@type']).sort()).toEqual(['Organization', 'WebApplication']);
+  it('is one WebApplication block, one Organization block and one WebSite block, with no rating, review or FAQ block', () => {
+    expect(blocks.map((block) => block['@type']).sort()).toEqual(['Organization', 'WebApplication', 'WebSite']);
     const everything = JSON.stringify(blocks);
     expect(everything).not.toMatch(/SecurityApplication|BabyMonitor|aggregateRating|"review"|FAQPage|\bAI\b|COCO-SSD/);
   });
@@ -185,6 +185,20 @@ describe('structured data', () => {
   it('reads the version from the app\'s package file and the day of the last change from the page\'s own constant', () => {
     expect(application.softwareVersion).toBe(appPackage.version);
     expect(application.dateModified).toBe(HOME_LAST_CHANGED);
+  });
+
+  it('names the site as its titles do, with a WebSite block at the home page', () => {
+    // Google reads the site's name from WebSite data on the home page
+    // (https://developers.google.com/search/docs/appearance/site-names).
+    const site = blocks.find((block) => block['@type'] === 'WebSite') || {};
+    expect(site).toEqual({
+      '@context': 'https://schema.org',
+      '@type': 'WebSite',
+      '@id': 'https://safeos.sh/#website',
+      name: 'SafeOS Guardian',
+      alternateName: 'SafeOS',
+      url: 'https://safeos.sh/',
+    });
   });
 
   it('names Frame with the addresses the footer links to', () => {

@@ -21,6 +21,7 @@ import { DeviceConnections } from '@/components/DeviceConnections';
 import { articleGraph, jsonLd } from '@/lib/article-structured-data';
 import { PAGE_LAST_CHANGED } from '@/lib/page-last-changed';
 import { pageMetadata } from '@/lib/page-metadata';
+import { USE_PAGE } from '@/lib/uses';
 import { Code, CODE_COMMIT, Out, REPOSITORY, codeUrl } from './code';
 import { D0, D1, D2B, D3A, D3B, D4A, D5, D6, Flow, TwoFrames } from './diagrams';
 import { N, listOf } from './numbers';
@@ -139,6 +140,10 @@ export default function HowItWorksPage() {
             People and Wildlife run one pretrained object-detection model, COCO-SSD (SSDLite on MobileNetV2), through
             TensorFlow.js in the page. It downloads only after you agree to {N.modelMb} MB from Google’s storage, and
             it runs only when part of the picture changes enough.
+          </p>
+          <p>
+            To point the Wildlife page at a feeder or a path, read how to{' '}
+            <Link href={USE_PAGE.wildlife}>set up an old phone as a backyard wildlife camera</Link>.
           </p>
 
           <Flow spec={D1} />
@@ -265,6 +270,11 @@ export default function HowItWorksPage() {
             microphone’s level {N.readsPerSecond} times a second, with arithmetic and no model. An alert starts when a
             reading stays over the line you set.
           </p>
+          <p>
+            Three uses run on these checks alone: <Link href={USE_PAGE.babyNap}>an old phone as a nap monitor</Link>,{' '}
+            <Link href={USE_PAGE.petOut}>an old phone as a pet camera while you are out</Link> and{' '}
+            <Link href={USE_PAGE.elderlyParent}>an old phone as a camera for an elderly parent</Link>.
+          </p>
 
           <TwoFrames />
 
@@ -383,6 +393,9 @@ export default function HowItWorksPage() {
             edge grid and a size, not a mark that identifies one animal. The browser compares parts of the camera’s
             picture with it, up to twice a second, with no model, and a part that comes close enough raises a possible
             sighting for you to check.
+          </p>
+          <p>
+            At home, <Link href={USE_PAGE.lostPet}>watch the door for a lost cat or dog</Link> with an old phone.
           </p>
 
           <Flow spec={D3A} />

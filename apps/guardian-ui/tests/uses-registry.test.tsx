@@ -14,6 +14,7 @@ import path from 'path';
 import React from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { bare, served, words } from './helpers/served-html';
+import { jpegIsWhole, pictureSize } from './helpers/picture-size';
 
 jest.mock('next/navigation', () => ({
   usePathname: () => '/',
@@ -170,5 +171,129 @@ describe('the use pages keep the name SafeOS as it is in a translated page', () 
     // eslint-disable-next-line @typescript-eslint/no-var-requires
     const { HomeUses } = require('@/components/home/HomeSections');
     expect(loose(served(renderToStaticMarkup(<HomeUses />)))).toEqual([]);
+  });
+});
+
+describe('each use page answers what people search, and shares a card of its own', () => {
+  // The phrase people search for each use, as its title, lead and step heading say it.
+  const PHRASE: Record<string, RegExp> = {
+    'baby-nap': /baby monitor/i,
+    'pet-out': /pet camera/i,
+    'elderly-parent': /camera for an elderly parent/i,
+    'lost-pet': /lost (pet|cat or dog)/i,
+    wildlife: /wildlife camera/i,
+  };
+
+  const usePage = (slug: string) => {
+    // eslint-disable-next-line @typescript-eslint/no-var-requires
+    const UsePage = require('@/app/uses/[slug]/page').default as (props: { params: { slug: string } }) => React.ReactElement;
+    return served(renderToStaticMarkup(<UsePage params={{ slug }} />));
+  };
+  const questions = (slug: string) =>
+    Array.from(usePage(slug).querySelectorAll('[aria-labelledby="questions-title"] h3')).map((heading) => words(heading));
+
+  it.each(SLUGS)('the steps of "%s" open with a heading that names the searched phrase', (slug) => {
+    const heading = words(usePage(slug).querySelector('#how-title'));
+    expect({ slug, heading: PHRASE[slug].test(heading) ? 'names it' : heading }).toEqual({ slug, heading: 'names it' });
+  });
+
+  it('the elderly parent page answers whether it works without Wi-Fi', () => {
+    expect(questions('elderly-parent')).toContain('Does it work without Wi-Fi?');
+  });
+
+  it('the nap page asks what people type about breathing', () => {
+    expect(questions('baby-nap')).toContain('Does it monitor breathing?');
+  });
+
+  it.each(SLUGS)('the page of "%s" shares its own card: a committed 1200 by 630 JPEG, never the home page\'s', (slug) => {
+    // eslint-disable-next-line @typescript-eslint/no-var-requires
+    const { generateMetadata } = require('@/app/uses/[slug]/page') as {
+      generateMetadata: (props: { params: { slug: string } }) => {
+        openGraph?: { images?: { url: string; width: number; height: number; alt: string; type: string }[] };
+        twitter?: { images?: { url: string; alt: string }[] };
+      };
+    };
+    const meta = generateMetadata({ params: { slug } });
+    const card = meta.openGraph?.images?.[0];
+    const shared = meta.twitter?.images?.[0];
+    const own = `/uses/${slug}-card.jpg`;
+    expect({ slug, card: card?.url, x: shared?.url }).toEqual({ slug, card: own, x: own });
+    expect({ slug, width: card?.width, height: card?.height, type: card?.type }).toEqual({ slug, width: 1200, height: 630, type: 'image/jpeg' });
+    expect({ slug, alt: shared?.alt }).toEqual({ slug, alt: card?.alt });
+    expect({ slug, alt: card?.alt }).toEqual({ slug, alt: expect.stringMatching(/\S/) });
+    const file = path.resolve(__dirname, '..', 'public', own.slice(1));
+    expect({ slug, committed: fs.existsSync(file) }).toEqual({ slug, committed: true });
+    const bytes = fs.readFileSync(file);
+    expect({ slug, size: pictureSize(bytes), whole: jpegIsWhole(bytes) }).toEqual({ slug, size: { width: 1200, height: 630 }, whole: true });
+  });
+
+  it('/uses/ shares its own card: a committed 1200 by 630 JPEG, never the home page\'s or a use page\'s', () => {
+    // The home card carries the site's words; Google asks for no generic image and no text in og:image
+    // (https://developers.google.com/search/docs/appearance/google-images).
+    // eslint-disable-next-line @typescript-eslint/no-var-requires
+    const { metadata } = require('@/app/uses/page') as {
+      metadata: {
+        openGraph?: { images?: { url: string; width: number; height: number; alt: string; type: string }[] };
+        twitter?: { images?: { url: string; alt: string }[] };
+      };
+    };
+    const card = metadata.openGraph?.images?.[0];
+    const shared = metadata.twitter?.images?.[0];
+    const own = '/uses/uses-card.jpg';
+    expect({ card: card?.url, x: shared?.url }).toEqual({ card: own, x: own });
+    expect({ width: card?.width, height: card?.height, type: card?.type }).toEqual({ width: 1200, height: 630, type: 'image/jpeg' });
+    expect({ alt: shared?.alt }).toEqual({ alt: card?.alt });
+    expect({ alt: card?.alt }).toEqual({ alt: expect.stringMatching(/\S/) });
+    const file = path.resolve(__dirname, '..', 'public', own.slice(1));
+    expect({ committed: fs.existsSync(file) }).toEqual({ committed: true });
+    const bytes = fs.readFileSync(file);
+    expect({ size: pictureSize(bytes), whole: jpegIsWhole(bytes) }).toEqual({ size: { width: 1200, height: 630 }, whole: true });
+  });
+});
+
+describe('the use pages\' steps give their outside facts with their sources, and Nap Mode\'s checks', () => {
+  const usePage = (slug: string) => {
+    // eslint-disable-next-line @typescript-eslint/no-var-requires
+    const UsePage = require('@/app/uses/[slug]/page').default as (props: { params: { slug: string } }) => React.ReactElement;
+    return served(renderToStaticMarkup(<UsePage params={{ slug }} />));
+  };
+  const stepLinks = (slug: string) =>
+    Array.from(usePage(slug).querySelectorAll('.home-step a')).map((link) => [words(link), link.getAttribute('href')]);
+  const steps = (slug: string) => Array.from(usePage(slug).querySelectorAll('.home-step')).map((step) => words(step));
+
+  it('the nap page links its three feet to the CPSC\'s sheet on monitor cords', () => {
+    // "Place cords at least three feet away from any part of the crib" (CPSC, read 1 Dec 2026).
+    expect(stepLinks('baby-nap')).toContainEqual(['3 feet (1 metre) or more', 'https://www.cpsc.gov/s3fs-public/5066.pdf']);
+  });
+
+  it('the lost pet page links its calm line to Lost Pet Research', () => {
+    // "If you rush outside when you see your cat, you will likely scare them away" (read 1 Dec 2026).
+    expect(stepLinks('lost-pet')).toContainEqual(['a rush can scare a lost cat away', 'https://lostpetresearch.com/?p=8649']);
+  });
+
+  it('the nap page\'s last step names the checks Nap Mode asks for before Start Nap Mode', () => {
+    // Nap Mode's start key reads Complete All Tests until its camera, motion and sound checks pass.
+    expect(steps('baby-nap').some((step) => /camera, motion and sound checks[^.]*Start Nap Mode/.test(step))).toBe(true);
+  });
+});
+
+describe('the use pages say how long an alert\'s picture stays', () => {
+  it('every line that promises a picture in History names the days it is kept', () => {
+    // eslint-disable-next-line @typescript-eslint/no-var-requires
+    const { USE_WORDS, plainWords } = require('@/lib/use-words') as typeof import('@/lib/use-words');
+    // eslint-disable-next-line @typescript-eslint/no-var-requires
+    const { DEFAULT_DELETE_AFTER_DAYS } = require('@/lib/alert-pictures/rules') as { DEFAULT_DELETE_AFTER_DAYS: number };
+    // A kept picture is deleted after DEFAULT_DELETE_AFTER_DAYS days unless the person
+    // chooses another time, so a promise of a picture with no days is untrue a week later.
+    const lines = Object.entries(USE_WORDS).flatMap(([slug, words]) => [
+      [slug, words.description],
+      [slug, plainWords(words.lead)],
+      ...words.questions.map(({ answer }) => [slug, plainWords(answer)]),
+      ...words.limits.map((line) => [slug, plainWords(line)]),
+    ]);
+    const promising = lines.filter(([, line]) => /History/.test(line) && /picture/.test(line));
+    expect(promising.length).toBeGreaterThan(0);
+    const missing = promising.filter(([, line]) => !line.includes(`${DEFAULT_DELETE_AFTER_DAYS} days`));
+    expect(missing).toEqual([]);
   });
 });
