@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { checkCropWords, cropWords, greyPicture, pictureDifference, SAME_PICTURE } from './home-run-frames.mjs';
+import { ALERT_STILL_CLIP, checkCropWords, cropWords, greyPicture, pictureDifference, SAME_PICTURE } from './home-run-frames.mjs';
 import { recordingSettings as settings } from './home-run-seed.mjs';
 import { enrol } from './lost-found-walk.mjs';
 
@@ -563,10 +563,14 @@ async function holdAlertStill({ crop, latest, camera, offset, walk, strip }) {
   return { card: found.card, arrival: found.arrival, keep, settled, boxes, read, reading, strip: shownStrip, from };
 }
 
-// A reading the alert still may be taken on: Motion over its line. A reading that fails is a missed
-// moment, and the take runs again.
+// A reading the alert still may be taken on: Motion over its line, inside the stretch of the clip the
+// bundle check accepts. A reading that fails is a missed moment, and the take runs again, so a take
+// is never saved that the bundle check then refuses.
 export function checkAlertReading(reading, line) {
   if (!reading.over || !(reading.motion > line)) throw missedMoment('Motion was under its line when the alert still was read', { reading, line });
+  if (!(reading.clipAt >= ALERT_STILL_CLIP.from && reading.clipAt <= ALERT_STILL_CLIP.to)) {
+    throw missedMoment('The alert still was read outside its stretch of the clip', { clipAt: reading.clipAt, stretch: ALERT_STILL_CLIP });
+  }
 }
 
 async function watchingAlertStill({ page, crop, capture }) {

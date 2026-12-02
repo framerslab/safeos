@@ -5,7 +5,7 @@ import { readdirSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import ts from 'typescript';
-import { limits, sha256, wideView } from './home-run-frames.mjs';
+import { ALERT_STILL_CLIP, limits, sha256, wideView } from './home-run-frames.mjs';
 import { barredWording } from './home-wording.cjs';
 
 const app = fileURLToPath(new URL('..', import.meta.url));
@@ -252,7 +252,7 @@ export function verifyBundle(directory) {
           assert.equal(alert.webp.format, 'webp', label + ': invalid alert still format');
           assert.ok(video.bytes + alert.webp.bytes <= budget.first, label + ': the alert still over the combined transfer budget');
           // The moment of the walk, the alert in view while Motion is over its line.
-          assert.ok(alert.clipAt >= 25.2 && alert.clipAt <= 27.8 && alert.motion > variant.motionLine,
+          assert.ok(alert.clipAt >= ALERT_STILL_CLIP.from && alert.clipAt <= ALERT_STILL_CLIP.to && alert.motion > variant.motionLine,
             label + ': the alert still is not the moment Motion is over its line after the walk');
           checkWords(alert.words?.map(({ word }) => word), label + ' alert still');
           const shown = alert.words.map(({ word }) => word);

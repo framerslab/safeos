@@ -201,7 +201,7 @@ export function PresetInfoModal({ isOpen, onClose }: PresetInfoModalProps) {
             icon={<span className="text-purple-400">&#128164;</span>}
           >
             <p className="type-word text-[var(--color-steel-400)] mb-4">
-              Sleep modes compare each picture with the one before and alert you when a{' '}
+              Sleep modes compare each picture with one taken a moment earlier and alert you when a{' '}
               <strong className="text-emerald-400">small part of it changes</strong>. A fan, a
               curtain or changing light can set them off too. They run in this browser.
             </p>
@@ -269,9 +269,9 @@ export function PresetInfoModal({ isOpen, onClose }: PresetInfoModalProps) {
           >
             <div className="p-4 bg-[var(--color-steel-900)] border border-[var(--color-steel-700)] rounded-lg">
               <p className="type-word text-[var(--color-steel-300)] mb-4">
-                The app compares consecutive video frames and measures how many pixels changed
-                position. A lower threshold means even tiny movements trigger alerts, while
-                higher thresholds only respond to significant movement.
+                The app compares each picture with one taken a moment earlier and counts the
+                pixels that changed. A lower number means a smaller change sets off an alert; a
+                higher number needs a larger one.
               </p>
 
               <div className="grid gap-4 md:grid-cols-3">
@@ -280,7 +280,7 @@ export function PresetInfoModal({ isOpen, onClose }: PresetInfoModalProps) {
                   <div className="type-word text-[var(--color-steel-400)]">
                     <strong>Most sensitive</strong>
                     <br />
-                    The smallest change in the picture sets it off. Changing light and
+                    A change in 3 pixels of the picture sets it off. Changing light and
                     camera noise set it off often.
                   </div>
                 </div>

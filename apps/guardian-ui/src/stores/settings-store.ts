@@ -423,7 +423,7 @@ export const DEFAULT_PRESETS: Record<PresetId, SecurityPreset> = {
   deep_sleep_minimal: {
     id: 'deep_sleep_minimal',
     name: 'Deep Sleep Most Sensitive',
-    description: 'The smallest change in the picture sets it off, and so can a fan, a curtain or changing light.',
+    description: 'A change in 3 pixels of the picture sets it off, and so can a fan, a curtain or changing light.',
     motionSensitivity: 100,
     audioSensitivity: 100,
     pixelThreshold: 1,
