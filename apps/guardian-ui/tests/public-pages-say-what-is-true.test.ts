@@ -51,6 +51,12 @@
  * statement, and "Not a medical device." closing its search description,
  * which has no room for the whole statement. They are removed before the
  * check.
+ *
+ * The nap's words are read wider: every source file of the web app (its
+ * pages, components, stores and library), with its code comments, is read for
+ * three phrases that promise a parent more than a change in the picture, so
+ * a preset's name, a setting's line or a comment a maintainer copies words
+ * from cannot bring them back.
  */
 
 import fs from 'fs';
@@ -420,6 +426,19 @@ const UNBACKED_CLAIMS: Phrase[] = [
     pattern: /(speak (their|its) alerts?|a spoken alert) through one of the browser(&apos;|'|’)s voices|can go through one of the browser(&apos;|'|’)s online voices|some voices are an online service/i,
     why: 'spoken alerts use a voice on this device, and an online voice only once the person chooses one (tts-alerts.ts findSpokenAlertVoice)',
   },
+  // People: src/app/security/page.tsx, src/components/IntrusionGallery.tsx and exportIntrusionFrames in src/lib/client-db.ts
+  {
+    pattern: /a moment to initiali[sz]e/i,
+    why: 'People cannot start watching until its model has downloaded; the page reads "AI: Ready" then (security/page.tsx armBlockedReason)',
+  },
+  {
+    pattern: /\bas evidence\b/i,
+    why: 'the JSON and CSV keys download a list with each picture\'s time and its counts, not the pictures (client-db.ts exportIntrusionFrames), and nothing makes a picture evidence',
+  },
+  {
+    pattern: /Add notes to|important detections/i,
+    why: 'no screen adds a note to a saved People picture: the list only shows one that is there (IntrusionGallery.tsx)',
+  },
   { pattern: /\bsix steps\b|Accept the Disclaimer|Choose Your Profile|Grant Permissions|Device Access/i, why: 'setup has two steps: it turns on the camera, then asks what the device is watching' },
   {
     pattern: /Press Open dashboard, then Start watching/i,
@@ -453,6 +472,22 @@ const LOST_FOUND_SCORE_WORDS: Phrase[] = [
     why: 'Lost and Found compares colours and coarse shape: a sighting is a question the person checks, with no score, percentage or quality word',
   },
 ];
+
+// The nap's words, read in every source file of the web app with its comments.
+// A picture-change alert goes off on a small change in the picture, and a fan,
+// a curtain or changing light can set it off too: no line names it as a catch
+// of a small movement, sets SafeOS up for a shared bed or says it monitors
+// sleep.
+const NAP_WORDS: Phrase[] = [
+  {
+    pattern: /ultra-sensitive/i,
+    why: 'a small change in the picture sets the alert off, and so can a fan, a curtain or changing light: say that',
+  },
+  { pattern: /co-sleep/i, why: 'SafeOS is never set up for a shared bed: a nap watch is for a parent within earshot' },
+  { pattern: /sleep monitoring/i, why: 'SafeOS compares pictures and measures loudness; it monitors no one\'s sleep' },
+];
+const NAP_WORD_DIRS = ['app', 'components', 'stores', 'lib', 'hooks', 'contexts', 'i18n'].map((dir) => app('src', dir));
+const NAP_WORD_FILES = NAP_WORD_DIRS.flatMap((dir) => listFiles(dir, ['.ts', '.tsx', '.json']));
 
 type Hit = string;
 
@@ -509,10 +544,14 @@ function collapse(source: string): { text: string; lineOf: number[] } {
 
 const rel = (file: string) => path.relative(REPO_ROOT, file);
 
-function findPhrases(phrases: Phrase[], files: string[] = [...SCANNED, README, CHANGELOG, SECURITY, QUICKSTART]): Hit[] {
+function findPhrases(
+  phrases: Phrase[],
+  files: string[] = [...SCANNED, README, CHANGELOG, SECURITY, QUICKSTART],
+  read: (file: string) => string = readable,
+): Hit[] {
   const hits: Hit[] = [];
   for (const file of files) {
-    const { text, lineOf } = collapse(readable(file));
+    const { text, lineOf } = collapse(read(file));
     for (const { pattern, why } of phrases) {
       const global = new RegExp(pattern.source, pattern.flags.includes('g') ? pattern.flags : pattern.flags + 'g');
       for (const match of Array.from(text.matchAll(global))) {
@@ -706,6 +745,16 @@ describe('the public pages say what the software does', () => {
 
   it('no page makes a claim the code does not back', () => {
     expect(findPhrases(UNBACKED_CLAIMS)).toEqual([]);
+  });
+
+  it('no source file of the web app, comments included, names a nap watch as a catch of small movements, a shared bed or sleep monitoring', () => {
+    // The stores, the components and the library are read whole, beside the pages.
+    for (const dir of ['stores', 'components', 'lib'].map((name) => app('src', name))) {
+      expect([rel(dir), NAP_WORD_FILES.some((f) => f.startsWith(dir + path.sep))]).toEqual([rel(dir), true]);
+    }
+    expect(findPhrases(NAP_WORDS, NAP_WORD_FILES, (file) => fs.readFileSync(file, 'utf8'))).toEqual([]);
+    // The pages' other reading, the guides and the changelog's Unreleased section among it, holds the same three.
+    expect(findPhrases(NAP_WORDS)).toEqual([]);
   });
 
   it('every page that names babies says SafeOS is not a medical device', () => {
