@@ -193,6 +193,17 @@ try {
     // installable page unless the page cancels beforeinstallprompt; a person
     // would close it, and the recording should show the page.
     window.addEventListener('beforeinstallprompt', (event) => event.preventDefault());
+    // The moment the watch's frame first shows the live picture, on the phone's
+    // own clock, which stamps what the watch keeps. Read from the runner, it came
+    // late by as long as the page took to answer, and an alert raised in that
+    // time read as one raised before the watch went live.
+    window.__liveAt = null;
+    new MutationObserver((changes, observer) => {
+      if (window.__liveAt === null && document.querySelector('.watch-frame[data-phase="live"]')) {
+        window.__liveAt = Date.now();
+        observer.disconnect();
+      }
+    }).observe(document, { subtree: true, childList: true, attributes: true, attributeFilter: ['data-phase'] });
     window.__soundsStarted = [];
     const note = (kind) => window.__soundsStarted.push({ kind, at: Date.now() });
     const play = HTMLMediaElement.prototype.play;
@@ -218,12 +229,13 @@ try {
   screen = spawn('adb', ['shell', 'screenrecord', '--time-limit', '150', ON_PHONE.screen], { stdio: 'ignore' });
   liveAt = await startWatch(page);
   // What the watch keeps is stamped by the phone's clock; the moment it went live
-  // is read on that clock too (the runner's differed by seconds in run 46831639971).
-  const phoneLiveAt = await page.evaluate((elapsed) => Date.now() - elapsed, Date.now() - liveAt);
+  // is the page's own record of it, on that clock.
+  const phoneLiveAt = await page.evaluate(() => window.__liveAt);
+  if (!phoneLiveAt) throw new Error('the page kept no moment the watch went live');
   const settings = await page.evaluate(() => JSON.parse(localStorage.getItem('safeos-lost-found') || '{}').state?.settings ?? null);
   if (!settings) throw new Error('the phone holds no Lost and Found settings');
   result.alertLine = settings.minConfidenceForAlert;
-  console.log(`phone: the watch is live; the phone's clock is ${seconds(phoneLiveAt - liveAt)} s from the runner's`);
+  console.log(`phone: the watch is live; the page went live at ${new Date(phoneLiveAt).toISOString()} by the phone's clock`);
 
   /** Android's memory report for Chrome's processes, kept as a file; it is not waited for. */
   const report = (label) => reports.push(adbOut(['shell', 'dumpsys', 'meminfo', CHROME], { ms: 45_000 })
