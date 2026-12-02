@@ -905,10 +905,18 @@ describe('the public pages say what the software does', () => {
     expect(deploy).toMatch(/permissions:\n  contents: read\n  pages: write\n  id-token: write/);
     expect(deploy).toContain('uses: actions/deploy-pages@');
     expect(deploy).toContain("github.ref == 'refs/heads/master'");
-    // The steps a copy changes, each where the README and the FAQ say it is.
-    expect(deploy).toContain("NEXT_PUBLIC_SITE_URL: 'https://safeos.sh'");
-    expect(published).toContain("const address = 'https://safeos.sh/';");
-    expect(deploy).toContain('echo "safeos.sh" > out/CNAME');
+    // The steps a copy changes, each where the README and the FAQ say it is. A copy that has
+    // followed them holds its own address in both places, so the two are read and held to one
+    // origin; on this repository that origin is safeos.sh. GitHub ignores the CNAME file a
+    // workflow writes, so a copy may leave that line as it is.
+    const siteUrl = deploy.match(/NEXT_PUBLIC_SITE_URL: '([^']+)'/)?.[1] ?? '';
+    const checked = published.match(/const address = '([^']+)';/)?.[1] ?? '';
+    expect(siteUrl).toMatch(/^https:\/\/[^/]+$/);
+    expect(checked).toBe(`${siteUrl}/`);
+    if ((process.env.GITHUB_REPOSITORY ?? 'framerslab/safeos') === 'framerslab/safeos') {
+      expect(siteUrl).toBe('https://safeos.sh');
+      expect(deploy).toContain('echo "safeos.sh" > out/CNAME');
+    }
     // No base path, and the worker at the root: a copy is served at the root of its address.
     expect(nextConfig).not.toMatch(/basePath|assetPrefix/);
     expect(layout).toContain("navigator.serviceWorker.register('/sw.js')");
@@ -928,6 +936,7 @@ describe('the public pages say what the software does', () => {
       'apps/guardian-ui/scripts/check-published-home.mjs',
       '`<owner>.github.io`',
       'Custom domain',
+      'DNS',
       'workflow_dispatch',
     ]) expect([step, steps.includes(step)]).toEqual([step, true]);
     // GitHub's commercial-use rule for Pages, quoted whole, not only its SaaS clause.
