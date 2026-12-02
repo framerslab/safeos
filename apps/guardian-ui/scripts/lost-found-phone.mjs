@@ -15,9 +15,13 @@
 //
 // It passes when the watch raised a possible sighting and a sound started after
 // it went live, with the camera still live at the end. The phone's screen is
-// recorded for the whole watch; the recording, a picture of the page at the end
-// and lost-found-phone.json (the phone, its Android and Chrome versions, the
-// result) go to <out-dir>. It exits 1 otherwise, with the same files.
+// recorded for the whole watch; once the watch keeps a sighting, its card is
+// scrolled into view, so the recording shows the sighting with its picture.
+// Chrome's own install message is turned down as the page loads (the walk
+// cancels beforeinstallprompt), so it does not cover the page. The recording, a
+// picture of the page at the end and lost-found-phone.json (the phone, its
+// Android and Chrome versions, the result) go to <out-dir>. It exits 1
+// otherwise, with the same files.
 //
 // The run also keeps the phone's own record of the watch in <out-dir>, so a run
 // that ends early says why:
@@ -28,9 +32,12 @@
 //                         middle and the end of the watch
 //   kernel-log.txt        the kernel's log, where the phone lets it be read
 //   phone-screen.png      the phone's screen at the end, as its display shows it
-// and lost-found-phone.json holds a memory reading every few seconds: what the
-// phone has free, how long its tasks stalled waiting for memory, each Chrome
-// process's resident memory, and the page's script heap and element counts.
+// and lost-found-phone.json holds a memory reading every 5 s, taken on its own
+// timer so a page slow to answer a read does not thin them out: what the phone
+// has free, its load, each Chrome process's resident memory and swap, and the
+// page's script heap and element counts. When the walk fails, it records
+// whether Chrome's browser process is the one that started the watch, so a
+// lost connection is told apart from a Chrome that ended.
 import { execFile, execFileSync, spawn } from 'node:child_process';
 import { closeSync, openSync } from 'node:fs';
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
@@ -54,8 +61,7 @@ const CHROME = 'com.android.chrome';
 const WATCH_MS = 85_000;
 const READ_EVERY_MS = 2_000;
 const SETTLE_MS = 3_000;
-// A memory reading is taken with every third read of the watch.
-const MEMORY_EVERY_READS = 3;
+const MEMORY_EVERY_MS = 5_000;
 const ON_PHONE = { video: '/data/local/tmp/sample-clip.y4m', audio: '/data/local/tmp/sample-clip.wav', screen: '/sdcard/lost-found-phone.mp4' };
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 const seconds = (ms) => Math.round(ms / 100) / 10;
@@ -78,19 +84,21 @@ const within = (promise, ms) => Promise.race([promise.catch(() => undefined), sl
 
 /**
  * The phone's memory at one moment: what the kernel counts free and available,
- * the share of the last 10 s its tasks stalled waiting for memory, and each
+ * the share of the last 10 s its tasks stalled waiting for memory (where the
+ * shell may read it), its load, and each
  * Chrome process's resident memory, split into its own pages, file pages and
  * shared pages, with what it has in swap.
  */
 async function phoneMemory() {
-  const out = await adbOut(['shell', 'cat /proc/meminfo; echo ==; cat /proc/pressure/memory; echo ==; ps -A -o PID,NAME']);
+  const out = await adbOut(['shell', 'cat /proc/meminfo; echo ==; cat /proc/pressure/memory; echo ==; ps -A -o PID,NAME; echo ==; cat /proc/loadavg']);
   if (!out) return null;
-  const [meminfo = '', pressure = '', ps = ''] = out.split(/^==\r?$/m);
+  const [meminfo = '', pressure = '', ps = '', loadavg = ''] = out.split(/^==\r?$/m);
   const kb = (name) => Number(meminfo.match(new RegExp(`^${name}:\\s+(\\d+) kB`, 'm'))?.[1] ?? NaN);
   const stalled = (kind) => Number(pressure.match(new RegExp(`^${kind} avg10=([\\d.]+)`, 'm'))?.[1] ?? NaN);
   const chrome = ps.split(/\r?\n/).map((line) => line.trim().match(/^(\d+)\s+(\S+)$/)).filter((found) => found && found[2].startsWith(CHROME))
     .map(([, pid, name]) => ({ pid: Number(pid), name: name === CHROME ? 'browser' : name.slice(CHROME.length + 1).split(':')[0] }));
   const reading = {
+    load: Number(loadavg.trim().split(/\s+/)[0]),
     availableMb: mb(kb('MemAvailable')),
     freeMb: mb(kb('MemFree')),
     swapFreeMb: mb(kb('SwapFree')),
@@ -111,6 +119,14 @@ async function phoneMemory() {
   return reading;
 }
 
+/** Chrome's processes on the phone now: each one's pid and name. */
+async function chromeProcesses() {
+  const out = await adbOut(['shell', 'ps -A -o PID,NAME']);
+  if (out === null) return null;
+  return out.split(/\r?\n/).map((line) => line.trim().match(/^(\d+)\s+(\S+)$/)).filter((found) => found && found[2].startsWith(CHROME))
+    .map(([, pid, name]) => ({ pid: Number(pid), name }));
+}
+
 await mkdir(outDir, { recursive: true });
 const record = JSON.parse(await readFile(path.join(PUBLIC, 'home', 'lost-found', 'photos.json'), 'utf8'));
 const photos = record.photos.map((photo) => path.join(PUBLIC, photo.file));
@@ -121,11 +137,16 @@ let page;
 let screen;
 let logcat;
 let liveAt = null;
+let browserPid = null;
+let sampling = null;
 const reports = [];
 const since = () => (liveAt === null ? 'before the watch' : `${seconds(Date.now() - liveAt)} s into the watch`);
 try {
   const [device] = await android.devices();
   if (!device) throw new Error('no Android device answered adb');
+  // Playwright closes its hold on the phone when its own adb polling fails, and
+  // every page with it.
+  device.on('close', () => console.log(`phone: Playwright's connection to the phone closed, ${since()}`));
   result.phone = {
     model: device.model(),
     android: (await device.shell('getprop ro.build.version.release')).toString().trim(),
@@ -168,6 +189,10 @@ try {
   // one context, so the walk is handed that one to seed.
   await seededContext({ newContext: async () => context }, { colorScheme: 'dark' });
   await context.addInitScript(() => {
+    // Chrome for Android shows its own install message over the bottom of an
+    // installable page unless the page cancels beforeinstallprompt; a person
+    // would close it, and the recording should show the page.
+    window.addEventListener('beforeinstallprompt', (event) => event.preventDefault());
     window.__soundsStarted = [];
     const note = (kind) => window.__soundsStarted.push({ kind, at: Date.now() });
     const play = HTMLMediaElement.prototype.play;
@@ -227,9 +252,10 @@ try {
       counters: counted ? { nodes: count('Nodes'), listeners: count('JSEventListeners'), audioHandlers: count('AudioHandlers'), documents: count('Documents'), resources: count('Resources'), layoutObjects: count('LayoutObjects') } : null,
     };
     result.memory.push(reading);
-    const processes = (phone?.processes ?? []).map((entry) => `${entry.name} ${entry.residentMb} MB (own ${entry.ownMb}, shared ${entry.sharedMb}, swap ${entry.swapMb})`).join(', ');
-    console.log(`memory at ${at} s: phone available ${phone?.availableMb ?? '?'} MB, free ${phone?.freeMb ?? '?'} MB, swap free ${phone?.swapFreeMb ?? '?'} MB, `
-      + `stalled ${phone?.stalledSome ?? '?'} / ${phone?.stalledFull ?? '?'}; ${processes || 'no Chrome process'}; `
+    browserPid ??= phone?.processes?.find((entry) => entry.name === 'browser')?.pid ?? null;
+    const processes = (phone?.processes ?? []).map((entry) => `${entry.name} ${entry.pid} ${entry.residentMb} MB (own ${entry.ownMb}, shared ${entry.sharedMb}, swap ${entry.swapMb})`).join(', ');
+    console.log(`memory at ${at} s: phone load ${phone?.load ?? '?'}, available ${phone?.availableMb ?? '?'} MB, free ${phone?.freeMb ?? '?'} MB, swap free ${phone?.swapFreeMb ?? '?'} MB; `
+      + `${processes || 'no Chrome process'}; `
       + (pageHeap ? `page heap ${pageHeap.heapUsedMb} of ${pageHeap.heapTotalMb} MB, ${pageHeap.elements} elements, ${pageHeap.soundsStarted} sounds started` : 'the page gave no heap reading in 5 s')
       + (reading.counters ? `, ${reading.counters.audioHandlers} audio nodes, ${reading.counters.listeners} listeners` : ''));
   };
@@ -247,8 +273,34 @@ try {
     }
   };
 
+  /**
+   * The sighting's card, with the camera's picture beside the pet's photo,
+   * brought into view where the page shows it; a person on a small screen
+   * scrolls to it. It never holds the walk.
+   */
+  const sightingCard = page.locator('.alert-card[data-kind="sighting"]').first();
+  const showSighting = async () => {
+    const shown = await within(sightingCard.evaluate((card) => {
+      const box = card.getBoundingClientRect();
+      if (box.top < 0 || box.bottom > window.innerHeight) card.scrollIntoView({ block: 'center' });
+      return true;
+    }, null, { timeout: 2_000 }), 4_000);
+    if (shown && result.sightingInViewAt === undefined) {
+      result.sightingInViewAt = seconds(Date.now() - liveAt);
+      console.log(`phone: the sighting's card is in view, ${since()}`);
+    }
+  };
+
+  // Memory is read on its own timer, so a page slow to answer a read does not thin it out.
+  sampling = { on: true, done: null };
+  sampling.done = (async () => {
+    while (sampling.on) {
+      await readMemory();
+      if (sampling.on) await sleep(MEMORY_EVERY_MS);
+    }
+  })();
+
   report('start');
-  await readMemory();
   let watch = { saved: [], sightings: [] };
   let reads = 0;
   let reportedMiddle = false;
@@ -256,12 +308,14 @@ try {
     await sleep(READ_EVERY_MS);
     watch = await timedRead();
     reads += 1;
-    if (reads % MEMORY_EVERY_READS === 0) await readMemory();
+    await showSighting();
     if (!reportedMiddle && Date.now() - liveAt > WATCH_MS / 2) { reportedMiddle = true; report('middle'); }
   }
   await sleep(SETTLE_MS);
   watch = await timedRead();
-  await readMemory();
+  await showSighting();
+  sampling.on = false;
+  await sampling.done;
   report('end');
   result.phase = await watchPhase(page);
   const verdict = judgeWatch({ ...watch, liveAt: phoneLiveAt, watchMs: WATCH_MS, alertLine: result.alertLine });
@@ -283,7 +337,15 @@ try {
   result.failed = err.message;
   result.failedAt = since();
   console.error(`phone: failed, ${since()}: ${err.message}`);
+  // Whether Chrome's browser process that started the watch still runs: a lost
+  // connection leaves it, a Chrome that ended does not.
+  const now = await chromeProcesses();
+  const running = now?.some(({ pid }) => pid === browserPid) ?? null;
+  result.chromeAtFailure = { browserPidAtStart: browserPid, running, processes: now };
+  console.log(`phone: Chrome's processes when the walk failed: ${now === null ? 'adb gave no list' : now.map(({ pid, name }) => `${name} ${pid}`).join(', ') || 'none'}; `
+    + `the browser process that started the watch (pid ${browserPid ?? '?'}) is ${running === null ? 'unknown' : running ? 'still running' : 'gone'}`);
 } finally {
+  if (sampling) { sampling.on = false; await within(sampling.done, 30_000); }
   if (page) await page.screenshot({ path: path.join(outDir, 'lost-found-phone.png') }).catch(() => {});
   // The phone's screen as its display shows it, which a closed page cannot give.
   const shown = await adbOut(['exec-out', 'screencap', '-p'], { encoding: 'buffer' });

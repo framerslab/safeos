@@ -39,9 +39,14 @@ permissions:
 
 jobs:
   lost-found-phone:
-    name: Lost and Found on a phone
+    name: Lost and Found on a phone (${{ matrix.attempt }})
     runs-on: ubuntu-24.04
     timeout-minutes: 45
+    # Four walks side by side while a run that loses Chrome is traced; one again after.
+    strategy:
+      fail-fast: false
+      matrix:
+        attempt: [1, 2, 3, 4]
     defaults:
       run:
         working-directory: apps/guardian-ui
@@ -116,7 +121,7 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: lost-found-phone
+          name: lost-found-phone-${{ matrix.attempt }}
           path: ${{ runner.temp }}/lost-found-phone
           if-no-files-found: warn
           retention-days: 30
