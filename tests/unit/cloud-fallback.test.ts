@@ -9,22 +9,29 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 
 // Mock the external SDKs before importing
+// The code under test builds each client with `new`. Vitest 4 constructs a
+// mock that is called with `new`, so its implementation is a function, not an
+// arrow (https://v4.vitest.dev/guide/migration.html#spyon-and-fn-support-constructors).
 vi.mock('@anthropic-ai/sdk', () => ({
-    default: vi.fn().mockImplementation(() => ({
-        messages: {
-            create: vi.fn(),
-        },
-    })),
+    default: vi.fn().mockImplementation(function () {
+        return {
+            messages: {
+                create: vi.fn(),
+            },
+        };
+    }),
 }));
 
 vi.mock('openai', () => ({
-    default: vi.fn().mockImplementation(() => ({
-        chat: {
-            completions: {
-                create: vi.fn(),
+    default: vi.fn().mockImplementation(function () {
+        return {
+            chat: {
+                completions: {
+                    create: vi.fn(),
+                },
             },
-        },
-    })),
+        };
+    }),
 }));
 
 // Import after mocking
@@ -135,9 +142,9 @@ describe('CloudFallback', () => {
             });
 
             // @ts-expect-error - mocked
-            OpenAI.mockImplementation(() => ({
-                chat: { completions: { create: mockCreate } },
-            }));
+            OpenAI.mockImplementation(function () {
+                return { chat: { completions: { create: mockCreate } } };
+            });
 
             // Need to reimport to get fresh clients
             await import('../../src/lib/analysis/cloud-fallback.js');

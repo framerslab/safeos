@@ -10,6 +10,10 @@ export default defineConfig({
       provider: 'v8',
       reporter: ['text', 'json', 'json-summary', 'html', 'lcov'],
       reportsDirectory: './coverage',
+      // Vitest 4 reports only the files a test loads unless `include` names
+      // the sources (https://v4.vitest.dev/guide/migration.html#removed-options-coverage-all-and-coverage-extensions).
+      // Every server source counts, loaded by a test or not, as before.
+      include: ['src/**/*.ts'],
       exclude: [
         'node_modules',
         'dist',

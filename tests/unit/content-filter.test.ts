@@ -9,12 +9,16 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { ContentFilter } from '../../src/lib/safety/content-filter.js';
 
-// Mock Ollama client
+// Mock Ollama client. The filter builds it with `new`. Vitest 4 constructs a
+// mock that is called with `new`, so each implementation here is a function,
+// not an arrow (https://v4.vitest.dev/guide/migration.html#spyon-and-fn-support-constructors).
 vi.mock('../../src/lib/ollama/client.js', () => ({
-  OllamaClient: vi.fn().mockImplementation(() => ({
-    isHealthy: vi.fn().mockResolvedValue(false), // Default to rule-based
-    analyze: vi.fn().mockResolvedValue('TIER: 0\nCATEGORIES: none\nCONFIDENCE: 95\nREASON: Safe content'),
-  })),
+  OllamaClient: vi.fn().mockImplementation(function () {
+    return {
+      isHealthy: vi.fn().mockResolvedValue(false), // Default to rule-based
+      analyze: vi.fn().mockResolvedValue('TIER: 0\nCATEGORIES: none\nCONFIDENCE: 95\nREASON: Safe content'),
+    };
+  }),
 }));
 
 // Mock database
@@ -128,10 +132,12 @@ describe('ContentFilter', () => {
   describe('AI moderation', () => {
     it('should parse TIER from AI response', async () => {
       const { OllamaClient } = await import('../../src/lib/ollama/client.js');
-      vi.mocked(OllamaClient).mockImplementation(() => ({
-        isHealthy: vi.fn().mockResolvedValue(true),
-        analyze: vi.fn().mockResolvedValue('TIER: 2\nCATEGORIES: violence\nCONFIDENCE: 80\nREASON: Potential concern'),
-      } as any));
+      vi.mocked(OllamaClient).mockImplementation(function () {
+        return {
+          isHealthy: vi.fn().mockResolvedValue(true),
+          analyze: vi.fn().mockResolvedValue('TIER: 2\nCATEGORIES: violence\nCONFIDENCE: 80\nREASON: Potential concern'),
+        } as any;
+      });
 
       const aiFilter = new ContentFilter();
       const result = await aiFilter.moderate('stream-1', 'frame');
@@ -141,10 +147,12 @@ describe('ContentFilter', () => {
 
     it('should parse categories from AI response', async () => {
       const { OllamaClient } = await import('../../src/lib/ollama/client.js');
-      vi.mocked(OllamaClient).mockImplementation(() => ({
-        isHealthy: vi.fn().mockResolvedValue(true),
-        analyze: vi.fn().mockResolvedValue('TIER: 1\nCATEGORIES: nudity, violence\nCONFIDENCE: 70\nREASON: Minor concern'),
-      } as any));
+      vi.mocked(OllamaClient).mockImplementation(function () {
+        return {
+          isHealthy: vi.fn().mockResolvedValue(true),
+          analyze: vi.fn().mockResolvedValue('TIER: 1\nCATEGORIES: nudity, violence\nCONFIDENCE: 70\nREASON: Minor concern'),
+        } as any;
+      });
 
       const aiFilter = new ContentFilter();
       const result = await aiFilter.moderate('stream-1', 'frame');
@@ -155,10 +163,12 @@ describe('ContentFilter', () => {
 
     it('should parse confidence from AI response', async () => {
       const { OllamaClient } = await import('../../src/lib/ollama/client.js');
-      vi.mocked(OllamaClient).mockImplementation(() => ({
-        isHealthy: vi.fn().mockResolvedValue(true),
-        analyze: vi.fn().mockResolvedValue('TIER: 0\nCATEGORIES: none\nCONFIDENCE: 95\nREASON: Safe'),
-      } as any));
+      vi.mocked(OllamaClient).mockImplementation(function () {
+        return {
+          isHealthy: vi.fn().mockResolvedValue(true),
+          analyze: vi.fn().mockResolvedValue('TIER: 0\nCATEGORIES: none\nCONFIDENCE: 95\nREASON: Safe'),
+        } as any;
+      });
 
       const aiFilter = new ContentFilter();
       const result = await aiFilter.moderate('stream-1', 'frame');
@@ -196,10 +206,12 @@ describe('ContentFilter', () => {
   describe('error handling', () => {
     it('should fall back to rule-based when AI fails', async () => {
       const { OllamaClient } = await import('../../src/lib/ollama/client.js');
-      vi.mocked(OllamaClient).mockImplementation(() => ({
-        isHealthy: vi.fn().mockResolvedValue(true),
-        analyze: vi.fn().mockRejectedValue(new Error('AI failed')),
-      } as any));
+      vi.mocked(OllamaClient).mockImplementation(function () {
+        return {
+          isHealthy: vi.fn().mockResolvedValue(true),
+          analyze: vi.fn().mockRejectedValue(new Error('AI failed')),
+        } as any;
+      });
 
       const errorFilter = new ContentFilter();
 
@@ -212,10 +224,12 @@ describe('ContentFilter', () => {
 
     it('should use rule-based when Ollama not healthy', async () => {
       const { OllamaClient } = await import('../../src/lib/ollama/client.js');
-      vi.mocked(OllamaClient).mockImplementation(() => ({
-        isHealthy: vi.fn().mockResolvedValue(false),
-        analyze: vi.fn(),
-      } as any));
+      vi.mocked(OllamaClient).mockImplementation(function () {
+        return {
+          isHealthy: vi.fn().mockResolvedValue(false),
+          analyze: vi.fn(),
+        } as any;
+      });
 
       const offlineFilter = new ContentFilter();
       const result = await offlineFilter.moderate('stream-1', 'frame', 'Blood visible');

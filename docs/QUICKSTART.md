@@ -45,7 +45,7 @@ ollama pull llava:7b     # Detailed analysis (4.7 GB)
 # From the repository root (the folder git clone made)
 
 # Install dependencies (first time only)
-npm install --legacy-peer-deps
+npm ci --legacy-peer-deps
 (cd apps/guardian-ui && npm ci)
 
 # Start everything
