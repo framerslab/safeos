@@ -1,7 +1,7 @@
 {
-  "run": "https://github.com/framerslab/safeos/actions/runs/46621372617",
-  "commit": "e7b51a44c0748cc41602d7df92cf64cc4b2d4431",
-  "captured": "2026-12-01T10:01:02.779Z",
+  "run": "https://github.com/framerslab/safeos/actions/runs/46790208948",
+  "commit": "10c51768e247c5b368faddd3cb0d41b3a0458ee0",
+  "captured": "2026-12-02T01:54:30.322Z",
   "playwright": "1.57.0",
   "clip": {
     "path": "home/sample-clip.mp4",
@@ -38,8 +38,8 @@
       "crop": "camera view, 16:9",
       "width": 1253,
       "height": 704,
-      "bytes": 446131,
-      "sha256": "9cec425d9caa7b3b01888056edf00e06e36e1163df9b393716f984e8356fb41f"
+      "bytes": 445368,
+      "sha256": "2ac3889b5d2daa18c7a24077294ca859cbfaddd469270a27eb35f5d942f80bef"
     },
     {
       "path": "home/capture-phone-light.webp",
@@ -49,8 +49,8 @@
       "crop": "camera view, 16:9",
       "width": 1253,
       "height": 704,
-      "bytes": 36232,
-      "sha256": "a43a754b212d992f2611cdb679d80e155c5976b499fc4a87a6a58fa32dce31d8"
+      "bytes": 36182,
+      "sha256": "dad20e64851e9ed16de9ae42f09fc5e313a6b6bd52c3a9bda103d52d5c8e7fe3"
     },
     {
       "path": "home/capture-portrait-light.png",
@@ -60,8 +60,8 @@
       "crop": "camera frame with its meters",
       "width": 1309,
       "height": 1169,
-      "bytes": 533075,
-      "sha256": "f82f436980469bb9e7d3e77cd7c0764995a4781431e80f7ced98ac9416a6a67a"
+      "bytes": 530749,
+      "sha256": "3e274cfe9a3678cf384a7d164db09a62484fd2a8c4471fa1c6211da52eade5fd"
     },
     {
       "path": "home/capture-portrait-light.webp",
@@ -71,8 +71,8 @@
       "crop": "camera frame with its meters",
       "width": 1309,
       "height": 1169,
-      "bytes": 50746,
-      "sha256": "2889c9e7fdd8bcb6056038c28d146839f6002ece29280c5f1119e3e56a74774d"
+      "bytes": 51420,
+      "sha256": "68a2f7159df650bf2e4235f5b56841761fcca16203f5d16df5fac3508d0851b4"
     },
     {
       "path": "home/capture-landscape-light.png",
@@ -82,8 +82,8 @@
       "crop": "camera view beside the alert list, 16:10",
       "width": 1800,
       "height": 1125,
-      "bytes": 643338,
-      "sha256": "f5b92ed4d4bb41c736601352c5c4db6d84261d298555375b3100fafff4e0e640"
+      "bytes": 642642,
+      "sha256": "8c72092421459ea46b379eccf7ff2f15b523498f280ea9592a1b41f3764febac"
     },
     {
       "path": "home/capture-landscape-light.webp",
@@ -93,8 +93,8 @@
       "crop": "camera view beside the alert list, 16:10",
       "width": 1800,
       "height": 1125,
-      "bytes": 107876,
-      "sha256": "e153dd3817450b90b36e10eb8b75b094937634df49c31291bb244657ad6b6324"
+      "bytes": 107444,
+      "sha256": "6c31c04a76e083fc1d2ac2961cac5bd7ac2ca4515d714197822a93d6a6b0aa49"
     },
     {
       "path": "home/capture-phone-dark.png",
@@ -104,8 +104,8 @@
       "crop": "camera view, 16:9",
       "width": 1253,
       "height": 704,
-      "bytes": 466953,
-      "sha256": "5472e0f6f604945825f913abe524b9f3472e1ef7541ab8bfa7f58fd9b5660da3"
+      "bytes": 473427,
+      "sha256": "64838b8dae5eaf0900f81fd50c3c0e9cc51e344d669d55b260d976b854cd541f"
     },
     {
       "path": "home/capture-phone-dark.webp",
@@ -115,8 +115,8 @@
       "crop": "camera view, 16:9",
       "width": 1253,
       "height": 704,
-      "bytes": 35796,
-      "sha256": "a262fa06b975edde47fe6c13635ba331693db8911464d2a71d1f82f7f5014eb8"
+      "bytes": 35496,
+      "sha256": "026e42364588cb3b53ac28adf1065c8314dde4123f6823a65a211a7a9b0081bf"
     },
     {
       "path": "home/capture-portrait-dark.png",
@@ -126,8 +126,8 @@
       "crop": "camera frame with its meters",
       "width": 1309,
       "height": 1169,
-      "bytes": 527539,
-      "sha256": "0a8b44a33b5cc10eb9fd2011c9d8f80e1d109d9998383cf4e74103ffb456d9ee"
+      "bytes": 534648,
+      "sha256": "5e381ca205da51a877dd07a284d157afbdb13831c728506a0e10dde0c3937890"
     },
     {
       "path": "home/capture-portrait-dark.webp",
@@ -137,8 +137,8 @@
       "crop": "camera frame with its meters",
       "width": 1309,
       "height": 1169,
-      "bytes": 50126,
-      "sha256": "2ca35fada84fc301aa3a5e536704580f53567d47ed619666075e5a9eb60765c5"
+      "bytes": 49990,
+      "sha256": "790d20e54e77781fc594a1a8f06ee8e4590d7c8880781d2b47eb27236df82e1c"
     },
     {
       "path": "home/capture-landscape-dark.png",
@@ -148,8 +148,8 @@
       "crop": "camera view beside the alert list, 16:10",
       "width": 1800,
       "height": 1125,
-      "bytes": 643105,
-      "sha256": "9a0b0af60ae829e79fd7b6c84d6cfa0bfa32c48b25847bf2fb6d843daa7ce021"
+      "bytes": 644090,
+      "sha256": "90f982538c98c87c4fb8e8297e1a35ef602b755cbc6c19dcece7f00de0c8200b"
     },
     {
       "path": "home/capture-landscape-dark.webp",
@@ -159,8 +159,8 @@
       "crop": "camera view beside the alert list, 16:10",
       "width": 1800,
       "height": 1125,
-      "bytes": 106840,
-      "sha256": "401bbb6aa3745cb7cb92a3bbad5629219cc841d5e8bfaec97c1ac717480484f9"
+      "bytes": 106434,
+      "sha256": "116863c6f63f55f53372379eea35cc32d1a846d416b9071169d7428ebf3adc7b"
     },
     {
       "path": "screenshots/dashboard.png",
@@ -181,8 +181,8 @@
       "crop": "the monitor while it watches the clip",
       "width": 1280,
       "height": 720,
-      "bytes": 377675,
-      "sha256": "39ee7fa98aa397af2a40f5e0f9d4cb07ae7a5858330f1d0c6ca5bca49e03915b"
+      "bytes": 380298,
+      "sha256": "9f1372c022db8b0ac92e67ee94debe2dbb64958bb2ec395ef9caa9b3c7bdc1eb"
     },
     {
       "path": "home/card.jpg",
@@ -192,8 +192,8 @@
       "crop": "the shared-link card",
       "width": 1200,
       "height": 630,
-      "bytes": 74080,
-      "sha256": "4bd627928c1c75227a00825ef3aeb1699cb03b455934dc9511d0e068b1b7bf84"
+      "bytes": 76236,
+      "sha256": "49e783204903116729f6664288da76bb371b3aae2ad694920f861f51c619d6ff"
     }
   ]
 }
