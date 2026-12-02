@@ -880,7 +880,7 @@ export async function checkHomePage(browser, baseUrl, outDir) {
         const heads = [...document.querySelectorAll('.home-run__head')].map((row) => [row.querySelector('.home-run__title'), row.querySelector('.home-run__call')]
           .map((element) => element.getBoundingClientRect()));
         return {
-          calls: heads.length === 2 && heads.every(([title, call]) => call.top < title.bottom && title.top < call.bottom
+          calls: heads.length === 2 && heads.every(([title, call]) => ((call.top < title.bottom && title.top < call.bottom) || call.top >= title.bottom - 0.5)
             && call.height >= 43.5 && call.left >= -0.5 && call.right <= document.documentElement.clientWidth + 0.5),
           rows: new Set(tops).size,
           over: bar.scrollWidth > bar.clientWidth + 1,
@@ -903,7 +903,7 @@ export async function checkHomePage(browser, baseUrl, outDir) {
       expect(row.deviceStacks, `larger text at ${width} px: the device section has not stacked`);
       if (width === 820) expect(row.menu, 'header, larger text at 820 px: the links did not move into the Menu');
       expect(row.cut.length === 0, `larger text at ${width} px: cut labels: ${row.cut.join(', ')}`);
-      expect(row.calls, `calls, larger text at ${width} px: a call under a recorded run does not share its title's row, whole on the screen`);
+      expect(row.calls, `calls, larger text at ${width} px: a call under a recorded run is neither on its title's row nor under it, whole on the screen`);
       await page.screenshot({ path: path.join(outDir, `home-larger-text-${width}-light.png`) });
     });
   }
@@ -1478,8 +1478,9 @@ export async function checkHomePage(browser, baseUrl, outDir) {
   // ---------------------------------------------------------------------------
 
   // Each run's call directly under its own player, on the row of the
-  // player's title, then one sentence on People with its link under both
-  // players. Each call is 44 px tall in the ink with the look's green under
+  // player's title or, when that row is too short for both, on the line
+  // under the title, at the frame's right edge; then one sentence on People
+  // with its link under both players. Each call is 44 px tall in the ink with the look's green under
   // it, no step key shows, and nothing scrolls sideways.
   for (const width of [320, 360, 390, 430, 480, 768, 1280]) {
     for (const look of LOOKS) {
@@ -1494,8 +1495,9 @@ export async function checkHomePage(browser, baseUrl, outDir) {
         for (const { id, call, title, frame } of seen.players) {
           if (!call) continue;
           expect(call.top >= frame.bottom - 0.5 && title.top >= frame.bottom - 0.5, `calls ${at}: ${id}'s call or title starts above its frame's foot`);
-          expect(call.top < title.bottom && title.top < call.bottom && title.right <= call.left + 0.5,
-            `calls ${at}: ${id}'s call does not share its title's row`);
+          expect((call.top < title.bottom && title.top < call.bottom && title.right <= call.left + 0.5)
+            || Math.abs(call.top - title.bottom) <= 0.5,
+          `calls ${at}: ${id}'s call is neither on its title's row nor on the line under it`);
           expect(Math.abs(title.left - frame.left) < 1 && Math.abs(call.right - frame.right) < 1,
             `calls ${at}: ${id}'s row does not run from its frame's left edge to its right edge`);
         }

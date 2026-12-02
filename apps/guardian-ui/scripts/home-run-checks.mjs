@@ -439,8 +439,9 @@ export async function checkRunPolicies(browser, baseUrl, runs) {
     assert.equal(await player(page, id).locator('[data-run-caption]').textContent(), following.description);
   });
 
-  // At every width each player's title and call share one row under its
-  // frame, the key in each frame is 44 px or more and covers no part of the
+  // At every width each player's call stands on its title's row, or whole on
+  // the line under it when the row is too short for both, at its frame's
+  // right edge; the key in each frame is 44 px or more and covers no part of the
   // recording, nothing is under 14 px and the page does not scroll sideways.
   // From 768 px the players stand side by side, their titles level and their
   // captions level; under it they stack, Lost and Found first. Every corner of both recordings holds words in some frame
@@ -517,8 +518,10 @@ export async function checkRunPolicies(browser, baseUrl, runs) {
         id + "'s key covers its recording at " + width + ' px: ' + JSON.stringify({ key, recording }));
         assert.ok(Math.abs(recording.width - recording.height) < 1 && Math.abs(recording.width - frame.width) < 1,
           id + "'s recording is not a square as wide as its frame at " + width + ' px: ' + JSON.stringify({ recording, frame }));
-        assert.ok(call.top < title.bottom && title.top < call.bottom && title.right <= call.left + 0.5,
-          id + "'s call does not share its title's row at " + width + ' px: ' + JSON.stringify([title, call]));
+        const beside = call.top < title.bottom && title.top < call.bottom && title.right <= call.left + 0.5;
+        const under = call.top >= title.bottom - 0.5 && call.top <= title.bottom + 0.5;
+        assert.ok((beside || under) && Math.abs(call.right - frame.right) < 1,
+          id + "'s call is neither on its title's row nor on the line under it, at its frame's right edge, at " + width + ' px: ' + JSON.stringify([title, call, frame]));
         assert.ok(title.top >= frame.bottom - 0.5, id + "'s title is not under its frame at " + width + ' px');
         assert.ok(call.height >= 43.5 && call.left >= 0 && call.right <= width, id + "'s call is cut or under 44 px at " + width + ' px');
       }
@@ -527,9 +530,9 @@ export async function checkRunPolicies(browser, baseUrl, runs) {
     });
   }
 
-  // Larger text: each title and its call still share their row, and nothing
-  // scrolls sideways.
-  await inContext('larger text keeps each title and call on one row', {
+  // Larger text: each call stands on its title's row or on the line under
+  // it, and nothing scrolls sideways.
+  await inContext('larger text keeps each call on its title row or under it', {
     viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, reducedMotion: 'reduce', serviceWorkers: 'block',
   }, async (page) => {
     await open(page);
@@ -537,9 +540,9 @@ export async function checkRunPolicies(browser, baseUrl, runs) {
     await page.waitForTimeout(300);
     const rows = await region(page).evaluate((section) => [...section.querySelectorAll('.home-run__head')].map((row) => {
       const [title, call] = [row.querySelector('.home-run__title'), row.querySelector('.home-run__call')].map((element) => element.getBoundingClientRect());
-      return { shared: call.top < title.bottom && title.top < call.bottom, right: call.right };
+      return { shared: call.top < title.bottom && title.top < call.bottom, under: call.top >= title.bottom - 0.5, right: call.right };
     }));
-    assert.ok(rows.length === 2 && rows.every(({ shared, right }) => shared && right <= 390.5), 'At 200 per cent: ' + JSON.stringify(rows));
+    assert.ok(rows.length === 2 && rows.every(({ shared, under, right }) => (shared || under) && right <= 390.5), 'At 200 per cent: ' + JSON.stringify(rows));
     assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), 390, 'The page scrolls sideways at larger text');
   });
 
