@@ -6,7 +6,7 @@
  * @module api/middleware/validate
  */
 
-import { ZodSchema, ZodError } from 'zod';
+import { ZodType, ZodError } from 'zod';
 import { Request, Response, NextFunction } from 'express';
 
 /**
@@ -27,7 +27,7 @@ type ValidationTarget = 'body' | 'query' | 'params';
  * router.get('/streams', validate(ListStreamsSchema, 'query'), handler);
  * ```
  */
-export function validate<T extends ZodSchema>(
+export function validate<T extends ZodType>(
   schema: T,
   target: ValidationTarget = 'body'
 ) {
@@ -79,9 +79,9 @@ function formatZodError(error: ZodError): Array<{
  * ```
  */
 export function validateMultiple(schemas: {
-  body?: ZodSchema;
-  query?: ZodSchema;
-  params?: ZodSchema;
+  body?: ZodType;
+  query?: ZodType;
+  params?: ZodType;
 }) {
   return (req: Request, res: Response, next: NextFunction) => {
     const errors: Array<{ target: string; issues: any[] }> = [];
