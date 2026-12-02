@@ -3,16 +3,17 @@
  * The last key's press
  *
  * A press with no use names what is missing; a press with a use marks setup
- * finished, writes the record once, ends the camera and opens the dashboard or
- * the way named in place of setup in the browser's history. A refused write
- * is said on the first press and the second opens the page for this visit.
+ * finished, writes the record once with the way the address named, ends the
+ * camera and opens the dashboard in place of setup in the browser's history,
+ * whatever row opened setup. A refused write is said on the first press and
+ * the second opens the dashboard for this visit.
  */
 
 import React from 'react';
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
-import { finishHref, finishWay, useFinish, type FinishOptions } from '@/lib/use-finish';
+import { FINISH_HREF, useFinish, type FinishOptions } from '@/lib/use-finish';
 import { finishSetup, NO_ANSWERS } from '@/lib/setup-answers';
-import { WAYS, wayFromParam } from '@/lib/app-routes';
+import { WAYS } from '@/lib/app-routes';
 import { lastKeyWords } from '@/components/setup/LastKey';
 
 const mockRouter = { push: jest.fn(), replace: jest.fn() };
@@ -23,7 +24,6 @@ jest.mock('@/lib/setup-answers', () => ({
 }));
 
 const finish = finishSetup as jest.Mock;
-const lostFound = WAYS.find((way) => way.id === 'lost-found') ?? null;
 
 let closeCamera: jest.Mock;
 let onMissingUse: jest.Mock;
@@ -71,31 +71,30 @@ describe("the last key's press", () => {
     render(<Finish />);
     press();
     expect(finish).toHaveBeenCalledTimes(1);
-    expect(finish).toHaveBeenCalledWith({ ...NO_ANSWERS, use: 'pet' }, 'first', null);
+    expect(finish).toHaveBeenCalledWith({ ...NO_ANSWERS, use: 'pet' }, 'first', null, null);
     expect(closeCamera).toHaveBeenCalledTimes(1);
     expect(mockRouter.replace).toHaveBeenCalledTimes(1);
-    expect(mockRouter.replace).toHaveBeenCalledWith('/dashboard');
+    expect(mockRouter.replace).toHaveBeenCalledWith('/dashboard/');
     expect(mockRouter.replace.mock.invocationCallOrder[0]).toBeGreaterThan(closeCamera.mock.invocationCallOrder[0]);
     expect(mockRouter.push).not.toHaveBeenCalled();
     expect(state()).toBe('opening');
   });
 
-  it('opens the page of the way whose row opened setup', () => {
-    render(<Finish way={lostFound} />);
-    press();
-    expect(mockRouter.replace).toHaveBeenCalledWith('/lost-found/');
-  });
+  it.each(WAYS.map((way) => [way.id, way] as const))(
+    'opens the dashboard when the row of %s opened setup, and writes that way with the record',
+    (id, way) => {
+      render(<Finish way={way} />);
+      press();
+      expect(FINISH_HREF).toBe('/dashboard/');
+      expect(mockRouter.replace).toHaveBeenCalledTimes(1);
+      expect(mockRouter.replace).toHaveBeenCalledWith('/dashboard/');
+      expect(finish).toHaveBeenCalledWith({ ...NO_ANSWERS, use: 'pet' }, 'first', null, id);
+    }
+  );
 
-  it.each([
-    [true, null, '/lost-found/'],
-    [true, 'wildlife', '/lost-found/'],
-    [true, 'lost-found', '/lost-found/'],
-    [false, 'wildlife', '/wildlife/'],
-    [false, 'lost-found', '/lost-found/'],
-    [false, null, '/dashboard'],
-  ] as const)('with A lost pet chosen %s, opened from the row %s, the last key opens %s', (chosen, next, href) => {
-    expect(finishHref(finishWay(chosen, wayFromParam(next)))).toBe(href);
-    expect(lastKeyWords(finishWay(true, wayFromParam('wildlife')), false)).toBe('Open Lost and Found');
+  it('reads Open the dashboard, and Opening the dashboard… while it opens', () => {
+    expect(lastKeyWords(false)).toBe('Open the dashboard');
+    expect(lastKeyWords(true)).toBe('Opening the dashboard…');
   });
 
   it('marks setup finished before anything is written', () => {

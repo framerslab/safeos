@@ -5,12 +5,14 @@
  * writes. A first setup writes each answer at its press, straight to this
  * device's stores. A refused write throws nothing: the answers stay on the
  * page for the visit. No press writes the way the dashboard's start reads;
- * only the last key does, and the last key marks setup complete last.
+ * only the last key does, and the last key marks setup complete last. A
+ * device whose setup is done and that setup sends on to the dashboard writes
+ * that way too, for the way the address named.
  *
  * @module lib/setup-answers
  */
 
-import type { Way } from './app-routes';
+import type { Way, WayId } from './app-routes';
 import { USE_SETTING, type SetupChoice, type SetupUse } from './setup-steps';
 import { readLastWay, rememberWay } from './watch-session';
 import { useOnboardingStore } from '@/stores/onboarding-store';
@@ -115,6 +117,34 @@ export function writeNow(patch: Partial<SetupAnswers>): boolean {
 export type SetupRun = 'first' | 'again';
 
 /**
+ * The way the dashboard's Start watching reads, once setup ends or sends a
+ * device whose setup is done on to the dashboard: Lost and Found with no pet
+ * when A lost pet is the answer (a way that is Lost and Found with its pet
+ * already stays as it is); otherwise the way the address named
+ * (/setup/?next=monitor, security or wildlife), so the dashboard starts the
+ * way the person came for; otherwise Motion and sound when an earlier finish
+ * left Lost and Found with no pet, and the way last watched in every other
+ * case. A refused write throws nothing and is held for the visit
+ * (lib/visit-store). For a device whose setup is done and that setup sends
+ * on, `lostFound` is whether the address is Lost and Found's row, not the
+ * saved answer: the person came for the way the row names this time, so
+ * Start watching from the home page or People's or Wildlife's row starts that
+ * way even when the saved answer is A lost pet, and Lost and Found's row
+ * brings Lost and Found back.
+ */
+export function rememberStart(lostFound: boolean, named: WayId | null): void {
+  const last = readLastWay();
+  if (lostFound) {
+    // A run again after a watch of Lost and Found keeps the pet it watched.
+    if (!(last?.way === 'lost-found' && last.pet !== undefined)) rememberWay('lost-found');
+  } else if (named !== null && named !== 'lost-found') {
+    rememberWay(named);
+  } else if (last?.way === 'lost-found' && last.pet === undefined) {
+    rememberWay('monitor');
+  }
+}
+
+/**
  * What the last key writes, each write through the store's own action and in
  * its own try, so a refused write throws nothing: the statement's two flags
  * with their time on a run again (a first setup wrote them at its step-1
@@ -122,14 +152,17 @@ export type SetupRun = 'first' | 'again';
  * when the use differs from `usedBefore`; the camera and the microphone where
  * answered; the saved camera removed when Use the default camera was pressed;
  * the saved choice of Lost and Found on every run; the way the dashboard's
- * start reads, so the dashboard follows setup's answer until a watch has run:
- * Lost and Found with no pet when a lost pet is the answer (a way that is
- * Lost and Found with its pet already stays as it is), and Motion and
- * sound when another answer follows a finish that left Lost and Found with no
- * pet; then isComplete. True when every write of the setup record took and
- * the browser gives the site its storage at all.
+ * start reads (rememberStart, with `named`, the way the address named), so
+ * the dashboard starts what setup was for until a watch has run; then
+ * isComplete. True when every write of the setup record took and the browser
+ * gives the site its storage at all.
  */
-export function finishSetup(answers: SetupAnswers, run: SetupRun, usedBefore: SetupUse | null): boolean {
+export function finishSetup(
+  answers: SetupAnswers,
+  run: SetupRun,
+  usedBefore: SetupUse | null,
+  named: WayId | null = null
+): boolean {
   let took = true;
   const onboarding = () => useOnboardingStore.getState();
   if (run === 'again' && answers.statement) took = tried(() => onboarding().recordStatement()) && took;
@@ -150,14 +183,7 @@ export function finishSetup(answers: SetupAnswers, run: SetupRun, usedBefore: Se
   if (answers.defaultCamera) took = tried(() => useCameraStore.getState().setDeviceId('')) && took;
   took = tried(() => onboarding().setLostFoundChosen(answers.lostFound)) && took;
   // The way the dashboard's start reads; a refused write is held for the visit.
-  if (answers.lostFound) {
-    // A run again after a watch of Lost and Found keeps the pet it watched.
-    const last = readLastWay();
-    if (!(last?.way === 'lost-found' && last.pet !== undefined)) rememberWay('lost-found');
-  } else {
-    const last = readLastWay();
-    if (last?.way === 'lost-found' && last.pet === undefined) rememberWay('monitor');
-  }
+  tried(() => rememberStart(answers.lostFound, named));
   took = tried(() => onboarding().setComplete(true)) && took;
   return took && storageReached();
 }
