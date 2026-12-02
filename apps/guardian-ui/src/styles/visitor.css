@@ -1022,44 +1022,6 @@ html.light .maker-mark__image--light {
   list-style: none;
 }
 
-.home-benefits {
-  display: grid;
-  gap: 16px;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
-.home-benefit {
-  min-width: 0;
-  padding: 24px;
-  border-radius: 12px;
-  background: var(--color-steel-900);
-  color: var(--visitor-panel-ink);
-}
-
-.home-benefit .home-h3 {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  margin-bottom: 8px;
-}
-
-.home-benefit .home-h3 span {
-  flex: none;
-  color: var(--look-accent);
-}
-
-.home-benefit :is(.home-h3, .home-p) {
-  color: inherit;
-}
-
-@media (min-width: 48em) {
-  .home-benefits {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-  }
-}
-
 .home-detection .home-h2,
 .home-detection__lead {
   text-align: center;
@@ -1068,6 +1030,11 @@ html.light .maker-mark__image--light {
 .home-detection__lead {
   max-width: 48ch;
   margin-inline: auto;
+}
+
+/* The one-device block's first line, between its heading and its steps. */
+.home-how__lead {
+  margin-bottom: 24px;
 }
 
 .home-detection > .home-wrap {
@@ -1410,6 +1377,7 @@ html.light .maker-mark__image--light {
 }
 
 .home-start__done,
+.home-lead,
 .home-statement,
 .home-needs-script {
   margin: 16px 0 0;
@@ -1486,9 +1454,18 @@ html[data-app-started='true'] .home-needs-script {
   min-width: 0;
 }
 
+/* A player's frame: its key on top, then the recording, square, under it. */
 .home-run__frame {
   --run-poster: var(--run-dark);
   position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+}
+
+.home-run__screen {
+  position: relative;
+  align-self: stretch;
   aspect-ratio: 1;
   background: var(--color-steel-900);
 }
@@ -1561,13 +1538,12 @@ html.reduce-motion .home-run__frame[data-loading='true']::after {
 }
 
 /* Each player's own Play or Pause key, inside its frame at the top left,
-   44 px or more, solid so its words read over any frame. No recorded poster
-   holds words there; the words at its foot would sit under a key there. */
+   44 px or more, above the recording and never over it: every corner of both
+   recordings holds words in some frame (Lost and Found's "Watch for" and
+   "Mute alerts" in its first two seconds, Watching's "Alerts" from its alert
+   on, words at both feet). */
 .home-run__toggle {
-  position: absolute;
-  z-index: 2;
-  top: 8px;
-  left: 8px;
+  margin: 8px;
   display: inline-grid;
   place-items: center;
   min-width: 44px;
@@ -1595,19 +1571,25 @@ html.reduce-motion .home-run__frame[data-loading='true']::after {
   outline-offset: 2px;
 }
 
-/* Under each frame, one row: the run's title, then its call into setup. Each
-   column is as wide as its words; when the row runs short, as at a large text
-   size, the two share it and each one's words wrap inside its own. */
+/* Under each frame, the run's title on the left and its call into setup at
+   the right edge, each on one line. When the row is too short for both, as at
+   320 px, at 1280 px or at a large text size, the call stands whole on the
+   line under the title, still at the right edge. Each line is 44 px tall, so
+   the title sits at the same height in both players. */
 .home-run__head {
-  display: grid;
-  grid-template-columns: minmax(0, max-content) minmax(0, max-content);
-  justify-content: space-between;
+  display: flex;
+  flex-wrap: wrap;
   align-items: center;
+  align-content: flex-start;
   column-gap: 12px;
   margin-top: 8px;
 }
 
 .home-run__title {
+  display: flex;
+  align-items: center;
+  min-width: 0;
+  min-height: 44px;
   margin: 0;
   color: var(--color-steel-50);
   font-family: var(--font-display);
@@ -1616,8 +1598,8 @@ html.reduce-motion .home-run__frame[data-loading='true']::after {
   font-weight: var(--weight-bold);
 }
 
-/* On the narrowest phones the title takes the label's size, so it stands
-   whole beside its call. */
+/* On the narrowest phones the title takes the label's size, so from 360 px
+   it stands whole beside its call. */
 @media (max-width: 22.49em) {
   .home-run__title {
     font-family: var(--font-sans);
@@ -1652,8 +1634,8 @@ html.reduce-motion .home-run__frame[data-loading='true']::after {
 .home-run__call {
   display: flex;
   align-items: center;
-  justify-self: end;
   min-width: 0;
+  margin-inline-start: auto;
   min-height: 44px;
   color: var(--color-steel-50);
   font-size: var(--type-word-size);
@@ -1724,6 +1706,7 @@ html.reduce-motion .home-run__frame[data-loading='true']::after {
   }
 
   .home-headline,
+  .home-lead,
   .home-statement {
     text-align: center;
   }
@@ -1768,9 +1751,32 @@ html.reduce-motion .home-run__frame[data-loading='true']::after {
     margin-top: 32px;
   }
 
+  /* Side by side, each player's four rows (its frame, its title row, its
+     caption, its status) are rows of the pair, so the two title rows are one
+     height and the captions stand level. */
   .home-runs__pair {
     grid-template-columns: repeat(2, minmax(0, 1fr));
     column-gap: 24px;
+    row-gap: 0;
+  }
+
+  .home-run {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: subgrid;
+    grid-row: span 4;
+  }
+}
+
+/* A browser without subgrid (Chrome before 117, Safari before 16) sizes each
+   player's title row on its own. There each title row holds two 44 px lines,
+   the title's and the call's, whether the call wraps under the title or not,
+   so the two title rows are one height and the captions stand level. */
+@supports not (grid-template-rows: subgrid) {
+  @media (min-width: 48em) {
+    .home-run__head {
+      min-height: 88px;
+    }
   }
 }
 
@@ -2062,10 +2068,6 @@ html.reduce-motion .home-run__frame[data-loading='true']::after {
   margin-top: 0;
 }
 
-.home-free__stars {
-  color: var(--color-steel-200);
-}
-
 .home-free__links {
   margin-top: 8px;
 }
@@ -2133,6 +2135,7 @@ html.reduce-motion .home-run__frame[data-loading='true']::after {
   row-gap: 16px;
 }
 
+/* The heading's own margin goes, so the row gap alone parts it from its line. */
 .home-closing .home-h2 {
   margin-bottom: 0;
 }

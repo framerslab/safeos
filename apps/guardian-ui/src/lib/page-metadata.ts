@@ -21,21 +21,66 @@
 import fs from 'fs';
 import path from 'path';
 import type { Metadata } from 'next';
+import { COCO_ANIMAL_CLASSES } from './animal-kinds';
 
 export const SITE_NAME = 'SafeOS Guardian';
 
+/** The root layout's title pattern, and the one a layout below it passes on. */
+export const TITLE_TEMPLATE = `%s | ${SITE_NAME}`;
+
 /**
- * The home page's headline. Its title is the site's name, then these words, so
- * the name is the first thing a narrow tab or a cut search result shows.
+ * About the width a desktop search result shows of a title before it cuts
+ * it. Google sets no length and cuts a title link to the device's width
+ * (https://developers.google.com/search/docs/appearance/title-link); this is
+ * a lint the public pages hold to, not Google's rule.
  */
-export const HOME_TITLE = 'Free motion and sound alerts from an old phone or laptop';
-export const HOME_FULL_TITLE = `${SITE_NAME}: ${HOME_TITLE}`;
+export const TITLE_WIDTH_PX = 600;
+
+/** Arial's advance widths, in thousandths of the font size. */
+const ARIAL: Record<string, number> = {
+  ' ': 278, '!': 278, '"': 355, '&': 667, "'": 191, '(': 333, ')': 333, ',': 278, '-': 333, '.': 278, '/': 278,
+  ':': 278, ';': 278, '?': 556, '|': 260, '’': 222, '‘': 222,
+  ...Object.fromEntries('0123456789'.split('').map((c) => [c, 556])),
+  ...Object.fromEntries(Object.entries({
+    a: 556, b: 556, c: 500, d: 556, e: 556, f: 278, g: 556, h: 556, i: 222, j: 222, k: 500, l: 222, m: 833,
+    n: 556, o: 556, p: 556, q: 556, r: 333, s: 500, t: 278, u: 556, v: 500, w: 722, x: 500, y: 500, z: 500,
+    A: 667, B: 667, C: 722, D: 722, E: 667, F: 611, G: 778, H: 722, I: 278, J: 500, K: 667, L: 556, M: 833,
+    N: 722, O: 778, P: 667, Q: 778, R: 722, S: 667, T: 611, U: 722, V: 667, W: 944, X: 667, Y: 667, Z: 611,
+  })),
+};
+
+/**
+ * A title's width in pixels in Arial at 20 px, the font of a desktop result's
+ * title link; a character outside the table counts as an "m".
+ */
+export function titleWidth(text: string): number {
+  return Math.round(Array.from(text).reduce((sum, c) => sum + (ARIAL[c] ?? 833), 0) * 20 / 1000);
+}
+
+/**
+ * The home page's title words. They lead with what people search for (free,
+ * the three capabilities and "camera") and the devices, so a cut search result
+ * still shows them; the site's name follows after a pipe, as on every other
+ * public page.
+ */
+export const HOME_TITLE = 'Free motion, people and animal detection camera from an old phone or webcam';
+export const HOME_FULL_TITLE = `${HOME_TITLE} | ${SITE_NAME}`;
+
+/** The home page's H1, in words a person would say: open a web page on an old phone, and the phone does the watching. */
+export const HOME_HEADLINE = 'Open a web page on an old phone and it watches for your lost pet';
+
+/** The first paragraph under the H1: the camera, the browser, the limit beside the claim and the other jobs. */
+export const HOME_LEAD =
+  'The phone becomes a free camera in your browser and sounds its alert on a possible sighting. It also watches for people, animals, motion and loud sound.';
+
+/** The meta description, and the structured data's description, byte for byte. */
 export const HOME_DESCRIPTION =
-  'Get motion and sound alerts from an old phone, tablet or laptop. SafeOS Guardian runs in your browser, free and open source under the MIT License.';
+  'Turn an old phone, laptop or webcam into a free camera that compares what it sees with photos of your lost pet and shows a possible sighting. '
+  + `SafeOS Guardian also alerts you to motion, loud sound, people and ${COCO_ANIMAL_CLASSES.length} kinds of animal, and its open-source computer vision runs in your browser.`;
 
 export const CARD_PATH = '/home/card.jpg';
-export const CARD_ALT =
-  'SafeOS Guardian watching a recorded clip of a kitten, beside the words Free motion and sound alerts from an old phone or laptop.';
+/** The card draws the H1, so its text equivalent quotes it. */
+export const CARD_ALT = `SafeOS Guardian watching a recorded clip of a kitten, beside the words ${HOME_HEADLINE}.`;
 
 const SVG_CARD = {
   url: '/og-image.svg',
@@ -59,7 +104,12 @@ export function socialImage(publicDir: string = path.join(process.cwd(), 'public
 }
 
 export interface PageMetadataInput {
-  /** The page title; " | SafeOS Guardian" is added after it, and on the home page "SafeOS Guardian: " before it. */
+  /**
+   * The page title. " | SafeOS Guardian" is added after it when the whole
+   * still fits a search result's width; a longer title stands alone, since
+   * the site's name shows in the result's own line and the card's site name.
+   * The home page keeps the name after its title whatever the width.
+   */
   title: string;
   description: string;
   /** The page's address with a trailing slash, for example `/about/`. */
@@ -86,7 +136,8 @@ export function pageMetadata({
   keywords,
   image: ownImage,
 }: PageMetadataInput): Metadata {
-  const socialTitle = pagePath === '/' ? `${SITE_NAME}: ${title}` : `${title} | ${SITE_NAME}`;
+  const named = `${title} | ${SITE_NAME}`;
+  const socialTitle = pagePath === '/' || titleWidth(named) <= TITLE_WIDTH_PX ? named : title;
   const image = ownImage ? { ...ownImage, width: 1200, height: 630, type: 'image/jpeg' } : socialImage();
   const card = {
     locale: 'en_US',
@@ -101,8 +152,9 @@ export function pageMetadata({
   return {
     // The root layout's template adds the suffix to every page below it. The
     // home page sits beside that layout, where the template does not apply,
-    // so it carries the whole title itself.
-    title: pagePath === '/' ? { absolute: socialTitle } : title,
+    // so it carries the whole title itself, and a title too wide for the
+    // suffix is set whole, so the template cannot add it.
+    title: pagePath === '/' || socialTitle === title ? { absolute: socialTitle } : title,
     description,
     ...(keywords ? { keywords } : {}),
     alternates: { canonical: pagePath },

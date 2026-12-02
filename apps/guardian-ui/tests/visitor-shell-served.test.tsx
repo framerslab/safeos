@@ -174,7 +174,7 @@ describe('footer', () => {
   it('shows the brand block, with the mark as decoration, and the last line with the year of the build', () => {
     expect(Array.from(page.querySelectorAll('.site-footer__brand p')).map(words)).toEqual([
       'SafeOS Guardian',
-      'Motion and sound alerts that run in your browser.',
+      'Motion, sound, people, animal and lost-pet alerts that run in your browser.',
     ]);
     expect(page.querySelector('.site-footer__brand svg')?.getAttribute('aria-hidden')).toBe('true');
     expect(words(page.querySelector('.site-footer__last'))).toBe(`© ${new Date().getFullYear()} Frame. SafeOS code is MIT-licensed.`);

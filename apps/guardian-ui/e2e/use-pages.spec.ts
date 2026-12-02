@@ -82,3 +82,20 @@ test('the sitemap lists the uses page and each use page', async ({ request }) =>
     expect({ wanted, listed: listed.includes(wanted) }).toEqual({ wanted, listed: true });
   }
 });
+
+test('each use page\'s closing heading stands one row gap above its line, at 390 and 1280 px', async ({ page }) => {
+  // The heading carries no margin of its own inside the closing block: the
+  // block's row gap alone parts it from the line under it.
+  for (const width of [390, 1280]) {
+    await page.setViewportSize({ width, height: 900 });
+    for (const use of USES) {
+      await page.goto(use.path, { waitUntil: 'domcontentloaded' });
+      const seen = await page.locator('.home-closing__words').evaluate((words) => {
+        const heading = words.querySelector('h2')!.getBoundingClientRect();
+        const line = words.querySelector('h2 + p')!.getBoundingClientRect();
+        return { gap: Math.round(line.top - heading.bottom), rowGap: Math.round(parseFloat(getComputedStyle(words).rowGap)) };
+      });
+      expect({ path: use.path, width, gap: seen.gap }).toEqual({ path: use.path, width, gap: seen.rowGap });
+    }
+  }
+});

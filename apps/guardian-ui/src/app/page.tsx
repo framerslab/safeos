@@ -15,9 +15,12 @@ import { HomeRuns } from '@/components/home/HomeRuns';
 import { HomePosterSave } from '@/components/home/HomePosterSave';
 import { HomeDetection } from '@/components/home/HomeDetection';
 import { HomeStart } from '@/components/home/HomeStart';
-import { HomeBenefits, HomeUses, HomeHow, HomeFree, HomeClosing } from '@/components/home/HomeSections';
+import { HomeUses, HomeHow, HomeFree, HomeClosing } from '@/components/home/HomeSections';
 import { Brand, HomeLockup } from '@/components/home/Brand';
-import { HOME_DESCRIPTION, HOME_TITLE, SITE_NAME, pageMetadata, socialImage } from '@/lib/page-metadata';
+import { HOME_DESCRIPTION, HOME_HEADLINE, HOME_LEAD, HOME_TITLE, SITE_NAME, pageMetadata, socialImage } from '@/lib/page-metadata';
+import { COCO_ANIMAL_CLASSES } from '@/lib/animal-kinds';
+import { MAX_PET_PHOTOS, MIN_PET_PHOTOS } from '@/lib/pet-photo-limits';
+import { STILLNESS_ALERT_MAX_MINUTES, STILLNESS_ALERT_MIN_MINUTES } from '@/lib/stillness-bounds';
 import { ORGANIZATION_SAME_AS } from '@/lib/frame-profiles';
 import { HOME_LAST_CHANGED } from '@/lib/page-last-changed';
 import { homeRunPreloadScript } from '@/lib/capture-preload';
@@ -36,6 +39,10 @@ export const metadata: Metadata = pageMetadata({
 
 const RECORD = recording as unknown as HomeRunManifest;
 
+// A no-break space before the H1's last word, so "pet" never stands on a line of its own.
+const HEADLINE = HOME_HEADLINE.replace(/ (\S+)$/, '\u00a0$1');
+const ANIMALS = new Intl.ListFormat('en-GB', { type: 'conjunction' }).format(COCO_ANIMAL_CLASSES);
+
 // The line for a page whose script did not start. This script running proves
 // scripts are on, so it hides the line at once; if the app has not marked
 // itself started five seconds later (its scripts blocked or failing), the
@@ -43,7 +50,7 @@ const RECORD = recording as unknown as HomeRunManifest;
 // app that starts later hides the line through CSS.
 const HIDE_NEEDS_SCRIPT = `(function(){var line=document.getElementById('home-needs-script');if(!line)return;var root=document.documentElement;line.hidden=true;setTimeout(function(){if(root.getAttribute('data-app-started')==='true')return;line.hidden=false},5000)})();`;
 
-/** What the page says, for a search engine: the app, who builds it and the site's name. */
+/** What the page says, for a search engine: the app, its code, who builds it and the site's name. */
 function structuredData() {
   const card = socialImage();
   const webApplication = {
@@ -61,20 +68,35 @@ function structuredData() {
     isAccessibleForFree: true,
     license: `${REPOSITORY}/blob/master/LICENSE`,
     image: `${SITE_URL}${card.url}`,
+    // Each line is a sentence the page shows; Lost and Found first, as in the description.
     featureList: [
-      'Motion alerts from the camera of a phone, tablet or laptop',
-      'Loud-sound alerts from its microphone',
-      'Stillness alerts after a time you set',
+      `Lost and Found: possible sightings of a lost pet, from comparing the camera’s picture with ${MIN_PET_PHOTOS} to ${MAX_PET_PHOTOS} of your photos by colour and shape`,
+      'Motion and loud-sound alerts from the camera and microphone of a phone, tablet or laptop, or a USB webcam',
+      `Stillness alerts after a time you set, from ${STILLNESS_ALERT_MIN_MINUTES} to ${STILLNESS_ALERT_MAX_MINUTES} minutes`,
+      'People: an alert when someone comes into view, from an object-detection model that runs in the browser',
+      `Wildlife: an alert and a saved picture for ${COCO_ANIMAL_CLASSES.length} kinds of animal: ${ANIMALS}`,
       'An alert sound, a notification if the browser allows it and a History entry on the device that watches',
-      'Motion and sound alerts with no connection, once the browser has saved the app',
-      'An object-detection model for people and animals on the People and Wildlife pages',
+      'Motion and sound and Lost and Found with no connection once the browser has saved the app; People and Wildlife once their model is saved',
     ],
     offers: {
       '@type': 'Offer',
       price: '0',
       priceCurrency: 'USD',
     },
+    author: { '@id': 'https://frame.dev/#organization' },
     publisher: { '@id': 'https://frame.dev/#organization' },
+    isBasedOn: { '@id': `${SITE_URL}/#code` },
+  };
+  // The code the site is built from, with its repository and licence.
+  const sourceCode = {
+    '@context': 'https://schema.org',
+    '@type': 'SoftwareSourceCode',
+    '@id': `${SITE_URL}/#code`,
+    name: 'SafeOS',
+    codeRepository: REPOSITORY,
+    license: `${REPOSITORY}/blob/master/LICENSE`,
+    programmingLanguage: 'TypeScript',
+    author: { '@id': 'https://frame.dev/#organization' },
   };
   const organization = {
     '@context': 'https://schema.org',
@@ -95,8 +117,9 @@ function structuredData() {
     name: SITE_NAME,
     alternateName: 'SafeOS',
     url: `${SITE_URL}/`,
+    publisher: { '@id': 'https://frame.dev/#organization' },
   };
-  return [webApplication, organization, webSite];
+  return [webApplication, sourceCode, organization, webSite];
 }
 
 export default function HomePage() {
@@ -119,8 +142,9 @@ export default function HomePage() {
           <div className="home-first__text">
             <HomeLockup />
             <h1 id="home-headline" className="home-headline">
-              {HOME_TITLE}
+              {HEADLINE}
             </h1>
+            <p className="home-lead">{HOME_LEAD}</p>
           </div>
 
           <div className="home-first__start">
@@ -143,7 +167,6 @@ export default function HomePage() {
       <div className="home-wrap">
         <div className="tick-rule" aria-hidden="true" />
       </div>
-      <HomeBenefits />
       <HomeDetection />
       <div className="home-wrap">
         <div className="tick-rule" aria-hidden="true" />

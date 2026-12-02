@@ -15,7 +15,7 @@ import { IconBell, IconExternalLink, IconShield } from '@/components/icons';
 export const metadata: Metadata = pageMetadata({
   title: 'Browser push setup',
   description:
-    'Configure VAPID keys for SafeOS Guardian browser push notifications.',
+    'Set VAPID keys on the optional SafeOS server so it can send push notifications to a browser that subscribes through its API.',
   path: '/help/integrations/push/',
 });
 
@@ -41,10 +41,11 @@ export default function PushHelpPage() {
             <h1 className="type-headline text-white">Browser push (VAPID)</h1>
           </div>
           <p className="type-body text-slate-300">
-            Browser push lets SafeOS Guardian wake the OS notification center even when the app
-            isn&apos;t in focus. The PWA can show in-tab notifications without any server setup; this
-            page covers <strong>backgrounded</strong> push, which needs VAPID keys on the API
-            server.
+            A server you run can send push notifications, which reach the system&apos;s notification
+            centre with the page closed, to a browser that has subscribed through the server&apos;s
+            API. The web app on safeos.sh makes no push subscription: its notifications come from the
+            open page, so nothing alerts with the browser closed. This page sets up the server&apos;s
+            side, which needs VAPID keys.
           </p>
         </header>
 
@@ -72,21 +73,21 @@ VAPID_EMAIL=admin@yourdomain.com`}
         </section>
 
         <section className="mb-5 p-5 bg-slate-800/40 border border-slate-700/50 rounded-xl">
-          <h2 className="type-part text-white mb-3">User-side opt-in</h2>
-          <ol className="list-decimal list-inside type-body text-slate-300 space-y-2">
-            <li>Open SafeOS in a browser that supports push (Chrome, Edge, Firefox, Safari 16+).</li>
-            <li>
-              Accept the notification permission prompt when it appears (or open{' '}
-              <Link href="/settings/notifications" className="text-emerald-300 underline-offset-2 hover:underline">
-                Settings → Notifications
-              </Link>{' '}
-              and enable browser push manually).
-            </li>
-            <li>
-              For best results on mobile, install the PWA: <em>Add to Home Screen</em> on iOS, or
-              <em> Install app</em> on Android.
-            </li>
-          </ol>
+          <h2 className="type-part text-white mb-3">What subscribes</h2>
+          <p className="type-body text-slate-300 mb-3">
+            A client you build subscribes: it calls the browser&apos;s{' '}
+            <code className="px-1 py-0.5 bg-slate-900 rounded">PushManager.subscribe</code> with the
+            server&apos;s VAPID public key, then posts the subscription to{' '}
+            <code className="px-1 py-0.5 bg-slate-900 rounded">POST /api/notifications/subscribe</code>{' '}
+            while signed in to the server.
+          </p>
+          <p className="type-body text-slate-300">
+            The browser setting on{' '}
+            <Link href="/settings/notifications" className="text-emerald-300 underline-offset-2 hover:underline">
+              Settings → Notifications
+            </Link>{' '}
+            turns on the open page&apos;s own notifications. It makes no push subscription.
+          </p>
         </section>
 
         <section className="mb-5 p-5 bg-slate-800/40 border border-slate-700/50 rounded-xl">
