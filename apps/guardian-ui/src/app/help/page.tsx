@@ -253,7 +253,7 @@ export default function HelpPage() {
                 <div className="bg-slate-800/50 rounded-xl border border-slate-700/50 p-6">
                   <h2 className="type-part text-white mb-4">Getting Started with SafeOS</h2>
                   <p className="type-body text-slate-100 mb-6">
-                    Welcome to SafeOS Guardian! <Link href="/setup/" className="text-emerald-100 underline">Setup</Link> takes you through the first two steps, then its last key opens the page where the watch starts.
+                    Welcome to SafeOS Guardian! <Link href="/setup/" className="text-emerald-100 underline">Setup</Link> takes you through the first two steps, then its last key opens the dashboard, where Start watching starts the watch.
                   </p>
 
                   <div className="space-y-6">
@@ -291,7 +291,7 @@ export default function HelpPage() {
                       <div>
                         <h3 className="type-entry text-white mb-1">Start watching</h3>
                         <p className="type-body text-slate-100">
-                          Setup ends on one key. It reads Open dashboard, or names the way you came from: Open Motion and sound, Open Lost and Found, Open People or Open Wildlife. With A lost pet chosen it reads Open Lost and Found. Press it, then the key that starts the watch there: Start watching on the dashboard, on Motion and sound and on People, and Start Monitoring on Wildlife. Wildlife and People wait for the detection model: on a device that has not saved it, press Download detection model on that page first. On Lost and Found, add your pet&apos;s photos and press Start Monitoring, then Start watching on the page it opens.
+                          Setup ends on one key, Open the dashboard, whatever page you came from. On the dashboard, the line above Start watching names the way it starts: the one you came to setup for, such as Lost and Found from Find your lost pet, and Lost and Found whenever A lost pet is chosen. Press Start watching. Wildlife and People wait for the detection model: on a device that has not saved it, Start watching opens that page, where you press Download detection model first, then Start watching on People and Start Monitoring on Wildlife. With no pet saved, Start watching opens the Lost and Found page: add your pet&apos;s photos and press Start Monitoring, then Start watching on the page it opens.
                         </p>
                       </div>
                     </div>

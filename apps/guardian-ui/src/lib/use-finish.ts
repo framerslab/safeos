@@ -1,11 +1,12 @@
 /**
  * The last key of setup: a press with no use names what is missing; a press
- * with a use writes setup's record, then ends the camera and opens the
- * dashboard or the way named, in place of setup in the browser's history:
- * from step 2 the browser first returns to step 1's entry, and the page takes
- * that entry's place (lib/setup-history, leaveSetup).
+ * with a use writes setup's record, with the way the address named for the
+ * dashboard's Start watching, then ends the camera and opens the dashboard,
+ * the app's hub, whatever row opened setup, in place of setup in the
+ * browser's history: from step 2 the browser first returns to step 1's entry,
+ * and the dashboard takes that entry's place (lib/setup-history, leaveSetup).
  * When the browser refuses to store the record, the first press says so and
- * the second opens the page for this visit.
+ * the second opens the dashboard for this visit.
  *
  * @module lib/use-finish
  */
@@ -14,7 +15,7 @@
 
 import { useCallback, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { WAYS, type Way } from './app-routes';
+import type { Way } from './app-routes';
 import { finishSetup, type SetupAnswers, type SetupRun } from './setup-answers';
 import { leaveSetup } from './setup-history';
 import type { SetupUse } from './setup-steps';
@@ -26,7 +27,7 @@ export interface FinishOptions {
   run: SetupRun;
   /** The use this device held when setup opened, read once; null when none. */
   usedBefore: SetupUse | null;
-  /** The page the last key names; null opens the dashboard. */
+  /** The way the address named (/setup/?next=<way>); null when none. The dashboard's start uses it. */
   way: Way | null;
   /** Ends every track of setup's camera; runs before the destination opens. */
   closeCamera: () => void;
@@ -36,22 +37,10 @@ export interface FinishOptions {
   onFinished: () => void;
 }
 
-/** Where the last key goes: the way's page, or the dashboard. */
-export function finishHref(way: Way | null): string {
-  return way ? way.href : '/dashboard';
-}
+/** Where the last key goes, whatever row opened setup: the dashboard. */
+export const FINISH_HREF = '/dashboard/';
 
-/**
- * The page the last key names and opens: Lost and Found's while A lost pet is
- * the answer chosen, whatever row opened setup; otherwise the way named;
- * otherwise none, which is the dashboard.
- */
-export function finishWay(lostFound: boolean, named: Way | null): Way | null {
-  if (lostFound) return WAYS.find((way) => way.id === 'lost-found') ?? null;
-  return named;
-}
-
-/** The last key's press: one write and one page opened, however many presses. */
+/** The last key's press: one write and the dashboard opened once, however many presses. */
 export function useFinish(options: FinishOptions): { state: LastKeyState; press: () => void } {
   const router = useRouter();
   const [state, setState] = useState<LastKeyState>('rest');
@@ -67,7 +56,7 @@ export function useFinish(options: FinishOptions): { state: LastKeyState; press:
       return;
     }
     onFinished();
-    const took = finishSetup(answers, run, usedBefore);
+    const took = finishSetup(answers, run, usedBefore, way?.id ?? null);
     if (stage.current === 'rest' && !took) {
       stage.current = 'unsaved';
       setState('unsaved');
@@ -76,7 +65,7 @@ export function useFinish(options: FinishOptions): { state: LastKeyState; press:
     stage.current = 'opening';
     setState('opening');
     closeCamera();
-    leaveSetup(() => router.replace(finishHref(way)));
+    leaveSetup(() => router.replace(FINISH_HREF));
   }, [router]);
 
   return { state, press };

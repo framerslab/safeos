@@ -628,7 +628,10 @@ capture or in a run without `PICTURE_VERSION`.
 When `/setup/` is among the routes, both versions also capture setup with the
 camera refused (`setup-camera-refused-<width>-<look>.png`): the two-step setup
 names the block on its first step, the earlier six-step setup on its camera step
-after a request. For the pull request's own build the job **Walk setup** walks
+after a request. Both versions also capture the page setup's last key opens
+from `/setup/?next=lost-found` (Find your lost pet) and `/setup/?next=monitor`
+(Start watching) at 390 and 1280 px in both looks
+(`setup-end-<way>-<width>-<look>.png`). For the pull request's own build the job **Walk setup** walks
 setup's two steps (`apps/guardian-ui/scripts/setup-checks.mjs` runs the setup
 walks of `apps/guardian-ui/scripts/app-checks.mjs`): each state of the camera
 (allowed, blocked before and after a press, the question closed, refused with
@@ -637,8 +640,9 @@ the browser, stopped), focus once the camera opens from a key in step 2's
 picture and focus left where a click on the page's words put it while the camera
 asks, one press of Back on step 1 after step 2's entry is reloaded or reached
 by the browser's back button, each of
-the five answers and its words, the last key to the dashboard, to each way's page
-and to Lost and Found for a lost pet, the dashboard's line and key after a lost
+the five answers and its words, the last key to the dashboard from every way's
+row with the dashboard's line naming that way, a device whose setup is done sent
+on from a way's row to the dashboard, the dashboard's line and key after a lost
 pet with and without a saved pet, a run again, storage refused, offline, the
 layouts at every width, sizes and contrast against the readable look's figures,
 and the pictures the look is judged on. The camera in these walks is a stand-in
@@ -909,8 +913,9 @@ The caption follows. The sentence "To get an alert when someone comes into
 view, set up People." with its link sits once, under both players. The calls'
 addresses are setup's own, `/setup/?next=lost-found`, `/setup/?next=monitor`
 and `/setup/?next=security`, in the served HTML and the same on every device:
-setup opens with the way named and sends a device whose setup is done straight
-on to that way's page.
+setup opens with the way named and ends on the dashboard, whose Start watching
+uses that way, and sends a device whose setup is done straight on to the
+dashboard with that way for its Start watching.
 
 The pull request's capture walks the players (`scripts/home-run-checks.mjs`):
 both play at once on a desktop screen and one player's key pauses that player
