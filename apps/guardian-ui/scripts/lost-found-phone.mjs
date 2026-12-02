@@ -66,6 +66,10 @@ try {
   const port = new URL(baseUrl).port;
   adb('reverse', `tcp:${port}`, `tcp:${port}`);
 
+  // Android 13 asks whether Chrome may post notifications on its first start, and
+  // that prompt covered the page for the whole recording (run 46831639971).
+  try { adb('shell', 'pm', 'grant', 'com.android.chrome', 'android.permission.POST_NOTIFICATIONS'); } catch (err) { console.log(`phone: notification grant refused: ${err.message}`); }
+
   context = await device.launchBrowser({
     args: [
       '--use-fake-ui-for-media-stream',
@@ -99,6 +103,9 @@ try {
   console.log(`enrolled ${NAME} with ${photos.length} photos`);
   screen = spawn('adb', ['shell', 'screenrecord', '--time-limit', '150', ON_PHONE.screen], { stdio: 'ignore' });
   const liveAt = await startWatch(page);
+  // What the watch keeps is stamped by the phone's clock; the moment it went live
+  // is read on that clock too (the runner's differed by seconds in run 46831639971).
+  const phoneLiveAt = await page.evaluate((elapsed) => Date.now() - elapsed, Date.now() - liveAt);
   const settings = await page.evaluate(() => JSON.parse(localStorage.getItem('safeos-lost-found') || '{}').state?.settings ?? null);
   if (!settings) throw new Error('the phone holds no Lost and Found settings');
   result.alertLine = settings.minConfidenceForAlert;
@@ -111,16 +118,13 @@ try {
   await sleep(SETTLE_MS);
   watch = await readWatch(page);
   result.phase = await watchPhase(page);
-  const verdict = judgeWatch({ ...watch, liveAt, watchMs: WATCH_MS, alertLine: result.alertLine });
-  // The page's clock and the runner's differ, so the sounds are counted from the
-  // page's own clock at the moment the walk saw the watch go live.
+  const verdict = judgeWatch({ ...watch, liveAt: phoneLiveAt, watchMs: WATCH_MS, alertLine: result.alertLine });
   const sounds = await page.evaluate(() => window.__soundsStarted);
-  const pageLiveAt = await page.evaluate((elapsed) => Date.now() - elapsed, Date.now() - liveAt);
-  result.sounds = sounds.filter(({ at }) => at >= pageLiveAt).length;
+  result.sounds = sounds.filter(({ at }) => at >= phoneLiveAt).length;
   result.sightings = verdict.sightings.length;
   result.saved = verdict.saved.length;
   result.alerted = verdict.alerted;
-  result.firstAlertSeconds = verdict.firstAlert ? Math.round((verdict.firstAlert.at - liveAt) / 100) / 10 : null;
+  result.firstAlertSeconds = verdict.firstAlert ? Math.round((verdict.firstAlert.at - phoneLiveAt) / 100) / 10 : null;
   console.log(`watch: ${result.saved} frames saved, ${result.sightings} sightings, alerted ${result.alerted}, `
     + `first alert ${result.firstAlertSeconds ?? 'none'} s, ${result.sounds} sounds started, camera ${result.phase} at the end`);
   if (result.phase !== 'live') throw new Error(`the camera was ${result.phase} at the end of the watch`);
