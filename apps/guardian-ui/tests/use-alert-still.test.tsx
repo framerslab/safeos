@@ -1,22 +1,21 @@
-/** @jest-environment jsdom */
+/** @jest-environment node */
 /**
  * The alert moment is the first picture of the Watching run on the use pages
  *
  * The nap, pet and elderly parent pages show, before anything plays and with
  * scripts off, the still the recorder saves at the alert: the Motion meter
  * past its line with the new alert and its picture under it, in one picture.
- * Once the script has read the screen's width and look, the frame shows that
- * size's and look's still. The home page keeps the run's own poster, the
- * kitten facing the camera, and the lost pet page keeps its possible
- * sighting. Each still is a file under public/home/runs/ that runs.json
- * names, at the size of the recording it stands for.
+ * (Once the script has read the screen's width and look, the frame shows that
+ * size's and look's still: tests/use-run.test.tsx.) The home page keeps the
+ * run's own poster, the kitten facing the camera, and the lost pet page keeps
+ * its possible sighting. Each still is a file under public/home/runs/ that
+ * runs.json names, at the size of the recording it stands for.
  */
 
 import fs from 'fs';
 import path from 'path';
 import React from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
-import { act, cleanup, render } from '@testing-library/react';
 import { barredWording } from '../scripts/home-wording.cjs';
 import { served } from './helpers/served-html';
 
@@ -53,11 +52,6 @@ const servedPage = (slug: string) => {
   const UsePage = usePage();
   return served(renderToStaticMarkup(<UsePage params={{ slug }} />));
 };
-
-afterEach(() => {
-  cleanup();
-  jest.restoreAllMocks();
-});
 
 describe('the recorder\'s alert stills', () => {
   it.each(SIZES.flatMap((size) => LOOKS.map((look) => [size, look] as const)))('runs.json names the %s %s still, a WebP the size of its recording, and the file is there', (size, look) => {
@@ -97,33 +91,6 @@ describe.each(['baby-nap', 'pet-out', 'elderly-parent'])('the page of the use "%
     expect(alt).not.toMatch(barredWording);
     expect(alt).not.toMatch(/\d\s?%|\bperson\b|\bpeople\b|\bbaby\b/i);
   });
-});
-
-it('the page shows the still of the screen\'s own size and look once its script has read them', async () => {
-  (window as unknown as { IntersectionObserver: unknown }).IntersectionObserver = class {
-    observe() {}
-    disconnect() {}
-  };
-  const setupMatchMedia = window.matchMedia;
-  // A 1280 px screen in the light look.
-  window.matchMedia = ((query: string) => ({
-    matches: query === '(min-width: 1280px)',
-    media: query,
-    addEventListener() {},
-    removeEventListener() {},
-  })) as unknown as typeof window.matchMedia;
-  document.documentElement.className = 'light';
-  try {
-    const UsePage = usePage();
-    const view = render(<UsePage params={{ slug: 'pet-out' }} />);
-    await act(async () => {});
-    const image = view.container.querySelector('[data-run="watching"] img');
-    expect(image?.getAttribute('src')).toBe(still('wide', 'light'));
-    expect(view.container.querySelector('[data-run="watching"] picture')).toBeNull();
-  } finally {
-    window.matchMedia = setupMatchMedia;
-    document.documentElement.className = '';
-  }
 });
 
 it('the home page keeps the Watching run\'s own poster', () => {
