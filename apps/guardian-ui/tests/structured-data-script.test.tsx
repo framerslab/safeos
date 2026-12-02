@@ -29,9 +29,9 @@ jest.mock('next/image', () => ({
   default: ({ src, alt }: { src: string; alt: string }) => React.createElement('img', { src, alt }),
 }));
 
-it('writes a "<" in a post title as \\u003c, so the title stays in the JSON-LD', () => {
+it('writes a "<" in a post title as \\u003c, so the title stays in the JSON-LD', async () => {
   const { POSTS } = jest.requireActual('@/app/blog/posts');
-  const html = renderToStaticMarkup(<BlogArticlePage params={{ slug: POSTS[0].slug }} />);
+  const html = renderToStaticMarkup(await BlogArticlePage({ params: Promise.resolve({ slug: POSTS[0].slug }) }));
   const script = /<script type="application\/ld\+json">([\s\S]*?)<\/script>/.exec(html)?.[1] ?? '';
   expect(script).not.toContain('<');
   // The page's one script ends once: a "</script>" in the data would end it again.

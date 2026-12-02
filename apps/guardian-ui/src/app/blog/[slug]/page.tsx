@@ -32,12 +32,14 @@ function lastChanged(slug: string, published: string): string {
   return PAGE_LAST_CHANGED[`/blog/${slug}`] ?? published;
 }
 
-export function generateMetadata({
-  params,
-}: {
-  params: { slug: string };
-}): Metadata {
-  const post = postBySlug(params.slug);
+/**
+ * The route's params. Next.js 15 hands a page and its generateMetadata the
+ * params as a Promise (https://nextjs.org/docs/app/guides/upgrading/version-15#params--searchparams).
+ */
+type Params = Promise<{ slug: string }>;
+
+export async function generateMetadata({ params }: { params: Params }): Promise<Metadata> {
+  const post = postBySlug((await params).slug);
 
   if (!post) {
     return {
@@ -61,12 +63,8 @@ export function generateMetadata({
 // Main Page
 // =============================================================================
 
-export default function BlogArticlePage({
-  params,
-}: {
-  params: { slug: string };
-}) {
-  const post = postBySlug(params.slug);
+export default async function BlogArticlePage({ params }: { params: Params }) {
+  const post = postBySlug((await params).slug);
 
   if (!post) {
     return (

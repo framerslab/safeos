@@ -31,8 +31,12 @@ import recording from '../../../../public/home/runs/runs.json';
 
 const RECORD = recording as unknown as HomeRunManifest;
 
+/**
+ * The route's params. Next.js 15 hands a page and its generateMetadata the
+ * params as a Promise (https://nextjs.org/docs/app/guides/upgrading/version-15#params--searchparams).
+ */
 interface Params {
-  params: { slug: string };
+  params: Promise<{ slug: string }>;
 }
 
 export const dynamicParams = false;
@@ -41,8 +45,8 @@ export function generateStaticParams() {
   return USES.map(({ slug }) => ({ slug }));
 }
 
-export function generateMetadata({ params }: Params): Metadata {
-  const use = findUse(params.slug);
+export async function generateMetadata({ params }: Params): Promise<Metadata> {
+  const use = findUse((await params).slug);
   if (!use) return {};
   const words = USE_WORDS[use.slug];
   return pageMetadata({
@@ -53,8 +57,8 @@ export function generateMetadata({ params }: Params): Metadata {
   });
 }
 
-export default function UsePage({ params }: Params) {
-  const use = findUse(params.slug);
+export default async function UsePage({ params }: Params) {
+  const use = findUse((await params).slug);
   if (!use) notFound();
   const words = USE_WORDS[use.slug];
   const run = use.run ? RECORD.runs.find(({ id }) => id === use.run) : undefined;

@@ -27,11 +27,11 @@ it('names the team on the blog page and no person', () => {
   expect(html).not.toMatch(/Johnny|First-person/);
 });
 
-it.each(slugs)('signs %s as the team, for readers and for search engines', (slug) => {
-  const html = renderToStaticMarkup(<BlogArticlePage params={{ slug }} />);
+it.each(slugs)('signs %s as the team, for readers and for search engines', async (slug) => {
+  const html = renderToStaticMarkup(await BlogArticlePage({ params: Promise.resolve({ slug }) }));
   expect(html).toContain(`The ${TEAM}`);
   expect(html).toContain('"author":{"@id":"https://frame.dev/#organization"}');
   expect(html).toContain('"@id":"https://frame.dev/#organization","name":"Frame"');
   expect(html).not.toMatch(/Johnny|\bI&#x27;m\b/);
-  expect((generateMetadata({ params: { slug } }).openGraph as { authors?: string[] }).authors).toEqual([TEAM]);
+  expect(((await generateMetadata({ params: Promise.resolve({ slug }) })).openGraph as { authors?: string[] }).authors).toEqual([TEAM]);
 });

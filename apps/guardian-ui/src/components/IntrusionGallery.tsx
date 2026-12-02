@@ -152,7 +152,7 @@ interface FrameViewerProps {
   onDelete: () => void;
   deleting: boolean;
   failed: boolean;
-  closeRef: RefObject<HTMLButtonElement>;
+  closeRef: RefObject<HTMLButtonElement | null>;
   onClose: () => void;
   onPrevious: () => void;
   onNext: () => void;
