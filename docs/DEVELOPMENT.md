@@ -775,8 +775,13 @@ clear. Under reduced motion, Save-Data, 2g and slow-2g each player shows
 its poster and plays only on its key. A recording that does not load keeps its
 picture and says so under its frame; its key loads it again.
 
-Under each frame one row holds the player's title and its call into setup:
-"Lost and Found" with "Watch for your lost pet", "Watching" with "Start watching".
+Under each frame the player's title stands on the left and its call into setup
+at the frame's right edge: "Lost and Found" with "Watch for your lost pet",
+"Watching" with "Start watching". Each stays on one line. When the row is too
+short for both, as for Lost and Found at 320, 360, 768, 1280 and 1440 px, the
+call stands on the line under its title, still at the right edge. Each of those
+lines is 44 px tall, and side by side the two players share their rows (a
+subgrid of the pair), so the titles stand level and the captions stand level.
 The caption follows; each poster and video is named by what its poster shows
 (`HOME_RUN_ALT` in `src/lib/home-runs.ts`), apart from the caption. The
 sentence "To get an alert when a person or one of 10 kinds of animal comes
@@ -789,12 +794,14 @@ on to that way's page.
 
 The pull request's capture walks the players (`scripts/home-run-checks.mjs`):
 both play at once on a desktop screen and one player's key pauses that player
-alone; at 320, 360, 390, 430, 480, 768, 1024, 1280, 1440 and 1920 px the
+alone; at 320, 360, 390, 430, 480, 768, 820, 1024, 1280, 1440 and 1920 px the
 players stack or stand side by side in the runs' order, each key is a 44 px
-key inside its frame and clear of the recording's square, each title and call
-share one row under the frame,
+key inside its frame and clear of the recording's square, each title and each
+call is one line (its words at most 1.6 times its line-height tall), each call
+stands on its title's row or on the line under it at the frame's right edge,
+side by side the titles and the captions stand level,
 nothing in the players is under 14 px and the page does not scroll sideways;
-with the text at 200 per cent each title and call share their row; the
+with the text at 200 per cent each call stands on its title's row or under it; the
 viewport and a hidden page hold playback; a press, Enter and a tap do what the
 key reads; each recording loops; reduced motion, Save-Data, 2g and slow-2g
 load no recording before Play; a failed recording or poster keeps the frame's
@@ -805,7 +812,7 @@ covers its recording and that each plays its own recording in view (`home-both-d
 `home-both-demos-player-<width>-<look>.png`), and reads the calls at 320, 360,
 390, 430, 480, 768 and 1280 px in both looks: each call 44 px tall in the ink
 at the bold weight with a 2 px underline in the look's green, on its title's
-row under its frame, the People and Wildlife sentence under both players in
+row or the line under it, under its frame, the People and Wildlife sentence under both players in
 the caption's tone with a 44 px target on each link, and no sideways scroll. It presses each
 link on a fresh device, which opens setup with its way in the address, and on
 a device whose setup is done, which ends on Lost and Found, the watch, People
