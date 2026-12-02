@@ -29,13 +29,13 @@ const HEIGHT = 630;
 
 const WATCHING = {
   file: 'public/home/runs/watching-wide-light.webp',
-  sha256: 'd3f07ae9a784d412259b8dac0efcaa2247ba09f8bdc35516023084e3afd0540a',
+  sha256: 'ffe15ae54870168f2098f2d953dc8baa695f9a461eb07015986bc61a9f117e26',
   // The camera picture fills the poster's width above the meters (y 1088 on).
   crop: { x: 0, y: 30, width: 1920, height: 1008 },
 };
 const LOST_FOUND = {
   file: 'public/home/runs/lost-found-wide-light.webp',
-  sha256: 'fc182f17c272469b44f517745f452369bc79b5345645a20d9df7bcac3d171640',
+  sha256: '405e4777ec7280dbc9d47b06d0c8ae3c7940c16ff5f63efe0bd707e6e3439e6a',
   // The camera picture inside its frame (x 125 to 935, y 240 to 845), with the box round the sighting.
   crop: { x: 127, y: 290, width: 806, height: 423 },
 };
@@ -48,7 +48,8 @@ const WILDLIFE = {
 // /uses/ shows the three pictures side by side, each a 400 by 630 panel round
 // the kitten's head: Watching, Lost and Found with its box, and Wildlife.
 const USES_PANELS = [
-  { ...WATCHING, crop: { x: 656, y: 30, width: 640, height: 1008 } },
+  // The kitten's head stands at x 905 to 1365 in Watching's poster.
+  { ...WATCHING, crop: { x: 740, y: 30, width: 640, height: 1008 } },
   { ...LOST_FOUND, crop: { x: 476, y: 290, width: 269, height: 423 } },
   { ...WILDLIFE, crop: { x: 440, y: 0, width: 246, height: 388 } },
 ];

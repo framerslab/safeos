@@ -13,8 +13,9 @@ const manifestUrl = new URL('/home/runs/runs.json', address).href;
 const manifestBytes = await readFile(new URL('../public/home/runs/runs.json', import.meta.url));
 const manifest = JSON.parse(manifestBytes);
 const digest = (bytes) => createHash('sha256').update(bytes).digest('hex');
-const files = manifest.runs.flatMap(({ variants }) =>
-  Object.values(variants).flatMap((look) => Object.values(look).flatMap(({ video, poster }) => [video, ...Object.values(poster)])));
+// Each run's videos and posters, and the alert stills the use pages show first.
+const files = manifest.runs.flatMap(({ variants }) => Object.values(variants).flatMap((look) => Object.values(look)
+  .flatMap(({ video, poster, alert }) => [video, ...Object.values(poster), ...(alert ? [alert.webp] : [])])));
 
 async function deliveredMedia(request) {
   const answers = await Promise.all(files.map(async (file) => {

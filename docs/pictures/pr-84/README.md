@@ -4,6 +4,8 @@ Captures from CI. The after pictures are from [Pictures run 46599268495](https:/
 The footer's before pictures are from the same run, on master at `1311cf8f2ac034a6468addc5127ccbf6316a7f58`, the branch's base.
 Each page is the whole-page capture at that width. The use pages are new, so they have no before.
 
+The `/uses/baby-nap/` capture at 1280 px in the dark look showed an empty run frame. It is replaced by the same capture from [Pictures run 46808163119](https://github.com/framerslab/safeos/actions/runs/46808163119), on the follow-up branch at `1bac46b76bf4ea610d1d7b0167b33f80a619ef9f`, where the run frame shows its picture. That capture carries the follow-up's page words.
+
 | Page | 390 px, light | 390 px, dark | 1280 px, light | 1280 px, dark |
 | --- | --- | --- | --- | --- |
 | `/uses/` | [After](after-uses-390-light.png) | [After](after-uses-390-dark.png) | [After](after-uses-1280-light.png) | [After](after-uses-1280-dark.png) |

@@ -55,6 +55,7 @@ import { mkdir } from 'node:fs/promises';
 import path from 'node:path';
 import { chromium } from '@playwright/test';
 import { skipsInBase } from './base-routes.mjs';
+import { waitForPaintedRuns } from './painted-runs.mjs';
 import { captureWatchPages } from './watch-page-captures.mjs';
 
 const [baseUrl, outDir, ...routes] = process.argv.slice(2);
@@ -198,6 +199,8 @@ try {
             await page.locator('#main-content').screenshot({ path: file, style: 'nav { visibility: hidden !important; }' });
           } else {
             const shot = { path: file, fullPage: true };
+            // A use page's run is captured once it shows a painted picture, never an empty frame.
+            await waitForPaintedRuns(page);
             if (route === '/' && homeChecks) {
               await homeChecks.loadHomeQr(page);
               await homeChecks.screenshotWithHomeQr(page, shot);
@@ -234,6 +237,32 @@ try {
             await page.waitForFunction((section) => [...section.querySelectorAll('img')]
               .filter((image) => getComputedStyle(image).display !== 'none').every((image) => image.complete), await builders.elementHandle(), { timeout: 15_000 });
             await builders.screenshot({ path: path.join(outDir, `about-builders-${size.width}-${look}.png`), style: noBars });
+          }
+          // The Guides page's People in View part, opened, so its steps and tips read side by side.
+          if (route === '/tutorials/') {
+            const people = page.locator('#security-mode');
+            await people.getByRole('button').first().click();
+            await people.getByText('Reviewing Saved Pictures', { exact: true }).waitFor({ timeout: 5_000 });
+            await people.evaluate((part) => Promise.all(part.getAnimations({ subtree: true }).map((animation) => animation.finished)));
+            await people.screenshot({ path: path.join(outDir, `tutorials-people-${size.width}-${look}.png`), style: noBars });
+          }
+          // A use page's first screen before anything plays (reduced motion), down to its run's
+          // caption: the run's first picture, which on the nap, pet and elderly parent pages is
+          // Watching's alert still (uses-<use>-still-<width>-<look>.png).
+          if (/^\/uses\/[a-z-]+\/$/.test(route) && await page.locator('section[data-run]').count()) {
+            await page.emulateMedia({ reducedMotion: 'reduce' });
+            await page.reload({ waitUntil: 'networkidle', timeout: 60_000 });
+            const shown = await waitForPaintedRuns(page);
+            for (const { run, shows, src } of shown) {
+              if (shows !== 'still') throw new Error(`${route}: the run ${run} played under reduced motion`);
+              if (process.env.PICTURE_VERSION === 'after' && run === 'watching' && !/-alert\.webp$/.test(src)) {
+                throw new Error(`${route}: the Watching run's first picture is ${src}, not its alert still`);
+              }
+            }
+            const bottom = await page.locator('section[data-run]').first().evaluate((section) => Math.ceil(section.getBoundingClientRect().bottom + scrollY) + 16);
+            const still = path.join(outDir, `${slug(route)}-still-${size.width}-${look}.png`);
+            await page.screenshot({ path: still, fullPage: true, clip: { x: 0, y: 0, width: size.width, height: bottom } });
+            console.log(`captured ${still}`);
           }
         } catch (err) {
           failures += 1;
