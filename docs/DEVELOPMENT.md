@@ -905,8 +905,8 @@ the clip’s final frame after it ends, so the alert stays in view without a
 second alert from a loop. Only the recorder adjusts the camera and alert
 layout to fit the capture. Each player holds
 its poster for reduced motion and data saving until its key is pressed. Once the service worker has
-saved the app, an eligible visit saves both looks' square WebP posters as
-an optional batch, whether it loads the home page or reaches it through a
+saved the app, an eligible visit saves both looks' square WebP posters, and
+Watching's two square alert stills for the use pages, as an optional batch, whether it loads the home page or reaches it through a
 link inside the app. Offline, each player shows its saved picture.
 Save-Data, 2g, slow-2g and reduced motion defer the poster batch. Each
 player fetches its own recording, and the worker leaves video
