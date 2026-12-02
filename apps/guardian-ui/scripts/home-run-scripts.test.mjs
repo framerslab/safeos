@@ -374,3 +374,9 @@ test('a run is captured on its loaded still while nothing plays, and not while a
   await assert.rejects(capturedRun({ video: { hidden: true, getAttribute: () => null }, still: loadedStill, loading: true }), /No painted picture/);
 });
 
+
+test('a still whose decoding never ends fails the capture at the time limit', { timeout: 5000 }, async () => {
+  const stalled = { ...loadedStill, decode: () => new Promise(() => {}) };
+  await assert.rejects(capturedRun({ video: { hidden: true, getAttribute: () => null }, still: stalled }),
+    /No painted picture of its run within 0\.2 s.*the still did not decode in time/);
+});
