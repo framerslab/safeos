@@ -8663,14 +8663,20 @@ export async function checkApp(browser, baseUrl, outDir) {
   // counted as pictures; and five colours.
   const LIST_FIRST_CONTROLS = [(name) => name === 'SafeOS Guardian, home', (name) => name === 'Website', (name) => name === githubName, /^Switch to the light look$/, /^Help$/, /^Detection/, /^Alert sounds/, /^Quiet hours/, /^Unanswered alerts/, /^Notifications/,
     (name) => name === 'Dashboard', (name) => name === 'History', (name) => name === 'Settings'];
+  // A style reads "<family> <weight> <size> <colour>". next/font named the family
+  // __Space_Grotesk_<hash> before Next.js 15 and names it "Space Grotesk" from 15
+  // ("next/font: Removed font-family hashing", https://nextjs.org/blog/next-15), so
+  // the family is read with its quotes dropped and an underscore taken for a space.
   const styleOf = (face, weight, size, colour) => (style) => {
-    const [family, ...rest] = style.split(' ');
-    return family.replace(/["']/g, '').includes(face) && rest.join(' ') === `${weight} ${size} ${colour}`;
+    const match = /^("[^"]*"|'[^']*'|\S+) (.*)$/.exec(style);
+    if (!match) return false;
+    const family = match[1].replace(/["']/g, '').replace(/_/g, ' ');
+    return family.includes(face) && match[2] === `${weight} ${size} ${colour}`;
   };
   const LIST_FIRST_STYLES = [
-    styleOf('Space_Grotesk', '700', '16px', INK.dark), styleOf('Space_Grotesk', '400', '16px', QUIET.dark),
-    styleOf('Space_Grotesk', '700', '30px', INK.dark), styleOf('Inter', '400', '18px', INK.dark),
-    styleOf('Inter', '400', '16px', QUIET.dark), styleOf('Space_Grotesk', '700', '16px', QUIET.dark),
+    styleOf('Space Grotesk', '700', '16px', INK.dark), styleOf('Space Grotesk', '400', '16px', QUIET.dark),
+    styleOf('Space Grotesk', '700', '30px', INK.dark), styleOf('Inter', '400', '18px', INK.dark),
+    styleOf('Inter', '400', '16px', QUIET.dark), styleOf('Space Grotesk', '700', '16px', QUIET.dark),
     styleOf('Inter', '700', '16px', INK.dark),
   ];
   const LIST_FIRST_BOXES = [/^button\.settings-row$/, /^a\.settings-row$/, /^section\.set-group\..*set-group--headed/,
