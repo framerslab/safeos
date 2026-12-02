@@ -95,10 +95,11 @@ HEALTHCHECK --interval=30s --timeout=10s --start-period=10s --retries=3 \
 # -----------------------------------------------------------------------------
 FROM base AS development
 WORKDIR /app
-COPY package.json package-lock.json* ./
-RUN npm install --legacy-peer-deps
-COPY apps/guardian-ui/package.json ./apps/guardian-ui/
-RUN cd apps/guardian-ui && npm install --legacy-peer-deps
+# The committed lockfiles, as the backend and web app images install them.
+COPY package.json package-lock.json ./
+RUN npm ci --legacy-peer-deps
+COPY apps/guardian-ui/package.json apps/guardian-ui/package-lock.json ./apps/guardian-ui/
+RUN cd apps/guardian-ui && npm ci
 COPY . .
 ENV NODE_ENV=development \
     SAFEOS_PORT=3001
