@@ -90,7 +90,10 @@ try {
       AudioScheduledSourceNode.prototype.start = function (...args) { note('web audio'); return start.apply(this, args); };
     }
   });
-  page = await context.newPage();
+  // Chrome on the phone opens with a tab of its own; Playwright's newPage fails on
+  // Chrome for Android here (run 46830891827: "Cannot read properties of undefined
+  // (reading '_page')"), so the walk uses that tab.
+  page = context.pages()[0] ?? await context.waitForEvent('page', { timeout: 30_000 });
 
   await enrol(page, baseUrl, { name: NAME, photos });
   console.log(`enrolled ${NAME} with ${photos.length} photos`);
