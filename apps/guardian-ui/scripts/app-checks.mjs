@@ -2902,29 +2902,51 @@ export async function checkApp(browser, baseUrl, outDir) {
   // ---------------------------------------------------------------------------
   // Setup
   // ---------------------------------------------------------------------------
-  // Setup's last key names where its press goes: the way whose row on the
-  // dashboard opened setup, or the dashboard, and it opens that page once. A
-  // use applies the Motion and sound setting it stands for, and a second run
-  // that chooses another use applies that one at the last key.
+  // Setup's last key reads Open the dashboard and opens the dashboard once,
+  // whatever row opened setup; the dashboard's Start watching then uses the
+  // way the row named. A use applies the Motion and sound setting it stands
+  // for, and a second run that chooses another use applies that one at the
+  // last key.
 
   // The address once it reads `path`, or after `ms`.
   const reaches = (page, path, ms) => page.waitForURL((url) => (url.pathname.replace(/\/$/, '') || '/') === path, { timeout: ms }).catch(() => {});
+  // The dashboard's start line once it is read, in plain words; '' when it never reads.
+  const startLineOf = async (page) => {
+    const line = page.locator('#dash-line');
+    await line.filter({ hasText: /Start watching uses|Set up this device first/ }).waitFor({ timeout: 10_000 }).catch(() => {});
+    return plain(await line.innerText({ timeout: 2_000 }).catch(() => ''));
+  };
 
   await open({ name: 'setup, a way named', width: 390, look: 'light' }, async (page, context, check) => {
-    await visit(page, '/setup/?next=lost-found');
+    await visit(page, '/setup/?next=security');
     await throughSetup(page, 'A pet');
     const key = lastKey(page);
     const reads = plain(await key.innerText());
-    if (reads !== 'Open Lost and Found') {
-      check(false, `the last key reads "${reads}", not "Open Lost and Found"`);
+    if (reads !== 'Open the dashboard') {
+      check(false, `the last key reads "${reads}", not "Open the dashboard"`);
       return;
     }
     check((await page.getByRole('button', { name: /Launch Dashboard/ }).count()) === 0, 'a button reads "Launch Dashboard"');
     await key.click();
-    await reaches(page, '/lost-found', 20_000);
-    check(pathOf(page) === '/lost-found', `the last key opens ${pathOf(page)}, not /lost-found`);
+    await reaches(page, '/dashboard', 20_000);
+    check(pathOf(page) === '/dashboard', `the last key opens ${pathOf(page)}, not /dashboard`);
     await page.waitForTimeout(2_000);
-    check(pathOf(page) === '/lost-found', `two seconds after the last key the address is ${pathOf(page)}, not /lost-found`);
+    check(pathOf(page) === '/dashboard', `two seconds after the last key the address is ${pathOf(page)}, not /dashboard`);
+    const line = await startLineOf(page);
+    check(line.startsWith('Start watching uses People.'), `after setup from People's row the dashboard says "${line}"`);
+    // A device whose setup is done is sent on to the dashboard, which then
+    // uses the way the address names.
+    for (const [next, said] of [
+      ['lost-found', "Start watching uses Lost and Found. Add your pet's photos first."],
+      ['monitor', 'Start watching uses Motion and sound.'],
+      ['wildlife', 'Start watching uses Wildlife.'],
+    ]) {
+      await visit(page, `/setup/?next=${next}`);
+      await reaches(page, '/dashboard', 10_000);
+      check(pathOf(page) === '/dashboard', `/setup/?next=${next} on a device whose setup is done ends on ${pathOf(page)}, not /dashboard`);
+      const now = await startLineOf(page);
+      check(now.startsWith(said), `sent on from /setup/?next=${next} the dashboard says "${now}"`);
+    }
     await visit(page, '/setup/');
     await reaches(page, '/dashboard', 10_000);
     check(pathOf(page) === '/dashboard', `setup opened again on this device ends on ${pathOf(page)}, not /dashboard`);
@@ -2935,8 +2957,8 @@ export async function checkApp(browser, baseUrl, outDir) {
     await throughSetup(page, 'A pet');
     const key = lastKey(page);
     const reads = plain(await key.innerText());
-    if (reads !== 'Open dashboard') {
-      check(false, `the last key reads "${reads}", not "Open dashboard"`);
+    if (reads !== 'Open the dashboard') {
+      check(false, `the last key reads "${reads}", not "Open the dashboard"`);
       return;
     }
     await key.click();
@@ -5394,8 +5416,8 @@ export async function checkApp(browser, baseUrl, outDir) {
       await throughSetup(page, 'A pet');
       const key = lastKey(page);
       const reads = plain(await key.innerText());
-      if (reads !== 'Open dashboard') {
-        check(false, `the last key reads "${reads}", not "Open dashboard"`);
+      if (reads !== 'Open the dashboard') {
+        check(false, `the last key reads "${reads}", not "Open the dashboard"`);
         return;
       }
       check((await page.getByText('Launch Dashboard').count()) === 0, 'an element reads "Launch Dashboard"');
@@ -5427,14 +5449,21 @@ export async function checkApp(browser, baseUrl, outDir) {
       check(chosen, 'setup opened from Lost and Found\'s row shows A lost pet not chosen');
       const key = lastKey(page);
       const reads = plain(await key.innerText());
-      if (reads !== 'Open Lost and Found') {
-        check(false, `the last key reads "${reads}", not "Open Lost and Found"`);
+      if (reads !== 'Open the dashboard') {
+        check(false, `the last key reads "${reads}", not "Open the dashboard"`);
         return;
       }
-      await pressTo(page, key, '/lost-found');
-      check(pathOf(page) === '/lost-found', `the last key opened ${pathOf(page)}, not /lost-found`);
+      await pressTo(page, key, '/dashboard');
+      check(pathOf(page) === '/dashboard', `the last key opened ${pathOf(page)}, not /dashboard`);
       await page.waitForTimeout(2_000);
-      check(pathOf(page) === '/lost-found', `two seconds on the address is ${pathOf(page)}, not /lost-found`);
+      check(pathOf(page) === '/dashboard', `two seconds on the address is ${pathOf(page)}, not /dashboard`);
+      await stateShown(page);
+      await dashRead(page);
+      const line = await lineOf(page);
+      check(line === "Start watching uses Lost and Found. Add your pet's photos first.", `after setup from Lost and Found's row the line reads "${line}"`);
+      // The dashboard's Start watching opens Lost and Found's page, where the photos are added.
+      await pressTo(page, startKey(page), '/lost-found');
+      check(pathOf(page) === '/lost-found', `Start watching on the dashboard opened ${pathOf(page)}, not /lost-found`);
       await visit(page, '/setup/');
       await reaches(page, '/dashboard', 10_000);
       check(pathOf(page) === '/dashboard', `setup opened again ends on ${pathOf(page)}, not /dashboard`);
@@ -5955,11 +5984,13 @@ export async function checkApp(browser, baseUrl, outDir) {
       await reaches(page, '/', 5_000);
       check(pathOf(page) === '/', `Back from the dashboard opened ${pathOf(page)}, not the page before setup`);
       await visit(page, '/setup/?next=lost-found');
-      await reaches(page, '/lost-found', 5_000);
-      check(pathOf(page) === '/lost-found', `/setup/?next=lost-found ends on ${pathOf(page)}, not /lost-found`);
+      await reaches(page, '/dashboard', 5_000);
+      check(pathOf(page) === '/dashboard', `/setup/?next=lost-found ends on ${pathOf(page)}, not /dashboard`);
+      const line = await startLineOf(page);
+      check(line.startsWith("Start watching uses Lost and Found. Add your pet's photos first."), `sent on from /setup/?next=lost-found the dashboard says "${line}"`);
       await page.goBack();
       await reaches(page, '/', 5_000);
-      check(pathOf(page) === '/', `Back from Lost and Found opened ${pathOf(page)}, not the page before setup`);
+      check(pathOf(page) === '/', `Back from the dashboard opened ${pathOf(page)}, not the page before setup`);
       await visit(page, '/setup/?again=1');
       check(await step1Shown(page), `/setup/?again=1 does not show "${STEP1_H1}"`);
       await page.waitForTimeout(3_000);
@@ -6205,7 +6236,7 @@ export async function checkApp(browser, baseUrl, outDir) {
             });
             check(glyph && Math.abs(glyph.width - 24) <= 0.5, `A lost pet's glyph is ${glyph ? glyph.width : 'not'} px wide`);
             check(glyph && glyph.stroke === INK[look], `A lost pet's glyph is stroked ${glyph && glyph.stroke}, not ${INK[look]}`);
-            check((await keyWords(page)) === 'Open Lost and Found', `with A lost pet the last key reads "${await keyWords(page)}"`);
+            check((await keyWords(page)) === 'Open the dashboard', `with A lost pet the last key reads "${await keyWords(page)}"`);
             await settleForPicture(page);
             await page.screenshot({ path: path.join(outDir, `setup-lost-pet-${width}-${look}.png`), fullPage: true });
             console.log(`captured setup-lost-pet-${width}-${look}.png`);
@@ -6239,13 +6270,13 @@ export async function checkApp(browser, baseUrl, outDir) {
 
   for (const look of LOOKS) {
     await open({ name: 'setup, chosen on opening', width: 390, look }, async (page, context, check) => {
-      for (const [next, want, key] of [['lost-found', ['A lost pet'], 'Open Lost and Found'], ['security', ['An empty place'], 'Open People'], ['monitor', [], null], ['wildlife', ['An empty place'], 'Open Wildlife'], [null, [], null]]) {
+      for (const [next, want] of [['lost-found', ['A lost pet']], ['security', ['An empty place']], ['monitor', []], ['wildlife', ['An empty place']], [null, []]]) {
         await visit(page, next ? `/setup/?next=${next}` : '/setup/');
         await step1Shown(page);
         await continueOn(page);
         const seen = await chosenNames(page);
         check(JSON.stringify(seen) === JSON.stringify(want), `at ${next || 'no way'} the chosen answer is ${seen.join(', ') || 'none'}, not ${want.join(', ') || 'none'}`);
-        if (key) check((await keyWords(page)) === key, `at ${next} the last key reads "${await keyWords(page)}"`);
+        check((await keyWords(page)) === 'Open the dashboard', `at ${next || 'no way'} the last key reads "${await keyWords(page)}"`);
       }
     }, NEW_DEVICE);
 
@@ -6254,16 +6285,16 @@ export async function checkApp(browser, baseUrl, outDir) {
       await step1Shown(page);
       await continueOn(page);
       check(await isChosen(page, 'A pet'), 'a device holding the pet use does not show A pet chosen at ?next=security');
-      check((await keyWords(page)) === 'Open People', `the last key reads "${await keyWords(page)}"`);
+      check((await keyWords(page)) === 'Open the dashboard', `the last key reads "${await keyWords(page)}"`);
     }, { ...NEW_DEVICE, script: SEEDED({ selectedScenario: 'pet', isComplete: false }) });
 
     await open({ name: 'setup, chosen on opening', width: 390, look }, async (page, context, check) => {
-      for (const [address, key] of [['/setup/?again=1&next=lost-found', 'Open Lost and Found'], ['/setup/?again=1&next=monitor', 'Open Motion and sound']]) {
+      for (const address of ['/setup/?again=1&next=lost-found', '/setup/?again=1&next=monitor']) {
         await visit(page, address);
         await step1Shown(page);
         await continueOn(page);
         check(await isChosen(page, 'A baby'), `a baby device at ${address} does not show A baby chosen`);
-        check((await keyWords(page)) === key, `at ${address} the last key reads "${await keyWords(page)}"`);
+        check((await keyWords(page)) === 'Open the dashboard', `at ${address} the last key reads "${await keyWords(page)}"`);
       }
     }, { ...NEW_DEVICE, script: SET_UP_WITH('baby') });
 
@@ -6273,7 +6304,7 @@ export async function checkApp(browser, baseUrl, outDir) {
         await step1Shown(page);
         await continueOn(page);
         check(await isChosen(page, 'A lost pet') && !(await isChosen(page, 'A pet')), `a device whose choice is Lost and Found shows ${(await chosenNames(page)).join(', ')} at ${address}`);
-        check((await keyWords(page)) === 'Open Lost and Found', `at ${address} the last key reads "${await keyWords(page)}"`);
+        check((await keyWords(page)) === 'Open the dashboard', `at ${address} the last key reads "${await keyWords(page)}"`);
       }
     }, { ...NEW_DEVICE, script: SET_UP_WITH('pet', true) });
   }
@@ -6603,12 +6634,12 @@ export async function checkApp(browser, baseUrl, outDir) {
       check((await useWords(page)) === USE_WORDS['A lost pet'], `A lost pet's words read "${await useWords(page)}"`);
       check((await lineLeft(page, 'Motion')) === '10%', `Motion's line stands at ${await lineLeft(page, 'Motion')}`);
       check((await lineLeft(page, 'Sound')) === 'none', `Sound's line stands at ${await lineLeft(page, 'Sound')}`);
-      check((await keyWords(page)) === 'Open Lost and Found', `the last key reads "${await keyWords(page)}"`);
+      check((await keyWords(page)) === 'Open the dashboard', `the last key reads "${await keyWords(page)}"`);
       await lastKey(page).click();
-      await reaches(page, '/lost-found', 20_000);
-      check(pathOf(page) === '/lost-found', `the last key opened ${pathOf(page)}`);
+      await reaches(page, '/dashboard', 20_000);
+      check(pathOf(page) === '/dashboard', `the last key opened ${pathOf(page)}`);
       await page.waitForTimeout(2_000);
-      check(pathOf(page) === '/lost-found', `two seconds on the address is ${pathOf(page)}`);
+      check(pathOf(page) === '/dashboard', `two seconds on the address is ${pathOf(page)}`);
       const saved = await onboardingOf(page);
       check(saved.selectedScenario === 'pet' && saved.lostFoundChosen === true && saved.isComplete === true, `the record holds ${JSON.stringify({ use: saved.selectedScenario, lostFound: saved.lostFoundChosen, complete: saved.isComplete })}`);
       check((await settingsOf(page)).activePresetId === 'pet_sleep', `the setting is ${(await settingsOf(page)).activePresetId}`);
@@ -6670,7 +6701,7 @@ export async function checkApp(browser, baseUrl, outDir) {
     await continueOn(page);
     check(await isChosen(page, 'A lost pet') && !(await isChosen(page, 'A baby')), `the chosen answer is ${(await chosenNames(page)).join(', ')}`);
     const settingBefore = JSON.stringify(await settingsOf(page));
-    await pressTo(page, lastKey(page), '/lost-found');
+    await pressTo(page, lastKey(page), '/dashboard');
     const saved = await onboardingOf(page);
     check(saved.selectedScenario === 'baby' && saved.lostFoundChosen === true, `the record holds ${saved.selectedScenario} with Lost and Found ${saved.lostFoundChosen}`);
     check(JSON.stringify(await settingsOf(page)) === settingBefore, 'the last key changed the setting');
@@ -6678,7 +6709,7 @@ export async function checkApp(browser, baseUrl, outDir) {
     await step1Shown(page);
     await continueOn(page);
     await choose(page, 'A baby');
-    check((await keyWords(page)) === 'Open dashboard', `with A baby the key reads "${await keyWords(page)}"`);
+    check((await keyWords(page)) === 'Open the dashboard', `with A baby the key reads "${await keyWords(page)}"`);
     await pressTo(page, lastKey(page), '/dashboard');
     const after = await onboardingOf(page);
     check(after.selectedScenario === 'baby' && after.lostFoundChosen === false, `the record holds ${after.selectedScenario} with Lost and Found ${after.lostFoundChosen}`);
@@ -6732,13 +6763,13 @@ export async function checkApp(browser, baseUrl, outDir) {
       const heading2 = await focusOf(page);
       check(heading2 && heading2.tag === 'H1', `on step 2 the focus is on ${heading2 && heading2.tag} "${heading2 && heading2.name}"`);
       seen = [];
-      for (const name of ['Turn on the camera', 'A pet', 'Open dashboard']) {
+      for (const name of ['Turn on the camera', 'A pet', 'Open the dashboard']) {
         await page.keyboard.press('Tab');
         const at = await focusOf(page);
         seen.push(at ? (at.type === 'radio' ? (await page.evaluate(() => document.activeElement.closest('label').textContent.trim())) : at.name) : 'nothing');
         if (at && name !== 'A pet') check(at.outline === ring, `${at.name} is focused with ${at.outline}`);
       }
-      check(JSON.stringify(seen) === JSON.stringify(['Turn on the camera', 'A pet', 'Open dashboard']), `Tab on step 2 focuses ${seen.join(', ')}`);
+      check(JSON.stringify(seen) === JSON.stringify(['Turn on the camera', 'A pet', 'Open the dashboard']), `Tab on step 2 focuses ${seen.join(', ')}`);
       await page.keyboard.press('Tab');
       const foot = await focusOf(page);
       check(foot && foot.inFooter, `after the last key, Tab focuses "${foot && foot.name}"`);
@@ -6829,13 +6860,13 @@ export async function checkApp(browser, baseUrl, outDir) {
         return words ? words.textContent.replace(/\s+/g, ' ').trim() : '';
       });
       check(plain(described).startsWith(USE_WORDS['A pet']), `the group is described by "${described}"`);
-      check((await setupMain(page).getByRole('button', { name: 'Open dashboard', exact: true }).count()) === 1, 'step 2 holds no Open dashboard');
+      check((await setupMain(page).getByRole('button', { name: 'Open the dashboard', exact: true }).count()) === 1, 'step 2 holds no Open the dashboard');
       const crossed = await page.waitForFunction(() => [...document.querySelectorAll('[role="status"]')].some((s) => s.textContent.trim() === 'Motion reached its line.'), null, { timeout: 8_000 }).then(() => true, () => false);
       check(crossed, 'Motion reaching its line is not said');
       await visit(page, '/setup/?next=lost-found');
       await step1Shown(page);
       await continueOn(page);
-      check((await setupMain(page).getByRole('button', { name: 'Open Lost and Found', exact: true }).count()) === 1, 'from Lost and Found\'s row the key is not "Open Lost and Found"');
+      check((await setupMain(page).getByRole('button', { name: 'Open the dashboard', exact: true }).count()) === 1, 'from Lost and Found\'s row the key is not "Open the dashboard"');
     }, { ...NEW_DEVICE, script: look === 'dark' ? setupScript({ status: 'denied', set: { answer: 'NotAllowedError' } }) : FAKE_CAMERA });
   }
 
@@ -7158,7 +7189,7 @@ export async function checkApp(browser, baseUrl, outDir) {
     check((await useWords(page)) === USE_WORDS['A lost pet'], 'A lost pet chosen by keyboard does not show its words');
     await page.keyboard.press('Tab');
     const key = await focusOf(page);
-    check(key && key.name === 'Open Lost and Found', `Tab after the answers focuses "${key && key.name}"`);
+    check(key && key.name === 'Open the dashboard', `Tab after the answers focuses "${key && key.name}"`);
   }, { ...NEW_DEVICE, script: FAKE_CAMERA });
 
   for (const look of LOOKS) {
