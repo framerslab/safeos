@@ -451,7 +451,10 @@ export async function checkRunPolicies(browser, baseUrl, runs) {
   // against the recording's whole box: a key outside it covers no word of any
   // frame. Each title and each call stands on one line: its words are at most
   // 1.6 times its line-height tall. The words are measured, not the box, as
-  // the call's box is 44 px tall at any line count.
+  // the call's box is 44 px tall at any line count. Every check at a width is
+  // read before the width fails, and the failure names each one that did not
+  // hold, so a wrapped call still reads as a wrap when it also unlevels the
+  // titles.
   for (const width of [320, 360, 390, 430, 480, 768, 820, 1024, 1280, 1440, 1920]) {
     await inContext('both players at ' + width + ' px', {
       viewport: { width, height: width < 768 ? 844 : 900 }, isMobile: width < 768, hasTouch: width < 768,
@@ -494,39 +497,42 @@ export async function checkRunPolicies(browser, baseUrl, runs) {
         };
       });
       assert.deepEqual(seen.players.map(({ id }) => id), ids, 'The players at ' + width + ' px');
+      const failed = [];
+      const check = (ok, message) => { if (!ok) failed.push(message); };
       const [left, right] = seen.players;
       if (width >= 768) {
-        assert.ok(left.frame.right <= right.frame.left && Math.abs(left.frame.top - right.frame.top) < 1
+        check(left.frame.right <= right.frame.left && Math.abs(left.frame.top - right.frame.top) < 1
           && Math.abs(left.frame.width - right.frame.width) < 1,
         'The players are not side by side at ' + width + ' px: ' + JSON.stringify([left.frame, right.frame]));
-        assert.ok(Math.abs(left.title.top - right.title.top) < 1 && Math.abs(left.caption.top - right.caption.top) < 1,
+        check(Math.abs(left.title.top - right.title.top) < 1 && Math.abs(left.caption.top - right.caption.top) < 1,
           'The titles or the captions of the two players are not level at ' + width + ' px: '
           + JSON.stringify({ titles: [left.title, right.title], captions: [left.caption, right.caption] }));
       } else {
-        assert.ok(left.frame.bottom <= right.frame.top && Math.abs(left.frame.left - right.frame.left) < 1,
+        check(left.frame.bottom <= right.frame.top && Math.abs(left.frame.left - right.frame.left) < 1,
           'The players are not stacked at ' + width + ' px: ' + JSON.stringify([left.frame, right.frame]));
       }
       for (const { id, frame, recording, key, title, call, lines } of seen.players) {
         for (const line of lines) {
-          assert.ok(line.line > 0 && line.height > 0 && line.height <= line.line * 1.6,
+          check(line.line > 0 && line.height > 0 && line.height <= line.line * 1.6,
             id + ': "' + line.words + '" is not one line at ' + width + ' px: ' + JSON.stringify(line));
         }
-        assert.ok(key.left >= frame.left && key.right <= frame.right && key.top >= frame.top && key.bottom <= frame.bottom
+        check(key.left >= frame.left && key.right <= frame.right && key.top >= frame.top && key.bottom <= frame.bottom
           && key.width >= 43.5 && key.height >= 43.5, id + "'s key is not a 44 px key inside its frame at " + width + ' px: ' + JSON.stringify(key));
-        assert.ok(key.bottom <= recording.top + 0.5 || key.top >= recording.bottom - 0.5
+        check(key.bottom <= recording.top + 0.5 || key.top >= recording.bottom - 0.5
           || key.right <= recording.left + 0.5 || key.left >= recording.right - 0.5,
         id + "'s key covers its recording at " + width + ' px: ' + JSON.stringify({ key, recording }));
-        assert.ok(Math.abs(recording.width - recording.height) < 1 && Math.abs(recording.width - frame.width) < 1,
+        check(Math.abs(recording.width - recording.height) < 1 && Math.abs(recording.width - frame.width) < 1,
           id + "'s recording is not a square as wide as its frame at " + width + ' px: ' + JSON.stringify({ recording, frame }));
         const beside = call.top < title.bottom && title.top < call.bottom && title.right <= call.left + 0.5;
         const under = call.top >= title.bottom - 0.5 && call.top <= title.bottom + 0.5;
-        assert.ok((beside || under) && Math.abs(call.right - frame.right) < 1,
+        check((beside || under) && Math.abs(call.right - frame.right) < 1,
           id + "'s call is neither on its title's row nor on the line under it, at its frame's right edge, at " + width + ' px: ' + JSON.stringify([title, call, frame]));
-        assert.ok(title.top >= frame.bottom - 0.5, id + "'s title is not under its frame at " + width + ' px');
-        assert.ok(call.height >= 43.5 && call.left >= 0 && call.right <= width, id + "'s call is cut or under 44 px at " + width + ' px');
+        check(title.top >= frame.bottom - 0.5, id + "'s title is not under its frame at " + width + ' px');
+        check(call.height >= 43.5 && call.left >= 0 && call.right <= width, id + "'s call is cut or under 44 px at " + width + ' px');
       }
-      assert.deepEqual(seen.small, [], 'Words under 14 px at ' + width + ' px');
-      assert.equal(seen.page, width, 'The page scrolls sideways at ' + width + ' px');
+      check(seen.small.length === 0, 'Words under 14 px at ' + width + ' px: ' + JSON.stringify(seen.small));
+      check(seen.page === width, 'The page scrolls sideways at ' + width + ' px: ' + seen.page);
+      assert.ok(failed.length === 0, failed.length + ' checks failed at ' + width + ' px:\n' + failed.join('\n'));
     });
   }
 

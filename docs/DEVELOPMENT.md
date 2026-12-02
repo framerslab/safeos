@@ -852,7 +852,9 @@ key inside its frame and clear of the recording's square, each title and each
 call is one line (its words at most 1.6 times its line-height tall), each call
 stands on its title's row or on the line under it at the frame's right edge,
 side by side the titles and the captions stand level,
-nothing in the players is under 14 px and the page does not scroll sideways;
+nothing in the players is under 14 px and the page does not scroll sideways
+(every one of these is read at a width before that width fails, and the
+failure names each that did not hold);
 with the text at 200 per cent each call stands on its title's row or under it; the
 viewport and a hidden page hold playback; a press, Enter and a tap do what the
 key reads; each recording loops; reduced motion, Save-Data, 2g and slow-2g
