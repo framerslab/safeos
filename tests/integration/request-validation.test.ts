@@ -66,6 +66,9 @@ describe('a request the schemas accept', () => {
     ['a cleared time zone', UpdateUserProfileSchema, 'body', settings({ quietHoursTimeZone: null }), settings({ quietHoursTimeZone: null })],
     ['a phone number for SMS', UpdateUserProfileSchema, 'body', settings({ smsNumber: '+15551234567' }), settings({ smsNumber: '+15551234567' })],
     ['a webhook', CreateWebhookSchema, 'body', webhook, webhook],
+    // Zod 4 hands on the address the URL parser read: no spaces around it and
+    // no tab or line break in it (zod's v4/core/schemas.js, $ZodURL).
+    ['a webhook address sent with spaces and a line break around it, without them', CreateWebhookSchema, 'body', { ...webhook, url: `  ${webhook.url}\n` }, webhook],
     ['a push subscription', PushSubscriptionSchema, 'body', { subscription: push }, { subscription: push }],
     ['a Telegram chat', TelegramConfigSchema, 'body', { chatId: '12345' }, { chatId: '12345' }],
     ['a phone number', SmsConfigSchema, 'body', { phoneNumber: '+15551234567' }, { phoneNumber: '+15551234567' }],
