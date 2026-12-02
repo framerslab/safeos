@@ -125,7 +125,12 @@ export type SetupRun = 'first' | 'again';
  * way the person came for; otherwise Motion and sound when an earlier finish
  * left Lost and Found with no pet, and the way last watched in every other
  * case. A refused write throws nothing and is held for the visit
- * (lib/visit-store).
+ * (lib/visit-store). For a device whose setup is done and that setup sends
+ * on, `lostFound` is whether the address is Lost and Found's row, not the
+ * saved answer: the person came for the way the row names this time, so
+ * Start watching from the home page or People's or Wildlife's row starts that
+ * way even when the saved answer is A lost pet, and Lost and Found's row
+ * brings Lost and Found back.
  */
 export function rememberStart(lostFound: boolean, named: WayId | null): void {
   const last = readLastWay();

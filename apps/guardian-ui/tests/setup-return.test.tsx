@@ -145,6 +145,27 @@ it("keeps the pet Lost and Found last watched when a device whose setup is done 
   expect(readLastWay()).toEqual({ way: 'lost-found', pet: 'mittens' });
 });
 
+// A device whose setup answer is A lost pet, sent from another way's row, came
+// for that way this time: the address wins over the saved answer, and the
+// Lost and Found row's address brings Lost and Found back.
+it.each([
+  ['/setup/?next=monitor', MOTION],
+  ['/setup/?next=security', 'Start watching uses People.'],
+  ['/setup/?next=wildlife', 'Start watching uses Wildlife.'],
+  ['/setup/?next=lost-found', LOST_FOUND],
+] as const)(
+  'a device whose setup answer is A lost pet, sent to %s, is sent on to the dashboard, whose start uses the way the address names',
+  async (address, line) => {
+    finishedSetup('pet', true);
+    rememberWay('lost-found');
+    openSetup(address);
+    await act(async () => {});
+    expect(mockRouter.replace).toHaveBeenCalledTimes(1);
+    expect(mockRouter.replace).toHaveBeenCalledWith('/dashboard/');
+    expect(dashboardLine()).toBe(line);
+  }
+);
+
 it('sends a device whose setup is done on to the dashboard when the browser refuses the write, and throws nothing', async () => {
   finishedSetup('pet');
   jest.spyOn(localStorage, 'setItem').mockImplementation(() => {

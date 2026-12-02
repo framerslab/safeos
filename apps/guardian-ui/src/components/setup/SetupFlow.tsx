@@ -60,8 +60,10 @@ export function SetupFlow(): JSX.Element {
 
   // A device whose setup is done is sent on to the dashboard, in place of
   // setup in the history; the way the address names becomes the way its
-  // Start watching uses (Lost and Found's row keeps the pet it watched). A
-  // refused write throws nothing and is held for the visit (lib/visit-store).
+  // Start watching uses (Lost and Found's row keeps the pet it watched). The
+  // address wins over a saved answer of A lost pet: the person came for the
+  // way the row names (lib/setup-answers, rememberStart). A refused write
+  // throws nothing and is held for the visit (lib/visit-store).
   const setUp = useSetupState();
   const finished = useRef(false);
   useEffect(() => {
