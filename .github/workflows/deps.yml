@@ -70,9 +70,10 @@ jobs:
         with:
           node-version: '20'
 
-      # The root resolves with --legacy-peer-deps, as every root install does:
-      # @framers/sql-storage-adapter 0.4 names better-sqlite3 ^12 as an
-      # optional peer and the server uses better-sqlite3 ^11.
+      # The root resolves with --legacy-peer-deps, as every root install does.
+      # Two packages name an optional peer in a version the server does not
+      # use: @framers/sql-storage-adapter 0.4 names better-sqlite3 ^12 (the
+      # server uses ^11) and openai 4 names zod ^3 (the server uses zod 4).
       - name: Resolve the root lockfile
         run: npm install --package-lock-only --ignore-scripts --legacy-peer-deps
 
