@@ -15,7 +15,7 @@ const failedMessage = 'This recording did not load. Its picture shows the moment
 
 // Each run's call into setup, under its own player. The addresses are setup's
 // own: it opens with the way named, and sends a device whose setup is done
-// straight on to that way's page.
+// straight on to the dashboard, whose Start watching then uses that way.
 const calls: Partial<Record<RunId, { href: string; words: string }>> = {
   'lost-found': { href: '/setup/?next=lost-found', words: 'Find your lost pet' },
   watching: { href: '/setup/?next=monitor', words: 'Start watching' },
