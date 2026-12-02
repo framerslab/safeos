@@ -544,7 +544,15 @@ has no release with the patched version, give it one with an
 entry in the root `package.json`. The root holds one: `engine.io-client` 6.6.8,
 which `socket.io-client` brings in, asks for `ws` ~8.21.0, and
 [GHSA-37g9-w4hg-h9qr](https://github.com/advisories/GHSA-37g9-w4hg-h9qr) is
-patched in `ws` 8.23.0, so the override gives it the root's own `ws`.
+patched in `ws` 8.23.0, so the override gives it the root's own `ws`. The web
+app holds four, each for a package that a parent pins below its patched
+release: `postcss` (Next.js 15 pins 8.4.31; the override gives it the app's own
+`postcss`), `protobufjs` (`onnx-proto` asks for 6.x), `sharp`
+(`@xenova/transformers` asks for 0.32) and `tar` (the Capacitor CLI 5 asks for
+6.x). The Capacitor CLI 5 reads a default export that `tar` 7 and 8 do not
+have, so its `cap add`, `cap sync`, `cap update` and `cap migrate` cannot
+unpack their templates with the patched `tar`; nothing in this repository runs
+them.
 
 npm 10 keeps a package that the committed lockfile already holds when an
 override for it is added, so the Lockfiles job's result would carry the old
