@@ -170,7 +170,7 @@ function pageWords(slug: UseSlug): UsePageWords {
         steps: [
           { head: ['Plug in the device that will watch.'], body: ['An old phone, tablet or laptop works. Set its screen to stay on.'] },
           { head: openAndPress, body: cameraAsk },
-          { head: ['Choose A baby at step ', USE_STEP, '.'], body: ['Setup shows the safe-sleep and cord guidance, then opens the watch.'] },
+          { head: ['Choose A baby at step ', USE_STEP, '.'], body: ['Setup shows the safe-sleep and cord guidance, then opens the dashboard, whose Start watching opens the watch.'] },
           {
             head: ['Place it ', { text: '3 feet (1 metre) or more', href: CORD_SAFETY_URL }, ' from the crib.'],
             body: ['Keep the device and its cord out of reach, with the whole sleep space in view.'],
@@ -239,7 +239,7 @@ function pageWords(slug: UseSlug): UsePageWords {
             body: ['Set its screen to stay on, out of direct sun, with the cable out of your pet’s reach.'],
           },
           { head: openAndPress, body: cameraAsk },
-          { head: ['Choose A pet at step ', USE_STEP, '.'], body: ['Setup then opens the watch.'] },
+          { head: ['Choose A pet at step ', USE_STEP, '.'], body: ['Setup then opens the dashboard.'] },
           { head: ['Point it where your pet spends its time.'], body: ['Bowls and bed in view work well.'] },
           { head: ['Press Start watching and leave the page open in front.'], body: ['When you are back, open History on that device.'] },
         ],
@@ -380,7 +380,7 @@ function pageWords(slug: UseSlug): UsePageWords {
             head: ['Plug in a spare phone, tablet or laptop where it can see the door.'],
             body: ['Point it at the door your pet left by, or the step it would come back to, from above if you can.'],
           },
-          { head: openAndPress, body: [...cameraAsk, ' A lost pet is chosen at step ', USE_STEP, '.'] },
+          { head: openAndPress, body: [...cameraAsk, ' A lost pet is chosen at step ', USE_STEP, '. Setup then opens the dashboard; with no pet saved, its Start watching opens the Lost and Found page.'] },
           {
             head: ['Add ', numberWord(N.petPhotosMin), ' to ', numberWord(N.petPhotosMax), ' photos of your pet.'],
             body: ['Crop each photo close to your pet: the background counts too.'],
@@ -469,7 +469,7 @@ function pageWords(slug: UseSlug): UsePageWords {
             head: ['Plug in the device and open safeos.sh.'],
             body: ['Press ', setupLabel, ' and allow the camera and microphone at step ', CAMERA_STEP, '.'],
           },
-          { head: ['An empty place is chosen at step ', USE_STEP, '.'], body: ['Setup then opens Wildlife.'] },
+          { head: ['An empty place is chosen at step ', USE_STEP, '.'], body: ['Setup then opens the dashboard, whose Start watching opens Wildlife.'] },
           { head: ['Press Download detection model.'], body: ['It downloads ', N.modelMb, ' MB from Google’s storage, then runs with no connection.'] },
           { head: ['Press Start Monitoring.'], body: ['Each sighting is saved with its picture in this browser, up to ', N.maxWildlife, ' by default.'] },
         ],

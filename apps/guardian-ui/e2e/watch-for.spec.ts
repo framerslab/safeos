@@ -815,7 +815,10 @@ test('setup run again, finished with no other press, keeps a baby device’s use
   await page.getByRole('button', { name: 'Continue without the camera', exact: true }).click();
   await expect(page.getByRole('heading', { level: 1, name: 'What is it watching?' })).toBeVisible();
   await expect(page.getByRole('radio', { name: 'A lost pet', exact: true })).toBeChecked();
-  await page.getByRole('button', { name: 'Open Lost and Found', exact: true }).click();
+  await page.getByRole('button', { name: 'Open the dashboard', exact: true }).click();
+  await expect(page).toHaveURL(/\/dashboard\/$/);
+  await expect(page.locator('#dash-line')).toHaveText(/^Start watching uses Lost and Found\. Add your pet’s photos first\./);
+  await page.locator('.dash-key-place').getByRole('button', { name: 'Start watching', exact: true }).click();
   await expect(page).toHaveURL(/\/lost-found\/$/);
 
   // The device is a baby device with Lost and Found on, as it was.

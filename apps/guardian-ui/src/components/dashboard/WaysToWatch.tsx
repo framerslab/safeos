@@ -8,7 +8,8 @@
  * for (never a person), People's line follows the number of people allowed,
  * and a square stands before the name of the way Start watching uses. Before
  * setup, and before the device is read, each row opens setup with its way
- * named; setup sends a device already set up on to that way. Offline, People and
+ * named; setup sends a device already set up on to the dashboard, whose
+ * Start watching then uses that way. Offline, People and
  * Wildlife say they need a connection until their detection model is on this
  * device.
  *

@@ -33,8 +33,9 @@ export interface OnboardingState {
   /**
    * Lost & Found is chosen: in setup, where it saves the pet use, on the
    * watch's Watch for, and by the Lost & Found page's start key. Setup run
-   * again shows it chosen and ends on Lost & Found, and the watch opens with
-   * Lost and Found, so setup and the watch show the same choice.
+   * again shows it chosen and ends on the dashboard, whose Start watching
+   * uses Lost and Found, and the watch opens with Lost and Found, so setup
+   * and the watch show the same choice.
    */
   lostFoundChosen: boolean;
 

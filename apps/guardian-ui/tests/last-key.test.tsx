@@ -2,8 +2,8 @@
 /**
  * Setup's last key
  *
- * The key names the page it opens, and while the page opens it says so and
- * waits; a refused write is said above it from its status region. On a phone
+ * The key reads Open the dashboard whatever row opened setup, and while the
+ * dashboard opens it says so and waits; a refused write is said above it from its status region. On a phone
  * the key stands in a bar fixed to the foot, and the page's foot is kept clear
  * of it; from 768 px the bar leaves.
  */
@@ -11,7 +11,6 @@
 import React from 'react';
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { LastKey, type LastKeyProps } from '@/components/setup/LastKey';
-import { WAYS, type WayId } from '@/lib/app-routes';
 
 const words = (element: Element | null | undefined) =>
   (element?.textContent || '').replace(/’/g, "'").replace(/ /g, ' ').replace(/\s+/g, ' ').trim();
@@ -40,7 +39,7 @@ function fire(matches: boolean) {
   act(() => listeners.forEach((listener) => listener({ matches })));
 }
 
-const key = (props: Partial<LastKeyProps> = {}) => render(<LastKey way={null} state="rest" onPress={onPress} {...props} />);
+const key = (props: Partial<LastKeyProps> = {}) => render(<LastKey state="rest" onPress={onPress} {...props} />);
 
 beforeEach(() => {
   wide = false;
@@ -55,21 +54,14 @@ afterEach(() => {
 });
 
 describe("setup's last key", () => {
-  it.each([
-    [null, 'Open dashboard', 'Opening the dashboard…'],
-    ['monitor', 'Open Motion and sound', 'Opening Motion and sound…'],
-    ['lost-found', 'Open Lost and Found', 'Opening Lost and Found…'],
-    ['security', 'Open People', 'Opening People…'],
-    ['wildlife', 'Open Wildlife', 'Opening Wildlife…'],
-  ] as const)('names the destination for %s', (id: WayId | null, rest, opening) => {
-    const way = id ? WAYS.find((each) => each.id === id) ?? null : null;
-    const first = key({ way });
-    const button = screen.getByRole('button', { name: rest });
+  it('reads Open the dashboard, and Opening the dashboard… while it opens', () => {
+    const first = key();
+    const button = screen.getByRole('button', { name: 'Open the dashboard' });
     expect(button.hasAttribute('aria-busy')).toBe(false);
     first.unmount();
-    key({ way, state: 'opening' });
+    key({ state: 'opening' });
     const waiting = screen.getByRole('button');
-    expect(words(waiting)).toBe(opening);
+    expect(words(waiting)).toBe('Opening the dashboard…');
     expect(waiting.getAttribute('aria-busy')).toBe('true');
     expect(waiting.getAttribute('aria-disabled')).toBe('true');
     expect(waiting.classList.contains('setup-key--waiting')).toBe(true);
@@ -92,7 +84,7 @@ describe("setup's last key", () => {
     const { rerender } = key();
     fireEvent.click(screen.getByRole('button'));
     expect(onPress).toHaveBeenCalledTimes(1);
-    rerender(<LastKey way={null} state="unsaved" onPress={onPress} />);
+    rerender(<LastKey state="unsaved" onPress={onPress} />);
     fireEvent.click(screen.getByRole('button'));
     expect(onPress).toHaveBeenCalledTimes(2);
   });
