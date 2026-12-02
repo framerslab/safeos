@@ -174,7 +174,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Fixed
 - The integration guides keep " | SafeOS Guardian" after their titles: Help's layout set its title as a plain string, which hands its children no template, so the guides showed their bare names in a tab and a search result. The layout passes the root template on.
 - A title too wide for a search result with " | SafeOS Guardian" after it (How it works and the seven posts) stands alone, so the result shows it whole; the home page keeps the name after its title.
-- How it works' description is 156 characters and the first post's 145, so a result shows each whole.
+- How it works' description and four posts' descriptions were 161 to 206 characters; each is 160 or fewer, so a result shows it whole.
 - The integration guides say what the code does: the Ollama guide says the server refuses the web app's frames, since their message names no stream; the push guide says the web app makes no push subscription, that its notifications come from the open page, and that a client posts its subscription to `POST /api/notifications/subscribe`; and Integrations says each one belongs to the server a person runs, with the web app's alerts coming from the open page.
 - No page links `/safari-pinned-tab.svg`, a file the site never had.
 - The README's first line says what SafeOS does (motion and sound alerts from an old phone, tablet or laptop, Lost and Found, People and Wildlife), and its badges read CI, coverage, the version, the licence and the TypeScript version from the repository.

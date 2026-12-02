@@ -38,10 +38,10 @@ export const PAGE_LAST_CHANGED: Record<string, string> = {
   '/help/integrations/ollama': '2026-12-02',
   '/blog/object-detection-in-the-browser': '2026-12-01',
   '/blog/webcam-motion-detection-javascript': '2026-12-01',
-  '/blog/image-similarity-by-colour-and-edges': '2026-12-01',
+  '/blog/image-similarity-by-colour-and-edges': '2026-12-02',
   '/blog/how-a-pwa-works-offline': '2026-11-28',
-  '/blog/self-hosted-camera-ai-ollama': '2026-11-28',
-  '/blog/playwright-fake-camera-ci': '2026-11-28',
+  '/blog/self-hosted-camera-ai-ollama': '2026-12-02',
+  '/blog/playwright-fake-camera-ci': '2026-12-02',
   '/blog/how-safeos-guardian-works': '2026-12-02',
 };
 
