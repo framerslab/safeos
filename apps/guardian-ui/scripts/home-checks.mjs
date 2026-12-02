@@ -572,7 +572,7 @@ export async function checkHomePage(browser, baseUrl, outDir) {
         'Scripts off: each player shows its own poster in ' + look + ': ' + seen.posters.join(', '));
       expect(seen.labels.join(',') === runRecord.runs.map(({ key }) => key).join(','), 'Scripts off: every run title shows: ' + seen.labels.join(', '));
       expect(seen.captions.join(' | ') === runRecord.runs.map(({ description }) => description).join(' | '), 'Scripts off: every run caption shows');
-      expect(seen.calls.join(' | ') === [...CALLS, ...PEOPLE_CALLS].map(([words, way]) => `${words} /setup/?next=${way}`).join(' | ')
+      expect(seen.calls.join(' | ') === [...CALLS, ...PEOPLE_CALLS].map(([words, way]) => `${words} /dashboard/?way=${way}`).join(' | ')
         && plain(seen.people) === PEOPLE_LINE, `calls, scripts off, ${look}: the links are ${seen.calls.join(' | ')} and the line reads "${seen.people}"`);
       expect(seen.steps === 0, `players, scripts off, ${look}: ${seen.steps} step keys show`);
       // A disclosure opens with scripts off.
@@ -1324,7 +1324,8 @@ export async function checkHomePage(browser, baseUrl, outDir) {
           const { key, frame } = player;
           expect(key && frame && key.left >= frame.left - 0.5 && key.right <= frame.right + 0.5
             && key.top >= frame.top - 0.5 && key.bottom <= frame.bottom + 0.5 && key.width >= 43.5 && key.height >= 43.5
-            && ['Play', 'Pause'].includes(key.words) && key.label === `${key.words} ${player.title}`,
+            && ((key.words === 'Play example' && key.label === `Play the ${player.title} example`)
+              || (key.words === 'Pause' && key.label === `Pause ${player.title}`)),
           `both demos ${at}: ${player.id}'s key is ${JSON.stringify(key)} in a frame at ${JSON.stringify(frame)}`);
           // Every corner of both recordings holds words in some frame, so the
           // key covers no part of the recording at all.
@@ -1492,7 +1493,7 @@ export async function checkHomePage(browser, baseUrl, outDir) {
         await visit(page);
         const at = `at ${width} px, ${look}`;
         const seen = await page.evaluate(readCalls);
-        const wanted = CALLS.map(([words, way]) => `${words} /setup/?next=${way}`).join(' | ');
+        const wanted = CALLS.map(([words, way]) => `${words} /dashboard/?way=${way}`).join(' | ');
         const got = seen.calls.map(({ words, href }) => `${words} ${href}`).join(' | ');
         expect(got === wanted, `calls ${at}: the calls read ${got || 'nothing'}`);
         expect(seen.players.map(({ id }) => id).join(',') === runRecord.runs.map(({ id }) => id).join(','), `calls ${at}: the players are ${seen.players.map(({ id }) => id).join(', ')}`);
@@ -1520,7 +1521,7 @@ export async function checkHomePage(browser, baseUrl, outDir) {
           expect(seen.line.size >= 16 && seen.line.ink === seen.captionInk, `People line ${at}: ${seen.line.size} px in ${seen.line.ink}, the caption is ${seen.captionInk}`);
           const most = width >= 1280 ? 2 : width >= 768 ? 2 : 3;
           expect(seen.line.rows >= 1 && seen.line.rows <= most, `People line ${at}: ${seen.line.rows} lines, at most ${most}`);
-          expect(seen.line.links.map(({ words, href }) => `${words} ${href}`).join(' | ') === PEOPLE_CALLS.map(([words, way]) => `${words} /setup/?next=${way}`).join(' | '),
+          expect(seen.line.links.map(({ words, href }) => `${words} ${href}`).join(' | ') === PEOPLE_CALLS.map(([words, way]) => `${words} /dashboard/?way=${way}`).join(' | '),
             `People line ${at}: its links read ${seen.line.links.map(({ words, href }) => `"${words}" to ${href}`).join(', ')}`);
           for (const link of seen.line.links) {
             expect(link.targets.length > 0 && link.targets.every((height) => height >= 43.5),
@@ -1538,32 +1539,41 @@ export async function checkHomePage(browser, baseUrl, outDir) {
     }
   }
 
-  // Each call opens setup with its way named. A device whose setup is done is
-  // sent on to the dashboard, whose Start watching then uses that way.
+  // Each call opens the dashboard with its way named, on a new device and on
+  // a device whose setup is done. The dashboard takes the query out of the
+  // address and its line names the way; on a new device its key reads Start
+  // watching and the line says the browser will ask for the camera.
+  const ASKS = 'Your browser will ask you to allow the camera and microphone.';
+  const dashboardLine = async (page) => {
+    const line = page.locator('#dash-line');
+    await line.filter({ hasText: /Start watching uses/ }).waitFor({ timeout: 10_000 }).catch(() => {});
+    return plain(await line.innerText({ timeout: 2_000 }).catch(() => ''));
+  };
   for (const [words, way, startLine] of [...CALLS, ...PEOPLE_CALLS]) {
-    await open({ name: `calls, "${words}"`, width: 390 }, async (page) => {
-      await visit(page);
-      await Promise.all([
-        page.waitForURL((url) => /^\/setup\/?$/.test(url.pathname) && url.searchParams.get('next') === way, { timeout: 15_000 }),
-        page.locator('.home-runs').getByRole('link', { name: words, exact: true }).click(),
-      ]);
-      await page.getByRole('heading', { level: 1, name: 'Use this device to watch a place', exact: true }).waitFor({ timeout: 15_000 });
-    });
-    await open({ name: `calls, setup done, "${words}"`, width: 390 }, async (page) => {
-      await visit(page);
-      await page.getByText('Setup is done on this device.', { exact: true }).waitFor({ timeout: 10_000 });
-      const call = page.locator('.home-runs').getByRole('link', { name: words, exact: true });
-      const href = await call.getAttribute('href');
-      expect(href === `/setup/?next=${way}`, `calls, setup done: "${words}" opens ${href}`);
-      await Promise.all([
-        page.waitForURL((url) => url.pathname.replace(/\/$/, '') === '/dashboard', { timeout: 15_000 }),
-        call.click(),
-      ]);
-      const line = page.locator('#dash-line');
-      await line.filter({ hasText: /Start watching uses|Set up this device first/ }).waitFor({ timeout: 10_000 }).catch(() => {});
-      const said = plain(await line.innerText({ timeout: 2_000 }).catch(() => ''));
-      expect(said.startsWith(startLine), `calls, setup done: after "${words}" the dashboard says "${said}"`);
-    }, { setupDone: true });
+    for (const setupDone of [false, true]) {
+      const state = setupDone ? 'setup done' : 'first visit';
+      await open({ name: `calls, ${state}, "${words}"`, width: 390 }, async (page) => {
+        await visit(page);
+        if (setupDone) await page.getByText('Setup is done on this device.', { exact: true }).waitFor({ timeout: 10_000 });
+        const call = page.locator('.home-runs').getByRole('link', { name: words, exact: true });
+        const href = await call.getAttribute('href');
+        expect(href === `/dashboard/?way=${way}`, `calls, ${state}: "${words}" opens ${href}`);
+        await Promise.all([
+          page.waitForURL((url) => url.pathname.replace(/\/$/, '') === '/dashboard', { timeout: 15_000 }),
+          call.click(),
+        ]);
+        const said = await dashboardLine(page);
+        const wanted = setupDone ? startLine : `${startLine} ${ASKS}`;
+        expect(said === wanted, `calls, ${state}: after "${words}" the dashboard says "${said}", not "${wanted}"`);
+        const search = await page.waitForFunction(() => window.location.search === '', null, { timeout: 5_000 })
+          .then(() => '', () => new URL(page.url()).search);
+        expect(search === '', `calls, ${state}: after "${words}" the address keeps ${search}`);
+        const key = page.locator('main.dash .dash-key-place').getByRole('button', { name: 'Start watching', exact: true });
+        expect((await key.count()) === 1, `calls, ${state}: after "${words}" the dashboard's key is not Start watching`);
+        expect((await page.getByRole('heading', { level: 1, name: 'Use this device to watch a place', exact: true }).count()) === 0,
+          `calls, ${state}: "${words}" shows setup`);
+      }, { setupDone });
+    }
   }
 
   // The start key opens setup; the words that left the page are gone.
@@ -1737,7 +1747,7 @@ export async function checkHomePage(browser, baseUrl, outDir) {
     same(seen.h2s, [WAYS_HEADING, 'One device does the watching and the alerting', 'What people set it up for', 'Free on safeos.sh, with the code in the open'], 'home section order');
     same(seen.benefits, [], 'benefit headings');
     expect(/^COCO-SSD on TensorFlow\.js · \d+\.\d+ MB, after you agree$/.test(seen.model) && seen.wildlifeModel === seen.model, `model card tags: ${seen.model}, ${seen.wildlifeModel}`);
-    same(seen.useLinks, ['monitor', 'monitor', 'monitor', 'lost-found', 'wildlife'].map((way) => `/setup/?next=${way}`), 'home setup destinations');
+    same(seen.useLinks, ['monitor', 'monitor', 'monitor', 'lost-found', 'wildlife'].map((way) => `/dashboard/?way=${way}`), 'home use card destinations');
     expect(seen.noteLink === 'https://github.com/framerslab/safeos/blob/master/docs/DEPLOYMENT.md#option-b-full-stack-deployment', `server guide: ${seen.noteLink}`);
     expect(seen.codeLink === 'https://github.com/framerslab/safeos/tree/master/apps/guardian-ui/src/lib', `detection code: ${seen.codeLink}`);
     expect(seen.qr === 'QR code for https://safeos.sh/', `device: QR alternative text is "${seen.qr}"`);

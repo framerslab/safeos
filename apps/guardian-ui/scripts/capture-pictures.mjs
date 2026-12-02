@@ -1497,10 +1497,13 @@ async function reachCameraStep(page) {
 
 async function checkHomeUseSetup(browser, baseUrl) {
   let failures = 0;
-  // From each use's key on the home page, through setup's two steps with the
-  // camera left off, to the dashboard, whose start line names the use's way,
-  // and from its Start watching to that way's page. Lost and Found's row
-  // shows A lost pet chosen with no press; wildlife's shows none.
+  // From each use's key on the home page to the dashboard, whose start line
+  // names the use's way. On this new device with no camera, its Start
+  // watching says what setup says and offers Open setup with the way named;
+  // setup's two steps with the camera left off end on the dashboard, and its
+  // Start watching opens that way's page. Lost and Found's setup shows A lost
+  // pet chosen with no press; wildlife's is answered A pet.
+  const asks = 'Your browser will ask you to allow the camera and microphone.';
   for (const [start, line, way, choose] of [
     ['Set it up for a lost pet', 'Start watching uses Lost and Found. Add your pet’s photos first.', 'lost-found', null],
     ['Set it up for wildlife', 'Start watching uses Wildlife.', 'wildlife', 'A pet'],
@@ -1514,8 +1517,19 @@ async function checkHomeUseSetup(browser, baseUrl) {
       const key = page.locator('#uses').getByRole('link', { name: start, exact: true });
       if (!(await key.isVisible())) throw new Error(`${start} missing`);
       await Promise.all([
-        page.waitForURL((url) => url.pathname === '/setup/' && url.searchParams.get('next') === way, { timeout: 10_000 }),
+        page.waitForURL((url) => url.pathname === '/dashboard/', { timeout: 10_000 }),
         key.click(),
+      ]);
+      const first = page.locator('#dash-line');
+      await first.filter({ hasText: `${line} ${asks}` }).waitFor({ timeout: 10_000 });
+      await page.locator('.dash-key-place').getByRole('button', { name: 'Start watching', exact: true }).click({ timeout: 10_000 });
+      await page.getByText('No camera was found on this device. Connect one, then press Try again.', { exact: true }).waitFor({ timeout: 10_000 });
+      const open = page.locator('main.dash').getByRole('link', { name: 'Open setup', exact: true });
+      const href = await open.getAttribute('href', { timeout: 5_000 });
+      if (href !== `/setup/?next=${way}`) throw new Error(`Open setup leads to ${href}, not /setup/?next=${way}`);
+      await Promise.all([
+        page.waitForURL((url) => url.pathname === '/setup/' && url.searchParams.get('next') === way, { timeout: 10_000 }),
+        open.click(),
       ]);
       const step = page.locator('#main-content main');
       await step.getByRole('heading', { level: 1, name: 'Use this device to watch a place', exact: true }).waitFor({ timeout: 20_000 });
@@ -1536,7 +1550,7 @@ async function checkHomeUseSetup(browser, baseUrl) {
         page.waitForURL((url) => url.pathname === `/${way}/`, { timeout: 20_000 }),
         page.locator('.dash-key-place').getByRole('button', { name: 'Start watching', exact: true }).click({ timeout: 10_000 }),
       ]);
-      console.log(`checked home setup: ${start} led to the dashboard ("${line}") and its Start watching to /${way}/`);
+      console.log(`checked home start: ${start} led to the dashboard ("${line}"), with no camera to Open setup, and from setup's end its Start watching to /${way}/`);
     } catch (err) {
       failures += 1;
       console.error(`failed home setup: ${err.message}`);

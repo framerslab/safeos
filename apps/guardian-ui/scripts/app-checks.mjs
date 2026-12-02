@@ -3096,11 +3096,13 @@ export async function checkApp(browser, baseUrl, outDir) {
   // ---------------------------------------------------------------------------
   // One page on every device: whether it watches and its one key, the four
   // ways to watch, and the alerts since the person last looked. Before setup
-  // the key is Start setup and each row opens setup with its way named; the
-  // page never forwards to setup and nothing opens over it.
+  // the key is Start watching too, and does setup's camera step first; each
+  // row opens setup with its way named; the page never forwards to setup and
+  // nothing opens over it.
 
   const STATEMENT = 'SafeOS adds an alert. It does not replace a person nearby. A phone or a browser can sleep, lose power or drop the camera, so stay within reach.';
-  const BEFORE_SETUP = 'Set up this device first. Setup asks for the camera and the microphone.';
+  const ASKS = 'Your browser will ask you to allow the camera and microphone.';
+  const BEFORE_SETUP = `Start watching uses Motion and sound. ${ASKS}`;
   const MOTION_LINE = 'Start watching uses Motion and sound.';
   const NOTHING_NEW = 'Nothing new since you last looked.';
   const FORGETS = 'This browser forgets SafeOS when the window closes. Your settings and alerts last for this visit.';
@@ -3133,9 +3135,10 @@ export async function checkApp(browser, baseUrl, outDir) {
     await dashRead(page);
   };
   const startKey = (page) => page.locator('.dash-key-place .dash-key');
-  // The dashboard's own Start setup. Before setup the footer's start link
-  // reads Start setup too, so a walk names the one it presses.
-  const setupKey = (page) => page.locator('main.dash').getByRole('link', { name: 'Start setup', exact: true });
+  // Before setup the dashboard's key reads Start watching and does setup's
+  // camera step there; setup itself is the footer's Start setup.
+  const firstKey = (page) => page.locator('main.dash .dash-key-place').getByRole('button', { name: 'Start watching', exact: true });
+  const setupKey = (page) => page.locator('.app-shell__footer').getByRole('link', { name: 'Start setup', exact: true });
   // The key's words, its aria-disabled and how it is drawn.
   const keyState = (page) => page.evaluate(() => {
     const key = document.querySelector('.dash-key-place .dash-key');
@@ -4353,11 +4356,13 @@ export async function checkApp(browser, baseUrl, outDir) {
       const seen = await page.evaluate(() => {
         const words = (el) => (el ? (el.textContent || '').replace(/’/g, "'").replace(/\s+/g, ' ').trim() : null);
         const setup = [...document.querySelectorAll('main.dash a')].find((a) => words(a) === 'Start setup');
+        const key = document.querySelector('.dash-key-place .dash-key');
         const shown = (el) => !!el && el.getBoundingClientRect().height > 0;
         return {
           h1: words(document.querySelector('main.dash h1')),
           line: words(document.getElementById('dash-line')),
           setup: setup ? setup.getAttribute('href') : null,
+          key: key ? `${key.tagName} ${words(key)}` : null,
           rows: [...document.querySelectorAll('section.ways li.way a')].map((a) => a.getAttribute('href')),
           header: shown(document.querySelector('header.app-header')),
           footer: shown(document.querySelector('.app-shell__footer footer')),
@@ -4366,7 +4371,7 @@ export async function checkApp(browser, baseUrl, outDir) {
       const errors = raised.length ? `; the page raised ${raised.map((message) => `"${message}"`).join(', ')}` : '; the page raised no error';
       check(seen.h1 === 'Not watching', `three seconds on the heading reads "${seen.h1}", not "Not watching"${errors}`);
       check(seen.line === BEFORE_SETUP, `three seconds on the line reads "${seen.line}", not "${BEFORE_SETUP}"${errors}`);
-      check(seen.setup === '/setup/', `three seconds on Start setup ${seen.setup ? `leads to ${seen.setup}` : 'is not there'}${errors}`);
+      check(seen.key === 'BUTTON Start watching' && seen.setup === null, `three seconds on the key is ${seen.key || 'not there'}${seen.setup ? ` and Start setup leads to ${seen.setup}` : ''}${errors}`);
       const wanted = WAY_IDS.map((way) => `/setup/?next=${way}`).join(', ');
       check(seen.rows.join(', ') === wanted, `three seconds on the rows lead to ${seen.rows.join(', ') || 'nothing'}, not ${wanted}${errors}`);
       check(seen.header && seen.footer, `three seconds on the page shows ${seen.header ? 'the' : 'no'} header and ${seen.footer ? 'the' : 'no'} footer${errors}`);
@@ -4515,7 +4520,7 @@ export async function checkApp(browser, baseUrl, outDir) {
         const element = document.querySelector('.dash-key-place .dash-key');
         return element ? { words: element.textContent.trim(), described: element.getAttribute('aria-describedby') } : null;
       });
-      const wanted = state === 'new' ? 'Start setup' : 'Start watching';
+      const wanted = 'Start watching';
       check(!!key && key.words === wanted, `${when}the key reads "${key ? key.words : 'nothing'}", not "${wanted}"`);
       check(!!key && key.described === 'dash-line', `${when}the key's aria-describedby is ${key ? key.described : 'not there'}, not dash-line`);
       const ways = await page.evaluate(() => {
@@ -5326,10 +5331,12 @@ export async function checkApp(browser, baseUrl, outDir) {
     const seen = await page.evaluate(() => {
       const words = (el) => (el ? (el.textContent || '').replace(/’/g, "'").replace(/\s+/g, ' ').trim() : null);
       const setup = [...document.querySelectorAll('main.dash a')].find((a) => words(a) === 'Start setup');
+      const key = document.querySelector('.dash-key-place .dash-key');
       return {
         h1: words(document.querySelector('main.dash h1')),
         line: words(document.getElementById('dash-line')),
         setup: setup ? setup.getAttribute('href') : null,
+        key: key ? `${key.tagName} ${words(key)}` : null,
         statement: words(document.querySelector('.dash-statement')),
         rows: [...document.querySelectorAll('section.ways li.way')].map((li) => words(li.querySelector('.way__name'))),
         squares: document.querySelectorAll('section.ways .way__square').length,
@@ -5338,7 +5345,8 @@ export async function checkApp(browser, baseUrl, outDir) {
     });
     check(seen.h1 === 'Not watching', `${when}the heading reads "${seen.h1}", not "Not watching"`);
     check(seen.line === BEFORE_SETUP, `${when}the line reads "${seen.line}", not "${BEFORE_SETUP}"`);
-    check(seen.setup === '/setup/', `${when}Start setup ${seen.setup ? `leads to ${seen.setup}` : 'is not there'}`);
+    check(seen.key === 'BUTTON Start watching', `${when}the key is ${seen.key || 'not there'}, not the button Start watching`);
+    check(seen.setup === null, `${when}the dashboard offers Start setup to ${seen.setup}`);
     check(seen.statement === plain(STATEMENT), `${when}the statement reads "${seen.statement}"`);
     check(seen.rows.join(', ') === WAY_ROWS.join(', '), `${when}the rows read ${seen.rows.join(', ')}`);
     check(seen.squares === 0, `${when}${seen.squares} rows hold a square`);
@@ -5355,13 +5363,76 @@ export async function checkApp(browser, baseUrl, outDir) {
     }, { state: 'new' });
   }
 
+  // ----- A start call opens the dashboard -----
+  // Each call on the home page opens /dashboard/?way=<way>. The dashboard
+  // takes the query out of the address and its line names the way. On a new
+  // device its key reads Start watching: a press asks for the camera (the
+  // walk's own), records setup and opens the way, as Start watching does on
+  // a set-up device. The dashboard after the first two calls on a new device
+  // is pictured at 390 and 1280 px in both looks.
+  const CALL_WAYS = [
+    ['Watch for your lost pet', 'lost-found', "Start watching uses Lost and Found. Add your pet's photos first.", '/lost-found'],
+    ['Start watching', 'monitor', MOTION_LINE, '/monitor'],
+    ['set up People', 'security', 'Start watching uses People.', '/security'],
+    ['Wildlife', 'wildlife', 'Start watching uses Wildlife.', '/wildlife'],
+  ];
+  const fromCall = async (page, check, words, way) => {
+    await visit(page, '/');
+    const call = page.locator('.home-runs').getByRole('link', { name: words, exact: true });
+    const href = await call.getAttribute('href', { timeout: 15_000 }).catch(() => null);
+    check(href === `/dashboard/?way=${way}`, `"${words}" leads to ${href}, not /dashboard/?way=${way}`);
+    await call.click();
+    await reaches(page, '/dashboard', 15_000);
+    check(pathOf(page) === '/dashboard', `"${words}" opened ${pathOf(page)}, not /dashboard`);
+    await stateShown(page);
+    await dashRead(page);
+    const dropped = await page.waitForFunction(() => window.location.search === '', null, { timeout: 5_000 }).then(() => true, () => false);
+    check(dropped, `after "${words}" the address keeps ${new URL(page.url()).search}`);
+  };
+  for (const [words, way, said, to] of CALL_WAYS) {
+    const pictured = way === 'lost-found' || way === 'monitor';
+    for (const width of pictured ? [390, 1280] : [390]) {
+      for (const look of pictured ? LOOKS : ['light']) {
+        await open({ name: `a start call, "${words}"`, width, look, reducedMotion: 'reduce' }, async (page, context, check) => {
+          await fromCall(page, check, words, way);
+          const line = await lineOf(page);
+          check(line === `${said} ${ASKS}`, `on a new device the line reads "${line}", not "${said} ${ASKS}"`);
+          const key = firstKey(page);
+          check((await key.count()) === 1, 'on a new device the key is not Start watching');
+          if (pictured) {
+            await page.evaluate(() => document.fonts.ready);
+            await page.screenshot({ path: path.join(outDir, `call-dashboard-${way}-${width}-${look}.png`), fullPage: true });
+          }
+          if (width !== 390 || look !== 'light') return;
+          await pressTo(page, key, to, 30_000);
+          check(pathOf(page) === to, `the key's press opened ${pathOf(page)}, not ${to}`);
+          const asked = await page.evaluate(() => (window.__camera ? window.__camera.asked : []));
+          check(asked.length >= 1 && asked[0].audio === true, `the key asked for ${JSON.stringify(asked[0] || 'nothing')}, not the camera and the microphone`);
+          const record = await page.evaluate(() => {
+            try { return JSON.parse(localStorage.getItem('safeos-onboarding') || 'null')?.state ?? null; } catch (e) { return null; }
+          });
+          const use = way === 'lost-found' || way === 'monitor' ? 'pet' : 'security';
+          check(!!record && record.isComplete === true && record.selectedScenario === use && record.lostFoundChosen === (way === 'lost-found'),
+            `the press saved setup as ${JSON.stringify(record && { isComplete: record.isComplete, use: record.selectedScenario, lostFound: record.lostFoundChosen })}`);
+        }, { state: 'new', script: FAKE_CAMERA });
+      }
+    }
+    await open({ name: `a start call, setup done, "${words}"`, width: 390, look: 'light', reducedMotion: 'reduce' }, async (page, context, check) => {
+      await fromCall(page, check, words, way);
+      const line = await lineOf(page);
+      check(line === said, `on a set-up device the line reads "${line}", not "${said}"`);
+      const key = await page.locator('.dash-key-place .dash-key').innerText().then(plain).catch(() => 'nothing');
+      check(key === 'Start watching', `on a set-up device the key reads "${key}"`);
+    });
+  }
+
   const DAMAGED_SETUP = () => { localStorage.setItem('safeos-onboarding', '{bad'); };
   for (const look of LOOKS) {
     await open({ name: 'before setup, a damaged record', width: 390, look }, async (page, context, check) => {
       await openDash(page);
       await checkBeforeSetup(page, check);
       await pressTo(page, setupKey(page), '/setup', 15_000);
-      check(pathOf(page) === '/setup', `Start setup opened ${pathOf(page)}, not /setup`);
+      check(pathOf(page) === '/setup', `the footer's Start setup opened ${pathOf(page)}, not /setup`);
     }, { state: 'new', script: DAMAGED_SETUP });
   }
 
@@ -5373,7 +5444,7 @@ export async function checkApp(browser, baseUrl, outDir) {
       await dashRead(page);
       await checkBeforeSetup(page, check, 'offline ');
       await pressTo(page, setupKey(page), '/setup', 15_000);
-      check(pathOf(page) === '/setup', `offline Start setup opened ${pathOf(page)}, not /setup`);
+      check(pathOf(page) === '/setup', `offline the footer's Start setup opened ${pathOf(page)}, not /setup`);
       const first = await heading(page, STEP1_H1).waitFor({ timeout: 15_000 }).then(() => true, () => false);
       check(first, `offline setup does not show "${STEP1_H1}" from the installed copy`);
     }, { state: 'new' });
@@ -5400,11 +5471,11 @@ export async function checkApp(browser, baseUrl, outDir) {
       });
       check(Math.abs(held.height - 52) <= 0.5, `while the script is held the key's place is ${held.height} px tall, not 52`);
       check(held.empty, "while the script is held the key's place is not empty");
-      const came = await page.locator('.dash-key-place').getByRole('link', { name: 'Start setup', exact: true }).waitFor({ timeout: 30_000 }).then(() => true, () => false);
-      check(came, "Start setup did not come into the key's place");
+      const came = await firstKey(page).waitFor({ timeout: 30_000 }).then(() => true, () => false);
+      check(came, "Start watching did not come into the key's place");
       if (!came) return;
       const top = await page.evaluate(() => document.querySelector('.dash-key-place').getBoundingClientRect().top);
-      check(Math.abs(top - held.top) <= 28, `the key's place moved ${Math.abs(top - held.top).toFixed(1)} px when Start setup came, more than one body line`);
+      check(Math.abs(top - held.top) <= 28, `the key's place moved ${Math.abs(top - held.top).toFixed(1)} px when Start watching came, more than one body line`);
     }, { state: 'new' });
   }
 
@@ -5412,7 +5483,7 @@ export async function checkApp(browser, baseUrl, outDir) {
     await open({ name: 'setup to the dashboard', width: 390, look }, async (page, context, check) => {
       await openDash(page);
       await pressTo(page, setupKey(page), '/setup', 15_000);
-      check(pathOf(page) === '/setup', `Start setup opened ${pathOf(page)}, not /setup`);
+      check(pathOf(page) === '/setup', `the footer's Start setup opened ${pathOf(page)}, not /setup`);
       await throughSetup(page, 'A pet');
       const key = lastKey(page);
       const reads = plain(await key.innerText());
@@ -5545,7 +5616,7 @@ export async function checkApp(browser, baseUrl, outDir) {
     'A baby': 'For a nap while you stay close enough to hear this device.',
     'An elderly relative': 'SafeOS sounds an alert here when they move or make a sound, and, if you set a time in Settings, when nothing moves for that long.',
     'An empty place': 'SafeOS sounds an alert here when anything moves in the picture or this device hears a sound. Point it at a room, a doorway or a yard.',
-    'A lost pet': "SafeOS watches for your pet's colours near home and keeps a picture of each possible sighting. Add your pet's photos on the Lost and Found page, then press Start Monitoring there.",
+    'A lost pet': "SafeOS watches for your pet's colours near home and keeps a picture of each possible sighting. On the dashboard, Start watching opens Lost and Found to add your pet's photos. Once they are saved, it watches for your pet.",
   };
   const USE_NAMES = Object.keys(USE_WORDS);
   const useWords = async (page) => plain(await page.locator('#setup-use-words').innerText());
@@ -6424,7 +6495,7 @@ export async function checkApp(browser, baseUrl, outDir) {
       check(pathOf(page) === '/dashboard', `the second press opened ${pathOf(page)}`);
       await page.reload({ waitUntil: 'networkidle' });
       await stateShown(page);
-      check((await setupKey(page).count()) === 1, 'after a reload the dashboard does not offer Start setup');
+      check((await lineOf(page)) === BEFORE_SETUP, `after a reload the dashboard's line reads "${await lineOf(page)}", not a new device's "${BEFORE_SETUP}"`);
     }, { ...NEW_DEVICE, script: FAKE_CAMERA });
   }
 
@@ -8023,7 +8094,7 @@ export async function checkApp(browser, baseUrl, outDir) {
         const setUpKey = keyPlace[`${width}-${look}`];
         if (width === 1440 && setUpKey && seen.key) {
           check(near(seen.key.left, setUpKey.left) && near(seen.key.width, setUpKey.width) && near(seen.key.height, setUpKey.height),
-            `before setup Start setup stands ${px(seen.key.left)} from the left, ${px(seen.key.width)} by ${px(seen.key.height)}, not where Start watching stands (${px(setUpKey.left)}, ${px(setUpKey.width)} by ${px(setUpKey.height)})`);
+            `before setup the key stands ${px(seen.key.left)} from the left, ${px(seen.key.width)} by ${px(seen.key.height)}, not where Start watching stands (${px(setUpKey.left)}, ${px(setUpKey.width)} by ${px(setUpKey.height)})`);
         }
         await page.screenshot({ path: path.join(outDir, `dashboard-layout-new-${width}-${look}.png`), fullPage: true });
       }, { state: 'new' });
@@ -8154,7 +8225,7 @@ export async function checkApp(browser, baseUrl, outDir) {
       await page.locator('header.app-header').getByRole('button', { name: `Switch to the ${OTHER[look]} look`, exact: true }).focus();
       const rows = WAY_ROWS.map((way) => (name) => name.startsWith(`${way}:`));
       const wanted = state === 'new'
-        ? [(name) => name === 'Start setup', ...rows]
+        ? [(name) => name === 'Start watching', ...rows]
         : [(name) => name === 'Start watching', ...rows,
           ...['Looks like a bird at ', '1 person in view at ', "Colours like Mittens's at ", 'Movement at '].map((what) => (name) => name.startsWith(what)),
           (name) => name === 'Mark all as seen', (name) => name === 'Open history'];

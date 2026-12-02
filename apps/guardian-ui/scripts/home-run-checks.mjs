@@ -29,9 +29,16 @@ async function waitForPoster(page, id, look, format = 'webp') {
   }, { selector: PLAYER(id), id, look, format }, { timeout: 15000 });
 }
 
+// The key's words and its name: "Play example" names the example it plays
+// ("Play the Watching example"); "Pause" names the run ("Pause Watching").
+const playName = (title) => 'Play the ' + title + ' example';
+const keyFor = (name, title) => name === 'Play'
+  ? { label: playName(title), text: 'Play example' }
+  : { label: name + ' ' + title, text: name };
+
 async function toggleReads(page, id, title, name, reason) {
   const key = await toggle(page, id).evaluate((element) => ({ label: element.getAttribute('aria-label'), text: element.textContent }));
-  assert.deepEqual(key, { label: name + ' ' + title, text: name }, reason);
+  assert.deepEqual(key, keyFor(name, title), reason);
 }
 
 async function timeStaysPut(page, id, reason) {
@@ -97,7 +104,7 @@ export async function checkHomeRuns(browser, baseUrl, runs) {
     const held = await timeStaysPut(page, first.id, 'Pause must keep ' + first.key + "'s frame");
     const other = await player(page, second.id).locator('video').evaluate((movie) => movie.currentTime);
     await waitForPlaying(page, second.id, other).catch(() => { throw Error(first.key + "'s Pause must leave " + second.key + ' playing'); });
-    await player(page, first.id).getByRole('button', { name: 'Play ' + first.key, exact: true }).click();
+    await player(page, first.id).getByRole('button', { name: playName(first.key), exact: true }).click();
     await waitForPlaying(page, first.id, held).catch(() => { throw Error('Play must continue ' + first.key); });
 
     console.log('The exported home plays both muted recordings at once, each with its own key');
@@ -175,13 +182,13 @@ export async function checkRunPolicies(browser, baseUrl, runs) {
       await open(page);
       await page.waitForFunction(() => Boolean(navigator.serviceWorker.controller), null, { timeout: 45000 });
       for (const id of ids) await waitForPoster(page, id, 'dark');
-      for (const run of runs) await player(page, run.id).getByRole('button', { name: 'Play ' + run.key, exact: true }).waitFor();
+      for (const run of runs) await player(page, run.id).getByRole('button', { name: playName(run.key), exact: true }).waitFor();
       if (restriction !== 'reduce') {
-        for (const id of ids) await player(page, id).getByText('Press Play to load this recording.', { exact: true }).waitFor();
+        for (const id of ids) await player(page, id).getByText('Press Play example to load this recording.', { exact: true }).waitFor();
       }
       assert.deepEqual(sorted(log.document), sorted(ids.map((id) => file(id, 'dark'))));
       assert.deepEqual(log.worker, []);
-      await player(page, opening.id).getByRole('button', { name: 'Play ' + opening.key, exact: true }).click();
+      await player(page, opening.id).getByRole('button', { name: playName(opening.key), exact: true }).click();
       await waitForPlaying(page, opening.id, 0, 15000);
       assert.deepEqual(sorted(log.document), sorted([...ids.map((id) => file(id, 'dark')), file(opening.id, 'dark', 'mp4')]),
         'Play must load its own recording alone');
@@ -576,7 +583,7 @@ export async function checkRunPolicies(browser, baseUrl, runs) {
       }));
     }
     assert.deepEqual(stops.map(({ words, player }) => words + ' ' + player), [
-      'Play ' + opening.id, 'Watch for your lost pet ' + opening.id, 'Play ' + following.id, 'Start watching ' + following.id, 'set up People null',
+      'Play example ' + opening.id, 'Watch for your lost pet ' + opening.id, 'Play example ' + following.id, 'Start watching ' + following.id, 'set up People null',
       'Wildlife null',
     ], 'The Tab stops: ' + JSON.stringify(stops));
     // The first stop takes focus from the script; the ring is read on the stops Tab reaches.
