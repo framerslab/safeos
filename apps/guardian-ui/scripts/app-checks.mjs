@@ -4417,6 +4417,8 @@ export async function checkApp(browser, baseUrl, outDir) {
       // React 19 that script can run after the load event, so the read waits for
       // it, for a second at most: well inside the three seconds the stores are
       // held, which the reads below check.
+      // The places at load, before that script runs, so a row it moves is caught too.
+      const atLoad = await read();
       await page.waitForFunction(() => document.querySelector('section.ways li.way a')?.getAttribute('href') === '/monitor/', null, { timeout: 1_000 }).catch(() => {});
       const early = await read();
       check(early.read === 'no', `${said}at once the watching state has data-read "${early.read}", not "no"`);
@@ -4440,6 +4442,11 @@ export async function checkApp(browser, baseUrl, outDir) {
       early.rows.forEach((row, i) => {
         const now = late.rows[i];
         if (now) check(Math.abs(now.top - row.top) <= 0.5, `${said}the ${WAY_ROWS[i]} row moved from ${row.top} to ${now.top} px`);
+      });
+      if (atLoad.place && late.place) check(Math.abs(late.place.top - atLoad.place.top) <= 0.5, `${said}the key's place moved from ${atLoad.place.top} px at load to ${late.place.top} px`);
+      atLoad.rows.forEach((row, i) => {
+        const now = late.rows[i];
+        if (now && row.shown) check(Math.abs(now.top - row.top) <= 0.5, `${said}the ${WAY_ROWS[i]} row moved from ${row.top} px at load to ${now.top} px`);
       });
     });
   }
