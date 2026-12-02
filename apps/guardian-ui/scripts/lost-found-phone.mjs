@@ -58,7 +58,8 @@ const APP_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..'
 const PUBLIC = path.join(APP_ROOT, 'public');
 const NAME = 'Toffee';
 const CHROME = 'com.android.chrome';
-const WATCH_MS = 85_000;
+// The watch's length; WATCH_SECONDS sets a longer one to read its memory over time.
+const WATCH_MS = (Number(process.env.WATCH_SECONDS) || 85) * 1000;
 const READ_EVERY_MS = 2_000;
 const SETTLE_MS = 3_000;
 const MEMORY_EVERY_MS = 5_000;
@@ -226,7 +227,8 @@ try {
 
   await enrol(page, baseUrl, { name: NAME, photos });
   console.log(`enrolled ${NAME} with ${photos.length} photos`);
-  screen = spawn('adb', ['shell', 'screenrecord', '--time-limit', '150', ON_PHONE.screen], { stdio: 'ignore' });
+  // screenrecord stops at 180 s at most.
+  screen = spawn('adb', ['shell', 'screenrecord', '--time-limit', String(Math.min(180, WATCH_MS / 1000 + 65)), ON_PHONE.screen], { stdio: 'ignore' });
   liveAt = await startWatch(page);
   // What the watch keeps is stamped by the phone's clock; the moment it went live
   // is the page's own record of it, on that clock.

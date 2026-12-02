@@ -42,7 +42,7 @@ jobs:
     name: Lost and Found on a phone (${{ matrix.attempt }})
     runs-on: ubuntu-24.04
     timeout-minutes: 45
-    # Six walks side by side while a run that loses Chrome is traced; one again after.
+    # Six five-minute walks side by side while a run that loses Chrome is traced; one 85 s walk again after.
     strategy:
       fail-fast: false
       matrix:
@@ -105,6 +105,7 @@ jobs:
         env:
           CAPTURE_RUN: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
           CAPTURE_COMMIT: ${{ github.sha }}
+          WATCH_SECONDS: 300
         with:
           api-level: 33
           target: google_apis
