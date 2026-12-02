@@ -30,10 +30,15 @@ export function paintedRuns(seconds) {
       } else if (!loading) {
         const still = [...section.querySelectorAll('img')].find((image) => !image.closest('[hidden]'));
         if (still?.complete && still.naturalWidth > 0) {
-          still.decode().then(
-            () => resolve({ run: section.dataset.run, shows: 'still', src: still.currentSrc }),
-            () => resolve({ run: section.dataset.run, shows: null, src: still.currentSrc, problem: 'the still did not decode' }),
-          );
+          // The time limit holds while the still decodes too.
+          let timer;
+          const late = new Promise((done) => { timer = setTimeout(() => done('the still did not decode in time'), Math.max(0, until - performance.now())); });
+          Promise.race([still.decode().then(() => null, () => 'the still did not decode'), late]).then((problem) => {
+            clearTimeout(timer);
+            resolve(problem
+              ? { run: section.dataset.run, shows: null, src: still.currentSrc, problem }
+              : { run: section.dataset.run, shows: 'still', src: still.currentSrc });
+          });
           return;
         }
       }
