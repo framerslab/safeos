@@ -183,7 +183,7 @@ const DEFAULT_PRESETS: Record<PresetId, SecurityPreset> = {
   infant_sleep: {
     id: 'infant_sleep',
     name: 'Infant Sleep Monitor',
-    description: 'Ultra-sensitive: 5px movement triggers alert. 100% local, instant response.',
+    description: 'Alerts on a small movement in the picture or a sound that stays loud. For a nap while you stay close enough to hear this device.',
     motionSensitivity: 98,
     audioSensitivity: 95,
     pixelThreshold: 2,
@@ -218,8 +218,8 @@ const DEFAULT_PRESETS: Record<PresetId, SecurityPreset> = {
   },
   deep_sleep_minimal: {
     id: 'deep_sleep_minimal',
-    name: 'Deep Sleep Ultra-Sensitive',
-    description: 'Maximum sensitivity: 3px triggers alert. For critical monitoring.',
+    name: 'Deep Sleep Most Sensitive',
+    description: 'A change in 3 pixels of the picture sets it off, and so can a fan, a curtain or changing light.',
     motionSensitivity: 100,
     audioSensitivity: 100,
     pixelThreshold: 1,

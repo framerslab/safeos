@@ -132,10 +132,11 @@ self.addEventListener('message', (event) => {
   event.waitUntil(savingPosters);
 });
 
+// A poster or an alert still of another size or format, answered offline by its saved square WebP.
 function squarePoster(url) {
-  const parts = url.pathname.match(/^\/home\/runs\/([a-z]+(?:-[a-z]+)*)-(?:wide|square)-(dark|light)\.(?:avif|webp)$/);
+  const parts = url.pathname.match(/^\/home\/runs\/([a-z]+(?:-[a-z]+)*)-(?:wide|square)-(dark|light)(-alert)?\.(?:avif|webp)$/);
   if (!parts) return undefined;
-  const candidate = '/home/runs/' + parts[1] + '-square-' + parts[2] + '.webp';
+  const candidate = '/home/runs/' + parts[1] + '-square-' + parts[2] + (parts[3] || '') + '.webp';
   return candidate !== url.pathname && manifest.posters?.includes(candidate) ? candidate : undefined;
 }
 
