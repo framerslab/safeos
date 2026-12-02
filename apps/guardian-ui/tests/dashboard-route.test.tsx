@@ -3,8 +3,8 @@
  * The dashboard's address
  *
  * /dashboard/ shows the dashboard itself on every device. A device whose
- * setup is not done sees it at its own address, with Start setup as its one
- * key, and is never sent to setup; a device that has finished setup sees it
+ * setup is not done sees it at its own address, with Start watching as its
+ * one key, and is never sent to setup; a device that has finished setup sees it
  * with nothing opened over it. The device's alerts, the browser's answers,
  * the server's status and its socket are stand-ins.
  */
@@ -45,6 +45,7 @@ jest.mock('@/lib/device-alerts', () => ({
 jest.mock('@/lib/browser-asks', () => ({
   useCameraAsk: () => 'granted',
   useNotificationAsk: () => ({ ask: 'granted', request: async () => undefined }),
+  cameraAskNow: async () => 'not-asked',
 }));
 
 jest.mock('@/lib/short-lived-storage', () => ({
@@ -93,6 +94,7 @@ beforeEach(() => {
   useOnboardingStore.getState().reset();
   mockPush.mockReset();
   mockReplace.mockReset();
+  Object.defineProperty(navigator, 'mediaDevices', { configurable: true, value: { getUserMedia: jest.fn() } });
 });
 afterEach(cleanup);
 
@@ -101,7 +103,8 @@ it('shows the dashboard to a device whose setup is not done, at its own address'
   expect(mockReplace).not.toHaveBeenCalled();
   expect(mockPush).not.toHaveBeenCalled();
   expect(firstHeadings()).toEqual(['Not watching']);
-  expect(screen.getByRole('link', { name: 'Start setup' })).toBeTruthy();
+  expect(screen.getByRole('button', { name: 'Start watching' })).toBeTruthy();
+  expect(screen.queryByRole('link', { name: 'Start setup' })).toBeNull();
   expect(words(document.body)).not.toContain('Loading dashboard...');
 });
 

@@ -80,7 +80,7 @@ interface UseEntry {
   name: string;
   path: string;
   setupLabel: string;
-  setupHref: string;
+  startHref: string;
 }
 
 /** The registry, read when a test runs, so a missing one fails that test alone. */
@@ -91,15 +91,15 @@ function registry(): { USES: readonly UseEntry[]; USES_PATH: string } {
 }
 
 describe('the registry', () => {
-  it('holds the five uses in order, each with its page under /uses/ and its way into setup', () => {
+  it('holds the five uses in order, each with its page under /uses/ and its call, which opens the dashboard with its way', () => {
     const { USES, USES_PATH } = registry();
     expect(USES_PATH).toBe('/uses/');
-    expect(USES.map(({ slug, name, path: address, setupLabel, setupHref }) => ({ slug, name, address, setupLabel, setupHref }))).toEqual([
-      { slug: 'baby-nap', name: NAMES[0], address: '/uses/baby-nap/', setupLabel: SETUP_KEYS[0], setupHref: '/setup/?next=monitor' },
-      { slug: 'pet-out', name: NAMES[1], address: '/uses/pet-out/', setupLabel: SETUP_KEYS[1], setupHref: '/setup/?next=monitor' },
-      { slug: 'elderly-parent', name: NAMES[2], address: '/uses/elderly-parent/', setupLabel: SETUP_KEYS[2], setupHref: '/setup/?next=monitor' },
-      { slug: 'lost-pet', name: NAMES[3], address: '/uses/lost-pet/', setupLabel: SETUP_KEYS[3], setupHref: '/setup/?next=lost-found' },
-      { slug: 'wildlife', name: NAMES[4], address: '/uses/wildlife/', setupLabel: SETUP_KEYS[4], setupHref: '/setup/?next=wildlife' },
+    expect(USES.map(({ slug, name, path: address, setupLabel, startHref }) => ({ slug, name, address, setupLabel, startHref }))).toEqual([
+      { slug: 'baby-nap', name: NAMES[0], address: '/uses/baby-nap/', setupLabel: SETUP_KEYS[0], startHref: '/dashboard/?way=monitor' },
+      { slug: 'pet-out', name: NAMES[1], address: '/uses/pet-out/', setupLabel: SETUP_KEYS[1], startHref: '/dashboard/?way=monitor' },
+      { slug: 'elderly-parent', name: NAMES[2], address: '/uses/elderly-parent/', setupLabel: SETUP_KEYS[2], startHref: '/dashboard/?way=monitor' },
+      { slug: 'lost-pet', name: NAMES[3], address: '/uses/lost-pet/', setupLabel: SETUP_KEYS[3], startHref: '/dashboard/?way=lost-found' },
+      { slug: 'wildlife', name: NAMES[4], address: '/uses/wildlife/', setupLabel: SETUP_KEYS[4], startHref: '/dashboard/?way=wildlife' },
     ]);
   });
 
@@ -113,7 +113,7 @@ describe('the registry', () => {
     expect(links).toEqual(USES.map((use) => [said(use.name), bare(use.path)]));
   });
 
-  it('feeds the home page\'s use cards: each heading links its page and each key opens setup with its way', () => {
+  it('feeds the home page\'s use cards: each heading links its page and each key opens the dashboard with its way', () => {
     const { USES } = registry();
     // eslint-disable-next-line @typescript-eslint/no-var-requires
     const { HomeUses } = require('@/components/home/HomeSections');
@@ -122,7 +122,7 @@ describe('the registry', () => {
     expect(cards.map((card) => [card.querySelector('h3')?.id, words(card.querySelector('h3 a')), bare(card.querySelector('h3 a')?.getAttribute('href'))]))
       .toEqual(USES.map((use) => [use.slug, said(use.name), bare(use.path)]));
     expect(cards.map((card) => [words(card.querySelector('.home-use__key')), bare(card.querySelector('.home-use__key')?.getAttribute('href'))]))
-      .toEqual(USES.map((use) => [use.setupLabel, bare(use.setupHref)]));
+      .toEqual(USES.map((use) => [use.setupLabel, bare(use.startHref)]));
   });
 
   it('feeds the sitemap: /uses/ and each use page, each with its day', () => {

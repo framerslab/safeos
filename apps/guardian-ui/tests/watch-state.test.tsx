@@ -7,7 +7,8 @@
  * A press opens the camera while the dashboard is on screen, so a refusal is
  * said here with its fix; the fixes that are owed (the camera, notifications)
  * stand above the key, and the statement of what SafeOS does not replace
- * stands under it. Before setup the one key is Start setup. The camera, the
+ * stands under it. Before setup the key is Start watching too and does
+ * setup's camera step first. The camera, the
  * other tabs and the browser's answers are stand-ins.
  */
 
@@ -50,6 +51,7 @@ jest.mock('@/lib/tab-channel', () => ({
 jest.mock('@/lib/browser-asks', () => ({
   useCameraAsk: jest.fn(),
   useNotificationAsk: jest.fn(),
+  cameraAskNow: jest.fn(async () => 'not-asked'),
 }));
 
 jest.mock('@/lib/short-lived-storage', () => ({
@@ -74,7 +76,7 @@ const IN_USE = 'The camera is in use by another tab or app. Close it, then press
 const FAILED = 'The camera did not start. Press Start watching to try again.';
 const NOTIFICATIONS_BLOCKED = 'Alerts show in this tab only. Notifications are blocked for safeos.sh in this browser.';
 const FORGETS = 'This browser forgets SafeOS when the window closes. Your settings and alerts last for this visit.';
-const BEFORE_SETUP = 'Set up this device first. Setup asks for the camera and the microphone.';
+const BEFORE_SETUP = 'Start watching uses Motion and sound. Your browser will ask you to allow the camera and microphone.';
 const QUESTION = 'Watch here instead? The other tab stops.';
 
 function subject(id: string, name: string, type: SubjectProfileDB['type']): SubjectProfileDB {
@@ -430,25 +432,39 @@ it('shows the new-alerts sentence as text beside the problem glyph', () => {
   expect(section().querySelector('p.dash-new')).toBeNull();
 });
 
-it('before setup gives Start setup as its one key', () => {
+it('before setup names the way and gives Start watching as its one key', () => {
   watchStarted(1000);
   watchEnded(2000);
   notificationAsk.mockReturnValue({ ask: 'not-asked', request: jest.fn(async () => {}) });
-  // The camera's sentence asks for a press of Start watching, which this
-  // state does not offer: setup asks for the camera itself.
-  cameraAsk.mockReturnValue('blocked');
+  Object.defineProperty(navigator, 'mediaDevices', { configurable: true, value: { getUserMedia: jest.fn() } });
   shown({ setUp: false });
 
   expect(firstHeadings()).toEqual(['Not watching']);
   expect(words(line())).toBe(BEFORE_SETUP);
-  const links = within(section()).getAllByRole('link');
-  expect(links.map((link) => words(link))).toEqual(['Start setup']);
-  expect(bare(links[0].getAttribute('href'))).toBe('/setup');
-  expect(links[0].getAttribute('aria-describedby')).toBe('dash-line');
+  const buttons = within(section()).getAllByRole('button');
+  expect(buttons.map((button) => words(button))).toEqual(['Start watching']);
+  expect(buttons[0].getAttribute('aria-describedby')).toBe('dash-line');
   expect(words(section().querySelector('p.dash-statement'))).toBe(STATEMENT);
-  expect(within(section()).queryAllByRole('button')).toEqual([]);
+  expect(within(section()).queryAllByRole('link')).toEqual([]);
   expect(words(section())).not.toContain('The last watch');
   expect(problemWords()).toEqual([]);
+});
+
+it("before setup says setup's words for a camera blocked at rest, with Try again and Open setup", () => {
+  rememberWay('security');
+  cameraAsk.mockReturnValue('blocked');
+  Object.defineProperty(navigator, 'mediaDevices', { configurable: true, value: { getUserMedia: jest.fn() } });
+  shown({ setUp: false });
+
+  expect(words(section())).toContain(
+    "The camera is blocked for safeos.sh in this browser. Allow it in the site's settings, then press Try again."
+  );
+  expect(within(section()).getAllByRole('button').map((button) => words(button))).toEqual(['Try again']);
+  const links = within(section()).getAllByRole('link');
+  expect(links.map((link) => `${words(link)} ${bare(link.getAttribute('href'))}`)).toEqual([
+    'How to allow the camera /help#camera',
+    'Open setup /setup?next=security',
+  ]);
 });
 
 it('before setup says when the browser forgets SafeOS', () => {

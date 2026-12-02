@@ -99,6 +99,10 @@ it("saves the pet use and Lost and Found as chosen at the press, and its last ke
   await opened('/setup/');
   chooseUse('A lost pet');
   expect(words(document.getElementById('setup-use-words'))).toBe(plain(LOST_PET_WORDS));
+  // It says what the dashboard's key does, not a page and a key elsewhere.
+  expect(plain(LOST_PET_WORDS)).toBe(
+    "SafeOS watches for your pet's colours near home and keeps a picture of each possible sighting. On the dashboard, Start watching opens Lost and Found to add your pet's photos. Once they are saved, it watches for your pet."
+  );
   const saved = useOnboardingStore.getState();
   expect(saved.selectedScenario).toBe('pet');
   expect(saved.lostFoundChosen).toBe(true);

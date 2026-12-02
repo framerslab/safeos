@@ -1,0 +1,363 @@
+/** @jest-environment jsdom */
+/**
+ * A start call opens the dashboard
+ *
+ * Every start call on the public pages opens /dashboard/?way=<way>. The
+ * dashboard reads the way, remembers it as the way Start watching uses (a
+ * refused write throws nothing), takes the query out of the address without
+ * a reload, and its line names that way on every device, set up or not. On a
+ * device whose setup is not done the key reads Start watching and does
+ * setup's camera step in place: it asks for the camera and the microphone
+ * with setup's own request, records setup with the answer that fits the way,
+ * then starts the way as Start watching does on a set-up device. A refusal
+ * says what setup says then and offers Open setup with the way named. The
+ * camera, the browser's answers, the other tabs and the start itself are
+ * stand-ins.
+ */
+
+import React from 'react';
+import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { Dashboard } from '@/components/dashboard/Dashboard';
+import { cameraAskNow } from '@/lib/browser-asks';
+import { getAllSubjectProfiles, type SubjectProfileDB } from '@/lib/client-db';
+import { useDeviceAlerts, type DeviceAlerts } from '@/lib/device-alerts';
+import { startWatch } from '@/lib/start-watch';
+import { forgetVisit } from '@/lib/visit-store';
+import { readLastWay, rememberWay } from '@/lib/watch-session';
+import { useOnboardingStore } from '@/stores/onboarding-store';
+
+const words = (element: Element | null | undefined) =>
+  (element?.textContent || '').replace(/’/g, "'").replace(/ /g, ' ').replace(/\s+/g, ' ').trim();
+const bare = (address: string | null | undefined) => (address || '').replace(/(?<=[^/])\/(?=$|[?#])/, '');
+
+const mockPush = jest.fn();
+const mockReplace = jest.fn();
+
+jest.mock('next/navigation', () => ({
+  useRouter: () => ({ push: mockPush, replace: mockReplace }),
+  usePathname: () => '/dashboard/',
+}));
+
+jest.mock('@/lib/client-db', () => ({
+  ...jest.requireActual('@/lib/client-db'),
+  getAllSubjectProfiles: jest.fn(),
+}));
+
+jest.mock('@/lib/device-alerts', () => ({
+  useDeviceAlerts: jest.fn(),
+}));
+
+jest.mock('@/lib/browser-asks', () => ({
+  useCameraAsk: () => 'not-asked',
+  useMicrophoneAsk: () => 'not-asked',
+  useNotificationAsk: () => ({ ask: 'granted', request: async () => undefined }),
+  cameraAskNow: jest.fn(),
+}));
+
+jest.mock('@/lib/short-lived-storage', () => ({
+  ...jest.requireActual('@/lib/short-lived-storage'),
+  useStorageEnds: () => false,
+}));
+
+jest.mock('@/lib/model-on-device', () => ({
+  ...jest.requireActual('@/lib/model-on-device'),
+  useModelOnDevice: () => true,
+}));
+
+jest.mock('@/lib/tab-channel', () => ({
+  ...jest.requireActual('@/lib/tab-channel'),
+  useOtherTabWatch: () => false,
+  askOtherTabs: jest.fn(async () => ({ watching: false })),
+  releaseStart: jest.fn(),
+}));
+
+jest.mock('@/contexts/BackendStatusContext', () => ({
+  useBackendStatus: () => ({ status: { api: 'disconnected', ollama: 'disconnected' }, config: { apiUrl: '', wsUrl: '' } }),
+}));
+
+jest.mock('@/lib/websocket', () => ({
+  useWebSocket: jest.fn(() => ({ isConnected: false, sendMessage: jest.fn() })),
+}));
+
+// The start a set-up device's Start watching makes: it opens the way's page.
+jest.mock('@/lib/start-watch', () => {
+  const actual = jest.requireActual('@/lib/start-watch');
+  return {
+    ...actual,
+    startWatch: jest.fn(async (choice: { way: string; pet?: unknown }, go: (address: string) => void) => {
+      go(actual.startAddress(choice));
+      return 'opened';
+    }),
+  };
+});
+
+const savedSubjects = jest.mocked(getAllSubjectProfiles);
+const deviceAlerts = jest.mocked(useDeviceAlerts);
+const askNow = jest.mocked(cameraAskNow);
+const started = jest.mocked(startWatch);
+
+const LOST_FOUND = "Start watching uses Lost and Found. Add your pet's photos first.";
+const MOTION = 'Start watching uses Motion and sound.';
+const PEOPLE = 'Start watching uses People.';
+const WILDLIFE = 'Start watching uses Wildlife.';
+const ASKS = 'Your browser will ask you to allow the camera and microphone.';
+const BLOCKED = "The camera is blocked for safeos.sh in this browser. Allow it in the site's settings, then press Try again.";
+
+const LINES: ReadonlyArray<[string, string]> = [
+  ['lost-found', LOST_FOUND],
+  ['monitor', MOTION],
+  ['security', PEOPLE],
+  ['wildlife', WILDLIFE],
+];
+
+function alertsRead(): DeviceAlerts {
+  return {
+    status: 'ready',
+    newAlerts: [],
+    storageFull: false,
+    markAllSeen: jest.fn(async (): Promise<void> => undefined),
+    readAgain: jest.fn(),
+  } as unknown as DeviceAlerts;
+}
+
+function setUpDevice() {
+  useOnboardingStore.setState({
+    isComplete: true,
+    selectedScenario: 'pet',
+    acceptedDisclaimers: { main: true, scenario: true, privacy: true, terms: true },
+  });
+}
+
+/** A camera stream whose tracks can be stopped. */
+function stream() {
+  const video = { kind: 'video', readyState: 'live', stop: jest.fn() };
+  const audio = { kind: 'audio', readyState: 'live', stop: jest.fn() };
+  return {
+    tracks: [video, audio],
+    value: {
+      getTracks: () => [video, audio],
+      getVideoTracks: () => [video],
+      getAudioTracks: () => [audio],
+    } as unknown as MediaStream,
+  };
+}
+
+let getUserMedia: jest.Mock;
+
+function opened(address: string) {
+  window.history.replaceState(null, '', address);
+}
+
+async function shown() {
+  const view = render(<Dashboard />);
+  await act(async () => {});
+  await act(async () => {});
+  return view;
+}
+
+async function press(element: HTMLElement) {
+  fireEvent.click(element);
+  for (let n = 0; n < 5; n += 1) await act(async () => {});
+}
+
+const line = () => document.getElementById('dash-line');
+const state = () => document.querySelector('section.dash-state') as HTMLElement;
+
+beforeEach(() => {
+  window.matchMedia = ((query: string) => ({
+    media: query,
+    matches: false,
+    onchange: null,
+    addEventListener: () => undefined,
+    removeEventListener: () => undefined,
+    addListener: () => undefined,
+    removeListener: () => undefined,
+    dispatchEvent: () => true,
+  })) as unknown as typeof window.matchMedia;
+  localStorage.clear();
+  forgetVisit();
+  useOnboardingStore.getState().reset();
+  mockPush.mockReset();
+  mockReplace.mockReset();
+  savedSubjects.mockReset().mockResolvedValue([]);
+  deviceAlerts.mockReset().mockReturnValue(alertsRead());
+  askNow.mockReset().mockResolvedValue('not-asked');
+  started.mockClear();
+  getUserMedia = jest.fn();
+  Object.defineProperty(navigator, 'mediaDevices', { configurable: true, value: { getUserMedia } });
+  opened('/dashboard/');
+});
+
+afterEach(cleanup);
+
+describe('the way a start call names', () => {
+  it.each(LINES)('on a new device, ?way=%s names the way, is remembered and leaves the address', async (way, said) => {
+    opened(`/dashboard/?way=${way}`);
+    await shown();
+    expect(words(line())).toBe(`${said} ${ASKS}`);
+    expect(readLastWay()).toEqual({ way });
+    expect(window.location.pathname).toBe('/dashboard/');
+    expect(window.location.search).toBe('');
+    // No reload and no second page: the address changed in place.
+    expect(mockPush).not.toHaveBeenCalled();
+    expect(mockReplace).not.toHaveBeenCalled();
+  });
+
+  it.each(LINES)('on a set-up device, ?way=%s names the way over the way last watched', async (way, said) => {
+    setUpDevice();
+    rememberWay(way === 'wildlife' ? 'security' : 'wildlife');
+    opened(`/dashboard/?way=${way}`);
+    await shown();
+    expect(words(line())).toBe(said);
+    expect(readLastWay()).toEqual({ way });
+    expect(window.location.search).toBe('');
+    expect(screen.getByRole('button', { name: 'Start watching' })).toBeTruthy();
+  });
+
+  it('keeps the pet Lost and Found last watched when its call opens the dashboard', async () => {
+    setUpDevice();
+    const mittens: SubjectProfileDB = {
+      id: 'pet-1',
+      name: 'Mittens',
+      type: 'pet',
+      description: '',
+      fingerprint: null,
+      referenceImages: [],
+      createdAt: new Date(0).toISOString(),
+      lastActiveAt: null,
+      matchCount: 0,
+    };
+    savedSubjects.mockResolvedValue([mittens]);
+    rememberWay('lost-found', 'pet-1');
+    opened('/dashboard/?way=lost-found');
+    await shown();
+    expect(words(line())).toBe('Start watching uses Lost and Found, for Mittens.');
+    expect(readLastWay()).toEqual({ way: 'lost-found', pet: 'pet-1' });
+  });
+
+  it('drops a way it does not know and names the way it would have used', async () => {
+    setUpDevice();
+    opened('/dashboard/?way=nap');
+    await shown();
+    expect(words(line())).toBe(MOTION);
+    expect(readLastWay()).toBeNull();
+    expect(window.location.search).toBe('');
+  });
+
+  it('keeps the page as it is when the browser refuses the write', async () => {
+    const refuse = (): never => {
+      throw new DOMException('denied', 'SecurityError');
+    };
+    const refusals = [
+      jest.spyOn(window.localStorage, 'setItem').mockImplementation(refuse),
+      jest.spyOn(window.localStorage, 'removeItem').mockImplementation(refuse),
+    ];
+    try {
+      opened('/dashboard/?way=security');
+      expect(() => render(<Dashboard />)).not.toThrow();
+      await act(async () => {});
+      await act(async () => {});
+      expect(words(line())).toBe(`${PEOPLE} ${ASKS}`);
+      expect(window.location.search).toBe('');
+      expect(screen.getByRole('button', { name: 'Start watching' })).toBeTruthy();
+    } finally {
+      for (const refusal of refusals) refusal.mockRestore();
+    }
+  });
+});
+
+describe("a new device's key", () => {
+  it('reads Start watching, offers no setup key, and keeps the statement under it', async () => {
+    opened('/dashboard/?way=lost-found');
+    await shown();
+    const key = screen.getByRole('button', { name: 'Start watching' });
+    expect(key.getAttribute('aria-describedby')).toBe('dash-line');
+    expect(screen.queryByRole('link', { name: 'Start setup' })).toBeNull();
+    expect(words(state().querySelector('p.dash-statement'))).toBe(
+      'SafeOS adds an alert. It does not replace a person nearby. A phone or a browser can sleep, lose power or drop the camera, so stay within reach.'
+    );
+    expect(getUserMedia).not.toHaveBeenCalled();
+  });
+
+  it('asks for the camera and the microphone, records A lost pet, and opens Lost and Found to add the photos', async () => {
+    const camera = stream();
+    getUserMedia.mockResolvedValue(camera.value);
+    opened('/dashboard/?way=lost-found');
+    await shown();
+    await press(screen.getByRole('button', { name: 'Start watching' }));
+
+    expect(getUserMedia).toHaveBeenCalledTimes(1);
+    expect(getUserMedia.mock.calls[0][0]).toMatchObject({ audio: true });
+    const record = useOnboardingStore.getState();
+    expect(record.isComplete).toBe(true);
+    expect(record.selectedScenario).toBe('pet');
+    expect(record.lostFoundChosen).toBe(true);
+    expect(record.cameraPermissionGranted).toBe(true);
+    expect(record.microphonePermissionGranted).toBe(true);
+    // Setup's camera is closed; Start watching opens the way's own.
+    for (const track of camera.tracks) expect(track.stop).toHaveBeenCalled();
+    expect(started).toHaveBeenCalledTimes(1);
+    expect(started.mock.calls[0][0]).toEqual({ way: 'lost-found' });
+    expect(mockPush).toHaveBeenCalledWith('/lost-found/');
+  });
+
+  it.each([
+    ['monitor', 'pet', '/monitor/'],
+    ['security', 'security', '/security/'],
+    ['wildlife', 'security', '/wildlife/'],
+  ])('for ?way=%s records the use %s and starts the way', async (way, use, page) => {
+    getUserMedia.mockResolvedValue(stream().value);
+    opened(`/dashboard/?way=${way}`);
+    await shown();
+    await press(screen.getByRole('button', { name: 'Start watching' }));
+
+    const record = useOnboardingStore.getState();
+    expect(record.isComplete).toBe(true);
+    expect(record.selectedScenario).toBe(use);
+    expect(record.lostFoundChosen).toBe(false);
+    expect(started.mock.calls[0][0]).toEqual({ way });
+    expect(mockPush).toHaveBeenCalledWith(page);
+    expect(readLastWay()).toEqual({ way });
+  });
+
+  it('says what setup says when the camera is refused, and offers Try again and Open setup with the way', async () => {
+    getUserMedia.mockRejectedValue(new DOMException('denied', 'NotAllowedError'));
+    askNow.mockResolvedValue('blocked');
+    opened('/dashboard/?way=security');
+    await shown();
+    await press(screen.getByRole('button', { name: 'Start watching' }));
+
+    expect(words(state())).toContain(BLOCKED);
+    const open = screen.getByRole('link', { name: 'Open setup' });
+    expect(bare(open.getAttribute('href'))).toBe('/setup?next=security');
+    expect(screen.getByRole('link', { name: 'How to allow the camera' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Try again' })).toBeTruthy();
+    expect(useOnboardingStore.getState().isComplete).toBe(false);
+    expect(started).not.toHaveBeenCalled();
+    expect(mockPush).not.toHaveBeenCalled();
+  });
+
+  it('says the camera did not start when it fails, and starts nothing', async () => {
+    getUserMedia.mockRejectedValue(new DOMException('busy', 'NotReadableError'));
+    opened('/dashboard/?way=monitor');
+    await shown();
+    await press(screen.getByRole('button', { name: 'Start watching' }));
+
+    expect(words(state())).toContain('The camera did not start. Another app or tab may be using it. Close it, then press Try again.');
+    expect(bare(screen.getByRole('link', { name: 'Open setup' }).getAttribute('href'))).toBe('/setup?next=monitor');
+    expect(useOnboardingStore.getState().isComplete).toBe(false);
+    expect(started).not.toHaveBeenCalled();
+  });
+
+  it('a press after a refusal asks again and starts the way', async () => {
+    getUserMedia.mockRejectedValueOnce(new DOMException('denied', 'NotAllowedError')).mockResolvedValue(stream().value);
+    opened('/dashboard/?way=monitor');
+    await shown();
+    await press(screen.getByRole('button', { name: 'Start watching' }));
+    await press(screen.getByRole('button', { name: 'Try again' }));
+
+    expect(getUserMedia).toHaveBeenCalledTimes(2);
+    expect(useOnboardingStore.getState().isComplete).toBe(true);
+    expect(mockPush).toHaveBeenCalledWith('/monitor/');
+  });
+});
