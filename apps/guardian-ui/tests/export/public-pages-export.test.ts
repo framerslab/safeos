@@ -75,7 +75,7 @@ const read = (address: string): Document => {
 };
 
 const words = (element: Element | null | undefined) =>
-  (element?.textContent || '').replace(/ /g, ' ').replace(/\s+/g, ' ').trim();
+  (element?.textContent || '').replace(/\u00a0/g, ' ').replace(/\s+/g, ' ').trim();
 const all = (doc: Document, selector: string, attribute = 'content') =>
   Array.from(doc.querySelectorAll(selector)).map((element) => element.getAttribute(attribute));
 const one = (doc: Document, selector: string, attribute = 'content') => all(doc, selector, attribute)[0] ?? null;

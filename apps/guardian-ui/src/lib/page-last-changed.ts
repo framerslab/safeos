@@ -27,7 +27,7 @@ export const PAGE_LAST_CHANGED: Record<string, string> = {
   '/faq': '2026-12-01',
   '/help': '2026-11-27',
   '/tutorials': '2026-12-02',
-  '/blog': '2026-11-28',
+  '/blog': '2026-12-02',
   '/privacy': '2026-11-28',
   '/terms': '2026-11-13',
   '/help/integrations': '2026-12-02',
