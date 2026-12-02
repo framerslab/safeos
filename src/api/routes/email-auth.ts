@@ -15,7 +15,7 @@ import { authLimiter, strictLimiter } from '../middleware/rate-limiter.js';
 
 export const emailAuthRouter = Router();
 
-const email = z.string().email().max(254);
+const email = z.email().max(254);
 const password = z.string().min(1).max(1024);
 const tokenSchema = z.string().regex(/^[a-f0-9]{64}$/);
 const credentials = z.object({ email, password });

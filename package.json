@@ -43,7 +43,7 @@
     "ollama": "^0.5.11",
     "openai": "^4.72.0",
     "resend": "^6.0.0",
-    "sharp": "^0.33.5",
+    "sharp": "^0.35.6",
     "simple-peer": "^9.11.1",
     "socket.io": "^4.8.1",
     "socket.io-client": "^4.8.1",
@@ -51,8 +51,8 @@
     "twilio": "^5.3.7",
     "uuid": "^11.0.3",
     "web-push": "^3.6.7",
-    "ws": "^8.18.0",
-    "zod": "^3.23.8"
+    "ws": "^8.23.0",
+    "zod": "^4.6.7"
   },
   "devDependencies": {
     "@types/better-sqlite3": "^7.6.11",
@@ -67,22 +67,27 @@
     "@types/web-push": "^3.6.4",
     "@types/ws": "^8.5.13",
     "@eslint/js": "^9.17.0",
-    "@vitest/coverage-v8": "^2.1.5",
+    "@vitest/coverage-v8": "^4.1.12",
     "concurrently": "^9.1.0",
     "eslint": "^9.17.0",
     "globals": "^15.14.0",
     "tsx": "^4.19.2",
     "typescript": "^5.6.3",
     "typescript-eslint": "^8.18.0",
-    "vitest": "^2.1.5",
+    "vitest": "^4.1.12",
     "supertest": "^7.1.1",
     "@types/supertest": "^6.0.3"
   },
   "peerDependencies": {
     "zustand": "^4.5.5"
   },
+  "overrides": {
+    "engine.io-client": {
+      "ws": "$ws"
+    }
+  },
   "engines": {
-    "node": ">=18.0.0"
+    "node": "^20.19.0 || ^22.12.0 || >=24.0.0"
   },
   "repository": {
     "type": "git",

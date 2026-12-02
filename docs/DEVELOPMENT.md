@@ -6,7 +6,11 @@ This guide covers local development setup, testing, code style, and contribution
 
 ## Prerequisites
 
-- **Node.js** 20+ (LTS recommended)
+- **Node.js** 20.19 or later on the 20 line, 22.12 or later on the 22 line, or
+  24 and up; CI runs Node 20. sharp 0.35 needs 20.9
+  ([its changelog](https://sharp.pixelplumbing.com/changelog/v0.35.0/)), and
+  Vite, which Vitest runs on, needs 20.19 or 22.12 (the `engines` of `vite` in
+  `package-lock.json`)
 - **npm** (comes with Node.js; CI uses npm)
 - **Bash** and the **SQLite CLI** (`sqlite3`), required by the default server test
   suite to exercise the documented backup and recovery commands
@@ -27,13 +31,22 @@ cd safeos
 
 ```bash
 # Server (repository root)
-npm install --legacy-peer-deps
+npm ci --legacy-peer-deps
 
 # Web app
 cd apps/guardian-ui
 npm ci
 cd ../..
 ```
+
+Both folders install from their committed `package-lock.json`, and `npm ci`
+installs exactly what it lists. The root takes `--legacy-peer-deps` because two
+of its packages name an optional peer in a version the server does not use:
+`@framers/sql-storage-adapter` 0.4 names `better-sqlite3` ^12 and the server
+uses ^11, and `openai` 4 names Zod 3 and the server uses Zod 4. The server
+calls neither through that peer: the adapter opens the `better-sqlite3` the
+server installs, and no code imports the OpenAI SDK's Zod helpers. To change a
+package, see [Dependencies](#dependencies).
 
 Commands below run from the repository root unless they start with
 `cd apps/guardian-ui`.
@@ -485,12 +498,58 @@ warning, writes nothing and ends with success: the pages then show the link's
 word alone. To see a count in a local build, set the two values yourself, for
 example `NEXT_PUBLIC_GITHUB_STARS=58 NEXT_PUBLIC_GITHUB_STARS_DATE=2026-11-18 npm run build`.
 
+`deps.yml` (Dependencies) is apart from these as well: it runs when a
+`package.json`, a `package-lock.json` or the workflow itself changes, on a pull
+request and on `master`, and every Monday at 06:17 UTC. See
+[Dependencies](#dependencies).
+
 Concurrency: a newer push to a pull request cancels that pull request's older
 runs, and a pull request never cancels a run on `master`. On `master`, every
 commit's checks run to the end (each run has its own group). The Pages deploy
 and the image publish run one at a time and a running one is never cancelled;
 while one runs, only the newest waiting one is kept, so when several commits
-land at once the site and the `latest` images go straight to the newest.
+land at once the site and the `latest` images go straight to the newest. The
+Dependencies workflow's runs on `master` and its weekly run share one group in
+the same way.
+
+### Dependencies
+
+The server (the repository root) and the web app (`apps/guardian-ui`) each
+install from a committed `package-lock.json`. `deps.yml` checks them:
+
+| Job | Runs | What it proves |
+|---|---|---|
+| Lockfiles | On a pull request | Each committed `package-lock.json` is what npm resolves from its `package.json`. On Node 20 the job runs `npm install --package-lock-only --ignore-scripts` in both folders (the root with `--legacy-peer-deps`), uploads the two results as the artifact `lockfiles`, and fails when either differs from the committed file or the committed file is missing. It installs nothing and runs no package's script |
+| Dependency audit (root) | On a pull request, on `master` and every Monday | `npm audit --audit-level=high` on the root's committed lockfile finds no advisory rated high or critical, in the packages the server runs and in the ones its tests and tools use. It prints advisories rated moderate or low and they do not fail it |
+
+A lockfile is changed by committing the Lockfiles job's files, never by a
+resolve on a developer's machine, so every lockfile comes from the same npm on
+the same Node. To change a dependency:
+
+1. Edit the `package.json` (the root's or `apps/guardian-ui`'s) and push.
+2. Lockfiles fails and names its artifact. Download it to a folder outside the
+   clone: `gh run download <run id> -n lockfiles -D <folder>`.
+3. Copy `<folder>/package-lock.json` and
+   `<folder>/apps/guardian-ui/package-lock.json` over the committed files, read
+   the diff (`git diff --stat`, and the versions of the packages that changed),
+   commit and push. Lockfiles passes on that commit.
+
+The audit runs every Monday because an advisory can be published against a
+lockfile that has not changed. When it fails, raise the package in
+`package.json` to a version the advisory names as patched and take the lockfile
+from the Lockfiles job. When the package comes in through another package that
+has no release with the patched version, give it one with an
+[`overrides`](https://docs.npmjs.com/cli/v10/configuring-npm/package-json#overrides)
+entry in the root `package.json`. The root holds one: `engine.io-client` 6.6.8,
+which `socket.io-client` brings in, asks for `ws` ~8.21.0, and
+[GHSA-37g9-w4hg-h9qr](https://github.com/advisories/GHSA-37g9-w4hg-h9qr) is
+patched in `ws` 8.23.0, so the override gives it the root's own `ws`.
+
+npm 10 keeps a package that the committed lockfile already holds when an
+override for it is added, so the Lockfiles job's result would carry the old
+version. Delete that folder's `package-lock.json` in the push that adds or
+changes an override: the job then resolves every package afresh, and the diff
+shows any other package that moved to a newer release.
 
 ### A new page in the sitemap and IndexNow
 

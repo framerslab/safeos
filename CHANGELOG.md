@@ -338,6 +338,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Focus on Help moves to More when the app's header folds and back to Help when More leaves; Tab out of the public header's open Menu closes it, and a press on the Menu's own ground or a change of window leaves it open.
 - The star reader sends its token to `api.github.com` over HTTPS alone.
 
+### Security
+- The server's packages install from a committed `package-lock.json` (`npm ci --legacy-peer-deps`), and a new workflow, Dependencies (`.github/workflows/deps.yml`), checks it: on a pull request the job "Lockfiles" fails when a committed lockfile is not what npm resolves from its `package.json`, and "Dependency audit (root)" fails on any advisory rated high or critical, on each change and every Monday. The lockfile clears what the first audit rated high or critical: sharp moves from 0.33.5 to 0.35.6 (GHSA-f88m-g3jw-g9cj, GHSA-rgj7-g3m4-5g8c, GHSA-wq5f-xc86-pv6w), Zod from 3.25.76 to 4.6.7 (GHSA-mrhx-c7xc-m3w5), `engine.io-client` takes the root's `ws` 8.23.1 in place of 8.21.3 (GHSA-37g9-w4hg-h9qr), and Vitest moves from 2.1.9 to 4.1.12, which runs its tests without tinypool (GHSA-5xrq-8626-4rwp, GHSA-82fw-gwwq-j7x9, GHSA-qxg6-89mg-rqv8, GHSA-5gmw-xhrv-c9v3, GHSA-85c8-ppgw-ccpr). The server needs Node.js 20.19 or later. With Zod 4, a request the API refuses for its shape carries Zod 4's messages and codes in `issues` (`invalid_format` where Zod 3 wrote `invalid_string`, `invalid_value` where it wrote `invalid_enum_value`), and a web address in a webhook or a push subscription reaches the route without the spaces, tabs or line breaks sent around it. See [Dependencies](docs/DEVELOPMENT.md#dependencies).
+
 ## [0.1.0] - 2025-01-08
 
 ### Added
