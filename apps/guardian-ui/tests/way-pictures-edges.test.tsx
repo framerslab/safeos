@@ -94,8 +94,9 @@ it('a People picture deleted outside History leaves the count', async () => {
   await waitFor(() => expect(result.current).toBe(1));
 
   expect(await deleteIntrusionFrame(id)).toBe('deleted');
+  // The count is read again at most every two seconds.
   await waitFor(() => expect(result.current).toBe(0), { timeout: 5_000 });
-});
+}, 15_000);
 
 it("a sighting another tab saved is deleted by Delete all and counted", async () => {
   const id = `fox-other-tab-${round}`;
