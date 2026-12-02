@@ -14,7 +14,8 @@ async function walk(directory) {
 }
 
 const relativePath = (file) => path.relative(root, file).split(path.sep).join('/');
-const posterPattern = /^home\/runs\/[a-z]+(?:-[a-z]+)*-square-(?:dark|light)\.webp$/;
+// The square WebP posters, and Watching's square alert stills, which the use pages show first.
+const posterPattern = /^home\/runs\/[a-z]+(?:-[a-z]+)*-square-(?:dark|light)(?:-alert)?\.webp$/;
 const exported = (await walk(root)).sort();
 const posters = exported.filter((file) => posterPattern.test(relativePath(file)));
 const files = exported.filter((file) => {

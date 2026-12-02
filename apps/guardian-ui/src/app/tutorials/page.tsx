@@ -182,7 +182,7 @@ const TUTORIALS: TutorialSection[] = [
         content: `Security mode runs the COCO-SSD model in your browser to count the people in view. You set how many people are allowed, and it alerts when more are in view.`,
         tips: [
           'Works best with clear camera angles',
-          'AI detection requires a moment to initialize',
+          'Watching starts once the person model has downloaded',
           'Consider privacy laws when recording others',
         ],
       },
@@ -206,11 +206,11 @@ const TUTORIALS: TutorialSection[] = [
       },
       {
         title: 'Reviewing Saved Pictures',
-        content: `Each alert saves a picture with its time. The History key on the People page shows the pictures, where you can review, export and delete them.`,
+        content: `Each alert saves a picture with its time. The History key on the People page shows the pictures, where you can look at them, acknowledge them and delete them.`,
         tips: [
-          'Export frames as evidence if needed',
-          'Regularly clean up old acknowledged frames',
-          'Add notes to important detections',
+          'JSON and CSV download a list of each picture\'s time and counts, without the pictures',
+          'Delete the pictures you no longer need',
+          'Acknowledge a picture once you have looked at it',
         ],
       },
     ],
