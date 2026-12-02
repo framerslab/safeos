@@ -2,7 +2,9 @@
 
 import Link from 'next/link';
 import { useEffect, useRef, useState, type CSSProperties } from 'react';
-import { HOME_RUN_SIZE, mediaPath, type HomeRun, type RunId, type RunLook } from '@/lib/home-runs';
+import { HOME_RUN_SIZE, mediaPath, runAlt, type HomeRun, type RunId, type RunLook } from '@/lib/home-runs';
+import { COCO_ANIMAL_CLASSES } from '@/lib/animal-kinds';
+import { Num } from '@/components/visitor/Num';
 
 type Intent = 'auto' | 'play' | 'pause';
 type Connection = EventTarget & { effectiveType?: string; saveData?: boolean };
@@ -17,7 +19,7 @@ const failedMessage = 'This recording did not load. Its picture shows the moment
 // own: it opens with the way named, and sends a device whose setup is done
 // straight on to that way's page.
 const calls: Partial<Record<RunId, { href: string; words: string }>> = {
-  'lost-found': { href: '/setup/?next=lost-found', words: 'Find your lost pet' },
+  'lost-found': { href: '/setup/?next=lost-found', words: 'Watch for your lost pet' },
   watching: { href: '/setup/?next=monitor', words: 'Start watching' },
 };
 
@@ -84,11 +86,13 @@ function posterTemplate(entry: HomeRun) {
   });
   const fallback = entry.variants[HOME_RUN_SIZE].dark.poster.webp;
   return '<picture>' + sources.join('') + '<img src="' + attribute(mediaPath(fallback)) + '" alt="'
-    + attribute(entry.description) + '" width="' + fallback.width + '" height="' + fallback.height + '"></picture>';
+    + attribute(runAlt(entry)) + '" width="' + fallback.width + '" height="' + fallback.height + '"></picture>';
 }
 
-// One run's player: its poster, its muted looping video and its own Play or
-// Pause key in the frame, then its title with its call, then its caption.
+// One run's player: its own Play or Pause key at the top of its frame, then
+// its poster and its muted looping video under the key, then its title with
+// its call, then its caption. Every corner of both recordings holds words in
+// some frame, so the key stands above the recording and covers none of it.
 function RunPlayer({ run, environment }: { run: HomeRun; environment?: Environment }) {
   const [inView, setInView] = useState(false);
   const [intent, setIntent] = useState<Intent>('auto');
@@ -123,6 +127,7 @@ function RunPlayer({ run, environment }: { run: HomeRun; environment?: Environme
   // offers Play, and one press plays it.
   const playing = allowed && !failed;
   const title = run.key;
+  const alt = runAlt(run);
 
   useEffect(() => {
     const element = box.current;
@@ -196,25 +201,27 @@ function RunPlayer({ run, environment }: { run: HomeRun; environment?: Environme
       data-paused={intent === 'pause' || environment?.visible === false || undefined}>
       <div className="home-run__frame" style={firstPoster} data-enhanced={Boolean(environment)}
         data-offline={environment?.online === false || undefined} data-loading={starting || undefined}>
-        {!environment && <div role="img" aria-label={run.description} className="home-run__first-poster" />}
-        {poster && (
-          <picture className="home-run__poster" key={posterKey} hidden={showFrame || posterFailed}>
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src={posterKey} width={poster.webp.width} height={poster.webp.height} alt={run.description}
-              onLoad={() => setPosterReady(posterKey)} onError={() => setPosterError(posterKey)} />
-          </picture>
-        )}
-        <video key={videoUrl ?? 'initial'} ref={movie} muted playsInline loop preload="none"
-          aria-label={run.description} aria-describedby={descriptionId} hidden={!showFrame}
-          src={shownMovie ? videoUrl : undefined}
-          onPlaying={() => setFrame(videoUrl)}
-          onError={() => { if (shownMovie) setError(videoUrl); }}
-        />
-        {posterFailed && !showFrame && <Trouble />}
         <button type="button" className="home-run__toggle" disabled={!environment} onClick={toggle}
           aria-label={(playing ? 'Pause ' : 'Play ') + title}>
           {playing ? 'Pause' : 'Play'}
         </button>
+        <div className="home-run__screen">
+          {!environment && <div role="img" aria-label={alt} className="home-run__first-poster" />}
+          {poster && (
+            <picture className="home-run__poster" key={posterKey} hidden={showFrame || posterFailed}>
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img src={posterKey} width={poster.webp.width} height={poster.webp.height} alt={alt}
+                onLoad={() => setPosterReady(posterKey)} onError={() => setPosterError(posterKey)} />
+            </picture>
+          )}
+          <video key={videoUrl ?? 'initial'} ref={movie} muted playsInline loop preload="none"
+            aria-label={alt} aria-describedby={descriptionId} hidden={!showFrame}
+            src={shownMovie ? videoUrl : undefined}
+            onPlaying={() => setFrame(videoUrl)}
+            onError={() => { if (shownMovie) setError(videoUrl); }}
+          />
+          {posterFailed && !showFrame && <Trouble />}
+        </div>
         <span className="corner-ticks" aria-hidden="true"><i /><i /><i /><i /></span>
       </div>
       <div className="home-run__head">
@@ -235,7 +242,8 @@ function RunPlayer({ run, environment }: { run: HomeRun; environment?: Environme
 
 // Both runs at once, in the manifest's order: Lost and Found, then Watching.
 // From 768 px they stand side by side; under it they stack. Each has its own
-// key and plays by itself, and the line on People sits once under both.
+// key and plays by itself, and the line on People and Wildlife sits once
+// under both.
 export function HomeRuns({ runs }: { runs: HomeRun[] }) {
   const environment = useRunEnvironment();
   return (
@@ -244,7 +252,8 @@ export function HomeRuns({ runs }: { runs: HomeRun[] }) {
         {runs.map((run) => <RunPlayer key={run.id} run={run} environment={environment} />)}
       </div>
       <p className="home-run__people" data-run-note>
-        To get an alert when someone comes into view, <Link href="/setup/?next=security">set up People</Link>.
+        To get an alert when a person or one of <Num>{COCO_ANIMAL_CLASSES.length}</Num> kinds of animal comes into view,{' '}
+        <Link href="/setup/?next=security">set up People</Link> or <Link href="/setup/?next=wildlife">Wildlife</Link>.
       </p>
     </section>
   );
