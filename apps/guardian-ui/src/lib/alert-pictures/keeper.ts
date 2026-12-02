@@ -40,13 +40,14 @@ import {
   type AlertPictureDB,
 } from '../client-db';
 import { ACCOUNT_CLEAR_MARKER_KEY, LOCAL_CLEAR_MARKER_KEY, pictureStampNow, readAccountClearMarker } from '../local-data-generation';
+import { onAlertsChanged } from '../device-alerts';
 import { useMonitoringStore } from '../../stores/monitoring-store';
 import { useAnimalAlertStore } from '../../stores/animal-alert-store';
 import { ALERT_PICTURES_KEY, heardChoiceAt, useAlertPicturesStore, type DeleteAfterDays } from '../../stores/alert-pictures-store';
 import type { PictureSet } from './capture';
 import { onPictureNews, postPictureNews, type PictureNews } from './channel';
 import { closePicture, openedNow } from './opened';
-import { expiredPictureIds, scaleBox, type AlertKind } from './rules';
+import { pictureAgeCutoff, scaleBox, type AlertKind } from './rules';
 
 type Kept = 'memory' | 'saving' | 'saved' | 'failed';
 
@@ -417,7 +418,7 @@ export async function deleteAllPictures(): Promise<{ result: 'deleted'; count: n
   // A set that is being saved now is refused by the pictures marker; its view follows from its save.
   postPictureNews({ type: 'gone', ids: answer.ids, reason: 'person' });
   tell();
-  const others = await dropWayPictures((kept) => kept.map((picture) => picture.id));
+  const others = await dropWayPictures(null);
   await readCount();
   if (others === 'failed') return { result: 'failed' };
   // Every set kept when the delete was written, a set kept after the question was asked among them.
@@ -425,21 +426,16 @@ export async function deleteAllPictures(): Promise<{ result: 'deleted'; count: n
 }
 
 /**
- * Deletes the People alerts' and Wildlife sightings' pictures that `choose` picks among those kept;
- * each alert stays with its time and words. Answers how many went, or `failed` when People's
- * pictures could not be written (Wildlife's went all the same).
+ * Deletes the People alerts' and Wildlife sightings' pictures taken at or before `olderThan` (every
+ * one when it is null); each alert stays with its time and words. `stillChosen` is asked again as
+ * each is written: false deletes nothing more. Answers how many went, or `failed` when either
+ * could not be written.
  */
-async function dropWayPictures(
-  choose: (kept: ReadonlyArray<{ id: string; takenAt: number }>) => string[],
-): Promise<number | 'failed'> {
-  const sightings = useAnimalAlertStore.getState();
-  const chosen = choose(
-    sightings.detectionHistory.filter((sighting) => sighting.frameData).map((sighting) => ({ id: sighting.id, takenAt: sighting.timestamp })),
-  );
-  if (chosen.length > 0) sightings.dropPictures(chosen);
-  const people = await dropIntrusionPictures(choose);
-  if (people === 'failed') return 'failed';
-  return chosen.length + people.length;
+async function dropWayPictures(olderThan: number | null, stillChosen: () => boolean = () => true): Promise<number | 'failed'> {
+  const sightings = useAnimalAlertStore.getState().dropPictures(olderThan, stillChosen);
+  const people = await dropIntrusionPictures(olderThan, stillChosen);
+  if (sightings === 'failed' || people === 'failed') return 'failed';
+  return sightings + people.length;
 }
 
 /**
@@ -459,7 +455,7 @@ export async function sweepPicturesByAge(now: number = Date.now(), chosen?: Dele
   };
   const ids = await goneExpiredAlertPictures(days, now, stillChosen);
   // People's and Wildlife's pictures go by the same age, while it is still the one chosen.
-  const others = stillChosen() ? await dropWayPictures((kept) => expiredPictureIds(kept, now, days)) : 0;
+  const others = await dropWayPictures(pictureAgeCutoff(now, days), stillChosen);
   if (ids.length > 0) {
     gone(ids, 'age', days);
     postPictureNews({ type: 'gone', ids, reason: 'age' });
@@ -556,10 +552,7 @@ function forgetStoredPictures(): void {
   if (openStored) closePicture();
 }
 
-/**
- * Reads the count of kept pictures again: once a clear of all local data is done, and once a People
- * alert or a Wildlife sighting is saved or deleted.
- */
+/** Reads the count of kept pictures again, once a clear of all local data is done. */
 export function recountPictures(): Promise<void> {
   return readCount();
 }
@@ -571,11 +564,11 @@ export function recountPictures(): Promise<void> {
 async function readCount(): Promise<void> {
   const reading = ++countReads;
   try {
-    const [kept, people] = await Promise.all([countKeptAlertPictures(), countIntrusionPictures()]);
+    // People's alerts and Wildlife's sightings that keep a picture count beside the picture store's;
+    // a People count that cannot be read counts none and leaves the others counted.
+    const [kept, people] = await Promise.all([countKeptAlertPictures(), countIntrusionPictures().catch(() => 0)]);
     if (reading !== countReads) return;
-    // People's alerts and Wildlife's sightings that keep a picture count beside the picture store's.
-    const sightings = useAnimalAlertStore.getState().detectionHistory.filter((sighting) => sighting.frameData).length;
-    keptCount = kept + people + sightings;
+    keptCount = kept + people + useAnimalAlertStore.getState().countPictures();
   } catch {
     if (reading !== countReads) return;
     // A store that cannot be read holds no picture this tab can count.
@@ -695,6 +688,9 @@ function listenToOtherTabs(): void {
   if (listening || typeof window === 'undefined') return;
   listening = true;
   onPictureNews(hear);
+  // A People alert or a Wildlife sighting saved, trimmed or deleted, in this tab or another, anywhere
+  // in the app: the count is read again.
+  onAlertsChanged(() => { void readCount(); });
   useAlertPicturesStore.subscribe(() => {
     heardKeep = null;
     heardInNotifications = null;

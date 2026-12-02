@@ -49,7 +49,7 @@ import { announceWatch } from '../../lib/tab-channel';
 import { dropStart, takeStart, type StartRequest } from '../../lib/camera-handoff';
 import { useStartGuard } from '../../lib/start-guard';
 import { WILDLIFE_INTERVAL_MS, WILDLIFE_MOVEMENT_LINE, WILDLIFE_SCORE_LINE } from '../../lib/watch-numbers';
-import { keptFrame, recountPictures, startPictureWatch, stopPictureWatch } from '../../lib/alert-pictures/keeper';
+import { keptFrame, startPictureWatch, stopPictureWatch } from '../../lib/alert-pictures/keeper';
 import { useAlertPicturesStore } from '../../stores/alert-pictures-store';
 
 // =============================================================================
@@ -279,7 +279,6 @@ export default function WildlifePage() {
       return picture ? { ...sighting, frameData: picture } : sighting;
     });
     addDetections(kept);
-    if (kept.some((sighting) => sighting.frameData)) void recountPictures();
 
     // Sort by priority for announcements
     const sorted = sortByPriority(alertableDetections);

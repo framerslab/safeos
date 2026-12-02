@@ -30,7 +30,13 @@ with its time and words and no picture. **Delete pictures after**, **Delete all
 {n} alert pictures** and the count of kept pictures reach them as they reach
 `alert_picture`, and a deleted picture leaves the record's frame and thumbnail
 empty. People's copy of its alerts in local storage, `safeos-security`, keeps no
-picture. Turning the switch off deletes no picture already kept.
+picture: version 1 of that key drops the pictures an earlier version wrote there
+the first time the app reads it. The count reads People's pictures apart from the
+others, so one that cannot be read leaves the rest counted, and it is read again
+whenever an alert is saved, trimmed or deleted in any tab. Wildlife's pictures are
+chosen from the list as the browser holds it for every tab, and a delete the
+browser refuses to write keeps them and says the delete failed. Turning the
+switch off deletes no picture already kept.
 
 History's deletes take the watch's alerts (each with its picture), the Lost and Found
 and People frames in `match_frame` and `intrusion_frame` in one transaction of the

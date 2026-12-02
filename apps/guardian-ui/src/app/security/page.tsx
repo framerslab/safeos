@@ -28,7 +28,7 @@ import {
 import { useSecurityStore, createIntrusionFrame } from '../../stores/security-store';
 import { getPersonDetector, PersonDetectionResult, calculatePersonChange, DEFAULT_DETECTOR_CONFIG } from '../../lib/person-detection';
 import { mapLiveBox } from '../../lib/alert-pictures/rules';
-import { keptFrame, recountPictures, startPictureWatch, stopPictureWatch } from '../../lib/alert-pictures/keeper';
+import { keptFrame, startPictureWatch, stopPictureWatch } from '../../lib/alert-pictures/keeper';
 import { useAlertPicturesStore } from '../../stores/alert-pictures-store';
 import { startSecurityAlert, stopSecurityAlert } from '../../lib/tts-alerts';
 import { deleteIntrusionFrame, saveIntrusionFrame, type IntrusionFrameDB } from '../../lib/client-db';
@@ -405,7 +405,6 @@ export default function SecurityPage() {
       await deleteIntrusionFrame(frameDB.id);
       return;
     }
-    if (frameDB.frameData) void recountPictures();
 
     // Trigger intrusion in store; the alert line keeps this check's count
     // and time, the ones its picture and notification carry.

@@ -20,7 +20,6 @@ jest.mock('@/stores/animal-alert-store', () => ({
 }));
 jest.mock('@/lib/alert-pictures/keeper', () => ({
   forgetDeletedPictures: (ids: string[]) => mockForgetDeletedPictures(ids),
-  recountPictures: async () => {},
 }));
 
 import {

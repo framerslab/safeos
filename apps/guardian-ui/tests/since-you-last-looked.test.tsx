@@ -29,6 +29,8 @@ const words = (element: Element | null | undefined) =>
 const bare = (address: string | null | undefined) => (address || '').replace(/(?<=[^/])\/(?=$|[?#])/, '');
 
 jest.mock('@/lib/device-alerts', () => ({
+  // The keeper hears of changed alerts through it; nothing here changes them.
+  onAlertsChanged: () => () => undefined,
   useDeviceAlerts: jest.fn(),
 }));
 

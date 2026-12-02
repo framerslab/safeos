@@ -15,7 +15,7 @@
 
 import { useMonitoringStore } from '@/stores/monitoring-store';
 import { useAnimalAlertStore } from '@/stores/animal-alert-store';
-import { forgetDeletedPictures, recountPictures } from '@/lib/alert-pictures/keeper';
+import { forgetDeletedPictures } from '@/lib/alert-pictures/keeper';
 
 export type HistorySource = 'alert' | 'lost_found' | 'intrusion' | 'wildlife';
 
@@ -93,8 +93,6 @@ export async function deleteEntries<T extends HistoryEntryRef>(entries: readonly
       failed.push(...sightings);
     }
   }
-  // A People alert or a Wildlife sighting keeps its picture in its own record: the count of kept pictures is read again.
-  if (deleted.some((entry) => entry.source === 'intrusion' || entry.source === 'wildlife')) await recountPictures();
   return { deleted, failed };
 }
 

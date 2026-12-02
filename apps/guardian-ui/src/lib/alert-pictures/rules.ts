@@ -276,12 +276,18 @@ export function mapLiveBox(
   return { x: Math.round(x), y: Math.round(y), width: Math.round(width), height: Math.round(height) };
 }
 
+/** The newest time a picture can have been taken at and be `days` old at `now`. */
+export function pictureAgeCutoff(now: number, days: number): number {
+  return now - days * DAY_MS;
+}
+
 /** The ids of the pictures at or past `days` old; none when `days` is null. */
 export function expiredPictureIds(
   pictures: ReadonlyArray<{ id: string; takenAt: number }>, now: number, days: number | null,
 ): string[] {
   if (days === null) return [];
-  return pictures.filter((picture) => now - picture.takenAt >= days * DAY_MS).map((picture) => picture.id);
+  const cutoff = pictureAgeCutoff(now, days);
+  return pictures.filter((picture) => picture.takenAt <= cutoff).map((picture) => picture.id);
 }
 
 const KINDS: ReadonlyArray<AlertKind> = ['motion', 'sound', 'picture-change', 'sighting'];

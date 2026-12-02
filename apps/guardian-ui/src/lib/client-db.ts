@@ -2305,28 +2305,34 @@ export async function saveIntrusionFrame(frame: IntrusionFrameDB): Promise<void>
 const keepsIntrusionPicture = (frame: IntrusionFrameDB) => Boolean(frame.frameData || frame.thumbnailData);
 
 /**
- * Deletes People alerts' pictures: the frames `choose` picks among those that keep one lose their
- * frame and thumbnail, in one transaction, and each alert stays with its time and count. Answers
- * the ids whose picture went, or `failed`, which deleted none.
+ * Deletes People alerts' pictures: each frame taken at or before `olderThan` (every frame when it is
+ * null) loses its frame and thumbnail, in one transaction, and each alert stays with its time and
+ * count. Only the frames that old are read. `stillChosen` is asked inside the transaction once
+ * they are read: false deletes nothing. Answers the ids whose picture went, or `failed`, which
+ * deleted none.
  */
 export async function dropIntrusionPictures(
-  choose: (kept: Array<{ id: string; takenAt: number }>) => string[],
+  olderThan: number | null,
+  stillChosen: () => boolean = () => true,
 ): Promise<string[] | 'failed'> {
   let tx: IDBPTransaction<SafeOSDB, ['intrusion_frame'], 'readwrite'> | undefined;
   try {
     const db = await getDB();
     tx = db.transaction('intrusion_frame', 'readwrite');
-    const kept = (await tx.store.getAll()).filter(keepsIntrusionPicture);
-    const chosen = new Set(choose(kept.map((frame) => ({ id: frame.id, takenAt: frame.timestamp }))));
-    const dropped: string[] = [];
-    for (const frame of kept) {
-      if (!chosen.has(frame.id)) continue;
-      await tx.store.put({ ...frame, frameData: '', thumbnailData: '' });
-      dropped.push(frame.id);
+    const kept: IntrusionFrameDB[] = [];
+    let cursor = await tx.store.index('by-timestamp').openCursor(olderThan === null ? undefined : IDBKeyRange.upperBound(olderThan));
+    while (cursor) {
+      if (keepsIntrusionPicture(cursor.value)) kept.push(cursor.value);
+      cursor = await cursor.continue();
     }
+    if (kept.length === 0 || !stillChosen()) {
+      await abandonTransaction(tx);
+      return [];
+    }
+    for (const frame of kept) await tx.store.put({ ...frame, frameData: '', thumbnailData: '' });
     await tx.done;
-    if (dropped.length > 0) alertsChanged();
-    return dropped;
+    alertsChanged();
+    return kept.map((frame) => frame.id);
   } catch (error) {
     await abandonTransaction(tx);
     console.warn('[ClientDB] Failed to delete People pictures:', error);

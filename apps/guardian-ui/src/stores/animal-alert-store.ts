@@ -108,8 +108,15 @@ export interface AnimalAlertState {
   /** False when the browser refused to write the list without them: they stay, as the saved copy holds them. */
   deleteDetections: (ids: string[]) => boolean;
   clearHistory: () => void;
-  /** Deletes the named sightings' pictures, in every tab; each sighting stays with its time and animal. */
-  dropPictures: (ids: string[]) => void;
+  /**
+   * Deletes the pictures of the sightings seen at or before `olderThan` (every sighting's when it is
+   * null), as the browser holds them for every tab; each sighting stays with its time and animal.
+   * `stillChosen` false deletes nothing. Answers how many went, or `failed` when the browser refused
+   * to write the list without them: they stay, as the saved copy holds them.
+   */
+  dropPictures: (olderThan: number | null, stillChosen?: () => boolean) => number | 'failed';
+  /** How many sightings keep a picture, as the browser holds them for every tab. */
+  countPictures: () => number;
   
   setSizeFilter: (sizes: SizeCategory[]) => void;
   setDangerFilter: (levels: DangerLevel[]) => void;
@@ -352,18 +359,32 @@ export const useAnimalAlertStore = create<AnimalAlertState>()<[['zustand/persist
         alertsChanged();
       },
 
-      dropPictures: (ids) => {
-        const gone = new Set(ids);
-        set((state) => ({
-          detectionHistory: withStored(state.detectionHistory).map((d) => {
-            if (!gone.has(d.id) || d.frameData === undefined) return d;
+      dropPictures: (olderThan, stillChosen = () => true) => {
+        const before = get().detectionHistory;
+        const list = withStored(before);
+        const gone = new Set(
+          list.filter((d) => Boolean(d.frameData) && (olderThan === null || seenAt(d) <= olderThan)).map((d) => d.id),
+        );
+        if (gone.size === 0 || !stillChosen()) return 0;
+        set({
+          detectionHistory: list.map((d) => {
+            if (!gone.has(d.id)) return d;
             const kept = { ...d };
             delete kept.frameData;
             return kept;
           }),
-        }));
+        });
+        // The saved copy still holds them, and the next read would bring them back: they stay.
+        if (lastWriteRefused(STORE_NAME)) {
+          historyWritten = before;
+          setMemory({ detectionHistory: before });
+          return 'failed';
+        }
         alertsChanged();
+        return gone.size;
       },
+
+      countPictures: () => withStored(get().detectionHistory).filter((d) => Boolean(d.frameData)).length,
 
       // Filter actions
       setSizeFilter: (sizeFilter) => set({ sizeFilter }),
