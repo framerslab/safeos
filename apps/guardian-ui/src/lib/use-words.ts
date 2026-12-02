@@ -88,7 +88,9 @@ export interface UseStill {
 const CAMERA_STEP = SETUP_CAMERA_STEP;
 const USE_STEP = SETUP_STEPS.indexOf('use') + 1;
 
-const use = (slug: UseSlug): Use => {
+// Not named use: the React Hooks lint rule (eslint-plugin-react-hooks 5, in
+// Next.js 15's ESLint config) reads a call to a function named use as React's use hook.
+const registered = (slug: UseSlug): Use => {
   const found = USES.find((each) => each.slug === slug);
   if (!found) throw new Error(`No use ${slug} in the registry`);
   return found;
@@ -143,7 +145,7 @@ export const USES_PAGE = {
 };
 
 function pageWords(slug: UseSlug): UsePageWords {
-  const { setupLabel } = use(slug);
+  const { setupLabel } = registered(slug);
   const openAndPress: Words = ['Open safeos.sh and press ', setupLabel, '.'];
   const cameraAsk: Words = ['At step ', CAMERA_STEP, ' the browser asks for the camera and microphone.'];
 
@@ -208,7 +210,7 @@ function pageWords(slug: UseSlug): UsePageWords {
         more: [
           MOTION_AND_SOUND,
           NIH,
-          { text: 'An old phone as a camera for an elderly parent', href: use('elderly-parent').path },
+          { text: 'An old phone as a camera for an elderly parent', href: registered('elderly-parent').path },
           FAQ,
         ],
         card: [['Motion and loud-sound alerts for a short nap while you are close by. It reacts to movement and noise in the room.']],
@@ -268,7 +270,7 @@ function pageWords(slug: UseSlug): UsePageWords {
         more: [
           MOTION_AND_SOUND,
           { text: 'Webcam motion detection in JavaScript, plus sound levels', href: '/blog/webcam-motion-detection-javascript/' },
-          { text: 'An old phone to watch the door for a lost cat or dog', href: use('lost-pet').path },
+          { text: 'An old phone to watch the door for a lost cat or dog', href: registered('lost-pet').path },
           FAQ,
         ],
         card: [
@@ -346,7 +348,7 @@ function pageWords(slug: UseSlug): UsePageWords {
         more: [
           MOTION_AND_SOUND,
           { text: 'What works offline, and where things are kept', href: '/how-it-works/#offline-and-storage' },
-          { text: 'An old phone as a baby monitor for naps', href: use('baby-nap').path },
+          { text: 'An old phone as a baby monitor for naps', href: registered('baby-nap').path },
           FAQ,
         ],
         card: [
@@ -427,7 +429,7 @@ function pageWords(slug: UseSlug): UsePageWords {
           { text: 'How Lost and Found compares a pet’s photos', href: '/how-it-works/#lost-and-found' },
           { text: 'Security cameras for finding a lost indoor cat, from Lost Pet Research', href: LOST_PET_RESEARCH },
           { text: 'Image similarity by colour histogram, k-means and edges', href: '/blog/image-similarity-by-colour-and-edges/' },
-          { text: 'An old phone as a pet camera while you are out', href: use('pet-out').path },
+          { text: 'An old phone as a pet camera while you are out', href: registered('pet-out').path },
           FAQ,
         ],
         card: [
@@ -505,7 +507,7 @@ function pageWords(slug: UseSlug): UsePageWords {
         more: [
           { text: 'The object-detection model in your browser', href: '/how-it-works/#models' },
           { text: 'Object detection in the browser: COCO-SSD on TensorFlow.js', href: '/blog/object-detection-in-the-browser/' },
-          { text: 'An old phone to watch the door for a lost cat or dog', href: use('lost-pet').path },
+          { text: 'An old phone to watch the door for a lost cat or dog', href: registered('lost-pet').path },
           FAQ,
         ],
         card: [
