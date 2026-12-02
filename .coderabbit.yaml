@@ -1,0 +1,6 @@
+# yaml-language-server: $schema=https://coderabbit.ai/integrations/schema.v2.json
+# A pull request's description is written by its author. CodeRabbit reviews the
+# code and leaves the description as it is, except where the description holds
+# the summary placeholder, which CodeRabbit still fills.
+reviews:
+  high_level_summary: false

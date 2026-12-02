@@ -61,6 +61,8 @@
 
 import fs from 'fs';
 import path from 'path';
+import { FAQ_ITEMS, answerHtml, answerText } from '@/app/faq/questions';
+import { MODEL_URL } from '@/lib/detection-model-facts';
 
 const APP_ROOT = path.resolve(__dirname, '..');
 const REPO_ROOT = path.resolve(APP_ROOT, '..', '..');
@@ -313,10 +315,23 @@ const UNBACKED_CLAIMS: Phrase[] = [
   { pattern: /\bViT\b|transformers\.js/i, why: 'the ViT analyzer is not wired into the app' },
   { pattern: /night vision/i, why: 'nothing implements night vision' },
   { pattern: /unusual (activity|stillness)/i, why: 'nothing detects unusual activity' },
-  { pattern: /\bbark(s|ing)?\b|\bmeow/i, why: 'the sound alert is a loudness threshold; it recognises no animal sound' },
+  // The one sentence that names a bark says the alert cannot tell it from another loud sound.
+  { pattern: /(?<!cannot tell a )\bbark(s|ing)?\b|\bmeow/i, why: 'the sound alert is a loudness threshold; it recognises no animal sound' },
   { pattern: /cry (recognition|detection)|distress (detection|calls?)|distinguish between normal sleep sounds/i, why: 'a crying pattern only shows in the overlay; the alert is a loudness threshold' },
   { pattern: /escape attempt|\bescaping\b|\bescaped\b|escape artist/i, why: 'nothing detects an escape; the monitor compares frames' },
   { pattern: /theft prevention|intruder detection/i, why: 'Security counts people in view; it prevents nothing' },
+  // Hosting and models: GitHub Pages serves the site's files; the model's files come from
+  // storage.googleapis.com (detection-model-facts.ts MODEL_URL); only People and Wildlife load
+  // the model (person-detection.ts, animal-detection.ts), and Lost and Found compares colours
+  // and edges with none (subject-matcher.ts, visual-fingerprint.ts).
+  {
+    pattern: /GitHub(?: Pages)? (?:serves|hosts|delivers)[^.]{0,60}\bmodel|\bmodel(?:'s|’s)?(?: files)?[^.]{0,40}(?:from|on|served by|hosted (?:by|on)) GitHub/i,
+    why: 'the model downloads from storage.googleapis.com (detection-model-facts.ts MODEL_URL), not from GitHub',
+  },
+  {
+    pattern: /Lost (?:and|&|&amp;) Found[^.]{0,80}deep[- ]learning|deep[- ]learning[^.]{0,80}Lost (?:and|&|&amp;) Found|deep[- ]learning[^.]{0,40}(?:all|every|each) (?:four )?ways/i,
+    why: 'only People and Wildlife run the deep-learning model; Lost and Found compares colours and edges (subject-matcher.ts)',
+  },
   {
     pattern: /no motion, no inference|only (runs|fires?) when the screening|CV models only fire when/i,
     why: 'while Security is triggered or alerting it runs the model every five seconds without a motion gate (security/page.tsx, forceDetection)',
@@ -871,6 +886,85 @@ describe('the public pages say what the software does', () => {
     expect(named.size).toBeGreaterThanOrEqual(3);
     expect(Array.from(named).filter((range) => !linked.has(range))).toEqual([]);
     expect(Array.from(linked).filter((range) => !named.has(range))).toEqual([]);
+  });
+
+  // Why safeos.sh is free, and how to run a copy: each step the README and the FAQ give is
+  // held to the file that makes it so, and both answers reach the FAQPage data.
+  it('says why safeos.sh is free and how to run a copy, from what the code and the deploy hold', () => {
+    const deploy = fs.readFileSync(path.join(REPO_ROOT, '.github', 'workflows', 'deploy-pages.yml'), 'utf8');
+    const nextConfig = fs.readFileSync(app('next.config.js'), 'utf8');
+    const layout = fs.readFileSync(app('src', 'app', 'layout.tsx'), 'utf8');
+    const published = fs.readFileSync(app('scripts', 'check-published-home.mjs'), 'utf8');
+    // A static export, built and deployed to GitHub Pages on a push to master or a manual run.
+    expect(nextConfig).toMatch(/output: 'export'/);
+    expect(deploy).toMatch(/on:\n  push:\n    branches: \[master\]/);
+    expect(deploy).toContain('workflow_dispatch:');
+    expect(deploy).toMatch(/permissions:\n  contents: read\n  pages: write\n  id-token: write/);
+    expect(deploy).toContain('uses: actions/deploy-pages@');
+    expect(deploy).toContain("github.ref == 'refs/heads/master'");
+    // The steps a copy changes, each where the README and the FAQ say it is. A copy that has
+    // followed them holds its own address in both places, so the two are read and held to one
+    // origin; on this repository that origin is safeos.sh. GitHub ignores the CNAME file a
+    // workflow writes, so a copy may leave that line as it is.
+    const siteUrl = deploy.match(/NEXT_PUBLIC_SITE_URL: '([^']+)'/)?.[1] ?? '';
+    const checked = published.match(/const address = '([^']+)';/)?.[1] ?? '';
+    expect(siteUrl).toMatch(/^https:\/\/[^/]+$/);
+    expect(checked).toBe(`${siteUrl}/`);
+    if ((process.env.GITHUB_REPOSITORY ?? 'framerslab/safeos') === 'framerslab/safeos') {
+      expect(siteUrl).toBe('https://safeos.sh');
+      expect(deploy).toContain('echo "safeos.sh" > out/CNAME');
+    }
+    // No base path, and the worker at the root: a copy is served at the root of its address.
+    expect(nextConfig).not.toMatch(/basePath|assetPrefix/);
+    expect(layout).toContain("navigator.serviceWorker.register('/sw.js')");
+    // The model's files come from Google's storage.
+    expect(new URL(MODEL_URL).hostname).toBe('storage.googleapis.com');
+
+    const readme = fs.readFileSync(README, 'utf8');
+    const start = readme.indexOf('\n## Run your own copy\n');
+    expect(start).toBeGreaterThan(-1);
+    const end = readme.indexOf('\n## ', start + 1);
+    const steps = readme.slice(start, end < 0 ? undefined : end);
+    for (const step of [
+      'Settings → Pages',
+      '**GitHub Actions**',
+      'NEXT_PUBLIC_SITE_URL',
+      '.github/workflows/deploy-pages.yml',
+      'apps/guardian-ui/scripts/check-published-home.mjs',
+      '`<owner>.github.io`',
+      'Custom domain',
+      'DNS',
+      'workflow_dispatch',
+    ]) expect([step, steps.includes(step)]).toEqual([step, true]);
+    // GitHub's commercial-use rule for Pages, quoted whole, not only its SaaS clause.
+    expect(steps).toContain('"as a free web-hosting service to run your online business, e-commerce site, or any other website that is primarily directed at either facilitating commercial transactions or providing commercial software as a service (SaaS)"');
+    // A copy publishes the legal pages as they stand, so the steps say to make them its own before it goes live.
+    const yours = steps.indexOf('Make the copy yours.');
+    expect(yours).toBeGreaterThan(-1);
+    expect(yours).toBeLessThan(steps.indexOf('Push to master'));
+    const yoursStep = steps.slice(yours, steps.indexOf('\n', yours));
+    for (const part of ['Privacy, Terms, About and Help', 'operator', 'contact addresses', 'not run by Frame']) {
+      expect([part, yoursStep.includes(part)]).toEqual([part, true]);
+    }
+    expect(steps).not.toMatch(/GitHub Pages (?:serves|hosts)[^.]{0,60}model/i);
+
+    const item = (question: string) => FAQ_ITEMS.find((entry) => entry.question === question);
+    const why = item('Why is SafeOS free?');
+    const copy = item('Can I host my own copy?');
+    expect([why, copy].every(Boolean)).toBe(true);
+    const whyText = answerText(why!);
+    expect(whyText).toMatch(/static site/);
+    expect(whyText).toMatch(/GitHub Pages hosts it at no charge/);
+    expect(whyText).toMatch(/deep-learning model People and Wildlife use/);
+    expect(whyText).toMatch(/Google’s storage/);
+    expect(whyText).not.toMatch(/Lost and Found/);
+    const copyText = answerText(copy!);
+    for (const step of ['GitHub Actions', 'NEXT_PUBLIC_SITE_URL', 'check-published-home.mjs', 'root of']) {
+      expect([step, copyText.includes(step)]).toEqual([step, true]);
+    }
+    // The FAQPage data carries both, from the same records the page shows.
+    for (const entry of [why!, copy!]) expect(answerHtml(entry, 'https://safeos.sh')).toContain(answerText(entry).slice(0, 40));
+    expect(copy!.answer.some((part) => typeof part !== 'string' && part.href === 'https://github.com/framerslab/safeos#run-your-own-copy')).toBe(true);
   });
 
   it('every public page has its own title, description, canonical address and social card', () => {
