@@ -1768,6 +1768,18 @@ html.reduce-motion .home-run__frame[data-loading='true']::after {
   }
 }
 
+/* A browser without subgrid (Chrome before 117, Safari before 16) sizes each
+   player's title row on its own. There each title row holds two 44 px lines,
+   the title's and the call's, whether the call wraps under the title or not,
+   so the two title rows are one height and the captions stand level. */
+@supports not (grid-template-rows: subgrid) {
+  @media (min-width: 48em) {
+    .home-run__head {
+      min-height: 88px;
+    }
+  }
+}
+
 @media (min-width: 64em) {
   .home-first {
     padding-block: 40px 64px;
