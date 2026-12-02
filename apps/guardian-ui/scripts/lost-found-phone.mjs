@@ -150,7 +150,7 @@ async function waitForBoot() {
   const began = Date.now();
   const left = () => BOOT_WAIT_MS - (Date.now() - began);
   const load = async () => Number((await adbOut(['shell', 'cat /proc/loadavg']))?.trim().split(/\s+/)[0] ?? NaN);
-  // The events log names each user broadcast as it is sent; LOCKED_BOOT_COMPLETED comes first and does not match.
+  // The events log names each user broadcast as it is sent; the pattern leaves out LOCKED_BOOT_COMPLETED, which comes first.
   let posted = false;
   while (!posted && left() > 0) {
     posted = /action\.BOOT_COMPLETED\b/.test((await adbOut(['shell', "logcat -d -b events | grep -m 1 'action[.]BOOT_COMPLETED'; true"])) ?? '');
