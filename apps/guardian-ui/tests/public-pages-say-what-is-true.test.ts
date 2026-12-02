@@ -412,6 +412,18 @@ const UNBACKED_CLAIMS: Phrase[] = [
   { pattern: /llama3\.2-vision/i, why: 'the server pulls and uses moondream and llava:7b alone (ollama/client.ts)' },
   { pattern: /~\s?4\s?GB\b/, why: 'llava:7b is a 4.7 GB download (https://ollama.com/library/llava)' },
   { pattern: /push works straight from/i, why: 'the web app makes no push subscription; its notifications come from the open page' },
+  // The integration guides: the web app makes no push subscription, and the
+  // server refuses the frames it sends (the FAQ, "Do I need a server").
+  {
+    pattern: /notifications even when SafeOS is closed|wake the OS notification cent(?:er|re) even when|enable browser push manually/i,
+    why: 'the web app makes no push subscription; its notifications come from the open page, so nothing alerts with the browser closed',
+  },
+  { pattern: /the only channel that works without a (monitoring )?server/i, why: 'push needs VAPID keys on a server, and the web app makes no push subscription' },
+  {
+    pattern: /the monitor sends camera frames to your API server, which analyses them/i,
+    why: 'the server refuses the web app\'s frames because their message names no stream, so its models read none of them',
+  },
+  { pattern: /runs offline by default/i, why: 'the app works offline after one online visit has saved it, and People and Wildlife once their model is saved' },
   // Lost and Found: nothing measures a fingerprint's size
   { pattern: /(under|<)\s?1\s?KB/i, why: 'nothing measures the size of a fingerprint' },
   // Detection: lib/detection-model.ts asks for WebGL; TensorFlow.js runs on the processor without it

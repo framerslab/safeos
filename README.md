@@ -3,7 +3,7 @@
 <div align="center">
   <img alt="SafeOS Guardian Logo" src="apps/guardian-ui/public/logo.svg" width="160" height="160">
 
-  <p><strong>Motion and sound alerts for pets, babies, and elderly care, in your browser, with person and animal detection in People and Wildlife.</strong></p>
+  <p><strong>Motion and sound alerts from an old phone, tablet or laptop, in its browser. Lost and Found compares the camera with your pet's photos, and People and Wildlife run an object-detection model.</strong></p>
 
   <p>
     <a href="https://safeos.sh">safeos.sh</a> ·
@@ -11,9 +11,11 @@
     <a href="https://wilds.ai/discord">Discord</a>
   </p>
 
-  [![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](https://opensource.org/licenses/MIT)
-  [![TypeScript](https://img.shields.io/badge/TypeScript-5.0+-blue.svg)](https://www.typescriptlang.org/)
+  [![CI](https://github.com/framerslab/safeos/actions/workflows/ci.yml/badge.svg?branch=master)](https://github.com/framerslab/safeos/actions/workflows/ci.yml)
   [![codecov](https://codecov.io/gh/framerslab/safeos/branch/master/graph/badge.svg)](https://codecov.io/gh/framerslab/safeos)
+  [![Version](https://img.shields.io/github/package-json/v/framerslab/safeos)](package.json)
+  [![License: MIT](https://img.shields.io/github/license/framerslab/safeos)](LICENSE)
+  [![TypeScript](https://img.shields.io/github/package-json/dependency-version/framerslab/safeos/dev/typescript)](https://www.typescriptlang.org/)
   [![PWA](https://img.shields.io/badge/PWA-installable-emerald.svg)](https://web.dev/articles/progressive-web-apps)
   [![Frame](https://img.shields.io/badge/By-Frame-emerald.svg)](https://frame.dev)
 </div>

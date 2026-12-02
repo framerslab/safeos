@@ -50,7 +50,7 @@ const ANIMALS = new Intl.ListFormat('en-GB', { type: 'conjunction' }).format(COC
 // app that starts later hides the line through CSS.
 const HIDE_NEEDS_SCRIPT = `(function(){var line=document.getElementById('home-needs-script');if(!line)return;var root=document.documentElement;line.hidden=true;setTimeout(function(){if(root.getAttribute('data-app-started')==='true')return;line.hidden=false},5000)})();`;
 
-/** What the page says, for a search engine: the app, who builds it and the site's name. */
+/** What the page says, for a search engine: the app, its code, who builds it and the site's name. */
 function structuredData() {
   const card = socialImage();
   const webApplication = {
@@ -83,7 +83,20 @@ function structuredData() {
       price: '0',
       priceCurrency: 'USD',
     },
+    author: { '@id': 'https://frame.dev/#organization' },
     publisher: { '@id': 'https://frame.dev/#organization' },
+    isBasedOn: { '@id': `${SITE_URL}/#code` },
+  };
+  // The code the site is built from, with its repository and licence.
+  const sourceCode = {
+    '@context': 'https://schema.org',
+    '@type': 'SoftwareSourceCode',
+    '@id': `${SITE_URL}/#code`,
+    name: 'SafeOS',
+    codeRepository: REPOSITORY,
+    license: `${REPOSITORY}/blob/master/LICENSE`,
+    programmingLanguage: 'TypeScript',
+    author: { '@id': 'https://frame.dev/#organization' },
   };
   const organization = {
     '@context': 'https://schema.org',
@@ -104,8 +117,9 @@ function structuredData() {
     name: SITE_NAME,
     alternateName: 'SafeOS',
     url: `${SITE_URL}/`,
+    publisher: { '@id': 'https://frame.dev/#organization' },
   };
-  return [webApplication, organization, webSite];
+  return [webApplication, sourceCode, organization, webSite];
 }
 
 export default function HomePage() {

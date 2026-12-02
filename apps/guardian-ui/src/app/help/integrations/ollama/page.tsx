@@ -15,7 +15,7 @@ import { IconCpu, IconExternalLink } from '@/components/icons';
 export const metadata: Metadata = pageMetadata({
   title: 'Ollama local LLM setup',
   description:
-    'Run a local vision model with Ollama for richer SafeOS Guardian scene understanding.',
+    'Set up Ollama on the optional SafeOS server: Moondream and llava:7b describe the frames a client streams to it, on your own hardware.',
   path: '/help/integrations/ollama/',
 });
 
@@ -41,8 +41,7 @@ export default function OllamaHelpPage() {
             <h1 className="type-headline text-white">Ollama local LLM</h1>
           </div>
           <p className="type-body text-slate-300">
-            In a processing mode that uses the server, the monitor sends camera frames to your API
-            server, which analyses them with a local vision LLM via{' '}
+            Your API server analyses the frames a client streams to it with a local vision LLM via{' '}
             <a
               href="https://ollama.com"
               target="_blank"
@@ -52,7 +51,10 @@ export default function OllamaHelpPage() {
               Ollama
               <IconExternalLink size={12} />
             </a>
-            . You provide the hardware. With no cloud AI key on the server, frames stay on your LAN.
+            . You provide the hardware. In a processing mode that uses the server, the web app&apos;s
+            monitor also sends it frames, in a message the server refuses because it names no stream,
+            so the models read none of the web app&apos;s frames. With no cloud AI key on the server,
+            frames stay on your LAN.
             If you set <code>OPENROUTER_API_KEY</code>, <code>OPENAI_API_KEY</code> or{' '}
             <code>ANTHROPIC_API_KEY</code>, then when Ollama is down or its analysis fails, the server
             sends the frame to the first of these it has a key for and, if that one fails, to the next.

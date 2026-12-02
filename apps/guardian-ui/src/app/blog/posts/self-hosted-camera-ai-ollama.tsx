@@ -55,7 +55,7 @@ export const post: PostEntry = {
   slug: SLUG,
   title: TITLE,
   description:
-    'What SafeOS’s optional server runs, the message a frame must arrive in, how long it keeps one, how Moondream and LLaVA read it through Ollama, and when a cloud provider sees it.',
+    'What the optional server runs, the message a frame must arrive in, how long it keeps one, how Moondream and LLaVA read it, and when a cloud provider sees it.',
   date: 'November 28, 2026',
   author: 'Frame.dev Team',
   readTime: '11 min read',

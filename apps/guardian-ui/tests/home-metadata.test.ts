@@ -144,8 +144,8 @@ describe('structured data', () => {
   const application = blocks.find((block) => block['@type'] === 'WebApplication') || {};
   const organization = blocks.find((block) => block['@type'] === 'Organization') || {};
 
-  it('is one WebApplication block, one Organization block and one WebSite block, with no rating, review or FAQ block', () => {
-    expect(blocks.map((block) => block['@type']).sort()).toEqual(['Organization', 'WebApplication', 'WebSite']);
+  it('is one WebApplication block, one SoftwareSourceCode block, one Organization block and one WebSite block, with no rating, review or FAQ block', () => {
+    expect(blocks.map((block) => block['@type']).sort()).toEqual(['Organization', 'SoftwareSourceCode', 'WebApplication', 'WebSite']);
     const everything = JSON.stringify(blocks);
     expect(everything).not.toMatch(/SecurityApplication|BabyMonitor|aggregateRating|"review"|FAQPage|\bAI\b|COCO-SSD/);
   });
@@ -157,6 +157,24 @@ describe('structured data', () => {
     expect(application.offers).toMatchObject({ price: '0', priceCurrency: 'USD' });
     expect(application.license).toBe('https://github.com/framerslab/safeos/blob/master/LICENSE');
     expect(application.url).toBe('https://safeos.sh/');
+  });
+
+  it('names Frame as the author and publisher, and the source code with its repository and licence', () => {
+    const frame = { '@id': 'https://frame.dev/#organization' };
+    expect(organization['@id']).toBe(frame['@id']);
+    expect({ author: application.author, publisher: application.publisher }).toEqual({ author: frame, publisher: frame });
+    const code = blocks.find((block) => block['@type'] === 'SoftwareSourceCode') || {};
+    expect(application.isBasedOn).toEqual({ '@id': code['@id'] });
+    expect(code).toEqual({
+      '@context': 'https://schema.org',
+      '@type': 'SoftwareSourceCode',
+      '@id': 'https://safeos.sh/#code',
+      name: 'SafeOS',
+      codeRepository: 'https://github.com/framerslab/safeos',
+      license: application.license,
+      programmingLanguage: 'TypeScript',
+      author: frame,
+    });
   });
 
   it('lists the seven things the page shows, Lost and Found first as in the description, with counts read from the code', () => {
@@ -198,6 +216,7 @@ describe('structured data', () => {
       name: 'SafeOS Guardian',
       alternateName: 'SafeOS',
       url: 'https://safeos.sh/',
+      publisher: { '@id': 'https://frame.dev/#organization' },
     });
   });
 
