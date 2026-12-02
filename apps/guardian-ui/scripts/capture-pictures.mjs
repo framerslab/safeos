@@ -238,6 +238,24 @@ try {
               .filter((image) => getComputedStyle(image).display !== 'none').every((image) => image.complete), await builders.elementHandle(), { timeout: 15_000 });
             await builders.screenshot({ path: path.join(outDir, `about-builders-${size.width}-${look}.png`), style: noBars });
           }
+          // A use page's first screen before anything plays (reduced motion), down to its run's
+          // caption: the run's first picture, which on the nap, pet and elderly parent pages is
+          // Watching's alert still (uses-<use>-still-<width>-<look>.png).
+          if (/^\/uses\/[a-z-]+\/$/.test(route) && await page.locator('section[data-run]').count()) {
+            await page.emulateMedia({ reducedMotion: 'reduce' });
+            await page.reload({ waitUntil: 'networkidle', timeout: 60_000 });
+            const shown = await waitForPaintedRuns(page);
+            for (const { run, shows, src } of shown) {
+              if (shows !== 'still') throw new Error(`${route}: the run ${run} played under reduced motion`);
+              if (process.env.PICTURE_VERSION === 'after' && run === 'watching' && !/-alert\.webp$/.test(src)) {
+                throw new Error(`${route}: the Watching run's first picture is ${src}, not its alert still`);
+              }
+            }
+            const bottom = await page.locator('section[data-run]').first().evaluate((section) => Math.ceil(section.getBoundingClientRect().bottom + scrollY) + 16);
+            const still = path.join(outDir, `${slug(route)}-still-${size.width}-${look}.png`);
+            await page.screenshot({ path: still, fullPage: true, clip: { x: 0, y: 0, width: size.width, height: bottom } });
+            console.log(`captured ${still}`);
+          }
         } catch (err) {
           failures += 1;
           console.error(`failed ${url} at ${size.width} ${look}: ${err.message}`);
