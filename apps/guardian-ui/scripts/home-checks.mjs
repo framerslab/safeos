@@ -16,7 +16,7 @@ import { checkPublicChrome, starsHanded } from './public-chrome-checks.mjs';
 const LOOKS = ['light', 'dark'];
 // The H1 and the title say different things: the H1 the lost pet and the old
 // phone, the title what the camera detects and where, with the name last.
-const HEADLINE = 'Add photos of your lost pet and an old phone watches for it';
+const HEADLINE = 'Open a web page on an old phone and it watches for your lost pet';
 const TITLE = 'Free motion, people and animal detection camera from an old phone or webcam | SafeOS Guardian';
 const LEAD = 'The phone becomes a free camera in your browser and sounds its alert on a possible sighting. It also watches for people, animals, motion and loud sound.';
 const WAYS_HEADING = 'Computer vision in your browser for motion, people and animal detection';
@@ -1354,7 +1354,7 @@ export async function checkHomePage(browser, baseUrl, outDir) {
   // ---------------------------------------------------------------------------
 
   const firstScreenBounds = [];
-  const H1_LINES = { 320: [4, 4], 390: [3, 3], 768: [2, 2], 820: [2, 2], 1024: [2, 4], 1280: [3, 3], 1440: [3, 3], 1920: [3, 3] };
+  const H1_LINES = { 320: [4, 4], 390: [4, 4], 768: [3, 3], 820: [3, 3], 1024: [2, 4], 1280: [4, 4], 1440: [4, 4], 1920: [4, 4] };
   for (const width of Object.keys(H1_LINES).map(Number)) {
     for (const look of LOOKS) {
       const height = width === 1440 || width === 1920 ? 900 : width >= 768 ? 800 : 844;

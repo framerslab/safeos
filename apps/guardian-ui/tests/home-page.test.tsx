@@ -55,7 +55,7 @@ const one = (selector: string) => page.querySelector(selector);
 const pageWords = words(page.body);
 const count = (needle: string) => pageWords.split(needle).length - 1;
 
-const HEADLINE = 'Add photos of your lost pet and an old phone watches for it';
+const HEADLINE = 'Open a web page on an old phone and it watches for your lost pet';
 const LEAD = 'The phone becomes a free camera in your browser and sounds its alert on a possible sighting. It also watches for people, animals, motion and loud sound.';
 const WAYS_HEADING = 'Computer vision in your browser for motion, people and animal detection';
 const animalList = new Intl.ListFormat('en-GB', { type: 'conjunction' }).format(COCO_ANIMAL_CLASSES);
@@ -330,11 +330,11 @@ it('publishes the day the home page last changed', () => {
 });
 
 describe('headline and lead', () => {
-  it('says what the visitor adds and what the old phone does in the H1, then the camera, the alert and the other jobs in the lead', () => {
+  it('says where to open it and what the old phone does in the H1, then the camera, the alert and the other jobs in the lead', () => {
     expect(words(one('h1'))).toBe(HEADLINE);
     expect(one('main h1, main h2, main h3')).toBe(one('h1'));
-    // "it" never stands on a line of its own.
-    expect(one('h1')?.textContent).toMatch(/for\u00a0it$/);
+    // "pet" never stands on a line of its own.
+    expect(one('h1')?.textContent).toMatch(/lost\u00a0pet$/);
     const lead = one('.home-lead');
     expect(words(lead)).toBe(LEAD);
     expect(lead?.tagName).toBe('P');

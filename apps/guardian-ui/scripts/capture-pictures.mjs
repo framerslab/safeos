@@ -727,7 +727,7 @@ async function checkFirstVisit(browser, baseUrl, outDir) {
       await page.goto(home, { waitUntil: 'networkidle', timeout: 60_000 });
 
       // The headline: body text and headings read at 12 to 1 or more.
-      const headline = page.getByRole('heading', { level: 1, name: 'Add photos of your lost pet and an old phone watches for it', exact: true });
+      const headline = page.getByRole('heading', { level: 1, name: 'Open a web page on an old phone and it watches for your lost pet', exact: true });
       const headlineRatio = await contrastOf(headline);
       if (headlineRatio < 12) problems.push(`${look}: the headline's contrast ${headlineRatio.toFixed(2)} is below 12`);
 

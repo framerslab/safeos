@@ -42,7 +42,7 @@ const blocks = Array.from(page.querySelectorAll('script[type="application/ld+jso
 // (free, the three capabilities and "camera") and gives the site's name last;
 // the H1 says something else, the trait no other camera app offers.
 const TITLE = 'Free motion, people and animal detection camera from an old phone or webcam | SafeOS Guardian';
-const HEADLINE = 'Add photos of your lost pet and an old phone watches for it';
+const HEADLINE = 'Open a web page on an old phone and it watches for your lost pet';
 const DESCRIPTION =
   'Turn an old phone, laptop or webcam into a free camera that compares what it sees with photos of your lost pet and shows a possible sighting. '
   + 'SafeOS Guardian also alerts you to motion, loud sound, people and 10 kinds of animal, and its open-source computer vision runs in your browser.';
@@ -107,7 +107,7 @@ describe('the shared-link card', () => {
       url: '/home/card.jpg',
       width: 1200,
       height: 630,
-      alt: 'SafeOS Guardian watching a recorded clip of a kitten, beside the words Add photos of your lost pet and an old phone watches for it.',
+      alt: 'SafeOS Guardian watching a recorded clip of a kitten, beside the words Open a web page on an old phone and it watches for your lost pet.',
       type: 'image/jpeg',
     });
     fs.rmSync(withCard, { recursive: true, force: true });
