@@ -122,7 +122,13 @@ async function phoneMemory() {
   };
   if (chrome.length === 0) return reading;
   const status = await adbOut(['shell', `for p in ${chrome.map(({ pid }) => pid).join(' ')}; do echo "== $p"; grep -E "^(VmRSS|RssAnon|RssFile|RssShmem|VmSwap):" /proc/$p/status; done`]);
-  for (const block of (status ?? '').split(/^== /m).slice(1)) {
+  // A failed read of their memory keeps the processes ps found, with no memory, so it is not taken for no Chrome.
+  if (status === null) {
+    reading.processMemoryUnread = true;
+    reading.processes = chrome.map((entry) => ({ ...entry, residentMb: null, ownMb: null, fileMb: null, sharedMb: null, swapMb: null }));
+    return reading;
+  }
+  for (const block of status.split(/^== /m).slice(1)) {
     const pid = Number(block.match(/^(\d+)/)?.[1]);
     const field = (name) => mb(Number(block.match(new RegExp(`^${name}:\\s+(\\d+) kB`, 'm'))?.[1] ?? NaN));
     const owner = chrome.find((entry) => entry.pid === pid);
@@ -159,6 +165,8 @@ async function waitForBoot() {
   // Android's own last line, "All broadcast queues are idle!" once they are.
   let idle = 'not asked';
   if (posted && left() > 0) idle = (await adbOut(['shell', 'am wait-for-broadcast-idle'], { ms: Math.max(1_000, left()) }))?.trim().split(/\r?\n/).pop() || 'no answer';
+  // Settled only on Android's own answer that the queues are idle: a failed or timed-out wait is not idle.
+  const queuesIdle = /All broadcast queues are idle/.test(idle);
   let now = await load();
   let told = Date.now();
   while (!(now < SETTLED_LOAD) && left() > 0) {
@@ -173,8 +181,9 @@ async function waitForBoot() {
     waitedSeconds: seconds(Date.now() - began),
     bootCompletedPosted: posted,
     broadcastQueues: idle,
+    broadcastQueuesIdle: queuesIdle,
     load: Number.isFinite(now) ? now : null,
-    settled: posted && now < SETTLED_LOAD,
+    settled: posted && queuesIdle && now < SETTLED_LOAD,
   };
   console.log(`phone: waited ${boot.waitedSeconds} s for the boot to end: BOOT_COMPLETED ${posted ? 'posted' : 'not seen'}, `
     + `broadcast queues: ${idle}, load ${boot.load ?? '?'}${boot.settled ? '' : `; Chrome starts anyway after ${BOOT_WAIT_MS / 1000} s`}`);
@@ -323,7 +332,8 @@ try {
     };
     result.memory.push(reading);
     browserPid ??= phone?.processes?.find((entry) => entry.name === 'browser')?.pid ?? null;
-    const processes = (phone?.processes ?? []).map((entry) => `${entry.name} ${entry.pid} ${entry.residentMb} MB (own ${entry.ownMb}, shared ${entry.sharedMb}, swap ${entry.swapMb})`).join(', ');
+    const processes = (phone?.processes ?? []).map((entry) => `${entry.name} ${entry.pid} ${entry.residentMb ?? '?'} MB (own ${entry.ownMb ?? '?'}, shared ${entry.sharedMb ?? '?'}, swap ${entry.swapMb ?? '?'})`).join(', ')
+      + (phone?.processMemoryUnread ? ' (their memory could not be read)' : '');
     console.log(`memory at ${at} s: phone load ${phone?.load ?? '?'}, available ${phone?.availableMb ?? '?'} MB, free ${phone?.freeMb ?? '?'} MB, swap free ${phone?.swapFreeMb ?? '?'} MB; `
       + `${processes || 'no Chrome process'}; `
       + (pageHeap ? `page heap ${pageHeap.heapUsedMb} of ${pageHeap.heapTotalMb} MB, ${pageHeap.elements} elements, ${pageHeap.soundsStarted} sounds started` : 'the page gave no heap reading in 5 s')
