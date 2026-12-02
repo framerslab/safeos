@@ -17,7 +17,7 @@ export const post: PostEntry = {
   slug: 'how-safeos-guardian-works',
   title: 'How SafeOS Guardian checks for motion before it runs a model',
   description:
-    'The browser compares camera frames every 200 ms and runs the detection model when something moves. This post goes through the code: the motion check, the model, the sound check and the Lost & Found matcher.',
+    'The browser compares camera frames every 200 ms and runs the detection model when something moves. This post goes through the code of each check.',
   date: 'January 10, 2026',
   author: 'Frame.dev Team',
   readTime: '8 min read',
