@@ -463,7 +463,7 @@ prints an error and carries on.
 | `deploy-pages.yml` | Check the published home | After a master deployment, Chromium checks the live home at phone and desktop widths and compares served HTML and the recording inventory with the build, and plays every run |
 | `deploy-pages.yml` | Tell IndexNow what changed | Master only, after the published home's check, and only when the build listed changed addresses: posts them to IndexNow (see "A new page in the sitemap and IndexNow" below). A refusal prints a warning and never fails the deploy |
 | `docker-publish.yml` | Build & push | On `master`, builds and pushes `ghcr.io/<owner>/safeos-api` and `ghcr.io/<owner>/safeos-ui` for `linux/amd64` and `linux/arm64` (a 64-bit Raspberry Pi pulls the same tags). On a pull request that changes the Dockerfile or anything copied into the images it builds both platforms without pushing. This is the only workflow that publishes images |
-| `pictures.yml` | Capture pictures | Screenshots of the web app (see below), with browser checks of the home page and the app's pages for the pull request's own build. On that build it also opens How it works, the six technical posts, the FAQ, the blog's index, `/uses/` and the five use pages at 390 and 1280 px (the use pages at 320 px too) in both looks and fails when a navigation row (the header's row, the page's trail, the links under an article) takes more than one row or a link in it wraps, when the page scrolls sideways, when a heading of the page's words is drawn in the other look's ink, when the served page lacks its canonical address or (except the blog's index) its one JSON-LD graph, or when a word reads under the readability rule: body text (headings and the words of paragraphs and list items) under 18 px or 12:1 against the colour behind it, any other word (links, code, captions, tables, the meta row, the trail, the diagrams' words, the search field's placeholder, a step's numeral) under 15 px or 7:1, a glyph such as the trail's separator under 4.5:1 (`apps/guardian-ui/scripts/article-checks.mjs`, results in `article-checks.json` in the `pictures` artifact) |
+| `pictures.yml` | Capture pictures | Screenshots of the web app (see below), with browser checks of the home page and the app's pages for the pull request's own build. A page with a recorded run is captured once each run shows a painted picture, a frame its video has presented or its loaded still, and the capture fails after 15 seconds without one (`apps/guardian-ui/scripts/painted-runs.mjs`). Each use page's first screen is captured again under reduced motion, down to its run's caption (`uses-<use>-still-<width>-<look>.png`); on the pull request's own build that fails when the nap, pet or elderly parent page's first picture of the Watching run is not its alert still. The Guides page's People in View part is captured opened (`tutorials-people-<width>-<look>.png`). On that build it also opens How it works, the six technical posts, the FAQ, the blog's index, `/uses/` and the five use pages at 390 and 1280 px (the use pages at 320 px too) in both looks and fails when a navigation row (the header's row, the page's trail, the links under an article) takes more than one row or a link in it wraps, when the page scrolls sideways, when a heading of the page's words is drawn in the other look's ink, when the served page lacks its canonical address or (except the blog's index) its one JSON-LD graph, or when a word reads under the readability rule: body text (headings and the words of paragraphs and list items) under 18 px or 12:1 against the colour behind it, any other word (links, code, captions, tables, the meta row, the trail, the diagrams' words, the search field's placeholder, a step's numeral) under 15 px or 7:1, a glyph such as the trail's separator under 4.5:1 (`apps/guardian-ui/scripts/article-checks.mjs`, results in `article-checks.json` in the `pictures` artifact) |
 | `pictures.yml` | Capture the home page pictures | Makes stills from the sample clip through Chromium's fake camera, the sharing card and install pictures, and captures each alert picture state |
 | `pictures.yml` | Record the home page runs | Runs only on a manual run with `record` set to true, never on a pull request or a push. Records Lost and Found's wide dark variant with each answer from the page 0.25 s late, which must hold its possible sighting 2.5 seconds, then records the app on the chosen ref and publishes the complete `home-runs` artifact |
 | `pictures.yml` | Crop the use pages' cards | Crops each use page's shared-link card, a 1200 by 630 JPEG with no words in it, from the camera picture of its run's committed poster or the Wildlife capture, and `/uses/`'s card from the three side by side (`apps/guardian-ui/scripts/use-cards.mjs`), into the `use-cards` artifact; the files are committed under `apps/guardian-ui/public/uses/`. It records nothing |
@@ -853,6 +853,29 @@ The producer captures native frames and encodes silent MP4s and WebP posters, wi
 alternatives when available. It records the source commit, run URL, clip
 credits, visible words, recording positions and file hashes in `runs.json`.
 
+For Watching it also saves an alert still for each size and look,
+`watching-<size>-<look>-alert.webp` beside the run's files, the same size as
+the run's video. It shows the Motion meter past its line with the new alert
+and its picture under it, with as much of the camera picture above the meters
+as the crop leaves (26 CSS px in the square crop and 64 in the wide one, in
+the committed stills). The wide crop holds the whole entry with its keys; the
+square one ends under the entry's picture. The run's hold
+brings Alerts to the crop's top, so the meter and the alert never share one
+of its frames. The still comes from a short take of its own, after the run's
+four variants: a new context at the variant's size, look and crop, with no
+screencast, so the run, its hold and their checks stay as they are. In the
+take the alert list stands straight under the camera and its meters, with
+Stop watching and the camera menu after it. Once the motion alert from the
+walk shows its picture while Motion is over its line, the page brings the
+meters and the alert into the crop, settles it so that no word or key is cut
+at its edges, and the recorder takes a DevTools screenshot. A take in which
+Motion falls under its line before the screenshot is taken again, twice at
+most. The variant's entry in `runs.json` names the still under `alert` with
+its file, the clip's time and the Motion reading at that moment and the words
+it shows; the run's `alertDescription` says in words what the still shows.
+The use pages show the still before the run plays and after its two passes,
+with `alertDescription` as its text; the home page shows the posters.
+
 The home page plays the square recordings at every width. Its two players
 stand side by side from 768 px, where a player is at most about 470 px wide,
 and the wide recordings need a 560 px frame (Lost and Found) and a 672 px
@@ -952,8 +975,8 @@ the clip’s final frame after it ends, so the alert stays in view without a
 second alert from a loop. Only the recorder adjusts the camera and alert
 layout to fit the capture. Each player holds
 its poster for reduced motion and data saving until its key is pressed. Once the service worker has
-saved the app, an eligible visit saves both looks' square WebP posters as
-an optional batch, whether it loads the home page or reaches it through a
+saved the app, an eligible visit saves both looks' square WebP posters, and
+Watching's two square alert stills for the use pages, as an optional batch, whether it loads the home page or reaches it through a
 link inside the app. Offline, each player shows its saved picture.
 Save-Data, 2g, slow-2g and reduced motion defer the poster batch. Each
 player fetches its own recording, and the worker leaves video
@@ -973,7 +996,8 @@ gh run watch <run id>
 ```
 
 ```bash
-# Replace files named by the old manifest, including AVIFs the new run may omit.
+# Replace files named by the old manifest, including AVIFs the new run may omit
+# and Watching's alert stills.
 artifact_dir="$(mktemp -d)" &&
 gh run download <run id> -n home-runs -D "$artifact_dir" &&
 node --input-type=module - <<'JS' &&
@@ -985,8 +1009,8 @@ const manifestFile = join(publicDir, 'home/runs/runs.json');
 const { runs } = JSON.parse(readFileSync(manifestFile, 'utf8'));
 for (const { variants } of runs) {
   for (const looks of Object.values(variants)) {
-    for (const { video, poster } of Object.values(looks)) {
-      for (const { path } of [video, ...Object.values(poster)]) {
+    for (const { video, poster, alert } of Object.values(looks)) {
+      for (const { path } of [video, ...Object.values(poster), ...(alert ? [alert.webp] : [])]) {
         rmSync(join(publicDir, path), { force: true });
       }
     }

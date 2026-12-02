@@ -13,6 +13,7 @@
 import { N, listOf } from '@/app/how-it-works/numbers';
 import { CORD_SAFETY_URL, SAFE_SLEEP_URL } from '@/components/NotAMedicalDevice';
 import { DEFAULT_DELETE_AFTER_DAYS } from './alert-pictures/rules';
+import { KEEP_SWITCH } from './alert-pictures/words';
 import { SETUP_CAMERA_STEP, SETUP_STEPS, SETUP_STEP_COUNT } from './setup-steps';
 import { USES, type Use, type UseSlug } from './uses';
 
@@ -108,8 +109,12 @@ const MOTION_AND_SOUND: WordLink = { text: 'How the motion and sound checks work
 /** Where a watch runs, said once on each page that needs it. */
 const OPEN_IN_FRONT = 'It watches only while the page is open in front and the screen is on.';
 const ASK_ADULTS = 'Laws on recording sound differ by place.';
-/** How long an alert's picture stays: the app deletes it after this many days unless the person chooses another time. */
-const PICTURE_KEPT: Words = [' kept for ', DEFAULT_DELETE_AFTER_DAYS, ' days unless you choose another time in Settings'];
+/**
+ * How long an alert's picture stays: the app deletes it after this many days
+ * unless the person chooses another time, and keeps none with Keep alert
+ * pictures off (on at first: stores/alert-pictures-store.ts).
+ */
+const PICTURE_KEPT: Words = [' kept for ', DEFAULT_DELETE_AFTER_DAYS, ' days unless you choose another time in Settings or turn ', KEEP_SWITCH, ' off'];
 const OFFLINE_ANSWER: Words = ['Yes, once safeos.sh has been opened online on that device. Motion and sound alerts then run in its browser with no connection.'];
 
 /** The picture of a shared link to a page whose run is Watching: its poster's camera picture. */

@@ -4,20 +4,23 @@
  * The recorded run on a use's page
  *
  * One run of the app's own page at work, recorded in CI and imported whole
- * into public/home/runs/ (the home page plays the same files). Its poster is
- * in the served HTML, so it shows with scripts off. It plays by the home
+ * into public/home/runs/ (the home page plays the same files). Its first
+ * picture is in the served HTML, so it shows with scripts off: the still the
+ * recorder saved at the run's alert where it saved one (Watching: the Motion
+ * meter past its line with the new alert and its picture under it), and the
+ * run's poster otherwise. The home page shows the posters. It plays by the home
  * hero's rules: muted, once a quarter of it is in view, with motion allowed
- * and no data saving; two passes, then its poster. Under reduced motion or on
- * a slow connection nothing plays by itself and the first press on Play loops
- * it. Its Play key stands under the frame on one row with the run's caption,
- * so it covers none of the recorded screen's words and never stands alone on
- * a row.
+ * and no data saving; two passes, then its first picture again. Under reduced
+ * motion or on a slow connection nothing plays by itself and the first press
+ * on Play loops it. Its Play key stands under the frame on one row with the
+ * run's caption, so it covers none of the recorded screen's words and never
+ * stands alone on a row.
  *
  * @module components/uses/UseRun
  */
 
 import { useEffect, useRef, useState } from 'react';
-import { mediaPath, type HomeRun, type RunLook, type RunSize } from '@/lib/home-runs';
+import { mediaPath, type HomeRun, type RunLook, type RunSize, type RunVariant } from '@/lib/home-runs';
 import styles from './uses.module.css';
 
 type Intent = 'auto' | 'loop' | 'pause' | 'stop';
@@ -89,6 +92,11 @@ function Trouble() {
       </svg>
     </div>
   );
+}
+
+/** A variant's first picture: its alert still where the recorder saved one, its poster otherwise. */
+function still(variant: RunVariant) {
+  return variant.alert?.webp ?? variant.poster.webp;
 }
 
 // Only focus the browser shows a ring for (keyboard focus) holds playback,
@@ -218,8 +226,10 @@ export function UseRun({ run, wide = true }: UseRunProps) {
 
   const status = triedOffline && environment?.online === false ? offlineMessage
     : failed ? failedMessage : environment?.limited && intent !== 'loop' ? slowMessage : '';
-  const poster = environment && run.variants[environment.size][environment.look].poster.webp;
-  const fallback = run.variants.square.dark.poster.webp;
+  const poster = environment && still(run.variants[environment.size][environment.look]);
+  const fallback = still(run.variants.square.dark);
+  // The alert still says what it shows; the run's sentence stays the caption.
+  const posterText = (file: typeof fallback) => (file.kind === 'alert' && run.alertDescription) || run.description;
 
   return (
     <section
@@ -244,18 +254,18 @@ export function UseRun({ run, wide = true }: UseRunProps) {
         {poster ? (
           // eslint-disable-next-line @next/next/no-img-element
           <img key={mediaPath(poster)} className={styles.poster} src={mediaPath(poster)} width={poster.width} height={poster.height}
-            alt={run.description} hidden={playing} />
+            alt={posterText(poster)} hidden={playing} />
         ) : (
           <picture className={styles.poster}>
             {(wide ? (['wide', 'square'] as const) : (['square'] as const)).flatMap((size) =>
               looks.map((look) => {
-                const file = run.variants[size][look].poster.webp;
+                const file = still(run.variants[size][look]);
                 const media = (size === 'wide' ? WIDE + ' and ' : wide ? '(width < 1280px) and ' : '')
                   + `(prefers-color-scheme: ${look})`;
                 return <source key={size + look} srcSet={mediaPath(file)} media={media} type="image/webp" />;
               }))}
             {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src={mediaPath(fallback)} width={fallback.width} height={fallback.height} alt={run.description} />
+            <img src={mediaPath(fallback)} width={fallback.width} height={fallback.height} alt={posterText(fallback)} />
           </picture>
         )}
         <video ref={movie} muted playsInline preload="none" aria-label={run.description} aria-describedby={descriptionId}
