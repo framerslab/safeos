@@ -23,7 +23,9 @@ it('holds Lost and Found first and Watching second, with no file of another run 
   const manifest: FileManifest = JSON.parse(fs.readFileSync(path.join(publicDir, record), 'utf8'));
   expect(manifest.runs.map(({ id }) => id)).toEqual(['lost-found', 'watching']);
   const media = fs.readdirSync(path.join(publicDir, bundle)).filter((file) => /\.(?:mp4|webp|avif)$/.test(file) && !file.startsWith('garden.'));
-  expect(media.filter((file) => !/^(?:lost-found|watching)-(?:square|wide)-(?:dark|light)\./.test(file))).toEqual([]);
+  // Each run's videos and posters, and Watching's alert stills.
+  const named = /^(?:(?:lost-found|watching)-(?:square|wide)-(?:dark|light)\.(?:mp4|webp|avif)|watching-(?:square|wide)-(?:dark|light)-alert\.webp)$/;
+  expect(media.filter((file) => !named.test(file))).toEqual([]);
 });
 
 function changed(mutate: (manifest: FileManifest, directory: string) => void) {
@@ -63,6 +65,16 @@ const cases: Array<[string, Parameters<typeof changed>[0], RegExp]> = [
   ['a missing WebP', (manifest, directory) => {
     fs.unlinkSync(path.join(directory, manifest.runs.find(({ id }) => id === 'watching')!.variants.square.dark.poster.webp.path));
   }, /watching-square-dark\.webp/],
+  ['a missing alert still', (manifest, directory) => {
+    fs.unlinkSync(path.join(directory, manifest.runs.find(({ id }) => id === 'watching')!.variants.square.dark.alert!.webp.path));
+  }, /watching-square-dark-alert\.webp/],
+  ['an alert still on Lost and Found', (manifest) => {
+    const lostFound = manifest.runs.find(({ id }) => id === 'lost-found')!;
+    lostFound.variants.square.dark.alert = manifest.runs.find(({ id }) => id === 'watching')!.variants.square.dark.alert;
+  }, /lost-found-square-dark: only the Watching run has an alert still/],
+  ['an alert still taken before the walk', (manifest) => {
+    manifest.runs.find(({ id }) => id === 'watching')!.variants.wide.light.alert!.clipAt = 22.5;
+  }, /watching-wide-light: the alert still is not the moment Motion is over its line/],
   ['a duplicate ID', (manifest) => {
     manifest.runs[1].id = manifest.runs[0].id;
   }, /Duplicate run ID: ([\w-]+), \1/],

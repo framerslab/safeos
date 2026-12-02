@@ -805,7 +805,7 @@ it('says alerts cannot be saved on this device when the saved ones could not be 
   }
 });
 
-it('offers Deep Sleep Ultra-Sensitive among the presets under Show settings', async () => {
+it('offers Deep Sleep Most Sensitive among the presets under Show settings', async () => {
   localStorage.setItem('safeos-watch-view', 'settings');
   useSettingsStore.getState().setActivePreset('maximum');
   render(<MonitorPage />);

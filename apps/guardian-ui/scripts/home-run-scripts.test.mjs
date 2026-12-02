@@ -7,11 +7,12 @@ import os from 'node:os';
 import path from 'node:path';
 import { after, test } from 'node:test';
 import { fileURLToPath } from 'node:url';
-import { checkFlashFrames, spool } from './home-run-frames.mjs';
+import { checkFlashFrames, encodeAlertStill, spool } from './home-run-frames.mjs';
 import { checkHeldAlert, checkHeldEntry } from './home-run-held.mjs';
 import { verifyBundle } from './home-run-inputs.mjs';
-import { heldFrom, lateAnswerSeconds, omittedRuns, recipes, recordAgainOnSlowStart, slowStartError } from './home-run-list.mjs';
+import { checkAlertReading, heldFrom, lateAnswerSeconds, omittedRuns, recipes, recordAgainOnSlowStart, slowStartError } from './home-run-list.mjs';
 import { barredWording } from './home-wording.cjs';
+import { waitForPaintedRuns } from './painted-runs.mjs';
 
 const scripts = path.dirname(fileURLToPath(import.meta.url));
 const scratch = mkdtempSync(path.join(process.env.RUNNER_TEMP ?? os.tmpdir(), 'home-run-scripts-'));
@@ -148,6 +149,25 @@ test('a Lost and Found poster that shows the camera from before the entry came i
   const file = clip('camera-poster', 'lt(t,3.5)');
   assert.throws(() => checkHeldEntry(file, posterOf(file, 3, 'camera-poster-poster'), { pictureAt: 3.6, seconds: 7 }),
     /is not the entry/);
+});
+
+test('the alert still is the run\'s crop of the screenshot at the view\'s scale, named for its run, size and look', async () => {
+  // A 328 by 844 view at 3x: grey above the crop, white in it, black under it.
+  const screenshot = path.join(scratch, 'alert-view.png');
+  execFileSync('ffmpeg', ['-nostdin', '-v', 'error', '-y',
+    '-f', 'lavfi', '-i', 'color=c=white:s=984x2532', '-vf',
+    "drawbox=y=0:w=iw:h=180:c=gray:t=fill,drawbox=y=1164:w=iw:h=ih-1164:c=black:t=fill", '-frames:v', '1', screenshot]);
+  const outDir = path.join(scratch, 'alert-out');
+  mkdirSync(outDir);
+  const crop = { x: 0, y: 60, width: 328, height: 328 };
+  const record = await encodeAlertStill({ screenshot, view: { size: 'square', look: 'dark', scale: 3 }, crop, outDir, id: 'watching' });
+  assert.deepEqual([record.path, record.kind, record.format, record.width, record.height],
+    ['home/runs/watching-square-dark-alert.webp', 'alert', 'webp', 984, 984]);
+  const file = path.join(outDir, 'watching-square-dark-alert.webp');
+  assert.equal(readFileSync(file).length, record.bytes);
+  // Every pixel of the still is from the crop: white, with no grey or black edge.
+  const grey = execFileSync('ffmpeg', ['-nostdin', '-v', 'error', '-i', file, '-vf', 'scale=32:32,format=gray', '-f', 'rawvideo', 'pipe:1']);
+  assert.ok(Math.min(...grey) > 230, `The still holds pixels from outside its crop: darkest ${Math.min(...grey)}`);
 });
 
 test('the held check runs from a folder whose name has a space', () => {
@@ -304,4 +324,98 @@ test('the Lost and Found probe tries every set and writes its result when the br
     // The settings were never read, so the alert line is unknown, not left out.
     assert.equal(entry.alertLine, null);
   }
+});
+
+// A use page's run as the capture meets it, in a stand-in page: its video, its still and whether
+// the frame waits for a recording to load.
+async function capturedRun({ video = null, still = null, loading = false }, seconds = 0.2) {
+  const section = {
+    dataset: { run: 'watching' },
+    querySelector: (selector) => (selector === 'video' ? video : selector === '[data-loading]' && loading ? {} : null),
+    querySelectorAll: (selector) => (selector === 'img' && still ? [still] : []),
+  };
+  const saved = { document: globalThis.document, requestAnimationFrame: globalThis.requestAnimationFrame };
+  globalThis.document = { querySelectorAll: () => [section] };
+  globalThis.requestAnimationFrame = (callback) => setTimeout(callback, 4);
+  try {
+    return await waitForPaintedRuns({ evaluate: (fn, arg) => fn(arg), url: () => 'http://pictures.test/uses/baby-nap/' }, seconds);
+  } finally {
+    Object.assign(globalThis, saved);
+  }
+}
+
+const playingVideo = (presentsAfter) => ({
+  hidden: false, paused: false, currentTime: 0, readyState: 1, currentSrc: '/home/runs/watching-wide-dark.mp4',
+  getAttribute: () => '/home/runs/watching-wide-dark.mp4',
+  requestVideoFrameCallback(callback) {
+    if (presentsAfter === null) return;
+    setTimeout(() => {
+      Object.assign(this, { currentTime: 0.07, readyState: 4 });
+      callback();
+    }, presentsAfter);
+  },
+});
+const loadedStill = { complete: true, naturalWidth: 1920, currentSrc: '/home/runs/watching-wide-dark-alert.webp', closest: () => null, decode: async () => {} };
+
+test('a run whose video shows before it has presented a frame fails the capture', async () => {
+  // The poster is hidden once the video plays; until a frame is presented its box is empty.
+  await assert.rejects(capturedRun({ video: playingVideo(null), still: { ...loadedStill, closest: () => ({}) } }),
+    /No painted picture of its run within 0\.2 s on http:\/\/pictures\.test\/uses\/baby-nap\/, so no picture is saved/);
+});
+
+test('a run is captured once its video has presented a frame', async () => {
+  const [run] = await capturedRun({ video: playingVideo(30) }, 2);
+  assert.deepEqual([run.shows, run.at], ['video', 0.07]);
+});
+
+test('a run is captured on its loaded still while nothing plays, and not while a recording loads', async () => {
+  const [run] = await capturedRun({ video: { hidden: true, getAttribute: () => null }, still: loadedStill }, 2);
+  assert.deepEqual([run.shows, run.src], ['still', '/home/runs/watching-wide-dark-alert.webp']);
+  await assert.rejects(capturedRun({ video: { hidden: true, getAttribute: () => null }, still: loadedStill, loading: true }), /No painted picture/);
+});
+
+
+test('a still whose decoding never ends fails the capture at the time limit', { timeout: 5000 }, async () => {
+  const stalled = { ...loadedStill, decode: () => new Promise(() => {}) };
+  await assert.rejects(capturedRun({ video: { hidden: true, getAttribute: () => null }, still: stalled }),
+    /No painted picture of its run within 0\.2 s.*the still did not decode in time/);
+});
+
+test('an alert still read outside its stretch of the clip is taken again, since the bundle check refuses it', () => {
+  const over = { over: true, motion: 32 };
+  assert.doesNotThrow(() => checkAlertReading({ ...over, clipAt: 25.867 }, 13));
+  for (const clipAt of [25.1, 27.9]) {
+    assert.throws(() => checkAlertReading({ ...over, clipAt }, 13), (error) => error.again === true && /outside/.test(error.message),
+      `a reading at clip ${clipAt} s was kept`);
+  }
+  assert.throws(() => checkAlertReading({ over: false, motion: 32, clipAt: 26 }, 13), (error) => error.again === true);
+});
+
+test('a still that playback hides while it decodes is not what the capture shows: the presented video frame is', async () => {
+  const video = Object.assign(playingVideo(30), { hidden: true, getAttribute: () => null });
+  const still = {
+    ...loadedStill,
+    decode: () => new Promise((done) => setTimeout(() => {
+      // Playback starts while the still decodes: the video shows and the still is hidden.
+      Object.assign(video, { hidden: false, getAttribute: () => '/home/runs/watching-wide-dark.mp4' });
+      still.closest = () => ({});
+      done();
+    }, 20)),
+  };
+  const [run] = await capturedRun({ video, still }, 2);
+  assert.deepEqual([run.shows, run.at], ['video', 0.07]);
+});
+
+test('a still that playback hides after it decoded, before the capture, fails the capture when no frame is presented', { timeout: 5000 }, async () => {
+  const video = Object.assign(playingVideo(null), { hidden: true, getAttribute: () => null });
+  const still = {
+    ...loadedStill,
+    decode: async () => {
+      setTimeout(() => {
+        Object.assign(video, { hidden: false, getAttribute: () => '/home/runs/watching-wide-dark.mp4' });
+        still.closest = () => ({});
+      }, 1);
+    },
+  };
+  await assert.rejects(capturedRun({ video, still }), /No painted picture of its run within 0\.2 s/);
 });

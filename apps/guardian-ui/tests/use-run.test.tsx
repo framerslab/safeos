@@ -7,7 +7,9 @@
  * width plays its two passes from the start, whatever the earlier file had
  * played, and is asked to play as soon as its source is set. A pass that
  * ends after the recording was paused (scrolled away, hovered or focused)
- * does not start the next pass until the recording may play again.
+ * does not start the next pass until the recording may play again. Once the
+ * script has read the screen's width and look, the frame shows the still the
+ * recorder saved at the run's alert for that size and look.
  */
 
 import fs from 'fs';
@@ -110,4 +112,20 @@ it('does not start the second pass when the first ends after the recording was p
   // Back in view, the second pass plays.
   await act(async () => seen?.([{ intersectionRatio: 1 }]));
   expect(play.mock.calls.length).toBeGreaterThan(plays);
+});
+
+it('shows the alert still of the screen\'s own size and look once its script has read them', async () => {
+  // A 1280 px screen in the light look.
+  jest.spyOn(window, 'matchMedia').mockImplementation((query: string) => ({
+    matches: query === '(min-width: 1280px)',
+    media: query,
+    addEventListener: jest.fn(),
+    removeEventListener: jest.fn(),
+  }) as unknown as MediaQueryList);
+  document.documentElement.className = 'light';
+  const view = render(<UseRun run={run} />);
+  await act(async () => {});
+  const image = view.container.querySelector('[data-run="watching"] img');
+  expect(image?.getAttribute('src')).toBe('/home/runs/watching-wide-light-alert.webp');
+  expect(view.container.querySelector('[data-run="watching"] picture')).toBeNull();
 });

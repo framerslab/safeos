@@ -116,7 +116,9 @@ export async function checkRunPolicies(browser, baseUrl, runs) {
   const ids = runs.map((run) => run.id);
   const [opening, following] = runs;
   const file = (id, look, format = 'webp') => '/home/runs/' + id + '-square-' + look + '.' + format;
-  const paths = runs.flatMap(({ variants }) => ['dark', 'light'].map((look) => '/' + variants.square[look].poster.webp.path));
+  // The saved pictures: each run's square posters, and Watching's square alert stills.
+  const paths = runs.flatMap(({ variants }) => ['dark', 'light'].flatMap((look) => [variants.square[look].poster.webp, variants.square[look].alert?.webp]
+    .filter(Boolean).map((file) => '/' + file.path)));
   const inContext = async (name, options, check) => {
     const context = await browser.newContext({
       viewport: { width: 1440, height: 900 }, colorScheme: 'dark', reducedMotion: 'no-preference', ...options,

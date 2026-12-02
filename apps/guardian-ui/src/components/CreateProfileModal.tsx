@@ -350,7 +350,7 @@ export function CreateProfileModal({ isOpen, onClose, onSubmit }: CreateProfileM
                       disabled={isSubmitting}
                     />
                     <FeatureToggle
-                      label="Sleep Monitoring"
+                      label="Nap watch"
                       checked={settings.sleepMonitoring ?? false}
                       onChange={(checked) => setSettings({ ...settings, sleepMonitoring: checked })}
                       disabled={isSubmitting}
