@@ -41,6 +41,20 @@ it('installs the images the exported pages and notifications show', () => {
   expect(urls).not.toContain('/sw.js');
 });
 
+it('leaves the brand files out, since no page shows them', () => {
+  const { urls } = generate({
+    'out/index.html': '<img src="/logo.svg">',
+    'out/_next/static/chunks/main.js': '',
+    'out/logo.svg': '<svg/>',
+    'out/favicon.ico': 'ico',
+    'out/icons/icon-192.png': 'png',
+    'out/sw.js': '',
+    'out/brand/safeos-mark-1024.png': 'png',
+  });
+  expect(urls).toEqual(expect.arrayContaining(['/logo.svg', '/favicon.ico', '/icons/icon-192.png']));
+  expect(urls).not.toContain('/brand/safeos-mark-1024.png');
+});
+
 it('leaves the Lost and Found example out until a page shows it', () => {
   const { urls } = generate({
     'out/index.html': '<img src="/logo.svg"><img src="/diagrams/how-it-works.svg">',

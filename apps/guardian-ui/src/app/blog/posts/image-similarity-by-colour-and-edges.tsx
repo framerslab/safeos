@@ -33,7 +33,7 @@ const MS = (ms: number) => `${ms} ms`;
 export const post: PostEntry = {
   slug: SLUG,
   title: TITLE,
-  description: `How SafeOS’s Lost and Found compares a camera picture with a pet’s photos with no trained model: a colour histogram, k-means main colours, an ${N.edgeGrid} by ${N.edgeGrid} edge grid and a size share.`,
+  description: `How Lost and Found compares a camera picture with a pet’s photos, with no trained model: a colour histogram, k-means main colours, an ${N.edgeGrid} by ${N.edgeGrid} edge grid and size.`,
   date: 'November 28, 2026',
   author: 'Frame.dev Team',
   readTime: '10 min read',

@@ -30,7 +30,7 @@ import { StorageTable } from './StorageTable';
 const PATH = '/how-it-works/';
 const TITLE = 'How it works: a camera monitor that runs in your browser';
 const HEADLINE = 'How SafeOS watches a room in your browser';
-const DESCRIPTION = `SafeOS compares camera frames, reads the microphone’s level and runs an ${N.modelMb} MB object-detection model in your browser. Every step, with its code and its limits.`;
+const DESCRIPTION = `SafeOS compares camera frames, reads the microphone’s level and runs an ${N.modelMb} MB object-detection model in your browser. Each step, with its code and limits.`;
 
 /** The day the page was first published. */
 const PUBLISHED = '2026-11-28';
