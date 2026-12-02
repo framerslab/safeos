@@ -631,7 +631,8 @@ names the block on its first step, the earlier six-step setup on its camera step
 after a request. Both versions also capture the page setup's last key opens
 from `/setup/?next=lost-found` (Find your lost pet) and `/setup/?next=monitor`
 (Start watching) at 390 and 1280 px in both looks
-(`setup-end-<way>-<width>-<look>.png`). For the pull request's own build the job **Walk setup** walks
+(`setup-end-<way>-<width>-<look>.png`), and step 2 with that key before it is
+pressed (`setup-key-<way>-<width>-<look>.png`). For the pull request's own build the job **Walk setup** walks
 setup's two steps (`apps/guardian-ui/scripts/setup-checks.mjs` runs the setup
 walks of `apps/guardian-ui/scripts/app-checks.mjs`): each state of the camera
 (allowed, blocked before and after a press, the question closed, refused with

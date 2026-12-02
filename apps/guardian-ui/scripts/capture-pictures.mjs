@@ -31,7 +31,8 @@
 //
 // When /setup/ is captured, both versions also capture the page setup's last
 // key opens after "Find your lost pet" and after "Start watching"
-// (setup-end-<way>-<width>-<look>.png, at 390 and 1280 px).
+// (setup-end-<way>-<width>-<look>.png, at 390 and 1280 px), and step 2 with
+// that key before it is pressed (setup-key-<way>-<width>-<look>.png).
 //
 // When /dashboard/ is captured, both versions also capture the dashboard as a
 // person who has finished setup sees it (dashboard-setup-<width>-<look>.png).
@@ -1550,9 +1551,10 @@ async function checkHomeUseSetup(browser, baseUrl) {
 // your lost pet" (/setup/?next=lost-found, A lost pet chosen with no press)
 // and "Start watching" (/setup/?next=monitor, A pet chosen), at 390 and 1280
 // px in both looks, as setup-end-<way>-<width>-<look>.png. The two-step setup
-// is walked with the camera left off and its last key pressed, whatever it
-// reads; the picture is the page it opens, once that page's first heading
-// shows, and on the dashboard once its start line is read.
+// is walked with the camera left off; step 2 is captured with its answer and
+// its last key (setup-key-<way>-<width>-<look>.png), and the key is pressed,
+// whatever it reads; the picture is the page it opens, once that page's first
+// heading shows, and on the dashboard once its start line is read.
 async function captureSetupEnd(browser, baseUrl, outDir) {
   let failed = 0;
   for (const [way, choose] of [['lost-found', null], ['monitor', 'A pet']]) {
@@ -1570,6 +1572,10 @@ async function captureSetupEnd(browser, baseUrl, outDir) {
           await step.getByRole('button', { name: 'Continue without the camera', exact: true }).click();
           await step.getByRole('heading', { level: 1, name: 'What is it watching?', exact: true }).waitFor({ timeout: 10_000 });
           if (choose) await step.getByRole('radio', { name: choose, exact: true }).check();
+          await settleForPicture(page);
+          const keyFile = path.join(outDir, `setup-key-${way}-${size.width}-${look}.png`);
+          await page.screenshot({ path: keyFile, fullPage: true });
+          console.log(`captured ${keyFile}: the last key reads "${(await step.locator('.setup-last-key').innerText()).trim()}"`);
           await Promise.all([
             page.waitForURL((url) => url.pathname !== '/setup/', { timeout: 20_000 }),
             step.locator('.setup-last-key').click({ timeout: 10_000 }),
