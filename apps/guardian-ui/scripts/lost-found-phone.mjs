@@ -14,12 +14,12 @@
 // source's start) from the moment the watch is live.
 //
 // Chrome starts once Android has finished its first boot. The emulator counts
-// as booted well before that: Android posts BOOT_COMPLETED to the apps 20 to 25 s
+// as booted well before that: Android posts BOOT_COMPLETED to the apps 23 to 40 s
 // later, its delivery takes another 17 to 26 s and stops the apps whose parts it
 // changes, and the phone's one-minute load stays above 15 for over a minute
 // more. A watch started in that work read the boot, not the page: reads of the
-// page stalled for up to 47 s, and in one run Chrome itself ended 138 s after it
-// started. So the walk first waits, for 240 s at most, until BOOT_COMPLETED has
+// page stalled for up to 47 s, and in one run Chrome itself ended about 140 s
+// after it started. So the walk first waits, for 240 s at most, until BOOT_COMPLETED has
 // been posted, every broadcast queue is idle and the load is under 8, and keeps
 // what it waited for in the result.
 //
