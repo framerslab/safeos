@@ -27,10 +27,13 @@ vi.mock('../../src/db/index.js', async (importOriginal) => {
   return { ...actual, getSafeOSDatabase: async () => dbRef.current };
 });
 
+// The mailer builds its client with `new Resend(...)`. Vitest 4 constructs a
+// mock that is called with `new`, so its implementation is a function, not an
+// arrow (https://v4.vitest.dev/guide/migration.html#spyon-and-fn-support-constructors).
 vi.mock('resend', () => ({
-  Resend: vi.fn().mockImplementation(() => ({
-    emails: { send: sendMock },
-  })),
+  Resend: vi.fn().mockImplementation(function () {
+    return { emails: { send: sendMock } };
+  }),
 }));
 
 import {

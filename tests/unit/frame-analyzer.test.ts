@@ -14,13 +14,17 @@ vi.mock('../../src/db/index.js', () => ({
   now: vi.fn().mockReturnValue(new Date().toISOString()),
 }));
 
-// Mock Ollama client - include getDefaultOllamaClient export
+// Mock Ollama client - include getDefaultOllamaClient export. A client built
+// with `new` needs a function, not an arrow, under Vitest 4
+// (https://v4.vitest.dev/guide/migration.html#spyon-and-fn-support-constructors).
 vi.mock('../../src/lib/ollama/client.js', () => ({
-  OllamaClient: vi.fn().mockImplementation(() => ({
-    isHealthy: vi.fn().mockResolvedValue(true),
-    triage: vi.fn().mockResolvedValue('CONCERN: none - All clear'),
-    analyze: vi.fn().mockResolvedValue('Normal scene, no concerns detected.'),
-  })),
+  OllamaClient: vi.fn().mockImplementation(function () {
+    return {
+      isHealthy: vi.fn().mockResolvedValue(true),
+      triage: vi.fn().mockResolvedValue('CONCERN: none - All clear'),
+      analyze: vi.fn().mockResolvedValue('Normal scene, no concerns detected.'),
+    };
+  }),
   getDefaultOllamaClient: vi.fn().mockReturnValue({
     isHealthy: vi.fn().mockResolvedValue(true),
     triage: vi.fn().mockResolvedValue('CONCERN: none - All clear'),

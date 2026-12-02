@@ -8,7 +8,7 @@ import { mkdtempSync, rmSync } from 'fs';
 import { tmpdir } from 'os';
 import { join } from 'path';
 import { createDatabase } from '@framers/sql-storage-adapter';
-import sharp from 'sharp';
+import sharp, { type Sharp } from 'sharp';
 
 const { dbRef } = vi.hoisted(() => ({ dbRef: { current: null as any } }));
 vi.mock('../../src/db/index.js', async (importOriginal) => {
@@ -262,7 +262,7 @@ describe('WebSocket decode capacity', () => {
     let peak = 0;
     // Keep real image reads in flight so the admission assertion does not
     // depend on machine speed. Every admitted image still uses the decoder.
-    const metadata = vi.spyOn(sharp.prototype, 'metadata').mockImplementation(async function (this: sharp.Sharp) {
+    const metadata = vi.spyOn(sharp.prototype, 'metadata').mockImplementation(async function (this: Sharp) {
       active++;
       peak = Math.max(peak, active);
       try {
