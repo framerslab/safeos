@@ -274,7 +274,7 @@ export default function WildlifePage() {
 
     // Each sighting keeps its picture only where Keep alert pictures says so at the alert; its time
     // and animal are kept either way.
-    const kept = alertableDetections.map(({ frameData, ...sighting }) => {
+    const kept: AnimalDetection[] = alertableDetections.map(({ frameData, ...sighting }) => {
       const picture = keptFrame(frameData);
       return picture ? { ...sighting, frameData: picture } : sighting;
     });
