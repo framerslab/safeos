@@ -641,13 +641,13 @@ describe('what people set it up for', () => {
     for (const link of links) expect(link.querySelector('img, svg')).toBeNull();
   });
 
-  it('serves a link into setup with the requested way on each use', () => {
+  it('serves a link to the dashboard with the requested way, and its answer for Motion and sound, on each use', () => {
     expect(all('#uses .home-use__key').map((link) => `${words(link)} ${bare(link.getAttribute('href'))}`)).toEqual([
-      'Set it up for a nap /setup?next=monitor',
-      'Set it up for your pet /setup?next=monitor',
-      'Set it up together /setup?next=monitor',
-      'Set it up for a lost pet /setup?next=lost-found',
-      'Set it up for wildlife /setup?next=wildlife',
+      'Set it up for a nap /dashboard?way=monitor&use=baby',
+      'Set it up for your pet /dashboard?way=monitor&use=pet',
+      'Set it up together /dashboard?way=monitor&use=elderly',
+      'Set it up for a lost pet /dashboard?way=lost-found',
+      'Set it up for wildlife /dashboard?way=wildlife',
     ]);
     expect(words(one('#uses'))).not.toMatch(/FREE|Quick Start|SUPPLEMENTARY/);
     expect(all('#uses button')).toHaveLength(0);
