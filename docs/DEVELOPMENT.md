@@ -957,8 +957,8 @@ at the bold weight with a 2 px underline in the look's green, on its title's
 row or the line under it, under its frame, the People and Wildlife sentence under both players in
 the caption's tone with a 44 px target on each link, and no sideways scroll. It presses each
 link on a fresh device, which opens setup with its way in the address, and on
-a device whose setup is done, which ends on Lost and Found, the watch, People
-or Wildlife. With scripts off the titles, captions, posters, links and the sentence
+a device whose setup is done, which ends on the dashboard with the call's way
+named in its start line. With scripts off the titles, captions, posters, links and the sentence
 show as served. It saves the players with their calls as
 `home-calls-<width>-<look>.png` at 390 and 1280 px.
 
