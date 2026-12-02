@@ -4390,6 +4390,12 @@ export async function checkApp(browser, baseUrl, outDir) {
           square: !!rows[0]?.querySelector('.way__name .way__square'),
         };
       });
+      // The rows take this device's places once the page's script has read its
+      // setup record, which the static HTML cannot hold. On Next.js 15 and
+      // React 19 that script can run after the load event, so the read waits for
+      // it, for a second at most: well inside the three seconds the stores are
+      // held, which the reads below check.
+      await page.waitForFunction(() => document.querySelector('section.ways li.way a')?.getAttribute('href') === '/monitor/', null, { timeout: 1_000 }).catch(() => {});
       const early = await read();
       check(early.read === 'no', `${said}at once the watching state has data-read "${early.read}", not "no"`);
       check(early.loading === 'Loading the dashboard…', `${said}at once p.dash-loading reads "${early.loading}"`);
