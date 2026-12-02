@@ -11,7 +11,8 @@
  */
 
 import { N, listOf } from '@/app/how-it-works/numbers';
-import { SAFE_SLEEP_URL } from '@/components/NotAMedicalDevice';
+import { CORD_SAFETY_URL, SAFE_SLEEP_URL } from '@/components/NotAMedicalDevice';
+import { DEFAULT_DELETE_AFTER_DAYS } from './alert-pictures/rules';
 import { SETUP_CAMERA_STEP, SETUP_STEPS, SETUP_STEP_COUNT } from './setup-steps';
 import { USES, type Use, type UseSlug } from './uses';
 
@@ -42,12 +43,12 @@ export interface UsePageWords {
   h1: string;
   /** What SafeOS does for this person, and where the alert sounds. */
   lead: Words;
-  /** The use's main limit, beside the lead at its size. */
+  /** The use's main limit, under the lead at its size and before the recorded screen. */
   limit: Words;
-  /** On a phone the limit stands directly under the h1, before the recorded screen. */
-  limitFirst: boolean;
   /** The not-medical line, with its NIH link, stands as the limit. */
   medical?: boolean;
+  /** The steps' heading, in the words people search for this use. */
+  stepsTitle: string;
   steps: UseStep[];
   /** The four lines on pointing a camera outside, under the steps. */
   outside: boolean;
@@ -59,6 +60,19 @@ export interface UsePageWords {
   card: Words[];
   /** A capture of the app's page at work, for a use with no recorded run. */
   still?: UseStill;
+  /** The picture a shared link to the page shows. */
+  socialCard: UseSocialCard;
+}
+
+/**
+ * A shared link's picture: a 1200 by 630 JPEG crop of the use's recorded run's
+ * poster, or of its capture, with no words in the picture. The Pictures
+ * workflow makes it (scripts/use-cards.mjs) and it is committed under
+ * public/uses/.
+ */
+export interface UseSocialCard {
+  src: string;
+  alt: string;
 }
 
 /** A capture of the app's own page, made in CI and committed under public/uses/. */
@@ -92,6 +106,13 @@ const MOTION_AND_SOUND: WordLink = { text: 'How the motion and sound checks work
 /** Where a watch runs, said once on each page that needs it. */
 const OPEN_IN_FRONT = 'It watches only while the page is open in front and the screen is on.';
 const ASK_ADULTS = 'Laws on recording sound differ by place.';
+/** How long an alert's picture stays: the app deletes it after this many days unless the person chooses another time. */
+const PICTURE_KEPT: Words = [' kept for ', DEFAULT_DELETE_AFTER_DAYS, ' days unless you choose another time in Settings'];
+const OFFLINE_ANSWER: Words = ['Yes, once safeos.sh has been opened online on that device. Motion and sound alerts then run in its browser with no connection.'];
+
+/** The picture of a shared link to a page whose run is Watching: its poster's camera picture. */
+const WATCHING_CARD_ALT = 'The kitten clip in SafeOS’s camera picture: a pale kitten sitting on a grey carpet.';
+const card = (slug: UseSlug, alt: string): UseSocialCard => ({ src: `/uses/${slug}-card.jpg`, alt });
 const FREE_ANSWER = 'Yes. safeos.sh needs no account and has no paid plan, and its code is MIT-licensed.';
 
 /** The four lines on pointing a camera outside: the lost pet and wildlife pages carry them under the steps. */
@@ -111,9 +132,14 @@ export const CLOSING_LINE: Words = ['Setup has ', SETUP_STEP_COUNT, ' short step
 export const USES_PAGE = {
   title: 'Uses for an old phone, tablet or laptop',
   description:
-    'What people set SafeOS up for on an old phone, tablet or laptop: a baby’s nap, a pet while you are out, an elderly parent, a lost pet near home and backyard wildlife, each with its own page.',
-  h1: 'What people set SafeOS up for',
-  lead: 'Each use has a page that says what SafeOS does for it, how to set it up and what it cannot do.',
+    'Free motion and sound alerts from an old phone, tablet or laptop: for a baby’s nap, a pet while you are out, an elderly parent, a lost pet or wildlife.',
+  h1: 'Uses for an old phone, tablet or laptop with SafeOS',
+  lead: 'SafeOS turns an old phone, tablet or laptop into a camera that sounds motion and sound alerts in its browser, free. Each use below has its own page: what it does for that use, how to set it up and what it cannot do.',
+  /** The picture of a shared link to /uses/: the three use pages' camera pictures side by side, with no words in it. */
+  socialCard: {
+    src: '/uses/uses-card.jpg',
+    alt: 'The kitten clip three times, side by side: in SafeOS’s camera picture, in Lost and Found’s with a box around a possible sighting, and on the Wildlife page.',
+  } satisfies UseSocialCard,
 };
 
 function pageWords(slug: UseSlug): UsePageWords {
@@ -126,25 +152,25 @@ function pageWords(slug: UseSlug): UsePageWords {
       return {
         title: 'Use an old phone as a baby monitor for naps',
         description:
-          'SafeOS uses an old phone, tablet or laptop as a baby monitor for naps. It sounds an alert in the room when something moves or a sound stays loud. SafeOS is not a medical device: it does not monitor breathing and cannot prevent SIDS.',
+          'Use an old phone or laptop as a baby monitor for naps: it sounds an alert in the room when something moves or a sound stays loud. Not a medical device.',
         h1: 'Use an old phone or laptop as a baby monitor for naps',
         lead: [
-          'SafeOS sounds an alert on the device that watches when something moves in its picture or a sound, such as crying, stays loud. It suits a short nap while you stay within earshot.',
+          'To use an old phone, tablet or laptop as a baby monitor for a nap, open SafeOS on it: the device sounds an alert when something moves in its picture or a sound, such as crying, stays loud. It suits a short nap while you stay within earshot.',
         ],
         limit: ['SafeOS is not a medical device: it does not monitor breathing and cannot prevent SIDS.'],
-        limitFirst: true,
         medical: true,
+        stepsTitle: 'How to set up an old phone as a baby monitor for naps',
         steps: [
           { head: ['Plug in the device that will watch.'], body: ['An old phone, tablet or laptop works. Set its screen to stay on.'] },
           { head: openAndPress, body: cameraAsk },
           { head: ['Choose A baby at step ', USE_STEP, '.'], body: ['Setup shows the safe-sleep and cord guidance, then opens the watch.'] },
           {
-            head: ['Place it 3 feet (1 metre) or more from the crib.'],
+            head: ['Place it ', { text: '3 feet (1 metre) or more', href: CORD_SAFETY_URL }, ' from the crib.'],
             body: ['Keep the device and its cord out of reach, with the whole sleep space in view.'],
           },
           {
             head: ['Start the nap from Nap Mode.'],
-            body: ['On the watch, press Nap Mode, set the nap’s length and press Start Nap Mode. Keep the page open in front.'],
+            body: ['On the watch, press Nap Mode, set the nap’s length, run its camera, motion and sound checks, then press Start Nap Mode. Keep the page open in front.'],
           },
         ],
         outside: false,
@@ -158,22 +184,19 @@ function pageWords(slug: UseSlug): UsePageWords {
         questions: [
           {
             question: 'Where does the alert go?',
-            answer: ['To the device that watches: an alert sound, a notification if the browser allows it, and a History entry, with a picture of the moment while Keep alert pictures is on.'],
+            answer: ['To the device that watches: an alert sound, a notification if the browser allows it, and a History entry with a picture of the moment,', ...PICTURE_KEPT, '.'],
           },
           {
             question: 'Can I use two phones, one by the baby and one with me?',
             answer: ['Not on safeos.sh. The alert stays on the device in the room, so stay close enough to hear it.'],
           },
-          {
-            question: 'Does it work without Wi-Fi?',
-            answer: ['Yes, once safeos.sh has been opened online on that device. Motion and sound alerts then run in its browser with no connection.'],
-          },
+          { question: 'Does it work without Wi-Fi?', answer: OFFLINE_ANSWER },
           {
             question: 'Will the alert wake my baby?',
             answer: ['It can, since it plays in the room. Before the nap starts, Nap Mode plays the alert at the volume it will use.'],
           },
           {
-            question: 'Is it a medical monitor?',
+            question: 'Does it monitor breathing?',
             answer: [
               'No. SafeOS is not a medical device: it does not monitor breathing and cannot prevent SIDS. Read the ',
               { text: 'NIH’s safe-sleep guidance', href: SAFE_SLEEP_URL },
@@ -182,21 +205,27 @@ function pageWords(slug: UseSlug): UsePageWords {
           },
           { question: 'Is it free?', answer: [FREE_ANSWER] },
         ],
-        more: [MOTION_AND_SOUND, NIH, FAQ],
+        more: [
+          MOTION_AND_SOUND,
+          NIH,
+          { text: 'An old phone as a camera for an elderly parent', href: use('elderly-parent').path },
+          FAQ,
+        ],
         card: [['Motion and loud-sound alerts for a short nap while you are close by. It reacts to movement and noise in the room.']],
+        socialCard: card('baby-nap', WATCHING_CARD_ALT),
       };
 
     case 'pet-out':
       return {
-        title: 'Use an old phone as a pet camera while you are out',
+        title: 'Old phone as a pet camera while you are out',
         description:
-          'Use an old phone, tablet or laptop as a pet camera while you are out. SafeOS keeps each alert in History for when you get back, with its time and, while Keep alert pictures is on, a picture.',
+          `Use an old phone, tablet or laptop as a pet camera while you are out: History keeps each alert with its time, and its picture for ${DEFAULT_DELETE_AFTER_DAYS} days.`,
         h1: 'Leave an old phone watching your pet while you are out',
         lead: [
-          'SafeOS turns an old phone, tablet or laptop into a pet camera that keeps each alert in History for when you get back, with its time and, while Keep alert pictures is on, a picture of the moment.',
+          'SafeOS turns an old phone, tablet or laptop into a pet camera that keeps each alert in History for when you get back, with its time and a picture', ...PICTURE_KEPT, '.',
         ],
         limit: ['The alerts stay on that device. It is for a short time out, never for leaving a pet alone for long.'],
-        limitFirst: true,
+        stepsTitle: 'How to set up an old phone as a pet camera',
         steps: [
           {
             head: ['Plug in the device you will leave at home.'],
@@ -219,11 +248,11 @@ function pageWords(slug: UseSlug): UsePageWords {
         questions: [
           {
             question: 'Can I watch my pet live from work?',
-            answer: ['No. The alerts stay on the device at home, and History shows each one with its time, and its picture while Keep alert pictures is on, when you are back.'],
+            answer: ['No. The alerts stay on the device at home, and History shows each one when you are back, with its time and its picture,', ...PICTURE_KEPT, '.'],
           },
           {
             question: 'Will I know if my dog barked while I was out?',
-            answer: ['History lists each time a sound stayed loud, with its time and, while Keep alert pictures is on, a picture. It measures how loud the sound was, whatever made it.'],
+            answer: ['History lists each time a sound stayed loud, with its time and a picture', ...PICTURE_KEPT, '. It measures how loud the sound was, whatever made it.'],
           },
           {
             question: 'Can it play my voice?',
@@ -239,24 +268,26 @@ function pageWords(slug: UseSlug): UsePageWords {
         more: [
           MOTION_AND_SOUND,
           { text: 'Webcam motion detection in JavaScript, plus sound levels', href: '/blog/webcam-motion-detection-javascript/' },
+          { text: 'An old phone to watch the door for a lost cat or dog', href: use('lost-pet').path },
           FAQ,
         ],
         card: [
-          ['Leave it watching for a short while. It can play a sound you recorded when it sees motion, and History lists each alert for when you are back.'],
+          ['Leave an old phone watching for a short while. It can play a sound you recorded when it sees motion, and History lists each alert for when you are back.'],
         ],
+        socialCard: card('pet-out', WATCHING_CARD_ALT),
       };
 
     case 'elderly-parent':
       return {
-        title: 'Use an old phone as a camera for an elderly parent',
+        title: 'Old phone as a camera for an elderly parent',
         description:
-          'Set up an old phone, tablet or laptop together with an elderly parent. SafeOS sounds an alert in the room on movement, a loud sound or a set time with no movement, and it calls no one.',
+          'Set up an old phone, tablet or laptop with an elderly parent: SafeOS sounds an alert in the room on movement, a loud sound or a set time with no movement.',
         h1: 'Use an old phone as a camera for an elderly parent',
         lead: [
-          'Set the device up together, with their agreement, in a room you both choose. SafeOS sounds an alert on that device on movement, a loud sound, or a time with no movement that you set.',
+          'SafeOS turns an old phone, tablet or laptop into a camera for an elderly parent who agrees to it: set it up together in a room you both choose, and it sounds an alert on that device on movement, a loud sound or a time with no movement that you set.',
         ],
-        limit: ['It cannot tell why nothing has moved or whether someone needs help. The alert sounds in that room, so it suits someone in the same home.'],
-        limitFirst: true,
+        limit: ['SafeOS cannot tell why nothing has moved or whether someone needs help. The alert sounds in that room, so it suits someone in the same home.'],
+        stepsTitle: 'How to set up an old phone as a camera for an elderly parent',
         steps: [
           {
             head: ['Talk it over and agree on a room.'],
@@ -271,7 +302,10 @@ function pageWords(slug: UseSlug): UsePageWords {
             head: ['Turn on the stillness alert if you want one.'],
             body: ['In Settings, Detection, turn on Enable Inactivity Alerts and set Alert After from ', N.stillnessMin, ' to ', N.stillnessMax, ' minutes.'],
           },
-          { head: ['Keep the device where you can hear it.'], body: ['Each alert also goes into History with its time.'] },
+          {
+            head: ['Keep the device where you can hear it.'],
+            body: ['Each alert also goes into History with its time. Settings, Sounds sets the alert’s volume and takes a sound of your own.'],
+          },
         ],
         outside: false,
         limits: [
@@ -306,31 +340,34 @@ function pageWords(slug: UseSlug): UsePageWords {
               ' minutes with no movement, checks every ', N.stillnessCheckS, ' seconds and keeps no picture.',
             ],
           },
-          {
-            question: 'Can the alert sound be gentler?',
-            answer: ['Yes. Settings, Sounds sets the alert’s volume and takes a sound of your own.'],
-          },
+          { question: 'Does it work without Wi-Fi?', answer: OFFLINE_ANSWER },
           { question: 'Is it free?', answer: ['Yes. safeos.sh needs no account and asks for no bank details, and its code is MIT-licensed.'] },
         ],
-        more: [MOTION_AND_SOUND, { text: 'What works offline, and where things are kept', href: '/how-it-works/#offline-and-storage' }, FAQ],
+        more: [
+          MOTION_AND_SOUND,
+          { text: 'What works offline, and where things are kept', href: '/how-it-works/#offline-and-storage' },
+          { text: 'An old phone as a baby monitor for naps', href: use('baby-nap').path },
+          FAQ,
+        ],
         card: [
           [
             'Set the device up together, with their agreement. It alerts in the room on motion, a loud sound or a set time of stillness. It cannot tell why nothing has moved or whether someone needs help, and it calls no one.',
           ],
         ],
+        socialCard: card('elderly-parent', WATCHING_CARD_ALT),
       };
 
     case 'lost-pet':
       return {
-        title: 'Watch the door for a lost cat or dog with an old phone',
+        title: 'Lost cat or dog: an old phone to watch the door',
         description:
-          'Point an old phone, tablet or laptop at the door your pet left by. SafeOS compares what it sees with your pet’s photos and shows a possible sighting beside your photo, for you to check. Free, for any pet you have photos of.',
+          'Point an old phone, tablet or laptop at the door your lost cat or dog left by. SafeOS shows a possible sighting beside your pet’s photo for you to check.',
         h1: 'Watch the door for your lost cat or dog with an old phone',
         lead: [
-          'Point it at the door your pet left by. SafeOS compares what it sees with the colours and shape in your pet’s photos and shows a possible sighting beside your photo to check.',
+          'To watch for a lost cat or dog coming home, point an old phone, tablet or laptop at the door your pet left by. SafeOS compares what it sees with the colours and shape in your pet’s photos and shows a possible sighting beside your photo to check.',
         ],
         limit: ['It cannot tell your pet from a look-alike, so post an alert on ', PAWBOOST, ' or ', PETCO_LOVE_LOST, ' too.'],
-        limitFirst: false,
+        stepsTitle: 'How to set up an old phone to watch the door for a lost pet',
         steps: [
           {
             head: ['Plug in a spare phone, tablet or laptop where it can see the door.'],
@@ -342,7 +379,10 @@ function pageWords(slug: UseSlug): UsePageWords {
             body: ['Crop each photo close to your pet: the background counts too.'],
           },
           { head: ['Press Start Monitoring.'], body: ['Keep the page open in front and the device plugged in.'] },
-          { head: ['Check each possible sighting against your photo.'], body: ['Go out calmly: a rush can scare a lost cat away.'] },
+          {
+            head: ['Check each possible sighting against your photo.'],
+            body: ['Go out calmly: ', { text: 'a rush can scare a lost cat away', href: LOST_PET_RESEARCH }, '.'],
+          },
         ],
         outside: true,
         limits: [
@@ -387,6 +427,7 @@ function pageWords(slug: UseSlug): UsePageWords {
           { text: 'How Lost and Found compares a pet’s photos', href: '/how-it-works/#lost-and-found' },
           { text: 'Security cameras for finding a lost indoor cat, from Lost Pet Research', href: LOST_PET_RESEARCH },
           { text: 'Image similarity by colour histogram, k-means and edges', href: '/blog/image-similarity-by-colour-and-edges/' },
+          { text: 'An old phone as a pet camera while you are out', href: use('pet-out').path },
           FAQ,
         ],
         card: [
@@ -398,19 +439,20 @@ function pageWords(slug: UseSlug): UsePageWords {
             ' too.',
           ],
         ],
+        socialCard: card('lost-pet', 'The kitten clip in Lost and Found’s camera picture, with a box around a possible sighting.'),
       };
 
     default:
       return {
         title: 'Use an old phone as a backyard wildlife camera',
-        description: `Use an old phone, tablet or laptop as a backyard wildlife camera. SafeOS’s Wildlife page spots ${N.animals} kinds of animal, birds, cats and dogs among them, and saves a picture of each sighting in your browser.`,
+        description: `Use an old phone, tablet or laptop as a backyard wildlife camera: SafeOS spots ${N.animals} kinds of animal, birds among them, and saves a picture of each sighting.`,
         h1: 'Use an old phone as a backyard wildlife camera',
         lead: [
-          'Point it at a feeder or a path. The Wildlife page uses an object-detection model to spot ', N.animals,
+          'To use an old phone, tablet or laptop as a backyard wildlife camera, point it at a feeder or a path. SafeOS’s Wildlife page uses an object-detection model to spot ', N.animals,
           ' kinds of animal, birds, cats and dogs among them, and saves a picture of each sighting in your browser.',
         ],
-        limit: ['It names those kinds alone. Another animal may be marked as a cat or a dog, or not at all.'],
-        limitFirst: false,
+        limit: ['It names only those ', N.animals, '. Another animal may be marked as a cat or a dog, or not at all.'],
+        stepsTitle: 'How to set up an old phone as a backyard wildlife camera',
         steps: [
           {
             head: ['Choose a spot the camera can see.'],
@@ -459,9 +501,11 @@ function pageWords(slug: UseSlug): UsePageWords {
           alt: 'The Wildlife page’s camera picture of the kitten clip: a pale kitten sitting on a grey carpet.',
           caption: 'The kitten clip in the Wildlife page’s camera picture, while it watches.',
         },
+        socialCard: card('wildlife', 'The Wildlife page’s camera picture of the kitten clip: a pale kitten sitting on a grey carpet.'),
         more: [
           { text: 'The object-detection model in your browser', href: '/how-it-works/#models' },
           { text: 'Object detection in the browser: COCO-SSD on TensorFlow.js', href: '/blog/object-detection-in-the-browser/' },
+          { text: 'An old phone to watch the door for a lost cat or dog', href: use('lost-pet').path },
           FAQ,
         ],
         card: [

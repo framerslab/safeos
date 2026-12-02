@@ -23,6 +23,7 @@ export const metadata: Metadata = pageMetadata({
   title: USES_PAGE.title,
   description: USES_PAGE.description,
   path: USES_PATH,
+  image: { url: USES_PAGE.socialCard.src, alt: USES_PAGE.socialCard.alt },
 });
 
 const TRAIL = [

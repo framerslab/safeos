@@ -288,10 +288,10 @@ export default function SoundsSettingsPage() {
                     <circle cx="12" cy="8" r="4" />
                     <path d="M20 21a8 8 0 1 0-16 0" />
                   </svg>
-                  Baby Monitor
+                  Elderly Parent
                 </span>
                 <p className="type-body text-slate-400 mt-1">
-                  Play a lullaby when there is no movement for 5 min
+                  A gentler tone for alerts in a shared room
                 </p>
               </div>
               <div className="p-2 bg-slate-800/50 rounded-lg">

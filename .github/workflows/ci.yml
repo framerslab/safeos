@@ -159,8 +159,12 @@ jobs:
       run:
         working-directory: apps/guardian-ui
     steps:
+      # The whole history: the sitemap test reads the day each use page's
+      # files last changed from git log.
       - name: Checkout
         uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
 
       - name: Setup Node.js
         uses: actions/setup-node@v4
@@ -486,6 +490,7 @@ jobs:
         run: npm ci
 
       - name: Build static site
+        id: build
         run: npm run build
         env:
           NEXT_PUBLIC_STATIC_MODE: 'true'
@@ -506,6 +511,14 @@ jobs:
           done
           npx playwright test e2e/site-link.spec.ts e2e/history-delete.spec.ts e2e/gallery-delete.spec.ts \
             e2e/use-pages.spec.ts --project=chromium --retries=0 --reporter=list
+
+      # The use pages as the export serves them to search engines and shared
+      # links (tests/export): titles, descriptions, h1, canonical, breadcrumb,
+      # sitemap day, leads and the links to each page. It runs on the same
+      # build whether the walk above passed or not.
+      - name: Read the exported use pages
+        if: ${{ !cancelled() && steps.build.outcome == 'success' }}
+        run: SAFEOS_EXPORT=out npx jest --ci tests/export
 
       - name: Upload the test's report
         if: failure()

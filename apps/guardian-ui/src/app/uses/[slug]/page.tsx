@@ -3,10 +3,12 @@
  *
  * One page for each use in the uses registry (lib/uses), built when the site
  * is built: what SafeOS does for that person and where the alert sounds,
- * with its main limit beside it; the app's own screen at work (a recorded run,
- * or a capture of the page); how to set it up; what it cannot do; that use's
- * questions; links to read more; and the use's way into setup. The words are
- * lib/use-words'; the pages are in the home page's look.
+ * first under the h1, with its main limit under it; the app's own screen at
+ * work (a recorded run, or a capture of the page); how to set it up, under a
+ * heading in the words people search; what it cannot do; that use's
+ * questions; links to read more; and the use's way into setup. A shared link
+ * shows the use's own card. The words are lib/use-words'; the pages are in
+ * the home page's look.
  *
  * @module app/uses/[slug]/page
  */
@@ -43,7 +45,12 @@ export function generateMetadata({ params }: Params): Metadata {
   const use = findUse(params.slug);
   if (!use) return {};
   const words = USE_WORDS[use.slug];
-  return pageMetadata({ title: words.title, description: words.description, path: use.path });
+  return pageMetadata({
+    title: words.title,
+    description: words.description,
+    path: use.path,
+    image: { url: words.socialCard.src, alt: words.socialCard.alt },
+  });
 }
 
 export default function UsePage({ params }: Params) {
@@ -76,7 +83,10 @@ export default function UsePage({ params }: Params) {
           <h1 id="use-title" className={`home-headline ${styles.h1}`}>
             {words.h1}
           </h1>
-          {words.limitFirst && limit}
+          <p className={`home-p ${styles.lead}`}>
+            <Say words={words.lead} />
+          </p>
+          {limit}
           <div className={styles.picture} data-wide={(run && wide) || (!run && words.still) ? true : undefined}>
             {run ? (
               <UseRun run={run} wide={wide} />
@@ -94,10 +104,6 @@ export default function UsePage({ params }: Params) {
               )
             )}
           </div>
-          <p className={`home-p ${styles.lead}`}>
-            <Say words={words.lead} />
-          </p>
-          {!words.limitFirst && limit}
           <div className={styles.key}>
             <UseStartLink use={use} className="key key--solid key--start" arrow />
           </div>
@@ -112,7 +118,7 @@ export default function UsePage({ params }: Params) {
         <div className={`home-wrap ${styles.howGrid}`}>
           <div className={styles.steps}>
             <h2 id="how-title" className="home-h2">
-              How to set it up
+              {words.stepsTitle}
             </h2>
             <ol className="home-steps" role="list">
               {words.steps.map((step, index) => (

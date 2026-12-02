@@ -17,6 +17,7 @@ import { Code, Out } from '@/app/how-it-works/code';
 import { D3A, D3B, Flow } from '@/app/how-it-works/diagrams';
 import { N } from '@/app/how-it-works/numbers';
 import { DEFAULT_SIZE_TOLERANCE, FULL_EDGE_STRENGTH } from '@/lib/visual-fingerprint';
+import { USE_PAGE } from '@/lib/uses';
 import { Excerpt, type PostEntry } from './parts';
 
 const SLUG = 'image-similarity-by-colour-and-edges';
@@ -43,7 +44,8 @@ export const post: PostEntry = {
         SafeOS’s Lost and Found compares what the camera sees with photos of a lost pet, in the browser and
         with no trained model. This post takes that image similarity apart: what each photo becomes, the four
         parts of the summary, how several photos combine, how a camera picture is cut into regions and
-        scored, and what the score cannot tell apart. Each part is a few loops over pixels.
+        scored, and what the score cannot tell apart. Each part is a few loops over pixels. To use it at home,{' '}
+        <Link href={USE_PAGE.lostPet}>watch the door for a lost cat or dog</Link> with an old phone.
       </p>
 
       <p>

@@ -37,6 +37,10 @@
 # "home-pictures" artifact and committed under apps/guardian-ui/public/ from
 # there; a pull request that changes what the monitor draws commits them again.
 #
+# A fourth job, "Crop the use pages' cards", crops each use page's shared-link
+# card, and /uses/'s card of the three side by side, from committed pictures (scripts/use-cards.mjs) into the "use-cards"
+# artifact, committed under apps/guardian-ui/public/uses/ from there.
+#
 # The demos the home page plays (Lost and Found and Watching, under
 # apps/guardian-ui/public/home/runs/) are recorded once and committed. The job
 # "Record the home page runs" runs only on a manual run with record set to
@@ -487,6 +491,51 @@ jobs:
         with:
           name: alert-pictures
           path: ${{ runner.temp }}/alert-pictures
+          if-no-files-found: error
+          retention-days: 14
+
+  # Each use page's shared-link card: a 1200 by 630 JPEG crop, with no words
+  # in it, of the camera picture in its run's committed poster or the Wildlife
+  # capture, and /uses/'s card of the three side by side
+  # (scripts/use-cards.mjs). It records nothing: it crops committed
+  # files. The "use-cards" artifact is committed under
+  # apps/guardian-ui/public/uses/.
+  use-cards:
+    name: Crop the use pages' cards
+    if: ${{ !inputs.record }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    defaults:
+      run:
+        working-directory: apps/guardian-ui
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event_name == 'pull_request' && github.event.pull_request.head.sha || (github.event_name == 'workflow_dispatch' && inputs.ref || '') }}
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+          cache: 'npm'
+          cache-dependency-path: apps/guardian-ui/package-lock.json
+
+      - name: Install dependencies and Chromium
+        run: |
+          npm ci
+          npx playwright install chromium
+
+      - name: Crop the cards
+        run: node scripts/use-cards.mjs "$RUNNER_TEMP/use-cards"
+
+      - name: Upload the cards
+        uses: actions/upload-artifact@v4
+        with:
+          name: use-cards
+          path: ${{ runner.temp }}/use-cards
           if-no-files-found: error
           retention-days: 14
 

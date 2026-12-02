@@ -11,7 +11,9 @@
  *
  * The card picture is the JPEG the Pictures workflow saves from the real
  * capture of the monitor (public/home/card.jpg). Until that file is
- * committed, the SVG card stands in.
+ * committed, the SVG card stands in. A page with a picture of its own (each
+ * use page, with a crop of its run's poster) names it, and its card shows
+ * that picture instead.
  *
  * @module lib/page-metadata
  */
@@ -69,6 +71,8 @@ export interface PageMetadataInput {
   publishedTime?: string;
   authors?: string[];
   keywords?: string[];
+  /** The page's own card picture: a 1200 by 630 JPEG under public/, with no words in it. */
+  image?: { url: string; alt: string };
 }
 
 export function pageMetadata({
@@ -80,9 +84,10 @@ export function pageMetadata({
   publishedTime,
   authors,
   keywords,
+  image: ownImage,
 }: PageMetadataInput): Metadata {
   const socialTitle = pagePath === '/' ? `${SITE_NAME}: ${title}` : `${title} | ${SITE_NAME}`;
-  const image = socialImage();
+  const image = ownImage ? { ...ownImage, width: 1200, height: 630, type: 'image/jpeg' } : socialImage();
   const card = {
     locale: 'en_US',
     siteName: SITE_NAME,
