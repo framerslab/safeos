@@ -30,7 +30,7 @@
 // dashboard's link to the Security page is checked with the dashboard, below.
 //
 // When /setup/ is captured, both versions also capture the page setup's last
-// key opens after "Find your lost pet" and after "Start watching"
+// key opens after "Watch for your lost pet" and after "Start watching"
 // (setup-end-<way>-<width>-<look>.png, at 390 and 1280 px), and step 2 with
 // that key before it is pressed (setup-key-<way>-<width>-<look>.png).
 //
@@ -1547,8 +1547,8 @@ async function checkHomeUseSetup(browser, baseUrl) {
   return failures;
 }
 
-// Both versions: the page setup's last key opens after the home page's "Find
-// your lost pet" (/setup/?next=lost-found, A lost pet chosen with no press)
+// Both versions: the page setup's last key opens after the home page's "Watch
+// for your lost pet" (/setup/?next=lost-found, A lost pet chosen with no press)
 // and "Start watching" (/setup/?next=monitor, A pet chosen), at 390 and 1280
 // px in both looks, as setup-end-<way>-<width>-<look>.png. The two-step setup
 // is walked with the camera left off; step 2 is captured with its answer and

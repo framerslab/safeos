@@ -55,7 +55,7 @@ test('setup offers A lost pet; its last key opens the dashboard, whose Start wat
   await expect(page.getByRole('heading', { level: 1, name: 'Lost and Found' })).toBeVisible();
 });
 
-test("Find your lost pet on a device whose setup is done lands on the dashboard, whose start uses Lost and Found", async ({ page }) => {
+test("Watch for your lost pet on a device whose setup is done lands on the dashboard, whose start uses Lost and Found", async ({ page }) => {
   test.setTimeout(90_000);
   await page.goto('/setup/');
   await page.getByRole('button', { name: 'Continue without the camera', exact: true }).click();

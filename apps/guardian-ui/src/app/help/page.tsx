@@ -291,7 +291,7 @@ export default function HelpPage() {
                       <div>
                         <h3 className="type-entry text-white mb-1">Start watching</h3>
                         <p className="type-body text-slate-100">
-                          Setup ends on one key, Open the dashboard, whatever page you came from. On the dashboard, the line above Start watching names the way it starts: the one you came to setup for, such as Lost and Found from Find your lost pet, and Lost and Found whenever A lost pet is chosen. Press Start watching. Wildlife and People wait for the detection model: on a device that has not saved it, Start watching opens that page, where you press Download detection model first, then Start watching on People and Start Monitoring on Wildlife. With no pet saved, Start watching opens the Lost and Found page: add your pet&apos;s photos and press Start Monitoring, then Start watching on the page it opens.
+                          Setup ends on one key, Open the dashboard, whatever page you came from. On the dashboard, the line above Start watching names the way it starts: the one you came to setup for, such as Lost and Found after the home page&apos;s Watch for your lost pet, and Lost and Found whenever A lost pet is chosen. Press Start watching. Wildlife and People wait for the detection model: on a device that has not saved it, Start watching opens that page, where you press Download detection model first, then Start watching on People and Start Monitoring on Wildlife. With no pet saved, Start watching opens the Lost and Found page: add your pet&apos;s photos and press Start Monitoring, then Start watching on the page it opens.
                         </p>
                       </div>
                     </div>
