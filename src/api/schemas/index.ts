@@ -20,6 +20,24 @@ export const IdParamsSchema = z.object({
 });
 
 /**
+ * A UTC date and time, to the second with any fraction
+ * (2026-01-01T08:30:00Z, 2026-01-01T08:30:00.123Z) or to the minute
+ * (2026-01-01T08:30Z), always ending in Z.
+ *
+ * Zod 3's datetime() took a time with or without its seconds; Zod 4.6's takes
+ * it with them only (zod 4.6.7, v4/core/regexes.js, datetime()), so the minute
+ * is a case of its own here and the date filters take what they took before.
+ * The route is handed the text as it was sent. A refusal reads as
+ * z.iso.datetime()'s: code invalid_format, "Invalid ISO datetime".
+ */
+const toTheSecond = z.iso.datetime();
+const toTheMinute = z.iso.datetime({ precision: z.TimePrecision.Minute });
+const UtcDateTimeSchema = z.stringFormat(
+  'datetime',
+  (value) => toTheSecond.safeParse(value).success || toTheMinute.safeParse(value).success,
+);
+
+/**
  * Pagination query schema
  */
 export const PaginationSchema = z.object({
@@ -65,7 +83,7 @@ export const AcknowledgeAllAlertsSchema = z.object({
 
 export const AlertSummaryQuerySchema = z.object({
   streamId: z.string().optional(),
-  since: z.iso.datetime().optional(),
+  since: UtcDateTimeSchema.optional(),
 });
 
 // =============================================================================
@@ -235,7 +253,7 @@ export const ListAnalysisQuerySchema = PaginationSchema.extend({
 
 export const AnalysisStatsQuerySchema = z.object({
   streamId: z.string().optional(),
-  since: z.iso.datetime().optional(),
+  since: UtcDateTimeSchema.optional(),
 });
 
 // =============================================================================
@@ -244,8 +262,8 @@ export const AnalysisStatsQuerySchema = z.object({
 
 export const ExportQuerySchema = z.object({
   format: z.enum(['json', 'csv']).optional().default('json'),
-  startDate: z.iso.datetime().optional(),
-  endDate: z.iso.datetime().optional(),
+  startDate: UtcDateTimeSchema.optional(),
+  endDate: UtcDateTimeSchema.optional(),
   streamId: z.string().optional(),
 });
 

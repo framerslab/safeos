@@ -99,7 +99,7 @@ describe('a request the schemas refuse', () => {
     ['a start below 0', PaginationSchema, 'query', { offset: '-1' }, 'offset'],
     ['a tier over 3', ListFlagsQuerySchema, 'query', { tier: '4' }, 'tier'],
     ['an export format it does not write', ExportQuerySchema, 'query', { format: 'xml' }, 'format'],
-    ['an export from a day with no time', ExportQuerySchema, 'query', { startDate: '2026-01-01' }, 'startDate'],
+    ['an export from a day with no time', ExportQuerySchema, 'query', { startDate: '2026-01-01' }, 'startDate', 'Invalid ISO datetime'],
     ['an export from a time with an offset', ExportQuerySchema, 'query', { startDate: '2026-01-01T00:00:00+02:00' }, 'startDate'],
     ['an export from a time to the minute with an offset', ExportQuerySchema, 'query', { startDate: '2026-01-01T00:00+02:00' }, 'startDate'],
     ['an export from a time with no Z', ExportQuerySchema, 'query', { startDate: '2026-01-01T00:00' }, 'startDate'],
