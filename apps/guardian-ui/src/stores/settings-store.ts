@@ -219,7 +219,7 @@ export type SleepPresetId = 'infant_sleep' | 'pet_sleep' | 'deep_sleep_minimal';
 export type ScenarioType = 'pet' | 'baby' | 'elderly' | 'security';
 
 /**
- * Check if a preset is a sleep monitoring preset
+ * Check if a preset is one of the three sleep presets
  */
 export function isSleepPreset(presetId: PresetId): presetId is SleepPresetId {
   return ['infant_sleep', 'pet_sleep', 'deep_sleep_minimal'].includes(presetId);
@@ -377,7 +377,9 @@ export const DEFAULT_PRESETS: Record<PresetId, SecurityPreset> = {
   },
   
   // ==========================================================================
-  // Sleep Monitoring Presets: the most sensitive settings, run in the browser
+  // Sleep presets: the most sensitive settings, run in the browser. A small
+  // change in the picture sets them off, and so can a fan, a curtain or
+  // changing light.
   // ==========================================================================
   
   infant_sleep: {
@@ -420,8 +422,8 @@ export const DEFAULT_PRESETS: Record<PresetId, SecurityPreset> = {
   
   deep_sleep_minimal: {
     id: 'deep_sleep_minimal',
-    name: 'Deep Sleep Ultra-Sensitive',
-    description: 'Maximum sensitivity: 3px triggers alert. For when any movement at all should raise an alert. Zero latency.',
+    name: 'Deep Sleep Most Sensitive',
+    description: 'The smallest change in the picture sets it off, and so can a fan, a curtain or changing light.',
     motionSensitivity: 100,
     audioSensitivity: 100,
     pixelThreshold: 1,

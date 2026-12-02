@@ -195,22 +195,22 @@ export function PresetInfoModal({ isOpen, onClose }: PresetInfoModalProps) {
 
         {/* Body */}
         <div className="p-6">
-          {/* Sleep Monitoring Section */}
+          {/* The sleep presets */}
           <Section
-            title="Sleep Monitoring Modes"
+            title="Sleep Modes"
             icon={<span className="text-purple-400">&#128164;</span>}
           >
             <p className="type-word text-[var(--color-steel-400)] mb-4">
-              Sleep modes use <strong className="text-emerald-400">pixel detection</strong> to
-              alert you when your sleeping baby or pet moves. They run 100% locally for instant
-              response with zero latency.
+              Sleep modes compare each picture with the one before and alert you when a{' '}
+              <strong className="text-emerald-400">small part of it changes</strong>. A fan, a
+              curtain or changing light can set them off too. They run in this browser.
             </p>
 
             <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
               <ModeCard
                 preset={SLEEP_PRESETS.infant_sleep}
                 icon="&#128118;"
-                useCase="Newborns, infants in cribs, co-sleeping arrangements"
+                useCase="A nap, while you stay close enough to hear this device"
                 isSleep
               />
               <ModeCard
@@ -278,10 +278,10 @@ export function PresetInfoModal({ isOpen, onClose }: PresetInfoModalProps) {
                 <div className="p-3 bg-[var(--color-steel-800)] rounded-lg">
                   <div className="type-part text-emerald-400 mb-1">3px</div>
                   <div className="type-word text-[var(--color-steel-400)]">
-                    <strong>Ultra-sensitive</strong>
+                    <strong>Most sensitive</strong>
                     <br />
-                    Detects the smallest movements, such as slight twitches. Expect more
-                    false alerts from light and camera noise.
+                    The smallest change in the picture sets it off. Changing light and
+                    camera noise set it off often.
                   </div>
                 </div>
                 <div className="p-3 bg-[var(--color-steel-800)] rounded-lg">
@@ -289,8 +289,8 @@ export function PresetInfoModal({ isOpen, onClose }: PresetInfoModalProps) {
                   <div className="type-word text-[var(--color-steel-400)]">
                     <strong>High sensitivity</strong>
                     <br />
-                    Ideal for infant sleep monitoring. Catches most movements while
-                    ignoring minor camera noise.
+                    For a nap while you stay within earshot. A small change sets it off,
+                    and so can a fan, a curtain or changing light.
                   </div>
                 </div>
                 <div className="p-3 bg-[var(--color-steel-800)] rounded-lg">

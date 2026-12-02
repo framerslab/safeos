@@ -55,6 +55,7 @@ import { mkdir } from 'node:fs/promises';
 import path from 'node:path';
 import { chromium } from '@playwright/test';
 import { skipsInBase } from './base-routes.mjs';
+import { waitForPaintedRuns } from './painted-runs.mjs';
 import { captureWatchPages } from './watch-page-captures.mjs';
 
 const [baseUrl, outDir, ...routes] = process.argv.slice(2);
@@ -198,6 +199,8 @@ try {
             await page.locator('#main-content').screenshot({ path: file, style: 'nav { visibility: hidden !important; }' });
           } else {
             const shot = { path: file, fullPage: true };
+            // A use page's run is captured once it shows a painted picture, never an empty frame.
+            await waitForPaintedRuns(page);
             if (route === '/' && homeChecks) {
               await homeChecks.loadHomeQr(page);
               await homeChecks.screenshotWithHomeQr(page, shot);

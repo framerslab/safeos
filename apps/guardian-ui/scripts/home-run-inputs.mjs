@@ -196,6 +196,13 @@ export function verifyBundle(directory) {
     assert.ok(description?.trim() && longDescription?.length, id + ': missing text equivalent');
     assert.doesNotMatch([run.key, description, ...longDescription].join(' '), barredWording, id + ': barred caption');
     checkWords(visibleWords, id);
+    // Watching's alert stills, the use pages' first picture of the run, and the words that say what they show.
+    const stills = id === 'watching';
+    if (stills || run.alertDescription !== undefined) {
+      assert.ok(stills, id + ': only the Watching run has alert stills');
+      assert.ok(run.alertDescription?.trim() && run.alertDescription !== description, id + ': the alert still needs its own text equivalent');
+      assert.doesNotMatch(run.alertDescription, barredWording, id + ': barred alert still text');
+    }
     if (id === 'lost-found') {
       // The files the recorder gave the page, with the SHA-256 of the bytes it handed over: the
       // run's photos, each with the SHA-256 that photos.json records for it.
@@ -237,6 +244,25 @@ export function verifyBundle(directory) {
           assert.equal(poster[format].format, format, label + ': invalid poster format');
         }
         checkWords(words?.map(({ word }) => word), label);
+        if (stills || variant.alert !== undefined) {
+          const { alert } = variant;
+          assert.ok(stills, label + ': only the Watching run has an alert still');
+          assert.deepEqual(Object.keys(alert ?? {}).sort(), ['clipAt', 'motion', 'webp', 'words'], label + ': missing the alert still or its moment');
+          checkFile(alert.webp, base + '-alert.webp', budget.poster, crop, scale, 'alert');
+          assert.equal(alert.webp.format, 'webp', label + ': invalid alert still format');
+          assert.ok(video.bytes + alert.webp.bytes <= budget.first, label + ': the alert still over the combined transfer budget');
+          // The moment of the walk, the alert in view while Motion is over its line.
+          assert.ok(alert.clipAt >= 25.2 && alert.clipAt <= 27.8 && alert.motion > variant.motionLine,
+            label + ': the alert still is not the moment Motion is over its line after the walk');
+          checkWords(alert.words?.map(({ word }) => word), label + ' alert still');
+          const shown = alert.words.map(({ word }) => word);
+          assert.ok(shown.includes('Motion') && shown.includes('Alerts'), label + ': the alert still shows no Motion meter or no Alerts');
+          for (const { word, x, y, width, height, size: font } of alert.words) {
+            assert.ok([x, y, width, height, font].every(Number.isFinite) && x >= -0.5 && y >= -0.5
+              && width > 0 && height > 0 && font > 0 && x + width <= crop.width + 0.5 && y + height <= crop.height + 0.5,
+            label + ': invalid alert still word bounds for ' + word);
+          }
+        }
         if (id === 'watching') {
           const { posterReading, meterPeaks, motionLine, motionOverAt, pictureAt, watchEvents } = variant;
           assert.ok(posterReading?.clipAt >= 22 && posterReading.clipAt <= 25, label + ': missing the kitten’s face in the poster');

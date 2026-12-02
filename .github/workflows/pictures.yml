@@ -116,6 +116,7 @@ jobs:
           git show "$CAPTURE_REF:apps/guardian-ui/scripts/base-routes.mjs" > scripts/base-routes.mjs
           git show "$CAPTURE_REF:apps/guardian-ui/scripts/capture-monitoring-changes.mjs" > scripts/capture-monitoring-changes.mjs
           git show "$CAPTURE_REF:apps/guardian-ui/scripts/watch-page-captures.mjs" > scripts/watch-page-captures.mjs
+          git show "$CAPTURE_REF:apps/guardian-ui/scripts/painted-runs.mjs" > scripts/painted-runs.mjs
 
       - name: Setup Node.js
         uses: actions/setup-node@v4

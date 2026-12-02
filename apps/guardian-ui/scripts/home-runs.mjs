@@ -5,7 +5,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import {
-  captureNotifications, checkNotifications, encodeVariant, ffmpeg, limits,
+  captureNotifications, checkNotifications, encodeAlertStill, encodeVariant, ffmpeg, limits,
   outputTime, readRecordingWords, sha256, spool, testPosterEncoders, wideView,
 } from './home-run-frames.mjs';
 import { recordingInputs } from './home-run-inputs.mjs';
@@ -149,6 +149,64 @@ async function recordVariant(browser, recipe, view, avif) {
   }
 }
 
+// The still the use pages show before the run plays (the recipe's alertStill), from a short take of
+// its own at a variant's size, look and crop: a new context with no screencast, after the run's
+// variants are recorded, so the run, its hold and their checks are left as they are. A take that
+// misses the alert's moment, or whose camera is slow to start, is taken again, twice at most.
+async function takeAlertStill(browser, recipe, view, runCrop) {
+  const label = `${recipe.id} alert still ${view.size}-${view.look} ${view.width}×${view.height}`;
+  for (let attempt = 1; ; attempt += 1) {
+    const dir = await mkdtemp(path.join(workspace, `${recipe.id}-alert-`));
+    const context = await seededContext(browser, {
+      viewport: { width: view.width, height: view.height },
+      deviceScaleFactor: view.scale,
+      isMobile: view.size === 'square',
+      hasTouch: view.size === 'square',
+      colorScheme: view.look,
+      timezoneId: 'UTC',
+      locale: 'en-US',
+    }, recipe.settings ?? recordingSettings);
+    const page = await context.newPage();
+    page.setDefaultTimeout(4000);
+    try {
+      await captureNotifications(context);
+      await recipe.prepare({ page, baseUrl, view, photos: recipe.photos });
+      const actualLook = await page.evaluate(() => document.documentElement.classList.contains('dark') ? 'dark' : 'light');
+      assert.equal(actualLook, view.look, 'The site look differs from the browser');
+      const viewport = await page.evaluate(() => [innerWidth, innerHeight, devicePixelRatio]);
+      assert.deepEqual(viewport, [view.width, view.height, view.scale], 'The take changed the app’s CSS viewport or device scale');
+      const crop = { x: 0, y: await placeSubject(page, recipe), width: view.width, height: runCrop.height };
+      assert.deepEqual(crop, runCrop, 'The alert still’s crop differs from its run’s');
+      const cdp = await context.newCDPSession(page);
+      const capture = async () => {
+        const { data } = await cdp.send('Page.captureScreenshot', { format: 'png' });
+        return Buffer.from(data, 'base64');
+      };
+      const shot = await recipe.alertStill.take({ page, view, crop, capture });
+      const size = [shot.png.readUInt32BE(16), shot.png.readUInt32BE(20)];
+      assert.deepEqual(size, [Math.round(view.width * view.scale), Math.round(view.height * view.scale)],
+        'The alert still’s screenshot is not the view at its native size');
+      const screenshot = path.join(dir, 'alert.png');
+      await writeFile(screenshot, shot.png);
+      const webp = await encodeAlertStill({ screenshot, view, crop, outDir, id: recipe.id });
+      console.log(`${label}: ${webp.bytes} bytes, ${shot.words.length} words`);
+      return { webp, clipAt: Number(shot.clipAt.toFixed(3)), motion: shot.motion, words: shot.words };
+    } catch (cause) {
+      const diagnostics = path.join(scratch, 'home-run-diagnostics');
+      await mkdir(diagnostics, { recursive: true });
+      await page.screenshot({ path: path.join(diagnostics, [recipe.id, view.size, view.look, 'alert', attempt].join('-') + '.png') }).catch(() => {});
+      if ((cause.again || cause.slowStart) && attempt < 3) {
+        console.log(`${label}: ${cause.message}; taking it again, ${attempt} of 2`);
+        continue;
+      }
+      throw new Error(`${label}: ${cause.message}`, { cause });
+    } finally {
+      await context.close();
+      await rm(dir, { recursive: true, force: true });
+    }
+  }
+}
+
 async function recordSet(browsers, recipe, avif) {
   const variants = { square: {}, wide: {} };
   let width = 390;
@@ -169,6 +227,16 @@ async function recordSet(browsers, recipe, avif) {
       ...wide, size: 'wide', look, seconds: recipe.seconds,
     }, avif));
   }
+  if (recipe.alertStill) {
+    for (const [size, browser] of [['square', browsers.square], ['wide', wideBrowser]]) {
+      for (const look of looks) {
+        const { viewport, scale, crop } = variants[size][look];
+        variants[size][look].alert = await takeAlertStill(browser, recipe, {
+          size, look, width: viewport.width, height: viewport.height, scale, seconds: recipe.seconds,
+        }, crop);
+      }
+    }
+  }
   const { id, key, route, state, clip, seconds, description, longDescription } = recipe;
   const first = variants.square.dark;
   // Every variant enrols the pet on its own device: the run's entry keeps the one list they all gave.
@@ -180,6 +248,7 @@ async function recordSet(browsers, recipe, avif) {
   }
   return {
     id, key, route, state, clip, ...(recipe.photos ? { photos: recipe.photos } : {}), ...(enrolled ? { enrolled } : {}), seconds, description, longDescription,
+    ...(recipe.alertStill ? { alertDescription: recipe.alertStill.description } : {}),
     eventAt: first.eventAt, posterAt: first.posterAt, visibleWords: first.words.map(({ word }) => word),
     ...(first.meterPeaks ? { meterPeaks: first.meterPeaks } : {}), variants,
   };

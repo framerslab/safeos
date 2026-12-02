@@ -29,12 +29,27 @@ export interface RunWord {
   height: number;
 }
 
+/**
+ * The still the recorder saves at a run's alert, from a short take of its own:
+ * for Watching, the Motion meter past its line with the new alert and its
+ * picture under it. The use pages show it before the run plays; the home page
+ * shows the run's poster.
+ */
+export interface RunAlertStill {
+  webp: RunFile & { kind: 'alert'; format: 'webp' };
+  /** The clip's time and the Motion reading at the moment it shows. */
+  clipAt: number;
+  motion: number;
+  words: RunWord[];
+}
+
 export interface RunVariant {
   video: RunFile & { kind: 'video'; format: 'mp4'; codec: 'h264'; seconds: number };
   poster: {
     webp: RunFile & { kind: 'poster'; format: 'webp' };
     avif?: RunFile & { kind: 'poster'; format: 'avif' };
   };
+  alert?: RunAlertStill;
   crop: { x: number; y: number; width: number; height: number };
   viewport: { width: number; height: number };
   scale: number;
@@ -62,6 +77,8 @@ export interface HomeRun {
   eventAt: number;
   description: string;
   longDescription: string[];
+  /** What the alert still shows, its text equivalent; with the alert stills only. */
+  alertDescription?: string;
   visibleWords: string[];
   variants: Record<RunSize, Record<RunLook, RunVariant>>;
 }

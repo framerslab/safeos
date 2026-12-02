@@ -785,6 +785,27 @@ The producer captures native frames and encodes silent MP4s and WebP posters, wi
 alternatives when available. It records the source commit, run URL, clip
 credits, visible words, recording positions and file hashes in `runs.json`.
 
+For Watching it also saves an alert still for each size and look,
+`watching-<size>-<look>-alert.webp` beside the run's files, the same size as
+the run's video. It shows the Motion meter past its line with the new alert
+and its picture under it, with as much of the camera picture above the meters
+as the crop leaves (about 25 CSS px in the square crop). The run's hold
+brings Alerts to the crop's top, so the meter and the alert never share one
+of its frames. The still comes from a short take of its own, after the run's
+four variants: a new context at the variant's size, look and crop, with no
+screencast, so the run, its hold and their checks stay as they are. In the
+take the alert list stands straight under the camera and its meters, with
+Stop watching and the camera menu after it. Once the motion alert from the
+walk shows its picture while Motion is over its line, the page brings the
+meters and the alert into the crop, settles it so that no word or key is cut
+at its edges, and the recorder takes a DevTools screenshot. A take in which
+Motion falls under its line before the screenshot is taken again, twice at
+most. The variant's entry in `runs.json` names the still under `alert` with
+its file, the clip's time and the Motion reading at that moment and the words
+it shows; the run's `alertDescription` says in words what the still shows.
+The use pages show the still before the run plays and after its two passes,
+with `alertDescription` as its text; the home page shows the posters.
+
 The home page plays the square recordings at every width. Its two players
 stand side by side from 768 px, where a player is at most about 470 px wide,
 and the wide recordings need a 560 px frame (Lost and Found) and a 672 px

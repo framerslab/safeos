@@ -546,3 +546,21 @@ export async function encodeVariant({ frames, cut, view, crop, directory, outDir
     `${id} ${view.size}-${view.look} exceeds its combined first download budget`);
   return { video: movieRecord, poster: posters };
 }
+
+// The still the recorder saves at a run's alert, cut from a screenshot of the whole view as a
+// poster is cut from its frame: the crop at the view's scale, in WebP, within a poster's budget.
+export async function encodeAlertStill({ screenshot, view, crop, outDir, id }) {
+  const width = Math.round(crop.width * view.scale);
+  const height = Math.round(crop.height * view.scale);
+  const y = Math.round(crop.y * view.scale);
+  const file = path.join(outDir, `${id}-${view.size}-${view.look}-alert.webp`);
+  const budget = limits[view.size];
+  for (const quality of ['86', '76']) {
+    ffmpeg(['-i', screenshot, '-vf', `crop=${width}:${height}:0:${y}`, '-frames:v', '1', '-map_metadata', '-1',
+      '-c:v', 'libwebp', '-quality', quality, '-compression_level', '6', file]);
+    if ((await readFile(file)).length <= budget.poster) break;
+  }
+  const [picture] = probe(file).streams;
+  assert.deepEqual([picture.width, picture.height], [width, height], 'The alert still differs from the crop');
+  return fileRecord(file, { kind: 'alert', format: 'webp', width, height }, budget.poster);
+}

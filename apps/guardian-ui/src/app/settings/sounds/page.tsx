@@ -11,10 +11,9 @@
  * - Preview and test sounds before saving
  *
  * USE CASES:
- * 1. Pet Recall: Record "Come home Buddy!" to play when your dog shows on camera
- * 2. Night Alert: Upload a siren sound for movement at night
- * 3. Baby Monitor: Record a lullaby that plays on inactivity
- * 4. Lost & Found: Custom sound when a missing pet/item is spotted
+ * 1. Pet: a recorded "Come home!" for a pet alert
+ * 2. Night: an uploaded siren for movement at night
+ * 3. Lost & Found: a sound of its own for a possible sighting
  *
  * @module app/settings/sounds/page
  */
