@@ -37,3 +37,12 @@ The FAQ after, with "Why is SafeOS free?" third in Getting started and "Can I ho
 | FAQ, 390 px, dark look | [After](faq-getting-started-390-dark.png) | [After](faq-server-and-code-390-dark.png) |
 | FAQ, 1280 px, light look | [After](faq-getting-started-1280-light.png) | [After](faq-server-and-code-1280-light.png) |
 | FAQ, 1280 px, dark look | [After](faq-getting-started-1280-dark.png) | [After](faq-server-and-code-1280-dark.png) |
+
+## The call under Lost and Found at 1280 px
+
+The players' captures from the "Capture pictures" job (`home-calls-1280-*`). Before: the branch at `03407d0b`, [Pictures run 46752010390](https://github.com/framerslab/safeos/actions/runs/46752010390), where "Watch for your lost pet" broke over two lines beside "Lost and Found" and set that title lower than "Watching". After: the branch at `027ca286`, [Pictures run 46775215255](https://github.com/framerslab/safeos/actions/runs/46775215255), where the call stands whole on the line under its title at the frame's right edge, and the two titles and the two captions stand level.
+
+| View | Before | After |
+| --- | --- | --- |
+| Players, 1280 px, light look | [Before](calls-before-1280-light.png) | [After](calls-after-1280-light.png) |
+| Players, 1280 px, dark look | [Before](calls-before-1280-dark.png) | [After](calls-after-1280-dark.png) |
