@@ -485,6 +485,12 @@ const NAP_WORDS: Phrase[] = [
   },
   { pattern: /co-sleep/i, why: 'SafeOS is never set up for a shared bed: a nap watch is for a parent within earshot' },
   { pattern: /sleep monitoring/i, why: 'SafeOS compares pictures and measures loudness; it monitors no one\'s sleep' },
+  {
+    pattern: /compares? each picture with the one before/i,
+    why: 'the sleep check compares each picture with one taken two pictures earlier (getPrevious in lib/pixel-detection.ts): say "a moment earlier"',
+  },
+  { pattern: /smallest change in the picture/i, why: 'the most sensitive setting needs 3 changed pixels: say that' },
+  { pattern: /pixels changed position/i, why: 'the check counts pixels whose value changed; no pixel moves' },
 ];
 const NAP_WORD_DIRS = ['app', 'components', 'stores', 'lib', 'hooks', 'contexts', 'i18n'].map((dir) => app('src', dir));
 const NAP_WORD_FILES = NAP_WORD_DIRS.flatMap((dir) => listFiles(dir, ['.ts', '.tsx', '.json']));

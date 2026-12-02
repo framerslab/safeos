@@ -563,6 +563,12 @@ async function holdAlertStill({ crop, latest, camera, offset, walk, strip }) {
   return { card: found.card, arrival: found.arrival, keep, settled, boxes, read, reading, strip: shownStrip, from };
 }
 
+// A reading the alert still may be taken on: Motion over its line. A reading that fails is a missed
+// moment, and the take runs again.
+export function checkAlertReading(reading, line) {
+  if (!reading.over || !(reading.motion > line)) throw missedMoment('Motion was under its line when the alert still was read', { reading, line });
+}
+
 async function watchingAlertStill({ page, crop, capture }) {
   await page.addStyleTag({ content: ALERT_STILL_STYLE });
   await page.evaluate(`void (window.homeRunPage = { settle: ${settlePage}, words: ${cropWords} })`);
@@ -571,7 +577,7 @@ async function watchingAlertStill({ page, crop, capture }) {
     crop, latest: await browserTime(page) + 15, camera: CAMERA, offset: WATCH_CLIP_START, walk: MOTION_WALK, strip: ALERT_STILL_STRIP,
   });
   if (held.missing) throw missedMoment(`The alert still missed its moment: ${held.missing}`, held);
-  if (!held.reading.over || !(held.reading.motion > line)) throw missedMoment('Motion was under its line when the alert still was read', { reading: held.reading, line });
+  checkAlertReading(held.reading, line);
   checkSettled(held.settled, held.keep);
   assert.ok(held.boxes.every((part) => fits(part, crop)), 'The meters and the alert left the alert still: ' + JSON.stringify({ boxes: held.boxes, crop }));
   const words = checkCropWords(held.read, { poster: true, controls: true, moment: 'The alert still' });

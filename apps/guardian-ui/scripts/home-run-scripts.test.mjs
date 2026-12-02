@@ -10,7 +10,7 @@ import { fileURLToPath } from 'node:url';
 import { checkFlashFrames, encodeAlertStill, spool } from './home-run-frames.mjs';
 import { checkHeldAlert, checkHeldEntry } from './home-run-held.mjs';
 import { verifyBundle } from './home-run-inputs.mjs';
-import { heldFrom, lateAnswerSeconds, omittedRuns, recipes, recordAgainOnSlowStart, slowStartError } from './home-run-list.mjs';
+import { checkAlertReading, heldFrom, lateAnswerSeconds, omittedRuns, recipes, recordAgainOnSlowStart, slowStartError } from './home-run-list.mjs';
 import { barredWording } from './home-wording.cjs';
 import { waitForPaintedRuns } from './painted-runs.mjs';
 
@@ -379,4 +379,43 @@ test('a still whose decoding never ends fails the capture at the time limit', { 
   const stalled = { ...loadedStill, decode: () => new Promise(() => {}) };
   await assert.rejects(capturedRun({ video: { hidden: true, getAttribute: () => null }, still: stalled }),
     /No painted picture of its run within 0\.2 s.*the still did not decode in time/);
+});
+
+test('an alert still read outside its stretch of the clip is taken again, since the bundle check refuses it', () => {
+  const over = { over: true, motion: 32 };
+  assert.doesNotThrow(() => checkAlertReading({ ...over, clipAt: 25.867 }, 13));
+  for (const clipAt of [25.1, 27.9]) {
+    assert.throws(() => checkAlertReading({ ...over, clipAt }, 13), (error) => error.again === true && /outside/.test(error.message),
+      `a reading at clip ${clipAt} s was kept`);
+  }
+  assert.throws(() => checkAlertReading({ over: false, motion: 32, clipAt: 26 }, 13), (error) => error.again === true);
+});
+
+test('a still that playback hides while it decodes is not what the capture shows: the presented video frame is', async () => {
+  const video = Object.assign(playingVideo(30), { hidden: true, getAttribute: () => null });
+  const still = {
+    ...loadedStill,
+    decode: () => new Promise((done) => setTimeout(() => {
+      // Playback starts while the still decodes: the video shows and the still is hidden.
+      Object.assign(video, { hidden: false, getAttribute: () => '/home/runs/watching-wide-dark.mp4' });
+      still.closest = () => ({});
+      done();
+    }, 20)),
+  };
+  const [run] = await capturedRun({ video, still }, 2);
+  assert.deepEqual([run.shows, run.at], ['video', 0.07]);
+});
+
+test('a still that playback hides after it decoded, before the capture, fails the capture when no frame is presented', { timeout: 5000 }, async () => {
+  const video = Object.assign(playingVideo(null), { hidden: true, getAttribute: () => null });
+  const still = {
+    ...loadedStill,
+    decode: async () => {
+      setTimeout(() => {
+        Object.assign(video, { hidden: false, getAttribute: () => '/home/runs/watching-wide-dark.mp4' });
+        still.closest = () => ({});
+      }, 1);
+    },
+  };
+  await assert.rejects(capturedRun({ video, still }), /No painted picture of its run within 0\.2 s/);
 });

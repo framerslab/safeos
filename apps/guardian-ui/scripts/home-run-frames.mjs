@@ -5,6 +5,10 @@ import { readFile, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { barredWording } from './home-wording.cjs';
 
+// The Watching run's alert still is read in this stretch of its clip: after the walk, while Motion is
+// over its line. The recorder takes a reading outside it again, and the bundle check holds to it.
+export const ALERT_STILL_CLIP = { from: 25.2, to: 27.8 };
+
 export const limits = {
   square: { video: 400_000, poster: 60_000, first: 460_000, all: 2_300_000 },
   wide: { video: 1_200_000, poster: 120_000, first: 1_300_000, all: 6_600_000 },
