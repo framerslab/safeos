@@ -21,21 +21,34 @@
 import fs from 'fs';
 import path from 'path';
 import type { Metadata } from 'next';
+import { COCO_ANIMAL_CLASSES } from './animal-kinds';
 
 export const SITE_NAME = 'SafeOS Guardian';
 
 /**
- * The home page's headline. Its title is the site's name, then these words, so
- * the name is the first thing a narrow tab or a cut search result shows.
+ * The home page's title words. They lead with what people search for (free,
+ * the three capabilities and "camera") and the devices, so a cut search result
+ * still shows them; the site's name follows after a pipe, as on every other
+ * public page.
  */
-export const HOME_TITLE = 'Free motion and sound alerts from an old phone or laptop';
-export const HOME_FULL_TITLE = `${SITE_NAME}: ${HOME_TITLE}`;
+export const HOME_TITLE = 'Free motion, people and animal detection camera from an old phone or webcam';
+export const HOME_FULL_TITLE = `${HOME_TITLE} | ${SITE_NAME}`;
+
+/** The home page's H1, in words a person would say: open a web page on an old phone, and the phone does the watching. */
+export const HOME_HEADLINE = 'Open a web page on an old phone and it watches for your lost pet';
+
+/** The first paragraph under the H1: the camera, the browser, the limit beside the claim and the other jobs. */
+export const HOME_LEAD =
+  'The phone becomes a free camera in your browser and sounds its alert on a possible sighting. It also watches for people, animals, motion and loud sound.';
+
+/** The meta description, and the structured data's description, byte for byte. */
 export const HOME_DESCRIPTION =
-  'Get motion and sound alerts from an old phone, tablet or laptop. SafeOS Guardian runs in your browser, free and open source under the MIT License.';
+  'Turn an old phone, laptop or webcam into a free camera that compares what it sees with photos of your lost pet and shows a possible sighting. '
+  + `SafeOS Guardian also alerts you to motion, loud sound, people and ${COCO_ANIMAL_CLASSES.length} kinds of animal, and its open-source computer vision runs in your browser.`;
 
 export const CARD_PATH = '/home/card.jpg';
-export const CARD_ALT =
-  'SafeOS Guardian watching a recorded clip of a kitten, beside the words Free motion and sound alerts from an old phone or laptop.';
+/** The card draws the H1, so its text equivalent quotes it. */
+export const CARD_ALT = `SafeOS Guardian watching a recorded clip of a kitten, beside the words ${HOME_HEADLINE}.`;
 
 const SVG_CARD = {
   url: '/og-image.svg',
@@ -59,7 +72,7 @@ export function socialImage(publicDir: string = path.join(process.cwd(), 'public
 }
 
 export interface PageMetadataInput {
-  /** The page title; " | SafeOS Guardian" is added after it, and on the home page "SafeOS Guardian: " before it. */
+  /** The page title; " | SafeOS Guardian" is added after it. */
   title: string;
   description: string;
   /** The page's address with a trailing slash, for example `/about/`. */
@@ -86,7 +99,7 @@ export function pageMetadata({
   keywords,
   image: ownImage,
 }: PageMetadataInput): Metadata {
-  const socialTitle = pagePath === '/' ? `${SITE_NAME}: ${title}` : `${title} | ${SITE_NAME}`;
+  const socialTitle = `${title} | ${SITE_NAME}`;
   const image = ownImage ? { ...ownImage, width: 1200, height: 630, type: 'image/jpeg' } : socialImage();
   const card = {
     locale: 'en_US',

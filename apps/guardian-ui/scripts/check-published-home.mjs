@@ -106,7 +106,7 @@ try {
           assert.equal(await lockup.count(), 1, 'Published home must serve the Guardian lockup');
           assert.equal(await lockup.isVisible(), width >= 768, 'Published lockup visibility');
           const section = page.locator('#how-it-works');
-          const heading = section.getByRole('heading', { level: 2, name: 'Deep learning, in your browser.', exact: true });
+          const heading = section.getByRole('heading', { level: 2, name: 'Computer vision in your browser for motion, people and animal detection', exact: true });
           assert.equal(await heading.count(), 1, 'Published technical heading');
           assert.equal(await section.locator('details').count(), 6, 'Published disclosure count');
           for (const [label, way] of uses) {

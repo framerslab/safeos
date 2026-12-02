@@ -66,6 +66,14 @@ export const FAQ_GROUPS: FaqGroup[] = [
         ],
       },
       {
+        question: 'Why is SafeOS free?',
+        answer: [
+          'Because safeos.sh is a static site, built from its open-source code, and GitHub Pages hosts it at no charge, as it does for public repositories. The checks run in the browser of the device that holds the camera, and so does the deep-learning model People and Wildlife use, which the browser downloads from Google’s storage once you agree. ',
+          { href: '/how-it-works/#offline-and-storage', text: 'The build and the service worker' },
+          ' on How it works show the export and its deploy.',
+        ],
+      },
+      {
         question: 'Can I use an old phone or laptop as a camera?',
         answer: [
           'Yes. Open safeos.sh in its browser, allow the camera when the browser asks, and leave the device plugged in with its screen set to stay on, since SafeOS keeps no screen awake. A browser gives a page its camera only on a secure address, such as https://safeos.sh, and only after you say yes. ',
@@ -307,6 +315,14 @@ export const FAQ_GROUPS: FaqGroup[] = [
           ', where you can open an issue or a pull request, and docs/DEVELOPMENT.md there says how to run the app and its checks. You can also write to team@frame.dev, and ',
           { href: '/how-it-works/#built-and-tested', text: 'how SafeOS is built and tested' },
           ' links the code.',
+        ],
+      },
+      {
+        question: 'Can I host my own copy?',
+        answer: [
+          'Yes. Fork the repository, and under Settings → Pages choose GitHub Actions as the source and add a custom domain, since the pages load from the root of their address. Set that address as NEXT_PUBLIC_SITE_URL in the deploy workflow, deploy-pages.yml, and as the address in check-published-home.mjs, then push to master. A repository named after your account, <owner>.github.io, needs no domain, and ',
+          { href: 'https://github.com/framerslab/safeos#run-your-own-copy', text: 'Run your own copy' },
+          ' in the README gives every step.',
         ],
       },
     ],

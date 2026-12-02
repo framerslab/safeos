@@ -11,7 +11,7 @@ from PIL import Image
 
 
 FLOORS = {"body": (12, 18), "label": (7, 16), "poster": (7, 14), "glyph": (4.5, 0), "edge": (4.5, 0)}
-DISCLOSURES = ("motion", "sound", "people-animals", "lost-found", "offline", "storage")
+DISCLOSURES = ("motion", "lost-found", "people", "wildlife", "offline", "storage")
 
 
 def linear(channel):

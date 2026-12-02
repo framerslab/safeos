@@ -1,13 +1,13 @@
 import Link from 'next/link';
-import type { ReactNode } from 'react';
+import { Fragment, type ReactNode } from 'react';
 import { WayGlyph } from '@/components/icons/WayGlyph';
-import { IconBell, IconCamera, IconDatabase, IconDownload, IconMail, IconMic, IconServer, IconVolume2 } from '@/components/icons';
+import { IconBell, IconCamera, IconDatabase, IconDownload, IconMail, IconMic, IconServer } from '@/components/icons';
 import { Num } from '@/components/visitor/Num';
 import { COCO_ANIMAL_CLASSES } from '@/lib/animal-kinds';
 import { MAX_PET_PHOTOS, MIN_PET_PHOTOS } from '@/lib/pet-photo-limits';
 import { STILLNESS_ALERT_MAX_MINUTES, STILLNESS_ALERT_MIN_MINUTES } from '@/lib/stillness-bounds';
 import { MODEL_SIZE_MB } from '@/lib/detection-model-facts';
-import { HomeBirdGlyph } from './Brand';
+import { Brand, HomeBirdGlyph } from './Brand';
 
 const modelSize = <><Num>{MODEL_SIZE_MB}</Num>{' '}MB</>;
 const animals = new Intl.ListFormat('en-GB', { type: 'conjunction' }).format(COCO_ANIMAL_CLASSES);
@@ -15,56 +15,58 @@ const animals = new Intl.ListFormat('en-GB', { type: 'conjunction' }).format(COC
 interface DetectionCard {
   id: string;
   title: string;
-  tags: readonly [ReactNode, ReactNode];
+  /** The mechanism alone: one tag, or two. */
+  tags: readonly ReactNode[];
   glyph: ReactNode;
   summary: ReactNode;
   details: readonly ReactNode[];
   link?: { href: string; label: string };
 }
 
+// The four ways to watch, in the app's own order of the cards, then what
+// works offline and what stays on the device. Each summary is the card's
+// always-visible first line; the closed body holds the rest.
 const cards: DetectionCard[] = [
   {
     id: 'motion',
-    title: 'Motion and stillness',
-    tags: ['Frame comparison', 'No model'],
+    title: 'Motion and sound',
+    tags: ['Frame comparison', 'Microphone level'],
     glyph: <WayGlyph way="monitor" />,
-    summary: 'The monitor compares each camera frame with the one before, five times a second, and alerts when the change passes the amount you set.',
+    summary: 'It compares each camera frame with the one before, five times a second, and reads the microphone’s level ten times a second. It alerts when movement or loudness stays above the level you set. It reads how loud a sound is and cannot tell a bark from a slammed door.',
     details: [
       <>It can also alert when nothing has moved for a time you set, from <Num>{STILLNESS_ALERT_MIN_MINUTES}</Num> to <Num>{STILLNESS_ALERT_MAX_MINUTES}</Num> minutes.</>,
-    ],
-  },
-  {
-    id: 'sound',
-    title: 'Sound alerts',
-    tags: ['Web Audio API', 'No model'],
-    glyph: <IconVolume2 />,
-    summary: 'The browser reads the microphone’s level ten times a second and alerts when it stays above the level you set.',
-    details: [
-      'An alert nobody acknowledges climbs five levels, each louder; the top level repeats until each alert at it is acknowledged.',
       'The five alert sounds are tones the browser makes, so they need no file and play offline.',
-    ],
-  },
-  {
-    id: 'people-animals',
-    title: 'People and animals',
-    tags: ['COCO-SSD on TensorFlow.js', <>{modelSize}, after you agree</>],
-    glyph: <HomeBirdGlyph />,
-    summary: 'The People and Wildlife pages run an object-detection model in your browser, on the graphics chip; without hardware WebGL it runs on the processor, slower.',
-    details: [
-      <>It finds people and <Num>{COCO_ANIMAL_CLASSES.length}</Num> kinds of animal: {animals}.</>,
-      'People checks up to twice a second and Wildlife once a second at most, each after its own motion check.',
-      'The model downloads from Google’s storage only after you agree, and Google sees your IP address when it does. Your browser then keeps it, and both pages load it from there.',
     ],
   },
   {
     id: 'lost-found',
     title: 'Lost and Found',
-    tags: ['Colour and outline', 'No model'],
+    tags: ['Colour and shape'],
     glyph: <WayGlyph way="lost-found" />,
-    summary: <>Add <Num>{MIN_PET_PHOTOS}</Num> to <Num>{MAX_PET_PHOTOS}</Num> photos of your pet. The browser reads each photo’s colours, its <Num>5</Num> main colours, its outline on an <Num>8</Num> by <Num>8</Num> grid and its size, and compares parts of the camera’s picture with them up to twice a second, fewer on a slow device.</>,
+    summary: <>Add <Num>{MIN_PET_PHOTOS}</Num> to <Num>{MAX_PET_PHOTOS}</Num> photos of your pet. <Brand>SafeOS</Brand> compares what the camera sees with them, by colour and shape, and shows a possible sighting beside your photo for you to check. Another animal, or a cushion in similar colours, can raise one. It works best in daylight.</>,
     details: [
-      'It alerts when a part of the picture has colours and shape like your pet’s photos, so you can look and compare.',
-      'Another animal, or something of a similar colour, can raise it too.',
+      <>The browser reads each photo’s colours, its <Num>5</Num> main colours, its outline on an <Num>8</Num> by <Num>8</Num> grid and its size, and compares parts of the camera’s picture with them up to twice a second, fewer on a slow device.</>,
+    ],
+  },
+  {
+    id: 'people',
+    title: 'People',
+    tags: ['COCO-SSD on TensorFlow.js', <>{modelSize}, after you agree</>],
+    glyph: <WayGlyph way="security" />,
+    summary: <>It alerts when more people are in view than you allow, from <Num>0</Num> to <Num>10</Num>. Set it to <Num>0</Num> for an empty place and it alerts when someone comes into view. It counts people and does not know who anyone is.</>,
+    details: [
+      'It runs an object-detection model in your browser, on the graphics chip; without hardware WebGL it runs on the processor, slower. It checks up to twice a second, after its own motion check.',
+      'The model downloads from Google’s storage only after you agree, and Google sees your IP address when it does. Your browser then keeps it, and People and Wildlife both load it from there.',
+    ],
+  },
+  {
+    id: 'wildlife',
+    title: 'Wildlife',
+    tags: ['COCO-SSD on TensorFlow.js', <>{modelSize}, after you agree</>],
+    glyph: <HomeBirdGlyph />,
+    summary: <>It alerts on <Num>{COCO_ANIMAL_CLASSES.length}</Num> kinds of animal: {animals}. It saves a picture of each sighting in this browser and has no name for any other animal.</>,
+    details: [
+      'It runs the same model as People, once a second at most, after its own motion check.',
     ],
   },
   {
@@ -72,9 +74,8 @@ const cards: DetectionCard[] = [
     title: 'Works offline once saved',
     tags: ['Installable web app', 'Service worker'],
     glyph: <IconDownload />,
-    summary: 'Open safeos.sh once online and the browser saves the app’s files.',
+    summary: 'Open safeos.sh once online and the browser saves the app’s files. After that, Motion and sound runs with no internet connection, and so does Lost and Found. People and Wildlife do too once their model is saved.',
     details: [
-      'Motion and sound alerts then work with no connection, and People and Wildlife once their model is saved.',
       'Clearing the browser’s storage removes the saved copy; the next visit online saves it again.',
     ],
   },
@@ -100,7 +101,9 @@ function DetectionCards() {
           <summary>
             <span className="home-detection__glyph" aria-hidden="true">{glyph}</span>
             <h3 className="home-h3">{title}</h3>
-            <span className="home-detection__tags">{tags[0]} · {tags[1]}</span>
+            <span className="home-detection__tags">
+              {tags.map((tag, index) => <Fragment key={index}>{index > 0 && ' · '}{tag}</Fragment>)}
+            </span>
             <span className="home-p home-detection__summary">{summary}</span>
             <span className="home-q__mark" aria-hidden="true" />
           </summary>
@@ -254,12 +257,12 @@ export function HomeDetection() {
   return (
     <section id="how-it-works" className="home-part home-detection" aria-labelledby="detection-title">
       <div className="home-wrap">
-        <h2 id="detection-title" className="home-h2">Deep learning, in your browser.</h2>
+        <h2 id="detection-title" className="home-h2">Computer vision in your browser for motion, people and animal detection</h2>
         <p className="home-p home-detection__lead">
-          Motion and sound alerts compare camera frames and measure the sound level in your browser, with no model.
-          Lost and Found compares the camera’s picture with your pet’s photos by colour and outline, also with no model.
-          The People and Wildlife pages add an object-detection model that runs in your browser too.
-          Open a card to see how each part works.
+          Pick one of four ways to watch. Motion and sound compares each camera frame with the one before and reads the
+          microphone’s level. Lost and Found compares the camera’s picture with photos of your pet, by colour and shape.
+          People and Wildlife run an object-detection model for people and <Num>{COCO_ANIMAL_CLASSES.length}</Num> kinds
+          of animal. Open a card to see how each one works.
         </p>
         <DetectionDiagram />
         <DetectionCards />
