@@ -1,0 +1,134 @@
+# SafeOS Guardian - dependencies
+#
+# Two kinds of check on the packages the server (the repository root) and the
+# web app (apps/guardian-ui) install:
+#
+#   Lockfiles         On a pull request, resolves each package.json to its
+#                     package-lock.json and fails when a committed lockfile
+#                     differs from the result. Both resolved files are
+#                     uploaded as the artifact "lockfiles", so a lockfile is
+#                     changed by committing this job's files, never by a
+#                     resolve on a developer's machine.
+#   Dependency audit  Runs `npm audit` on a committed lockfile and fails on
+#                     any advisory rated high or critical.
+#
+# It runs when a package.json, a package-lock.json or this file changes, on a
+# pull request and on master, and every Monday for the audits alone: an
+# advisory can be published against a lockfile that has not changed.
+# See docs/DEVELOPMENT.md.
+
+name: Dependencies
+
+on:
+  pull_request:
+    branches: [master]
+    paths:
+      - 'package.json'
+      - 'package-lock.json'
+      - 'apps/guardian-ui/package.json'
+      - 'apps/guardian-ui/package-lock.json'
+      - '.github/workflows/deps.yml'
+  push:
+    branches: [master]
+    paths:
+      - 'package.json'
+      - 'package-lock.json'
+      - 'apps/guardian-ui/package.json'
+      - 'apps/guardian-ui/package-lock.json'
+      - '.github/workflows/deps.yml'
+  schedule:
+    # Mondays at 06:17 UTC.
+    - cron: '17 6 * * 1'
+
+permissions:
+  contents: read
+
+# A newer push to a pull request cancels that pull request's older run. Runs on
+# master and the weekly run share one group and are never cancelled: they run
+# one at a time, and while one runs only the newest waiting one is kept.
+concurrency:
+  group: ${{ github.event_name == 'pull_request' && format('deps-pr-{0}', github.event.pull_request.number) || 'deps-master' }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  # Every job runs on ubuntu-24.04, as the other workflows do.
+  # ---------------------------------------------------------------------------
+  # Lockfiles: each committed package-lock.json is what npm resolves from its
+  # package.json. Nothing is installed and no package script runs.
+  # ---------------------------------------------------------------------------
+  lockfiles:
+    name: Lockfiles
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      # The root resolves with --legacy-peer-deps, as every root install does.
+      # Two packages name an optional peer in a version the server does not
+      # use: @framers/sql-storage-adapter 0.4 names better-sqlite3 ^12 (the
+      # server uses ^11) and openai 4 names zod ^3 (the server uses zod 4).
+      - name: Resolve the root lockfile
+        run: npm install --package-lock-only --ignore-scripts --legacy-peer-deps
+
+      - name: Resolve the web app's lockfile
+        if: ${{ !cancelled() }}
+        working-directory: apps/guardian-ui
+        run: npm install --package-lock-only --ignore-scripts
+
+      - name: Upload both lockfiles
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: lockfiles
+          path: |
+            package-lock.json
+            apps/guardian-ui/package-lock.json
+          if-no-files-found: error
+          retention-days: 14
+
+      # A lockfile that is missing from the commit counts as different.
+      - name: Compare with the committed lockfiles
+        run: |
+          changed="$(git status --porcelain -- package-lock.json apps/guardian-ui/package-lock.json)"
+          if [ -n "$changed" ]; then
+            echo "$changed"
+            git diff --stat -- package-lock.json apps/guardian-ui/package-lock.json
+            echo "::error::A committed lockfile differs from what npm resolves: download this run's artifact \"lockfiles\" and commit its files."
+            exit 1
+          fi
+
+  # ---------------------------------------------------------------------------
+  # Dependency audit (root): the server's committed lockfile carries no
+  # advisory rated high or critical, in what it runs and in what its tests and
+  # tools use.
+  # ---------------------------------------------------------------------------
+  audit-root:
+    name: Dependency audit (root)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: The root lockfile is committed
+        run: |
+          if [ ! -f package-lock.json ]; then
+            echo "::error::package-lock.json is missing from the repository root: npm audit reads the committed lockfile."
+            exit 1
+          fi
+
+      # npm audit reads package-lock.json alone; nothing is installed.
+      - name: Audit the committed root lockfile
+        run: npm audit --audit-level=high

@@ -205,7 +205,7 @@ Every mail the API server sends (alerts, the settings test message, account veri
 The Quickstart above is the fast path. To run the pieces directly with npm:
 
 ```bash
-npm install --legacy-peer-deps
+npm ci --legacy-peer-deps
 (cd apps/guardian-ui && npm ci)
 npm run dev          # API (3001) + UI (3000) together
 # or run them separately:

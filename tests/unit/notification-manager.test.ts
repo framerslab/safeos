@@ -27,10 +27,13 @@ vi.mock('../../src/lib/alerts/twilio.js', () => ({
   isTwilioConfigured: vi.fn().mockReturnValue(false),
 }));
 
+// The manager builds the service with `new`. Vitest 4 constructs a mock that
+// is called with `new`, so its implementation is a function, not an arrow
+// (https://v4.vitest.dev/guide/migration.html#spyon-and-fn-support-constructors).
 vi.mock('../../src/lib/alerts/telegram.js', () => ({
-  TelegramBotService: vi.fn().mockImplementation(() => ({
-    sendAlert: vi.fn().mockResolvedValue({ success: true }),
-  })),
+  TelegramBotService: vi.fn().mockImplementation(function () {
+    return { sendAlert: vi.fn().mockResolvedValue({ success: true }) };
+  }),
 }));
 
 vi.mock('../../src/lib/alerts/email.js', () => ({
