@@ -789,7 +789,9 @@ For Watching it also saves an alert still for each size and look,
 `watching-<size>-<look>-alert.webp` beside the run's files, the same size as
 the run's video. It shows the Motion meter past its line with the new alert
 and its picture under it, with as much of the camera picture above the meters
-as the crop leaves (about 25 CSS px in the square crop). The run's hold
+as the crop leaves (26 CSS px in the square crop and 64 in the wide one, in
+the committed stills). The wide crop holds the whole entry with its keys; the
+square one ends under the entry's picture. The run's hold
 brings Alerts to the crop's top, so the meter and the alert never share one
 of its frames. The still comes from a short take of its own, after the run's
 four variants: a new context at the variant's size, look and crop, with no
@@ -926,7 +928,8 @@ gh run watch <run id>
 ```
 
 ```bash
-# Replace files named by the old manifest, including AVIFs the new run may omit.
+# Replace files named by the old manifest, including AVIFs the new run may omit
+# and Watching's alert stills.
 artifact_dir="$(mktemp -d)" &&
 gh run download <run id> -n home-runs -D "$artifact_dir" &&
 node --input-type=module - <<'JS' &&
@@ -938,8 +941,8 @@ const manifestFile = join(publicDir, 'home/runs/runs.json');
 const { runs } = JSON.parse(readFileSync(manifestFile, 'utf8'));
 for (const { variants } of runs) {
   for (const looks of Object.values(variants)) {
-    for (const { video, poster } of Object.values(looks)) {
-      for (const { path } of [video, ...Object.values(poster)]) {
+    for (const { video, poster, alert } of Object.values(looks)) {
+      for (const { path } of [video, ...Object.values(poster), ...(alert ? [alert.webp] : [])]) {
         rmSync(join(publicDir, path), { force: true });
       }
     }
