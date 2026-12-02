@@ -13,6 +13,16 @@
 // The page counts each sound it starts (an audio element's play, or a Web Audio
 // source's start) from the moment the watch is live.
 //
+// Chrome starts once Android has finished its first boot. The emulator counts
+// as booted well before that: Android posts BOOT_COMPLETED to the apps 20 to 25 s
+// later, its delivery takes another 17 to 26 s and stops the apps whose parts it
+// changes, and the phone's one-minute load stays above 15 for over a minute
+// more. A watch started in that work read the boot, not the page: reads of the
+// page stalled for up to 47 s, and in one run Chrome itself ended 138 s after it
+// started. So the walk first waits, for 240 s at most, until BOOT_COMPLETED has
+// been posted, every broadcast queue is idle and the load is under 8, and keeps
+// what it waited for in the result.
+//
 // It passes when the watch raised a possible sighting and a sound started after
 // it went live, with the camera still live at the end. The phone's screen is
 // recorded for the whole watch; once the watch keeps a sighting, its card is
@@ -58,11 +68,14 @@ const APP_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..'
 const PUBLIC = path.join(APP_ROOT, 'public');
 const NAME = 'Toffee';
 const CHROME = 'com.android.chrome';
-// The watch's length; WATCH_SECONDS sets a longer one to read its memory over time.
+// The watch's length; WATCH_SECONDS sets a longer one, to read its memory over time.
 const WATCH_MS = (Number(process.env.WATCH_SECONDS) || 85) * 1000;
 const READ_EVERY_MS = 2_000;
 const SETTLE_MS = 3_000;
 const MEMORY_EVERY_MS = 5_000;
+// The wait for the phone's first boot to end: its limit, and the one-minute load it waits for.
+const BOOT_WAIT_MS = 240_000;
+const SETTLED_LOAD = 8;
 const ON_PHONE = { video: '/data/local/tmp/sample-clip.y4m', audio: '/data/local/tmp/sample-clip.wav', screen: '/sdcard/lost-found-phone.mp4' };
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 const seconds = (ms) => Math.round(ms / 100) / 10;
@@ -128,6 +141,46 @@ async function chromeProcesses() {
     .map(([, pid, name]) => ({ pid: Number(pid), name }));
 }
 
+/**
+ * Waits, for BOOT_WAIT_MS at most, until Android has posted BOOT_COMPLETED to the
+ * apps, its broadcast queues are idle and the phone's one-minute load is under
+ * SETTLED_LOAD; it never fails the walk, and says what it saw.
+ */
+async function waitForBoot() {
+  const began = Date.now();
+  const left = () => BOOT_WAIT_MS - (Date.now() - began);
+  const load = async () => Number((await adbOut(['shell', 'cat /proc/loadavg']))?.trim().split(/\s+/)[0] ?? NaN);
+  // The events log names each user broadcast as it is sent; LOCKED_BOOT_COMPLETED comes first and does not match.
+  let posted = false;
+  while (!posted && left() > 0) {
+    posted = /action\.BOOT_COMPLETED\b/.test((await adbOut(['shell', "logcat -d -b events | grep -m 1 'action[.]BOOT_COMPLETED'; true"])) ?? '');
+    if (!posted) await sleep(2_000);
+  }
+  // Android's own last line, "All broadcast queues are idle!" once they are.
+  let idle = 'not asked';
+  if (posted && left() > 0) idle = (await adbOut(['shell', 'am wait-for-broadcast-idle'], { ms: Math.max(1_000, left()) }))?.trim().split(/\r?\n/).pop() || 'no answer';
+  let now = await load();
+  let told = Date.now();
+  while (!(now < SETTLED_LOAD) && left() > 0) {
+    if (Date.now() - told >= 30_000) {
+      console.log(`phone: load ${now}, ${seconds(Date.now() - began)} s after it booted`);
+      told = Date.now();
+    }
+    await sleep(5_000);
+    now = await load();
+  }
+  const boot = {
+    waitedSeconds: seconds(Date.now() - began),
+    bootCompletedPosted: posted,
+    broadcastQueues: idle,
+    load: Number.isFinite(now) ? now : null,
+    settled: posted && now < SETTLED_LOAD,
+  };
+  console.log(`phone: waited ${boot.waitedSeconds} s for the boot to end: BOOT_COMPLETED ${posted ? 'posted' : 'not seen'}, `
+    + `broadcast queues: ${idle}, load ${boot.load ?? '?'}${boot.settled ? '' : `; Chrome starts anyway after ${BOOT_WAIT_MS / 1000} s`}`);
+  return boot;
+}
+
 await mkdir(outDir, { recursive: true });
 const record = JSON.parse(await readFile(path.join(PUBLIC, 'home', 'lost-found', 'photos.json'), 'utf8'));
 const photos = record.photos.map((photo) => path.join(PUBLIC, photo.file));
@@ -165,6 +218,9 @@ try {
   // Android 13 asks whether Chrome may post notifications on its first start, and
   // that prompt covered the page for the whole recording (run 46831639971).
   try { adb('shell', 'pm', 'grant', CHROME, 'android.permission.POST_NOTIFICATIONS'); } catch (err) { console.log(`phone: notification grant refused: ${err.message}`); }
+
+  // Chrome starts once the phone's first boot has ended (see the top of this file).
+  result.boot = await waitForBoot();
 
   // The phone's log from here on, every buffer it lets the shell read.
   await adbOut(['logcat', '-b', 'all', '-c']);

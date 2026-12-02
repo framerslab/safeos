@@ -3,7 +3,10 @@
 # Runs the Lost and Found watch in Chrome for Android on an Android emulator
 # (Android 13, 2 GB of memory), on the static site built from the commit, with
 # the phone's camera and microphone fed from the home page's sample clip
-# (apps/guardian-ui/scripts/lost-found-phone.mjs). It passes when the watch
+# (apps/guardian-ui/scripts/lost-found-phone.mjs). Chrome starts once Android's
+# first boot has ended: BOOT_COMPLETED posted to the apps, every broadcast queue
+# idle and the phone's one-minute load under 8, waited for 240 s at most; the
+# emulator counts as booted a minute or more before that. It passes when the watch
 # raises a possible sighting of the example's kitten and starts its alert
 # sound. The phone's screen recording, a picture of the page and the result
 # (the phone, its Android and Chrome versions, the counts) go to the
@@ -42,11 +45,11 @@ jobs:
     name: Lost and Found on a phone (${{ matrix.attempt }})
     runs-on: ubuntu-24.04
     timeout-minutes: 45
-    # Six five-minute walks side by side while a run that loses Chrome is traced; one 85 s walk again after.
+    # Three walks side by side while the wait for the phone's first boot is checked; one walk again after.
     strategy:
       fail-fast: false
       matrix:
-        attempt: [1, 2, 3, 4, 5, 6]
+        attempt: [1, 2, 3]
     defaults:
       run:
         working-directory: apps/guardian-ui
@@ -105,7 +108,6 @@ jobs:
         env:
           CAPTURE_RUN: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
           CAPTURE_COMMIT: ${{ github.sha }}
-          WATCH_SECONDS: 300
         with:
           api-level: 33
           target: google_apis
