@@ -44,7 +44,7 @@ export function HomeHow({ siteAddress }: { siteAddress: string }) {
         </h2>
         <p className="home-p home-how__lead">
           The device that watches is the one that sounds the alert. It shows a notification if the browser allows it and
-          lists the alert in History, with a picture of the moment unless you turn that off. To reach another phone, you
+          lists the alert in History, with a picture of the moment. To reach another phone, you
           run a server of your own.
         </p>
         <div className="home-how">
