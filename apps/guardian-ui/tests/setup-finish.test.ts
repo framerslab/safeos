@@ -176,6 +176,30 @@ describe("what setup's last key writes", () => {
     expect(readLastWay()).toEqual({ way: 'monitor' });
   });
 
+  it.each([
+    ['monitor', { way: 'security' }, { way: 'monitor' }],
+    ['security', null, { way: 'security' }],
+    ['wildlife', { way: 'lost-found', pet: 'pet-1' }, { way: 'wildlife' }],
+  ] as const)(
+    "points the dashboard's start at the way the address named (%s, last %j) when another answer than A lost pet finishes setup",
+    (named, before, after) => {
+      if (before) rememberWay(before.way, 'pet' in before ? before.pet : undefined);
+      finishSetup({ ...NO_ANSWERS, statement: true, use: 'pet' }, 'first', null, named);
+      expect(readLastWay()).toEqual(after);
+    }
+  );
+
+  it('A lost pet keeps its own start whatever way the address named', () => {
+    finishSetup({ ...NO_ANSWERS, use: 'pet', lostFound: true }, 'first', null, 'wildlife');
+    expect(readLastWay()).toEqual({ way: 'lost-found' });
+  });
+
+  it("keeps the rule of no way named when Lost and Found's row opened setup and another answer finishes it", () => {
+    rememberWay('lost-found');
+    finishSetup({ ...NO_ANSWERS, use: 'baby' }, 'again', 'pet', 'lost-found');
+    expect(readLastWay()).toEqual({ way: 'monitor' });
+  });
+
   it("holds the dashboard's start for the visit when the browser refuses to store it", () => {
     jest.spyOn(localStorage, 'setItem').mockImplementation(refused('full'));
     let answer = true;

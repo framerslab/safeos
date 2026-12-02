@@ -441,12 +441,9 @@ const UNBACKED_CLAIMS: Phrase[] = [
   },
   { pattern: /\bsix steps\b|Accept the Disclaimer|Choose Your Profile|Grant Permissions|Device Access/i, why: 'setup has two steps: it turns on the camera, then asks what the device is watching' },
   {
-    pattern: /Press Open dashboard, then Start watching/i,
-    why: "setup's last key also reads Open Motion and sound, Open Lost and Found, Open People or Open Wildlife (LastKey.tsx), and Lost and Found starts with Start Monitoring",
-  },
-  {
-    pattern: /then the dashboard starts the watch/i,
-    why: "setup's last key opens the dashboard or the page of another way (LastKey.tsx), and the watch starts on the page it opens",
+    pattern:
+      /\bOpen (Motion and sound|Lost and Found|People|Wildlife)\b|(It|key) reads Open dashboard|names the way you came from|page of the way you came from|last key opens the page where the watch starts|Setup (then )?opens (the watch|Wildlife|People|Lost and Found|Motion and sound)/i,
+    why: "setup's last key reads Open the dashboard and opens the dashboard whatever row opened setup (LastKey.tsx, use-finish.ts FINISH_HREF); the dashboard's Start watching starts the way the person came for",
   },
 ];
 
