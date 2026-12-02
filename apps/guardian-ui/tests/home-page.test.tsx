@@ -657,7 +657,7 @@ describe('watching and alerting on one device', () => {
   it('gives three numbered steps, with the step count and the camera step read from setup\'s list', () => {
     expect(words(one('#one-device h2'))).toBe('One device does the watching and the alerting');
     expect(words(one('#one-device h2 + .home-p'))).toBe(
-      'The device that watches is the one that sounds the alert. It shows a notification if the browser allows it and lists the alert in History, with a picture of the moment. To reach another phone, you run a server of your own.'
+      'The device that watches is the one that sounds the alert. It shows a notification if the browser allows it and lists the alert in History, with a picture of the moment unless you turn that off. To reach another phone, you run a server of your own.'
     );
     const steps = all('#one-device ol.home-steps > li');
     expect(steps.map((step) => [words(step.querySelector('h3')), words(step.querySelector('p'))])).toEqual([

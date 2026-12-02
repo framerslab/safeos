@@ -370,9 +370,11 @@ export const useSecurityStore = create<SecurityState>()(
     {
       name: 'safeos-security',
       merge: mergeFrameSettings,
+      // The frames' pictures are kept in the browser's database alone (lib/client-db), where Delete
+      // pictures after and Delete all pictures reach them: this copy keeps each alert without one.
       partialize: (state) => ({
         settings: state.settings,
-        intrusionFrames: state.intrusionFrames,
+        intrusionFrames: state.intrusionFrames.map((frame) => ({ ...frame, frameData: '', thumbnailData: '' })),
         totalIntrusionEvents: state.totalIntrusionEvents,
         lastIntrusionTime: state.lastIntrusionTime,
       }),

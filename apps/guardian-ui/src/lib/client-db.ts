@@ -2301,6 +2301,51 @@ export async function saveIntrusionFrame(frame: IntrusionFrameDB): Promise<void>
   }
 }
 
+/** Whether a People frame keeps a picture. */
+const keepsIntrusionPicture = (frame: IntrusionFrameDB) => Boolean(frame.frameData || frame.thumbnailData);
+
+/**
+ * Deletes People alerts' pictures: the frames `choose` picks among those that keep one lose their
+ * frame and thumbnail, in one transaction, and each alert stays with its time and count. Answers
+ * the ids whose picture went, or `failed`, which deleted none.
+ */
+export async function dropIntrusionPictures(
+  choose: (kept: Array<{ id: string; takenAt: number }>) => string[],
+): Promise<string[] | 'failed'> {
+  let tx: IDBPTransaction<SafeOSDB, ['intrusion_frame'], 'readwrite'> | undefined;
+  try {
+    const db = await getDB();
+    tx = db.transaction('intrusion_frame', 'readwrite');
+    const kept = (await tx.store.getAll()).filter(keepsIntrusionPicture);
+    const chosen = new Set(choose(kept.map((frame) => ({ id: frame.id, takenAt: frame.timestamp }))));
+    const dropped: string[] = [];
+    for (const frame of kept) {
+      if (!chosen.has(frame.id)) continue;
+      await tx.store.put({ ...frame, frameData: '', thumbnailData: '' });
+      dropped.push(frame.id);
+    }
+    await tx.done;
+    if (dropped.length > 0) alertsChanged();
+    return dropped;
+  } catch (error) {
+    await abandonTransaction(tx);
+    console.warn('[ClientDB] Failed to delete People pictures:', error);
+    return 'failed';
+  }
+}
+
+/** How many People frames keep a picture. It throws on a failed read. */
+export async function countIntrusionPictures(): Promise<number> {
+  const db = await getDB();
+  let count = 0;
+  let cursor = await db.transaction('intrusion_frame').store.openCursor();
+  while (cursor) {
+    if (keepsIntrusionPicture(cursor.value)) count += 1;
+    cursor = await cursor.continue();
+  }
+  return count;
+}
+
 export async function getIntrusionFrame(id: string): Promise<IntrusionFrameDB | null> {
   try {
     const db = await getDB();

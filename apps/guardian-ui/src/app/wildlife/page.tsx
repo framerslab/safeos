@@ -49,6 +49,8 @@ import { announceWatch } from '../../lib/tab-channel';
 import { dropStart, takeStart, type StartRequest } from '../../lib/camera-handoff';
 import { useStartGuard } from '../../lib/start-guard';
 import { WILDLIFE_INTERVAL_MS, WILDLIFE_MOVEMENT_LINE, WILDLIFE_SCORE_LINE } from '../../lib/watch-numbers';
+import { keptFrame, recountPictures, startPictureWatch, stopPictureWatch } from '../../lib/alert-pictures/keeper';
+import { useAlertPicturesStore } from '../../stores/alert-pictures-store';
 
 // =============================================================================
 // Sub-Components
@@ -210,6 +212,9 @@ export default function WildlifePage() {
   const [flashColor, setFlashColor] = useState('#ef4444');
   const videoRef = useRef<HTMLVideoElement | null>(null);
   const detectionLoopBusyRef = useRef(false);
+  // Whether a sighting keeps its picture is Keep alert pictures' choice, as for every way's alerts:
+  // with it off the check takes no picture of the frame.
+  const keepPictures = useAlertPicturesStore((state) => state.keep);
   const detectorRef = useRef(getAnimalDetector({
     confidenceThreshold: settings.confidenceThreshold,
     motionThreshold: settings.motionThreshold,
@@ -222,14 +227,14 @@ export default function WildlifePage() {
       motionThreshold: settings.motionThreshold,
       enableLargeAnimalAlerts: settings.largeAnimalAlertEnabled,
       enableSmallAnimalAlerts: settings.smallAnimalAlertEnabled,
-      captureFrames: settings.captureFrames,
+      captureFrames: keepPictures,
     });
   }, [
     settings.confidenceThreshold,
     settings.motionThreshold,
     settings.largeAnimalAlertEnabled,
     settings.smallAnimalAlertEnabled,
-    settings.captureFrames,
+    keepPictures,
   ]);
 
   // Initialize frame processing only after the agreed model is ready.
@@ -267,8 +272,14 @@ export default function WildlifePage() {
     const alertableDetections = detections.filter(d => shouldAlert(d, settings));
     if (alertableDetections.length === 0) return;
 
-    // Add to store
-    addDetections(alertableDetections);
+    // Each sighting keeps its picture only where Keep alert pictures says so at the alert; its time
+    // and animal are kept either way.
+    const kept = alertableDetections.map(({ frameData, ...sighting }) => {
+      const picture = keptFrame(frameData);
+      return picture ? { ...sighting, frameData: picture } : sighting;
+    });
+    addDetections(kept);
+    if (kept.some((sighting) => sighting.frameData)) void recountPictures();
 
     // Sort by priority for announcements
     const sorted = sortByPriority(alertableDetections);
@@ -349,6 +360,14 @@ export default function WildlifePage() {
       window.clearInterval(id);
     };
   }, [isMonitoring, modelStatus, handleDetections]);
+
+  // At each start the picture store is tried and pictures past their age are deleted, then every
+  // minute while the watch runs, as on every way's watch.
+  useEffect(() => {
+    if (!isMonitoring) return;
+    void startPictureWatch();
+    return stopPictureWatch;
+  }, [isMonitoring]);
 
   // While another tab watches, the start key asks first; Stop stops at once.
   const { guard, dialog } = useStartGuard();

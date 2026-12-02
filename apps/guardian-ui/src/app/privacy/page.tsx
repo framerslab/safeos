@@ -34,7 +34,7 @@ const privacyFeatures: PrivacyFeature[] = [
   {
     icon: IconDatabase,
     title: 'Local-First Storage',
-    description: 'On this device, SafeOS keeps what it saves in this browser’s own storage: your settings, and Wildlife’s sightings with their pictures, in its localStorage; alerts, alert pictures and Lost & Found’s sightings in its IndexedDB; People’s saved frames and your pets’ photos in both. Without a configured monitoring server, camera frames stay in your browser. If you save the address of a server you run yourself, the monitor sends camera frames to that server only, while Processing Mode is Hybrid, the default, or AI queue. Alert pictures are not sent to that server.',
+    description: 'On this device, SafeOS keeps what it saves in this browser’s own storage: your settings and Wildlife’s sightings, with their pictures, in its localStorage; alerts, alert pictures, Lost & Found’s sightings and People’s pictures in its IndexedDB; People’s alerts and your pets’ photos in both. Without a configured monitoring server, camera frames stay in your browser. If you save the address of a server you run yourself, the monitor sends camera frames to that server only, while Processing Mode is Hybrid, the default, or AI queue. Alert pictures are not sent to that server.',
   },
   {
     icon: IconEye,
@@ -141,8 +141,8 @@ export default function PrivacyPage() {
               <p>
                 <strong className="text-white">Data Storage:</strong> Your preferences are stored in
                 your browser&apos;s localStorage. Wildlife keeps its sightings, with their pictures, in
-                localStorage too. People keeps its saved frames in both localStorage and IndexedDB, and
-                Lost &amp; Found keeps your pets and their photos in both. Lost &amp; Found&apos;s
+                localStorage too. People keeps its alerts in both localStorage and IndexedDB and their
+                pictures in IndexedDB, and Lost &amp; Found keeps your pets and their photos in both. Lost &amp; Found&apos;s
                 sightings and the alert pictures are kept in IndexedDB. Alerts on the monitor
                 page are saved in IndexedDB and restored in History after a reload.
                 Alerts saved in this browser are shown to anyone who uses SafeOS in this browser, until
@@ -168,8 +168,11 @@ export default function PrivacyPage() {
                 of the picture has no close-up, and a Picture change over more than half of the picture has
                 no box. A Sound alert keeps the picture with no box, and a
                 Lost &amp; Found alert keeps the camera&apos;s picture with a box round the part like your
-                pet&apos;s photos. They are kept in this browser&apos;s IndexedDB on this device; Frame, which
-                runs safeos.sh, never receives them. They are deleted after the time you choose under Keep
+                pet&apos;s photos. A People alert and a Wildlife sighting keep the camera&apos;s picture of the
+                moment with no box. They are kept in this browser on this device, in its IndexedDB and
+                Wildlife&apos;s in its localStorage; Frame, which runs safeos.sh, never receives them. With
+                Keep alert pictures off, no alert keeps a picture, and pictures already kept stay until they
+                are deleted. They are deleted after the time you choose under Keep
                 alert pictures (3 days unless you choose 1, 7 or 30 days, or until you delete them); the
                 alert&apos;s words stay in History. A picture is also deleted with its alert when the alert
                 leaves under the limits above. You can delete one picture from where it opens, and all of

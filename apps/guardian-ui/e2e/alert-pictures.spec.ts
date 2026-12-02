@@ -821,7 +821,7 @@ const ASK_LINE = 'Ask before you watch or listen to another adult or the people 
 const STREET_LINE = 'If the camera sees a street, a shared path or a neighbour’s home, the law where you live may treat its pictures as more than a private matter. Point it at your own property where you can, put up a sign, keep pictures only as long as you need them, and give someone their picture or delete it if they ask.';
 const ICO_LINK = 'Home CCTV guidance from the ICO, the UK’s regulator';
 const PRIVATE_WINDOW_LINE = 'In a private window the browser usually deletes kept pictures when the window closes.';
-const OFF_LINE = 'Off. Each alert’s picture shows on the watch until you reload, and nothing is saved.';
+const OFF_LINE = 'Off. Nothing is saved, and an alert’s picture on the monitor shows until you reload.';
 const SELECT_LINE = 'The alert’s words stay in History after its picture is deleted.';
 const LIMIT_LINE = 'The watch keeps its newest 100 alerts. A picture is deleted with its alert.';
 const NOT_KEPT_LINE = 'This picture is not kept. It goes when you reload or close the page.';
@@ -3916,12 +3916,13 @@ describeInBothLooks('The privacy page and the notices, 1280 px', () => {
     await page.goto('/privacy/', { waitUntil: 'networkidle' });
     const words = (await page.locator('main').innerText()).replace(/\s+/g, ' ');
     for (const sentence of [
-      'alerts, alert pictures and Lost & Found’s sightings in its IndexedDB; People’s saved frames and your pets’ photos in both.',
+      'alerts, alert pictures, Lost & Found’s sightings and People’s pictures in its IndexedDB; People’s alerts and your pets’ photos in both.',
       'Alert pictures are not sent to that server.',
       'For each Motion and Picture change alert on the monitor page, SafeOS keeps the camera\'s picture of the moment and, where it can mark what changed, a box round it and a close-up of that box.',
       'A box over more than half of the picture has no close-up, and a Picture change over more than half of the picture has no box.',
       'A Sound alert keeps the picture with no box, and a Lost & Found alert keeps the camera\'s picture with a box round the part like your pet\'s photos.',
-      'They are kept in this browser\'s IndexedDB on this device; Frame, which runs safeos.sh, never receives them.',
+      'A People alert and a Wildlife sighting keep the camera\'s picture of the moment with no box.',
+      'They are kept in this browser on this device, in its IndexedDB and Wildlife\'s in its localStorage; Frame, which runs safeos.sh, never receives them.',
       'They are deleted after the time you choose under Keep alert pictures (3 days unless you choose 1, 7 or 30 days, or until you delete them); the alert\'s words stay in History.',
       'A picture is also deleted with its alert when the alert leaves under the limits above.',
       'You can delete one picture from where it opens, and all of them with Delete all alert pictures in History, Settings, Detection and the watch\'s settings.',

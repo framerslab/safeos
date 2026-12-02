@@ -44,8 +44,7 @@ export interface AnimalAlertSettings {
   browserNotifications: boolean;
   flashScreen: boolean;
   
-  // Recording
-  captureFrames: boolean;
+  // Recording: whether a sighting keeps its picture is Keep alert pictures' choice (lib/alert-pictures/keeper).
   maxStoredFrames: number;
 }
 
@@ -62,7 +61,6 @@ export const DEFAULT_ANIMAL_SETTINGS: AnimalAlertSettings = {
   motionThreshold: 15,
   browserNotifications: true,
   flashScreen: true,
-  captureFrames: true,
   maxStoredFrames: MAX_WILDLIFE_SIGHTINGS,
 };
 
@@ -110,6 +108,8 @@ export interface AnimalAlertState {
   /** False when the browser refused to write the list without them: they stay, as the saved copy holds them. */
   deleteDetections: (ids: string[]) => boolean;
   clearHistory: () => void;
+  /** Deletes the named sightings' pictures, in every tab; each sighting stays with its time and animal. */
+  dropPictures: (ids: string[]) => void;
   
   setSizeFilter: (sizes: SizeCategory[]) => void;
   setDangerFilter: (levels: DangerLevel[]) => void;
@@ -349,6 +349,19 @@ export const useAnimalAlertStore = create<AnimalAlertState>()<[['zustand/persist
 
       clearHistory: () => {
         set({ detectionHistory: [], totalDetections: 0, historyClearedAt: Date.now() });
+        alertsChanged();
+      },
+
+      dropPictures: (ids) => {
+        const gone = new Set(ids);
+        set((state) => ({
+          detectionHistory: withStored(state.detectionHistory).map((d) => {
+            if (!gone.has(d.id) || d.frameData === undefined) return d;
+            const kept = { ...d };
+            delete kept.frameData;
+            return kept;
+          }),
+        }));
         alertsChanged();
       },
 
