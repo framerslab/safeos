@@ -238,6 +238,14 @@ try {
               .filter((image) => getComputedStyle(image).display !== 'none').every((image) => image.complete), await builders.elementHandle(), { timeout: 15_000 });
             await builders.screenshot({ path: path.join(outDir, `about-builders-${size.width}-${look}.png`), style: noBars });
           }
+          // The Guides page's People in View part, opened, so its steps and tips read side by side.
+          if (route === '/tutorials/') {
+            const people = page.locator('#security-mode');
+            await people.getByRole('button').first().click();
+            await people.getByText('Reviewing Saved Pictures', { exact: true }).waitFor({ timeout: 5_000 });
+            await people.evaluate((part) => Promise.all(part.getAnimations({ subtree: true }).map((animation) => animation.finished)));
+            await people.screenshot({ path: path.join(outDir, `tutorials-people-${size.width}-${look}.png`), style: noBars });
+          }
           // A use page's first screen before anything plays (reduced motion), down to its run's
           // caption: the run's first picture, which on the nap, pet and elderly parent pages is
           // Watching's alert still (uses-<use>-still-<width>-<look>.png).
