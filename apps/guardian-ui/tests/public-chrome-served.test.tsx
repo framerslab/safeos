@@ -398,8 +398,8 @@ describe('the keys of the FAQ, the blog and a post', () => {
     ['the FAQ', faq],
     ['the blog', blog],
     ['a post', post],
-  ])('draws no key by hand on %s: a link or button with a fill and padding of its own is a key', (_name, page) => {
-    const drawn = controls(page()).filter((control) => {
+  ])('draws no key by hand on %s: a link or button with a fill and padding of its own is a key', async (_name, page) => {
+    const drawn = controls(await page()).filter((control) => {
       const classes = control.className.split(/\s+/);
       return classes.some((name) => /^bg-[a-z]+-\d+$/.test(name)) && classes.some((name) => /^px-\d/.test(name)) && !classes.includes('key');
     });
