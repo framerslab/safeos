@@ -1,0 +1,120 @@
+# SafeOS Guardian - Lost and Found on a phone
+#
+# Runs the Lost and Found watch in Chrome for Android on an Android emulator
+# (Android 13, 2 GB of memory), on the static site built from the commit, with
+# the phone's camera and microphone fed from the home page's sample clip
+# (apps/guardian-ui/scripts/lost-found-phone.mjs). It passes when the watch
+# raises a possible sighting of the example's kitten and starts its alert
+# sound. The phone's screen recording, a picture of the page and the result
+# (the phone, its Android and Chrome versions, the counts) go to the
+# lost-found-phone artifact.
+#
+# An emulated phone runs Chrome for Android's own code, not a phone's camera
+# or its speed. It runs by hand (gh workflow run phone.yml -f ref=<branch>)
+# and on a pull request that changes this job or its script.
+
+name: Phone
+
+on:
+  workflow_dispatch:
+    inputs:
+      ref:
+        description: Branch, tag or commit to run on the phone
+        required: true
+        default: master
+  pull_request:
+    branches: [master]
+    paths:
+      - apps/guardian-ui/scripts/lost-found-phone.mjs
+      - .github/workflows/phone.yml
+
+concurrency:
+  group: phone-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  lost-found-phone:
+    name: Lost and Found on a phone
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    defaults:
+      run:
+        working-directory: apps/guardian-ui
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event_name == 'workflow_dispatch' && inputs.ref || '' }}
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+          cache: 'npm'
+          cache-dependency-path: apps/guardian-ui/package-lock.json
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Build static site
+        run: npm run build
+        env:
+          NEXT_PUBLIC_STATIC_MODE: 'true'
+          NEXT_PUBLIC_API_URL: ''
+          NEXT_PUBLIC_WS_URL: ''
+
+      - name: Install ffmpeg
+        run: command -v ffmpeg || (sudo apt-get update || true; sudo apt-get install -y --no-install-recommends ffmpeg)
+
+      # A phone camera's picture size and rate; the clip goes to the phone
+      # whole, so it is kept small.
+      - name: Make the camera and microphone files
+        run: |
+          ffmpeg -nostdin -v error -y -i public/home/sample-clip.mp4 -an -vf "scale=640:-2,fps=15" -pix_fmt yuv420p "$RUNNER_TEMP/sample-clip.y4m"
+          ffmpeg -nostdin -v error -y -i public/home/sample-clip.mp4 -vn -ac 1 -ar 48000 -c:a pcm_s16le "$RUNNER_TEMP/sample-clip.wav"
+          ls -l "$RUNNER_TEMP"/sample-clip.*
+
+      - name: Serve the site
+        run: |
+          python3 -m http.server 4173 --bind 127.0.0.1 --directory out >"$RUNNER_TEMP/http.log" 2>&1 &
+          for i in $(seq 1 30); do
+            curl -sf http://127.0.0.1:4173/lost-found/ >/dev/null && exit 0
+            sleep 1
+          done
+          echo "the site did not answer" && exit 1
+
+      - name: Enable KVM
+        working-directory: .
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+
+      - name: Run Lost and Found on the phone
+        uses: reactivecircus/android-emulator-runner@v2
+        env:
+          CAPTURE_RUN: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+          CAPTURE_COMMIT: ${{ github.sha }}
+        with:
+          api-level: 33
+          target: google_apis
+          arch: x86_64
+          ram-size: 2048M
+          disk-size: 4096M
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none -camera-front none
+          disable-animations: true
+          working-directory: apps/guardian-ui
+          # The action runs each line on its own, so the run is one command.
+          script: node scripts/lost-found-phone.mjs http://127.0.0.1:4173 "$RUNNER_TEMP/lost-found-phone" "$RUNNER_TEMP/sample-clip.y4m" "$RUNNER_TEMP/sample-clip.wav"
+
+      - name: Keep the recording and the result
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: lost-found-phone
+          path: ${{ runner.temp }}/lost-found-phone
+          if-no-files-found: warn
+          retention-days: 30
