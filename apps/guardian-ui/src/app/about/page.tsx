@@ -241,12 +241,12 @@ export default function AboutPage() {
           </p>
           <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-4">
             <TechStackItem
-              name="Next.js 14"
+              name="Next.js 15"
               description="React framework"
               logo="nextjs.svg"
             />
             <TechStackItem
-              name="React 18"
+              name="React 19"
               description="UI library"
               logo="react.svg"
             />

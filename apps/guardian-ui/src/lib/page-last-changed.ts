@@ -23,7 +23,7 @@ export const PAGE_LAST_CHANGED: Record<string, string> = {
   ...Object.fromEntries([USES_PATH, ...USES.map(({ path }) => path)].map((path) => [path.replace(/\/$/, ''), USES_LAST_CHANGED])),
   '/': '2026-12-01',
   '/how-it-works': '2026-12-01',
-  '/about': '2026-11-28',
+  '/about': '2026-12-02',
   '/faq': '2026-12-01',
   '/help': '2026-11-27',
   '/tutorials': '2026-11-25',
@@ -39,10 +39,10 @@ export const PAGE_LAST_CHANGED: Record<string, string> = {
   '/blog/object-detection-in-the-browser': '2026-12-01',
   '/blog/webcam-motion-detection-javascript': '2026-12-01',
   '/blog/image-similarity-by-colour-and-edges': '2026-12-01',
-  '/blog/how-a-pwa-works-offline': '2026-11-28',
+  '/blog/how-a-pwa-works-offline': '2026-12-02',
   '/blog/self-hosted-camera-ai-ollama': '2026-11-28',
   '/blog/playwright-fake-camera-ci': '2026-11-28',
-  '/blog/how-safeos-guardian-works': '2026-11-28',
+  '/blog/how-safeos-guardian-works': '2026-12-02',
 };
 
 /** The day the home page's own files last changed, as YYYY-MM-DD. */
