@@ -11,6 +11,8 @@ import type { Request, Response } from 'express';
 import { startPipeline } from '../helpers/pipeline.js';
 import { validate } from '../../src/api/middleware/validate.js';
 import {
+  AlertSummaryQuerySchema,
+  AnalysisStatsQuerySchema,
   CreateProfileSchema,
   CreateStreamSchema,
   CreateWebhookSchema,
@@ -53,6 +55,12 @@ describe('a request the schemas accept', () => {
     ['an export with no format is JSON', ExportQuerySchema, 'query', {}, { format: 'json' }],
     ['an export from a UTC time', ExportQuerySchema, 'query', { startDate: '2026-01-01T00:00:00Z' }, { format: 'json', startDate: '2026-01-01T00:00:00Z' }],
     ['an export from a UTC time with milliseconds', ExportQuerySchema, 'query', { endDate: '2026-01-01T00:00:00.123Z' }, { format: 'json', endDate: '2026-01-01T00:00:00.123Z' }],
+    // A UTC time to the minute, with no seconds, as Zod 3 took it; the route is
+    // handed it as it was sent.
+    ['an export from a UTC time to the minute', ExportQuerySchema, 'query', { startDate: '2026-01-01T00:00Z' }, { format: 'json', startDate: '2026-01-01T00:00Z' }],
+    ['an export to a UTC time to the minute', ExportQuerySchema, 'query', { endDate: '2026-01-31T23:59Z' }, { format: 'json', endDate: '2026-01-31T23:59Z' }],
+    ['an alert summary since a UTC time to the minute', AlertSummaryQuerySchema, 'query', { since: '2026-01-01T08:30Z' }, { since: '2026-01-01T08:30Z' }],
+    ['analysis figures since a UTC time to the minute', AnalysisStatsQuerySchema, 'query', { since: '2026-01-01T08:30Z' }, { since: '2026-01-01T08:30Z' }],
     ['a stream', CreateStreamSchema, 'body', { scenario: 'baby' }, { scenario: 'baby' }],
     ['a profile with settings of any shape', CreateProfileSchema, 'body',
       { name: 'Night', scenario: 'pet', settings: { volume: 1, quiet: { on: true }, tags: ['a'] } },
@@ -93,6 +101,9 @@ describe('a request the schemas refuse', () => {
     ['an export format it does not write', ExportQuerySchema, 'query', { format: 'xml' }, 'format'],
     ['an export from a day with no time', ExportQuerySchema, 'query', { startDate: '2026-01-01' }, 'startDate'],
     ['an export from a time with an offset', ExportQuerySchema, 'query', { startDate: '2026-01-01T00:00:00+02:00' }, 'startDate'],
+    ['an export from a time to the minute with an offset', ExportQuerySchema, 'query', { startDate: '2026-01-01T00:00+02:00' }, 'startDate'],
+    ['an export from a time with no Z', ExportQuerySchema, 'query', { startDate: '2026-01-01T00:00' }, 'startDate'],
+    ['an export from an hour alone', ExportQuerySchema, 'query', { startDate: '2026-01-01T00Z' }, 'startDate'],
     ['an export to words', ExportQuerySchema, 'query', { endDate: 'yesterday' }, 'endDate'],
     ['a stream with no scenario', CreateStreamSchema, 'body', {}, 'scenario'],
     ['a stream for a scenario it does not have', CreateStreamSchema, 'body', { scenario: 'dragon' }, 'scenario'],
