@@ -57,10 +57,11 @@ const sightingIn = (id: string) => useAnimalAlertStore.getState().detectionHisto
 it('a Wildlife picture whose delete the browser refuses to write stays, and Delete all says it failed', async () => {
   const id = `fox-refused-${round}`;
   useAnimalAlertStore.setState({ detectionHistory: [sighting(id, Date.now())] });
-  const setItem = Storage.prototype.setItem;
-  jest.spyOn(Storage.prototype, 'setItem').mockImplementation(function (this: Storage, key: string, value: string) {
-    if (key === WILDLIFE_KEY) throw new DOMException('full', 'QuotaExceededError');
-    setItem.call(this, key, value);
+  // The browser refuses the Wildlife list's next write, as a full device does.
+  const write = localStorage.setItem.bind(localStorage);
+  jest.spyOn(localStorage, 'setItem').mockImplementation((key: string, value: string) => {
+    if (key === WILDLIFE_KEY) throw new DOMException('The quota has been exceeded.', 'QuotaExceededError');
+    return write(key, value);
   });
 
   expect(await deleteAllPictures()).toEqual({ result: 'failed' });
