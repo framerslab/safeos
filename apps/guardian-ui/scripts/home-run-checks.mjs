@@ -29,9 +29,10 @@ async function waitForPoster(page, id, look, format = 'webp') {
   }, { selector: PLAYER(id), id, look, format }, { timeout: 15000 });
 }
 
-// The key's words and its name: "Play example" names the example it plays
-// ("Play the Watching example"); "Pause" names the run ("Pause Watching").
-const playName = (title) => 'Play the ' + title + ' example';
+// The key's words and its name: the name holds the words "Play example" whole,
+// then the example it plays ("Play example: Watching"), so a person who says
+// the words on the key reaches it; "Pause" names the run ("Pause Watching").
+const playName = (title) => 'Play example: ' + title;
 const keyFor = (name, title) => name === 'Play'
   ? { label: playName(title), text: 'Play example' }
   : { label: name + ' ' + title, text: name };

@@ -98,7 +98,7 @@ describe('the page reads before any script runs and asks for nothing', () => {
       const title = words(page.getElementById(player.getAttribute('aria-labelledby') ?? ''));
       expect(player.querySelectorAll('.home-run__frame video')).toHaveLength(1);
       const keys = Array.from(player.querySelectorAll('.home-run__frame button'));
-      expect(keys.map((key) => [words(key), key.getAttribute('aria-label')])).toEqual([['Play example', 'Play the ' + title + ' example']]);
+      expect(keys.map((key) => [words(key), key.getAttribute('aria-label')])).toEqual([['Play example', 'Play example: ' + title]]);
     }
     expect(region!.querySelectorAll('[data-run]')).toHaveLength(0);
     expect(region!.querySelector('[aria-current]')).toBeNull();

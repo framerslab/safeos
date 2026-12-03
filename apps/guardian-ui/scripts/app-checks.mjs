@@ -5621,7 +5621,7 @@ export async function checkApp(browser, baseUrl, outDir) {
     'A baby': 'For a nap while you stay close enough to hear this device.',
     'An elderly relative': 'SafeOS sounds an alert here when they move or make a sound, and, if you set a time in Settings, when nothing moves for that long.',
     'An empty place': 'SafeOS sounds an alert here when anything moves in the picture or this device hears a sound. Point it at a room, a doorway or a yard.',
-    'A lost pet': "SafeOS watches for your pet's colours near home and keeps a picture of each possible sighting. On the dashboard, Start watching opens Lost and Found to add your pet's photos. Once they are saved, it watches for your pet.",
+    'A lost pet': "SafeOS watches for your pet's colours near home and keeps a picture of each possible sighting. On the dashboard, Start watching opens Lost and Found to add your pet's photos. Once they are saved, press Start watching again to watch for your pet.",
   };
   const USE_NAMES = Object.keys(USE_WORDS);
   const useWords = async (page) => plain(await page.locator('#setup-use-words').innerText());

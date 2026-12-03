@@ -43,7 +43,7 @@ test('setup offers A lost pet; its last key opens the dashboard, whose Start wat
 
   await page.getByRole('radio', { name: 'A lost pet', exact: true }).check();
   await expect(page.getByText('SafeOS watches for your pet’s colours near home and keeps a picture of each possible sighting.', { exact: false })).toBeVisible();
-  await expect(page.getByText('On the dashboard, Start watching opens Lost and Found to add your pet’s photos. Once they are saved, it watches for your pet.', { exact: false })).toBeVisible();
+  await expect(page.getByText('On the dashboard, Start watching opens Lost and Found to add your pet’s photos. Once they are saved, press Start watching again to watch for your pet.', { exact: false })).toBeVisible();
   await expect(page.getByText('then press Start Monitoring there', { exact: false })).toHaveCount(0);
   const open = page.getByRole('button', { name: 'Open the dashboard', exact: true });
   await expect(open).toBeVisible();

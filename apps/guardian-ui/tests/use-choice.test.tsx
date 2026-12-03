@@ -18,7 +18,7 @@ const words = (element: Element | null | undefined) =>
 const plain = (text: string) => text.replace(/’/g, "'");
 
 const LOST_PET =
-  'SafeOS watches for your pet’s colours near home and keeps a picture of each possible sighting. On the dashboard, Start watching opens Lost and Found to add your pet’s photos. Once they are saved, it watches for your pet.';
+  'SafeOS watches for your pet’s colours near home and keeps a picture of each possible sighting. On the dashboard, Start watching opens Lost and Found to add your pet’s photos. Once they are saved, press Start watching again to watch for your pet.';
 const BABY =
   'SafeOS is not a medical device. It does not watch breathing or any vital sign and cannot detect or prevent SIDS. Follow safe-sleep guidance.';
 const NAMES = ['A pet', 'A baby', 'An elderly relative', 'An empty place', 'A lost pet'];

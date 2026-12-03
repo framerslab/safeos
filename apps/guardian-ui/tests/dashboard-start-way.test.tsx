@@ -26,6 +26,7 @@ import { forgetVisit } from '@/lib/visit-store';
 import { readLastWay, rememberWay } from '@/lib/watch-session';
 import { useOnboardingStore } from '@/stores/onboarding-store';
 import { useSettingsStore } from '@/stores/settings-store';
+import { BABY_STATEMENT } from '@/components/setup/UseChoice';
 
 const words = (element: Element | null | undefined) =>
   (element?.textContent || '').replace(/’/g, "'").replace(/ /g, ' ').replace(/\s+/g, ' ').trim();
@@ -105,6 +106,8 @@ const PEOPLE = 'Start watching uses People.';
 const WILDLIFE = 'Start watching uses Wildlife.';
 const STAYS = 'The picture stays on this device.';
 const SENT = 'This device sends the picture to your own server while it watches.';
+const CORD = 'Keep this device and its cord at least 3 feet (1 metre) from the crib.';
+const ASK = 'Ask before you watch or listen to another adult. Laws on recording sound differ by place.';
 const BLOCKED = "The camera is blocked for safeos.sh in this browser. Allow it in the site's settings, then press Try again.";
 
 const LINES: ReadonlyArray<[string, string]> = [
@@ -179,6 +182,7 @@ beforeEach(() => {
     dispatchEvent: () => true,
   })) as unknown as typeof window.matchMedia;
   localStorage.clear();
+  sessionStorage.clear();
   forgetVisit();
   useOnboardingStore.getState().reset();
   useSettingsStore.getState().resetToDefaults();
@@ -220,6 +224,14 @@ describe('the way a start call names', () => {
     expect(screen.getByRole('button', { name: 'Start watching' })).toBeTruthy();
     // Setup said where the picture goes; a set-up device's dashboard does not repeat it.
     expect(state().querySelector('p.dash-picture-line')).toBeNull();
+  });
+
+  it("on a set-up device, a use page's call shows no setup notice", async () => {
+    setUpDevice();
+    opened('/dashboard/?way=monitor&use=baby');
+    await shown();
+    expect(window.location.search).toBe('');
+    expect(state().querySelector('.dash-use-notice')).toBeNull();
   });
 
   it('keeps the pet Lost and Found last watched when its call opens the dashboard', async () => {
@@ -397,5 +409,89 @@ describe("a new device's key", () => {
     expect(getUserMedia).toHaveBeenCalledTimes(2);
     expect(useOnboardingStore.getState().isComplete).toBe(true);
     expect(mockPush).toHaveBeenCalledWith('/monitor/');
+  });
+
+  it('two presses before the page shows the wait ask once, and the camera allowed then records setup and starts the way', async () => {
+    let allow: (value: MediaStream) => void = () => undefined;
+    getUserMedia.mockImplementation(() => new Promise<MediaStream>((resolve) => { allow = resolve; }));
+    opened('/dashboard/?way=monitor');
+    await shown();
+    const key = screen.getByRole('button', { name: 'Start watching' });
+    // Both presses reach the key before the page draws its wait.
+    await act(async () => {
+      key.click();
+      key.click();
+    });
+    await act(async () => {
+      allow(stream().value);
+    });
+    for (let n = 0; n < 5; n += 1) await act(async () => {});
+
+    expect(getUserMedia).toHaveBeenCalledTimes(1);
+    expect(useOnboardingStore.getState().isComplete).toBe(true);
+    expect(mockPush).toHaveBeenCalledWith('/monitor/');
+  });
+
+  it.each([
+    ['baby', [BABY_STATEMENT, CORD]],
+    ['elderly', [ASK]],
+  ])("before the press, a use page's call (&use=%s) says what setup says for that answer, under the statement", async (use, said) => {
+    opened(`/dashboard/?way=monitor&use=${use}`);
+    await shown();
+    const notice = state().querySelector('p.dash-statement ~ .dash-use-notice');
+    for (const sentence of said) expect(words(notice)).toContain(sentence);
+    if (use === 'baby') {
+      expect(screen.getByRole('link', { name: 'Safe-sleep guidance from the NIH, opens in a new tab' })).toBeTruthy();
+      expect(screen.getByRole('link', { name: 'Cord safety from the CPSC, opens in a new tab' })).toBeTruthy();
+    }
+    expect(getUserMedia).not.toHaveBeenCalled();
+  });
+
+  it('says the baby notice for a device that holds A baby, and none for an answer that carries no notice', async () => {
+    useOnboardingStore.setState({ selectedScenario: 'baby' });
+    opened('/dashboard/?way=monitor');
+    await shown();
+    expect(words(state().querySelector('.dash-use-notice'))).toContain(BABY_STATEMENT);
+    cleanup();
+
+    useOnboardingStore.getState().reset();
+    opened('/dashboard/?way=monitor');
+    await shown();
+    expect(state().querySelector('.dash-use-notice')).toBeNull();
+    cleanup();
+
+    opened('/dashboard/?way=lost-found');
+    await shown();
+    expect(state().querySelector('.dash-use-notice')).toBeNull();
+  });
+
+  it("keeps a use page's answer through a reload before the press", async () => {
+    getUserMedia.mockResolvedValue(stream().value);
+    opened('/dashboard/?way=monitor&use=baby');
+    await shown();
+    cleanup();
+
+    // The page is loaded again from its clean address.
+    opened('/dashboard/');
+    await shown();
+    expect(words(line())).toBe(MOTION);
+    expect(words(state().querySelector('.dash-use-notice'))).toContain(BABY_STATEMENT);
+    await press(screen.getByRole('button', { name: 'Start watching' }));
+
+    expect(useOnboardingStore.getState().selectedScenario).toBe('baby');
+    expect(mockPush).toHaveBeenCalledWith('/monitor/');
+  });
+
+  it('a later call that names no use replaces the answer a use page named', async () => {
+    getUserMedia.mockResolvedValue(stream().value);
+    opened('/dashboard/?way=monitor&use=elderly');
+    await shown();
+    cleanup();
+
+    opened('/dashboard/?way=monitor');
+    await shown();
+    expect(state().querySelector('.dash-use-notice')).toBeNull();
+    await press(screen.getByRole('button', { name: 'Start watching' }));
+    expect(useOnboardingStore.getState().selectedScenario).toBe('pet');
   });
 });

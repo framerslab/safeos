@@ -1324,7 +1324,7 @@ export async function checkHomePage(browser, baseUrl, outDir) {
           const { key, frame } = player;
           expect(key && frame && key.left >= frame.left - 0.5 && key.right <= frame.right + 0.5
             && key.top >= frame.top - 0.5 && key.bottom <= frame.bottom + 0.5 && key.width >= 43.5 && key.height >= 43.5
-            && ((key.words === 'Play example' && key.label === `Play the ${player.title} example`)
+            && ((key.words === 'Play example' && key.label === `Play example: ${player.title}`)
               || (key.words === 'Pause' && key.label === `Pause ${player.title}`)),
           `both demos ${at}: ${player.id}'s key is ${JSON.stringify(key)} in a frame at ${JSON.stringify(frame)}`);
           // Every corner of both recordings holds words in some frame, so the
