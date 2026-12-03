@@ -5408,13 +5408,19 @@ export async function checkApp(browser, baseUrl, outDir) {
     const dropped = await page.waitForFunction(() => window.location.search === '', null, { timeout: 5_000 }).then(() => true, () => false);
     check(dropped, `after "${words}" the address keeps ${new URL(page.url()).search}`);
   };
+  const checkCallLine = async (page, check, wanted, when) => {
+    // Removing the call query can render the dashboard again. Read the
+    // expected line from a dashboard that has finished reading the device.
+    if (await waitWords(page, 'section.dash-state[data-read="yes"] #dash-line', wanted)) return;
+    const line = await wordsAt(page, '#dash-line');
+    check(false, `${when} the line reads "${line}", not "${wanted}"`);
+  };
   for (const [words, way, said, to] of CALL_WAYS) {
     for (const width of [390, 1280]) {
       for (const look of LOOKS) {
         await open({ name: `a start call, "${words}"`, width, look, reducedMotion: 'reduce' }, async (page, context, check) => {
           await fromCall(page, check, words, way);
-          const line = await lineOf(page);
-          check(line === said, `on a new device the line reads "${line}", not "${said}"`);
+          await checkCallLine(page, check, said, 'on a new device');
           check((await setupKey(page).count()) === 1, "on a new device the footer does not read Start setup");
           const key = firstKey(page);
           check((await key.count()) === 1, 'on a new device the key is not Start watching');
@@ -5438,8 +5444,7 @@ export async function checkApp(browser, baseUrl, outDir) {
       for (const look of LOOKS) {
         await open({ name: `a start call, setup done, "${words}"`, width, look, reducedMotion: 'reduce' }, async (page, context, check) => {
           await fromCall(page, check, words, way);
-          const line = await lineOf(page);
-          check(line === said, `on a set-up device the line reads "${line}", not "${said}"`);
+          await checkCallLine(page, check, said, 'on a set-up device');
           const key = await page.locator('.dash-key-place .dash-key').innerText().then(plain).catch(() => 'nothing');
           check(key === 'Start watching', `on a set-up device the key reads "${key}"`);
           await page.evaluate(() => document.fonts.ready);
@@ -5480,12 +5485,7 @@ export async function checkApp(browser, baseUrl, outDir) {
           await dashRead(page);
           const dropped = await page.waitForFunction(() => window.location.search === '', null, { timeout: 5_000 }).then(() => true, () => false);
           check(dropped, `after "${words}" the address keeps ${new URL(page.url()).search}`);
-          // The line renders again once the call's query leaves the address; it is
-          // read once it holds words, for 5 seconds at most, so a line that stays
-          // empty still fails.
-          await page.waitForFunction(() => (document.getElementById('dash-line')?.textContent || '').trim() !== '', null, { timeout: 5_000 }).catch(() => {});
-          const line = await lineOf(page);
-          check(line === said, `after "${words}" on a set-up device the line reads "${line}", not "${said}"`);
+          await checkCallLine(page, check, said, `after "${words}" on a set-up device`);
           const key = await page.locator('.dash-key-place .dash-key').innerText().then(plain).catch(() => 'nothing');
           check(key === 'Start watching', `after "${words}" on a set-up device the key reads "${key}"`);
           const notices = await page.locator('.dash-use-notice').count();
