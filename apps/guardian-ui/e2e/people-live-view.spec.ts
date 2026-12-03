@@ -18,45 +18,14 @@
 
 import { test, expect, type BrowserContext, type Page } from '@playwright/test';
 import { setUpDevice } from './helpers/seeded-device';
+import { supplyTwoPeople } from './helpers/people-model';
 
-const MODEL_DIRECTORY = 'https://storage.googleapis.com/tfjs-models/savedmodel/ssdlite_mobilenet_v2/';
 const ALARM_WORDS = /\b(arm|armed|arming|disarm|disarmed)\b/i;
 
 test.skip(
   ({ browserName, isMobile }) => browserName !== 'chromium' || isMobile,
   'the People walk runs in desktop Chromium',
 );
-
-/** A graph model that answers two people, at the left and the right of the frame. */
-async function supplyTwoPeople(context: BrowserContext): Promise<void> {
-  const classes = [1, 1];
-  const scores = classes.flatMap((id) => Array.from({ length: 90 }, (_, i) => (i + 1 === id ? 0.82 : 0)));
-  const boxes = classes.flatMap((_, i) => [0.2, 0.15 + i * 0.45, 0.8, 0.35 + i * 0.45]);
-  const weights = [
-    { name: 'fixture_scores', shape: [1, classes.length, 90], dtype: 'float32' },
-    { name: 'fixture_boxes', shape: [1, classes.length, 1, 4], dtype: 'float32' },
-  ];
-  const manifest = {
-    format: 'graph-model',
-    modelTopology: {
-      versions: { producer: 1, minConsumer: 0 },
-      node: [
-        { name: 'image_tensor', op: 'Placeholder', attr: { dtype: { type: 'DT_INT32' } } },
-        ...weights.map(({ name }) => ({ name, op: 'Const', attr: { dtype: { type: 'DT_FLOAT' } } })),
-        ...weights.map(({ name }, i) => ({
-          name: i === 0 ? 'scores' : 'boxes', op: 'Identity',
-          input: [name, '^image_tensor'], attr: { T: { type: 'DT_FLOAT' } },
-        })),
-      ],
-    },
-    weightsManifest: [{ paths: ['people-fixture.bin'], weights }],
-  };
-  const bytes = Buffer.alloc((scores.length + boxes.length) * 4);
-  [...scores, ...boxes].forEach((value, i) => bytes.writeFloatLE(value, i * 4));
-  const headers = { 'access-control-allow-origin': '*' };
-  await context.route(MODEL_DIRECTORY + 'model.json', (route) => route.fulfill({ json: manifest, headers }));
-  await context.route(MODEL_DIRECTORY + 'people-fixture.bin', (route) => route.fulfill({ body: bytes, headers }));
-}
 
 /** A device set up for People, its model agreed, five people allowed (so no alert sounds) and a canvas camera. */
 async function openPeople(context: BrowserContext, page: Page): Promise<void> {

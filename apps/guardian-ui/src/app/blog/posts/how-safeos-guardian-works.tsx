@@ -204,8 +204,8 @@ export const post: PostEntry = {
           Zustand
         </a>
         : its persist middleware writes settings, and Wildlife&apos;s sightings with their
-        pictures, to localStorage. Alerts, alert pictures and Lost &amp; Found&apos;s sightings go
-        to IndexedDB, and People&apos;s frames and the pets to both. The interface is Next.js 14, React 18 and Tailwind. The files that do the
+        pictures, to localStorage. Alerts, alert pictures, Lost &amp; Found&apos;s sightings and People&apos;s pictures go
+        to IndexedDB, and People&apos;s alerts and the pets to both. The interface is Next.js 14, React 18 and Tailwind. The files that do the
         watching are in <code>src/lib/</code>.
       </p>
 

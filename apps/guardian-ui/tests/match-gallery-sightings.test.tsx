@@ -39,6 +39,7 @@ jest.mock('@/lib/client-db', () => ({
   getAlertPicture: (...args: unknown[]) => mockPicture(...args),
   goneAlertPicture: (...args: unknown[]) => mockGone(...args),
   countKeptAlertPictures: jest.fn(async () => 1),
+  countIntrusionPictures: jest.fn(async () => 0),
   acknowledgeMatchFrame: jest.fn(async () => undefined),
   deleteMatchFrame: (...args: unknown[]) => mockDeleteFrame(...args),
   updateCachedAlert: (...args: unknown[]) => mockUpdateAlert(...args),
