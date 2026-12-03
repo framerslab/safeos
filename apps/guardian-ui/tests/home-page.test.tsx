@@ -87,7 +87,7 @@ describe('the page reads before any script runs and asks for nothing', () => {
     expect(all('#how-it-works details')).toHaveLength(6);
   });
 
-  it('shows Lost and Found and Watching at once, each its own player with its title and Play key, and no step keys', () => {
+  it('shows Lost and Found and Watching at once, each its own player with its title and Play example key, and no step keys', () => {
     const region = one('section[aria-label="Recorded runs of SafeOS Guardian"]');
     expect(region).not.toBeNull();
     const players = Array.from(region!.querySelectorAll('[role="group"][data-player]'));
@@ -98,7 +98,7 @@ describe('the page reads before any script runs and asks for nothing', () => {
       const title = words(page.getElementById(player.getAttribute('aria-labelledby') ?? ''));
       expect(player.querySelectorAll('.home-run__frame video')).toHaveLength(1);
       const keys = Array.from(player.querySelectorAll('.home-run__frame button'));
-      expect(keys.map((key) => [words(key), key.getAttribute('aria-label')])).toEqual([['Play', 'Play ' + title]]);
+      expect(keys.map((key) => [words(key), key.getAttribute('aria-label')])).toEqual([['Play example', 'Play example: ' + title]]);
     }
     expect(region!.querySelectorAll('[data-run]')).toHaveLength(0);
     expect(region!.querySelector('[aria-current]')).toBeNull();
@@ -537,8 +537,8 @@ describe('the calls beside the recorded runs', () => {
       const call = player.querySelector('.home-run__call');
       return `${player.getAttribute('data-player')}: ${words(call)} ${bare(call?.getAttribute('href') ?? null)}`;
     })).toEqual([
-      'lost-found: Watch for your lost pet /setup?next=lost-found',
-      'watching: Start watching /setup?next=monitor',
+      'lost-found: Watch for your lost pet /dashboard?way=lost-found',
+      'watching: Start watching /dashboard?way=monitor',
     ]);
     for (const player of players) {
       const frame = player.querySelector('.home-run__frame');
@@ -550,17 +550,18 @@ describe('the calls beside the recorded runs', () => {
     for (const link of calls) expect(link.querySelector('img, svg')).toBeNull();
   });
 
-  it('names a way setup knows in every call', () => {
-    const named = Array.from(region?.querySelectorAll('.home-run__call, .home-run__people a') ?? [],
-      (link) => new URL(link.getAttribute('href') ?? '', 'https://safeos.sh').searchParams.get('next'));
+  it('opens the dashboard with a way it knows from every call, never setup', () => {
+    const links = Array.from(region?.querySelectorAll('.home-run__call, .home-run__people a') ?? []);
+    for (const link of links) expect(bare(link.getAttribute('href')).split('?')[0]).toBe('/dashboard');
+    const named = links.map((link) => new URL(link.getAttribute('href') ?? '', 'https://safeos.sh').searchParams.get('way'));
     expect(named).toEqual(['lost-found', 'monitor', 'security', 'wildlife']);
     for (const id of named) expect(WAYS.map((way) => String(way.id))).toContain(id);
   });
 
-  it('says what People and Wildlife alert on in one sentence, with a link into setup for each', () => {
+  it('says what People and Wildlife alert on in one sentence, with a link to the dashboard for each', () => {
     expect(words(line)).toBe(`To get an alert when a person or one of ${COCO_ANIMAL_CLASSES.length} kinds of animal comes into view, set up People or Wildlife.`);
     expect(Array.from(line?.querySelectorAll('a') ?? [], (link) => `${words(link)} ${bare(link.getAttribute('href'))}`))
-      .toEqual(['set up People /setup?next=security', 'Wildlife /setup?next=wildlife']);
+      .toEqual(['set up People /dashboard?way=security', 'Wildlife /dashboard?way=wildlife']);
     // Once, under both players.
     expect(region?.querySelectorAll('.home-run__people')).toHaveLength(1);
     const players = region?.querySelectorAll('[data-player]');
@@ -640,13 +641,13 @@ describe('what people set it up for', () => {
     for (const link of links) expect(link.querySelector('img, svg')).toBeNull();
   });
 
-  it('serves a link into setup with the requested way on each use', () => {
+  it('serves a link to the dashboard with the requested way, and its answer for Motion and sound, on each use', () => {
     expect(all('#uses .home-use__key').map((link) => `${words(link)} ${bare(link.getAttribute('href'))}`)).toEqual([
-      'Set it up for a nap /setup?next=monitor',
-      'Set it up for your pet /setup?next=monitor',
-      'Set it up together /setup?next=monitor',
-      'Set it up for a lost pet /setup?next=lost-found',
-      'Set it up for wildlife /setup?next=wildlife',
+      'Set it up for a nap /dashboard?way=monitor&use=baby',
+      'Set it up for your pet /dashboard?way=monitor&use=pet',
+      'Set it up together /dashboard?way=monitor&use=elderly',
+      'Set it up for a lost pet /dashboard?way=lost-found',
+      'Set it up for wildlife /dashboard?way=wildlife',
     ]);
     expect(words(one('#uses'))).not.toMatch(/FREE|Quick Start|SUPPLEMENTARY/);
     expect(all('#uses button')).toHaveLength(0);

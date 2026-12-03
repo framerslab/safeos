@@ -3,13 +3,18 @@
  *
  * The dashboard's first part: whether this device is watching, the way Start
  * watching uses and when the last watch ended, what stands in a watch's way
- * with its fix, one key, and the statement of what SafeOS does not replace.
- * Before setup the one key is Start setup. Until this device's setup record
- * and its saved subjects are read, the heading's and the key's places are
- * held, so nothing moves when the state appears. With Lost and Found chosen
- * in setup and no pet saved yet, the line says to add the pet's photos first
- * and the key opens the Lost and Found page; that key asks for no camera, so
- * the dashboard says nothing of the camera then.
+ * with its fix, one key, and the statement of what SafeOS does not replace,
+ * with where the picture goes under it before setup, as setup's camera step.
+ * A start call's way (/dashboard/?way=<way>) is taken as the page opens: it
+ * becomes the way the line names and Start watching uses, on every device,
+ * and leaves the address. Before setup the key reads Start watching too and
+ * does setup's camera step first (FirstStart), then starts the way. Until
+ * this device's setup record and its saved subjects are read, the heading's
+ * and the key's places are held, so nothing moves when the state appears.
+ * With Lost and Found chosen and no pet saved yet, the line says to add the
+ * pet's photos first and the key opens the Lost and Found page; that key
+ * asks for no camera on a set-up device, so the dashboard says nothing of
+ * the camera then.
  *
  * @module components/dashboard/WatchState
  */
@@ -18,7 +23,7 @@
 
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { useEffect, useRef, useState, type MouseEvent, type ReactNode } from 'react';
+import { useCallback, useEffect, useRef, useState, type MouseEvent, type ReactNode } from 'react';
 import { Brand } from '@/components/home/Brand';
 import { Num } from '@/components/visitor/Num';
 import { useCameraAsk, useNotificationAsk } from '@/lib/browser-asks';
@@ -28,10 +33,16 @@ import { clockTime } from '@/lib/clock-time';
 import { NEEDS_SCRIPT, hideUntilNeeded } from '@/lib/needs-script';
 import { useStorageEnds } from '@/lib/short-lived-storage';
 import { useStartGuard } from '@/lib/start-guard';
-import { startAddress, startChoice, startLine, startWatch, type StartOutcome } from '@/lib/start-watch';
+import { readStartUse, startAddress, startChoice, startLine, startWatch, takeStartWay, type StartOutcome } from '@/lib/start-watch';
 import { useOtherTabWatch } from '@/lib/tab-channel';
+import type { SetupUse } from '@/lib/setup-steps';
 import { readLastWay, readWatchSession, type LastWay, type WatchSession } from '@/lib/watch-session';
+import { pictureLine } from '@/lib/picture-line';
+import { answerForWay } from '@/lib/setup-answers';
+import { useSavedUse } from '@/lib/use-setup-done';
+import { UseSafety } from '@/components/setup/UseChoice';
 import { CameraFrame, ProblemMark } from './Drawn';
+import { FirstStart } from './FirstStart';
 
 export interface WatchStateProps {
   /** null until this device's setup record is read; false before setup. */
@@ -40,6 +51,8 @@ export interface WatchStateProps {
   subjects: SubjectProfileDB[] | null;
   /** How many alerts are new; the sentence shows above 0. */
   newAlerts: number;
+  /** This device sends the picture to its own server while it watches; said before setup, as setup's camera step says it. */
+  serverSaved?: boolean;
 }
 
 type CameraProblem = 'blocked' | 'in-use' | 'failed';
@@ -61,8 +74,9 @@ function Problem({ children }: { children: ReactNode }) {
   );
 }
 
-export function WatchState({ setUp, subjects, newAlerts }: WatchStateProps) {
+export function WatchState({ setUp, subjects, newAlerts, serverSaved = false }: WatchStateProps) {
   const read = setUp !== null && subjects !== null;
+  const savedUse = useSavedUse();
   const router = useRouter();
   const otherWatching = useOtherTabWatch();
   const cameraAsk = useCameraAsk();
@@ -72,9 +86,18 @@ export function WatchState({ setUp, subjects, newAlerts }: WatchStateProps) {
 
   // What this device remembers of its last watch, read after the page has
   // mounted, so the served page and the first render are alike; read again
-  // when a watch in another tab ends.
+  // when a watch in another tab ends. A start call's way is taken first, once:
+  // it is remembered and leaves the address.
   const [kept, setKept] = useState<{ last: LastWay | null; session: WatchSession | null }>({ last: null, session: null });
+  const taken = useRef(false);
+  const [namedUse, setNamedUse] = useState<SetupUse | null>(null);
   useEffect(() => {
+    if (!taken.current) {
+      taken.current = true;
+      // A call's use, or one a use page's call named in this tab before a reload.
+      const call = takeStartWay();
+      setNamedUse(call ? call.use : readStartUse());
+    }
     setKept({ last: readLastWay(), session: readWatchSession() });
   }, [otherWatching]);
 
@@ -98,6 +121,10 @@ export function WatchState({ setUp, subjects, newAlerts }: WatchStateProps) {
 
   const choice = startChoice(kept.last, subjects ?? []);
   const opensPage = choice.way === 'lost-found' && !choice.pet;
+  // Before setup, the answer the key will record carries setup's notice for a
+  // baby or an elderly relative (UseSafety), said before the press.
+  const firstAnswer = read && setUp === false ? answerForWay(choice.way, savedUse ?? null, namedUse) : null;
+  const notice = firstAnswer && !firstAnswer.lostFound && (firstAnswer.use === 'baby' || firstAnswer.use === 'elderly') ? firstAnswer.use : null;
 
   const start = async () => {
     setOutcome(null);
@@ -120,7 +147,7 @@ export function WatchState({ setUp, subjects, newAlerts }: WatchStateProps) {
     // Opened: the way's page replaces this one, and the key waits until then.
   };
 
-  const press = async (event: MouseEvent<HTMLButtonElement>) => {
+  const run = async (opener: HTMLElement | null) => {
     if (starting || asking.current) return;
     // No pet saved yet: the Lost and Found page, where the photos are added; no camera, no question to the other tabs.
     if (opensPage) {
@@ -129,11 +156,32 @@ export function WatchState({ setUp, subjects, newAlerts }: WatchStateProps) {
     }
     asking.current = true;
     try {
-      await guard(start, event.currentTarget);
+      await guard(start, opener);
     } finally {
       asking.current = false;
     }
   };
+  const runRef = useRef(run);
+  runRef.current = run;
+
+  const press = (event: MouseEvent<HTMLButtonElement>) => {
+    void run(event.currentTarget);
+  };
+
+  // Before setup, the key's camera step recorded setup: once the page shows
+  // the set-up key, Start watching runs from it, as a press of it would.
+  const key = useRef<HTMLButtonElement>(null);
+  const [handedOn, setHandedOn] = useState(0);
+  const [unsaved, setUnsaved] = useState(false);
+  const ready = useCallback((took: boolean) => {
+    setUnsaved(!took);
+    setHandedOn((n) => n + 1);
+  }, []);
+  useEffect(() => {
+    if (handedOn === 0) return;
+    key.current?.focus();
+    void runRef.current(key.current);
+  }, [handedOn]);
 
   // The camera's sentence: the last press's outcome, or the browser's own
   // answer at rest. It asks for a press of Start watching, so it shows on a
@@ -143,6 +191,13 @@ export function WatchState({ setUp, subjects, newAlerts }: WatchStateProps) {
     setUp && !starting && !opensPage ? (outcome ?? (cameraAsk === 'blocked' ? 'blocked' : null)) : null;
 
   const problems: ReactNode[] = [];
+  if (unsaved) {
+    problems.push(
+      <Problem key="unsaved">
+        This browser did not save setup. <Brand>SafeOS</Brand> works for this visit and asks for setup again next time.
+      </Problem>
+    );
+  }
   if (camera) problems.push(<Problem key="camera">{CAMERA_WORDS[camera]}</Problem>);
   if (setUp && notifications === 'blocked') {
     problems.push(<Problem key="notifications">Alerts show in this tab only. Notifications are blocked for safeos.sh in this browser.</Problem>);
@@ -206,7 +261,7 @@ export function WatchState({ setUp, subjects, newAlerts }: WatchStateProps) {
           the key's place does not move when a one-line line arrives. */}
       <p id="dash-line" className="dash-line">
         {!read && '\u00a0'}
-        {read && (setUp ? startLine(choice) : 'Set up this device first. Setup asks for the camera and the microphone.')}
+        {read && startLine(choice)}
         {read && setUp && session && (
           session.endedAt !== null ? (
             <>
@@ -219,31 +274,41 @@ export function WatchState({ setUp, subjects, newAlerts }: WatchStateProps) {
           )
         )}
       </p>
-      <div className="dash-problems" role="status" aria-live="polite">
-        {read && problems}
-      </div>
-      {read && fixes.length > 0 && <div className="dash-fixes">{fixes}</div>}
-      <div className="dash-key-place">
-        {read && setUp && (
-          <button
-            type="button"
-            className={starting ? 'key key--start key--waiting dash-key' : 'key key--solid key--start dash-key'}
-            aria-describedby="dash-line"
-            aria-disabled={starting ? 'true' : undefined}
-            onClick={(event) => void press(event)}
-          >
-            {starting ? 'Starting the camera…' : 'Start watching'}
-          </button>
-        )}
-        {read && !setUp && (
-          <Link href="/setup/" className="key key--solid key--start dash-key" aria-describedby="dash-line">
-            Start setup
-          </Link>
-        )}
-      </div>
+      {read && setUp === false ? (
+        <FirstStart way={choice.way} use={namedUse} problems={problems} onReady={ready} />
+      ) : (
+        <>
+          <div className="dash-problems" role="status" aria-live="polite">
+            {read && problems}
+          </div>
+          {read && fixes.length > 0 && <div className="dash-fixes">{fixes}</div>}
+          <div className="dash-key-place">
+            {read && setUp && (
+              <button
+                ref={key}
+                type="button"
+                className={starting ? 'key key--start key--waiting dash-key' : 'key key--solid key--start dash-key'}
+                aria-describedby="dash-line"
+                aria-disabled={starting ? 'true' : undefined}
+                onClick={press}
+              >
+                {starting ? 'Starting the camera…' : 'Start watching'}
+              </button>
+            )}
+          </div>
+        </>
+      )}
       <p className="dash-statement">
         <Brand>SafeOS</Brand> adds an alert. It does not replace a person nearby. A phone or a browser can sleep, lose power or drop the camera, so stay within reach.
       </p>
+      {/* Before setup the key does setup's camera step, which closes on where the picture goes. */}
+      {read && setUp === false && <p className="dash-picture-line">{pictureLine(serverSaved)}</p>}
+      {/* And what setup says with the answer the key records, for a baby or an elderly relative. */}
+      {notice && (
+        <div className="dash-use-notice">
+          <UseSafety use={notice} className="dash-use-line" />
+        </div>
+      )}
       {dialog}
     </section>
   );

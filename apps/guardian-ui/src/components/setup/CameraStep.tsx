@@ -17,6 +17,7 @@ import { useMicrophoneAsk, type Ask } from '@/lib/browser-asks';
 import type { CameraFailure } from '@/lib/setup-camera';
 import type { Asking } from '@/lib/use-camera-request';
 import { hideUntilNeeded, NEEDS_SCRIPT } from '@/lib/needs-script';
+import { pictureLine } from '@/lib/picture-line';
 import { StepHeading } from './StepFrame';
 import { CameraDrawing } from './drawings';
 import { FailureSentence, FailureWays } from './FailureWays';
@@ -131,7 +132,7 @@ export function CameraStep({
         power or drop the camera, so stay within reach.
       </p>
       <p className="setup-body setup-picture-line">
-        {serverSaved ? 'This device sends the picture to your own server while it watches.' : 'The picture stays on this device.'}
+        {pictureLine(serverSaved)}
       </p>
     </div>
   );
