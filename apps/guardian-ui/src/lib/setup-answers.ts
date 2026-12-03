@@ -7,7 +7,10 @@
  * page for the visit. No press writes the way the dashboard's start reads;
  * only the last key does, and the last key marks setup complete last. A
  * device whose setup is done and that setup sends on to the dashboard writes
- * that way too, for the way the address named.
+ * that way too, for the way the address named, as the dashboard does for a
+ * start call's way (/dashboard/?way=<way>). The dashboard's Start watching
+ * on a device whose setup is not done records setup with the answer that
+ * fits its way (answerForWay).
  *
  * @module lib/setup-answers
  */
@@ -68,6 +71,21 @@ export function initialChoice(
   if (way?.id === 'lost-found') return answerFor('lost_found');
   if (way?.id === 'security' || way?.id === 'wildlife') return answerFor('security');
   return { use: null, lostFound: false };
+}
+
+/**
+ * The answer the dashboard's Start watching records on a device whose setup
+ * is not done, for the way its line names: A lost pet for Lost and Found;
+ * otherwise the use a start call named (a use page's call, /dashboard/?way=
+ * monitor&use=baby), then the use this device holds, then An empty place
+ * for People and Wildlife, as setup shows for their rows, and A pet for
+ * Motion and sound, the first answer setup lists. Run setup again changes it.
+ */
+export function answerForWay(way: WayId, saved: SetupUse | null, named: SetupUse | null = null): Pick<SetupAnswers, 'use' | 'lostFound'> {
+  if (way === 'lost-found') return answerFor('lost_found');
+  const use = named ?? saved;
+  if (use) return { use, lostFound: false };
+  return way === 'monitor' ? answerFor('pet') : answerFor('security');
 }
 
 function tried(write: () => void): boolean {

@@ -28,7 +28,7 @@ const words = (element: Element | null) => (element?.textContent || '').replace(
 async function ways(readKey: string): Promise<Array<[string, string]>> {
   const section = await screen.findByRole('region', { name: 'Ways to watch' });
   // The rows open setup once the device is read; its key shows then.
-  await screen.findByRole(readKey === 'Start setup' ? 'link' : 'button', { name: readKey });
+  await screen.findByRole('button', { name: readKey });
   return within(section).getAllByRole('link').map((link): [string, string] => [words(link.querySelector('.way__name')), path(link)]);
 }
 
@@ -45,6 +45,7 @@ beforeEach(() => {
   })) as unknown as typeof window.matchMedia;
   localStorage.clear();
   replace.mockClear();
+  Object.defineProperty(navigator, 'mediaDevices', { configurable: true, value: { getUserMedia: jest.fn() } });
   global.fetch = jest.fn().mockRejectedValue(new TypeError('Offline'));
 });
 afterEach(cleanup);
@@ -68,7 +69,7 @@ it('lists the four ways on a dashboard opened after setup, each a link to its pa
 it('before setup each way opens setup with its way named', async () => {
   useOnboardingStore.getState().reset();
   render(<DashboardPage />);
-  expect(await ways('Start setup')).toEqual([
+  expect(await ways('Start watching')).toEqual([
     ['Motion and sound', '/setup?next=monitor'],
     ['Lost and Found', '/setup?next=lost-found'],
     ['People', '/setup?next=security'],

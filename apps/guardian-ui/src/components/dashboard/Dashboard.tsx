@@ -3,7 +3,9 @@
  *
  * Whether this device is watching and the one key that starts it, the four
  * ways to watch, and the alerts since the person last looked. A device whose
- * setup is not done sees the same page, with Start setup as its one key.
+ * setup is not done sees the same page; its one key reads Start watching and
+ * does setup's camera step first. The watching state reads a start call's
+ * way (?way=).
  *
  * @module components/dashboard/Dashboard
  */
@@ -14,9 +16,11 @@ import { useEffect, useState } from 'react';
 import { useBackendStatus } from '@/contexts/BackendStatusContext';
 import { getAllSubjectProfiles, type SubjectProfileDB } from '@/lib/client-db';
 import { useDeviceAlerts } from '@/lib/device-alerts';
+import { sendsToServer } from '@/lib/picture-line';
 import { useSetupState } from '@/lib/use-setup-done';
 import { useWebSocket } from '@/lib/websocket';
 import { useMonitoringStore } from '@/stores/monitoring-store';
+import { useSettingsStore } from '@/stores/settings-store';
 import { SinceYouLastLooked } from './SinceYouLastLooked';
 import { WatchState } from './WatchState';
 import { WaysToWatch } from './WaysToWatch';
@@ -78,9 +82,16 @@ export function Dashboard() {
   const setUp = useSetupState();
   const subjects = useSavedSubjects();
   const { status, newAlerts } = useDeviceAlerts();
+  const { config } = useBackendStatus();
+  const processingMode = useSettingsStore((state) => state.globalSettings.processingMode);
   return (
     <main className="dash">
-      <WatchState setUp={setUp} subjects={subjects} newAlerts={status === 'ready' ? newAlerts.length : 0} />
+      <WatchState
+        setUp={setUp}
+        subjects={subjects}
+        newAlerts={status === 'ready' ? newAlerts.length : 0}
+        serverSaved={sendsToServer(config.apiUrl, processingMode)}
+      />
       <WaysToWatch setUp={setUp} subjects={subjects} />
       <SinceYouLastLooked />
     </main>

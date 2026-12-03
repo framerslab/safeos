@@ -1548,6 +1548,7 @@ html.reduce-motion .home-run__frame[data-loading='true']::after {
   place-items: center;
   min-width: 44px;
   min-inline-size: 4.4em;
+  white-space: nowrap;
   min-height: 44px;
   padding-inline: 12px;
   color: var(--color-steel-50);
@@ -1571,7 +1572,7 @@ html.reduce-motion .home-run__frame[data-loading='true']::after {
   outline-offset: 2px;
 }
 
-/* Under each frame, the run's title on the left and its call into setup at
+/* Under each frame, the run's title on the left and its start call at
    the right edge, each on one line. When the row is too short for both, as at
    320 px, at 1280 px or at a large text size, the call stands whole on the
    line under the title, still at the right edge. Each line is 44 px tall, so

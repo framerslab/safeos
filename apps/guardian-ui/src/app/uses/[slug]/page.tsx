@@ -6,7 +6,7 @@
  * first under the h1, with its main limit under it; the app's own screen at
  * work (a recorded run, or a capture of the page); how to set it up, under a
  * heading in the words people search; what it cannot do; that use's
- * questions; links to read more; and the use's way into setup. A shared link
+ * questions; links to read more; and the use's start call, which opens the dashboard with its way. A shared link
  * shows the use's own card. The words are lib/use-words'; the pages are in
  * the home page's look.
  *

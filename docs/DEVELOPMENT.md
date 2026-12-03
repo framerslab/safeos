@@ -658,8 +658,8 @@ When `/setup/` is among the routes, both versions also capture setup with the
 camera refused (`setup-camera-refused-<width>-<look>.png`): the two-step setup
 names the block on its first step, the earlier six-step setup on its camera step
 after a request. Both versions also capture the page setup's last key opens
-from `/setup/?next=lost-found` (Watch for your lost pet) and `/setup/?next=monitor`
-(Start watching) at 390 and 1280 px in both looks
+from `/setup/?next=lost-found` and `/setup/?next=monitor` (setup's addresses
+for Lost and Found and for Motion and sound) at 390 and 1280 px in both looks
 (`setup-end-<way>-<width>-<look>.png`), and step 2 with that key before it is
 pressed (`setup-key-<way>-<width>-<look>.png`). For the pull request's own build the job **Walk setup** walks
 setup's two steps (`apps/guardian-ui/scripts/setup-checks.mjs` runs the setup
@@ -931,9 +931,12 @@ Found, then Watching. Under 768 px the players stack, Lost and Found on top;
 from 768 px they stand side by side, Lost and Found on the left, under the
 words and the start key; from 1280 px they stand beside the words. Each player
 plays its own recording, muted and looping, once a quarter of it is in view
-and the page shows, and holds its frame otherwise. Its Play or Pause key sits
-at the top left of its frame (44 px or more), above the recording and never
-over it, named "Play Lost and Found", "Pause Watching" and so on. Every corner
+and the page shows, and holds its frame otherwise. Its Play example or Pause
+key sits at the top left of its frame (44 px or more), above the recording and
+never over it. "Play example" is named with its words whole, then the
+example it plays ("Play example: Lost and Found", "Play example: Watching"),
+so a person who says the words on the key reaches it; "Pause" is named for
+the run ("Pause Watching"). Every corner
 of both recordings shows words in some frame (Lost and Found's "Watch for" and
 "Mute alerts" in its first two seconds, Watching's "Alerts" from its alert on,
 words at both feet), and the recorder keeps the word boxes of the held moment
@@ -943,7 +946,7 @@ clear. Under reduced motion, Save-Data, 2g and slow-2g each player shows
 its poster and plays only on its key. A recording that does not load keeps its
 picture and says so under its frame; its key loads it again.
 
-Under each frame the player's title stands on the left and its call into setup
+Under each frame the player's title stands on the left and its start call
 at the frame's right edge: "Lost and Found" with "Watch for your lost pet",
 "Watching" with "Start watching". Each stays on one line. When the row is too
 short for both, as for Lost and Found at 320, 360, 768, 1280 and 1440 px, the
@@ -954,12 +957,33 @@ The caption follows; each poster and video is named by what its poster shows
 (`HOME_RUN_ALT` in `src/lib/home-runs.ts`), apart from the caption. The
 sentence "To get an alert when a person or one of 10 kinds of animal comes
 into view, set up People or Wildlife." with its two links sits once, under
-both players. The calls' addresses are setup's own, `/setup/?next=lost-found`,
-`/setup/?next=monitor`, `/setup/?next=security` and `/setup/?next=wildlife`,
-in the served HTML and the same on every device:
-setup opens with the way named and ends on the dashboard, whose Start watching
-uses that way, and sends a device whose setup is done straight on to the
-dashboard with that way for its Start watching.
+both players. Each call opens the dashboard, the app's hub, with its way:
+`/dashboard/?way=lost-found`, `/dashboard/?way=monitor`,
+`/dashboard/?way=security` and `/dashboard/?way=wildlife` (`startHref` in
+`src/lib/app-routes.ts`), in the served HTML and the same on every device.
+The use cards' and use pages' keys do the same, in the same words on every
+device (`UseStartLink`), and the three for Motion and sound also name their
+answer (`&use=baby`, `&use=pet`, `&use=elderly`). The dashboard takes the query
+out of the address as it opens, with no reload, and remembers the way for its
+Start watching (`takeStartWay` in `src/lib/start-watch.ts`; a refused write
+is held for the visit). A named use waits in the tab's session storage until
+a press records it, so a reload before the press keeps it, and a call that
+names no use clears it. Its line names the way on every device.
+On a device whose setup is not done its key also reads Start watching and
+does setup's camera step there (`src/components/dashboard/FirstStart.tsx`):
+it asks for the camera and the microphone with setup's own request, saves
+setup with the answer that fits the way (A lost pet for Lost and Found; the
+named use, else the device's use, else An empty place for People and
+Wildlife and A pet for Motion and sound), then starts the way as Start
+watching does on a set-up device. A refusal or a camera that does not start
+says setup's sentence for it, the key reads Try again, and Open setup opens
+`/setup/?next=<way>`. A second press while the browser asks is let go.
+Under the statement it says where the picture goes, as setup's camera step
+does (`src/lib/picture-line.ts`), and, when the answer it records is A baby
+or An elderly relative, what setup says with that answer (`UseSafety` in
+`src/components/setup/UseChoice.tsx`): for A baby its statement with the
+safe-sleep and cord guidance, for An elderly relative the line on asking
+another adult. Setup stays at `/setup/` and ends on the dashboard.
 
 The pull request's capture walks the players (`scripts/home-run-checks.mjs`):
 both play at once on a desktop screen and one player's key pauses that player
@@ -985,9 +1009,16 @@ covers its recording and that each plays its own recording in view (`home-both-d
 at the bold weight with a 2 px underline in the look's green, on its title's
 row or the line under it, under its frame, the People and Wildlife sentence under both players in
 the caption's tone with a 44 px target on each link, and no sideways scroll. It presses each
-link on a fresh device, which opens setup with its way in the address, and on
-a device whose setup is done, which ends on the dashboard with the call's way
-named in its start line. With scripts off the titles, captions, posters, links and the sentence
+link on a fresh device and on a device whose setup is done: each opens the
+dashboard, the query leaves the address, the start line names the call's way
+and the key reads Start watching. The app walk (`scripts/app-checks.mjs`)
+presses each call on a fresh device with its own camera: the key asks for the
+camera and the microphone, saves setup and opens the way's page; it saves
+the dashboard after "Watch for your lost pet" and "Start watching" as
+`call-dashboard-<way>-<width>-<look>.png` at 390 and 1280 px in both looks,
+and opens the nap's call (`/dashboard/?way=monitor&use=baby`) on a fresh device,
+checks setup's notice for A baby under the statement with its two links, and
+saves it as `call-dashboard-nap-<width>-<look>.png`. With scripts off the titles, captions, posters, links and the sentence
 show as served. It saves the players with their calls as
 `home-calls-<width>-<look>.png` at 390 and 1280 px.
 

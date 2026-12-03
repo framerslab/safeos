@@ -49,9 +49,9 @@ async function decoded(page, region, id, file) {
 }
 
 const uses = [
-  ['Set it up for a nap', 'monitor'],
-  ['Set it up for your pet', 'monitor'],
-  ['Set it up together', 'monitor'],
+  ['Set it up for a nap', 'monitor&use=baby'],
+  ['Set it up for your pet', 'monitor&use=pet'],
+  ['Set it up together', 'monitor&use=elderly'],
   ['Set it up for a lost pet', 'lost-found'],
   ['Set it up for wildlife', 'wildlife'],
 ];
@@ -111,7 +111,7 @@ try {
           assert.equal(await section.locator('details').count(), 6, 'Published disclosure count');
           for (const [label, way] of uses) {
             const key = page.locator('#uses').getByRole('link', { name: label, exact: true });
-            assert.equal(await key.getAttribute('href', { timeout: 5_000 }), `/setup/?next=${way}`, label);
+            assert.equal(await key.getAttribute('href', { timeout: 5_000 }), `/dashboard/?way=${way}`, label);
           }
           const setup = page.locator('.home-first').getByRole('link', { name: 'Start setup', exact: true });
           assert.equal(await setup.getAttribute('href', { timeout: 5_000 }), '/setup/');

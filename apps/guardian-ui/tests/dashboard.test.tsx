@@ -4,8 +4,8 @@
  *
  * One main holds whether this device is watching and its one key, the four
  * ways to watch and the alerts since the person last looked, in that order.
- * A device whose setup is not done sees the same page, with Start setup as
- * its one key and rows that open setup with their way named; a setup record
+ * A device whose setup is not done sees the same page, with Start watching
+ * as its one key and rows that open setup with their way named; a setup record
  * that cannot be read counts as no setup. The saved pets are read once and
  * given to the line and the rows, and the key's place is held until they
  * are. Nothing opens over the page, and a browser that refuses this site's
@@ -61,6 +61,7 @@ jest.mock('@/lib/device-alerts', () => ({
 jest.mock('@/lib/browser-asks', () => ({
   useCameraAsk: () => 'granted',
   useNotificationAsk: () => ({ ask: 'granted', request: async () => undefined }),
+  cameraAskNow: async () => 'not-asked',
 }));
 
 jest.mock('@/lib/short-lived-storage', () => ({
@@ -97,7 +98,7 @@ jest.mock('@/stores/onboarding-store', () => {
 
 const { canSkipOnboarding: storeReading } = jest.requireActual<typeof import('@/stores/onboarding-store')>('@/stores/onboarding-store');
 
-const BEFORE_SETUP = 'Set up this device first. Setup asks for the camera and the microphone.';
+const BEFORE_SETUP = 'Start watching uses Motion and sound.';
 
 const savedSubjects = jest.mocked(getAllSubjectProfiles);
 const deviceAlerts = jest.mocked(useDeviceAlerts);
@@ -177,6 +178,7 @@ beforeEach(() => {
   })) as unknown as typeof window.matchMedia;
   localStorage.clear();
   forgetVisit();
+  Object.defineProperty(navigator, 'mediaDevices', { configurable: true, value: { getUserMedia: jest.fn() } });
   setupReading.mockImplementation(storeReading);
   useOnboardingStore.getState().reset();
   finishSetup();
@@ -210,11 +212,12 @@ it('puts the watching state, the ways and the alerts in that order inside one ma
   expect(screen.getAllByRole('heading', { level: 2 }).map((heading) => words(heading))).toEqual(['Ways to watch', 'Since you last looked']);
 });
 
-it('shows a new device the dashboard itself, with Start setup and rows that open setup', async () => {
+it('shows a new device the dashboard itself, with Start watching and rows that open setup', async () => {
   newDevice();
   await shown();
   expect(words(line())).toBe(BEFORE_SETUP);
-  expect(bare(screen.getByRole('link', { name: 'Start setup' }).getAttribute('href'))).toBe('/setup');
+  expect(screen.getByRole('button', { name: 'Start watching' })).toBeTruthy();
+  expect(screen.queryByRole('link', { name: 'Start setup' })).toBeNull();
   expect(rows().map((row) => bare(row.getAttribute('href')))).toEqual([
     '/setup?next=monitor',
     '/setup?next=lost-found',
@@ -231,8 +234,8 @@ it('counts a setup record that cannot be read as no setup', async () => {
     throw new Error('damaged');
   });
   await shown();
-  expect(screen.getByRole('link', { name: 'Start setup' })).toBeTruthy();
-  expect(screen.queryByRole('button', { name: 'Start watching' })).toBeNull();
+  expect(screen.getByRole('button', { name: 'Start watching' })).toBeTruthy();
+  expect(screen.queryByRole('link', { name: 'Start setup' })).toBeNull();
   expect(words(line())).toBe(BEFORE_SETUP);
 });
 
@@ -351,7 +354,7 @@ it("shows a new device's state, with no error, when the browser refuses its stor
     expect(() => localStorage.getItem('safeos-last-way')).toThrow();
     expect(() => render(<Dashboard />)).not.toThrow();
     await act(async () => {});
-    expect(screen.getByRole('link', { name: 'Start setup' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Start watching' })).toBeTruthy();
     expect(words(line())).toBe(BEFORE_SETUP);
     expect(rows().map((row) => words(row.querySelector('.way__name')))).toEqual(['Motion and sound', 'Lost and Found', 'People', 'Wildlife']);
   } finally {
