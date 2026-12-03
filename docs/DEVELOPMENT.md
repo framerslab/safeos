@@ -966,7 +966,7 @@ watching does on a set-up device. A refusal or a camera that does not start
 says setup's sentence for it, the key reads Try again, and Open setup opens
 `/setup/?next=<way>`. Under the statement it says where the picture goes, as
 setup's camera step does (`src/lib/picture-line.ts`). Setup stays at
-`/setup/` and still ends on the dashboard.
+`/setup/` and ends on the dashboard.
 
 The pull request's capture walks the players (`scripts/home-run-checks.mjs`):
 both play at once on a desktop screen and one player's key pauses that player
