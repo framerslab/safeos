@@ -64,7 +64,7 @@ const cards: DetectionCard[] = [
     title: 'Wildlife',
     tags: ['COCO-SSD on TensorFlow.js', <>{modelSize}, after you agree</>],
     glyph: <HomeBirdGlyph />,
-    summary: <>It alerts on <Num>{COCO_ANIMAL_CLASSES.length}</Num> kinds of animal: {animals}. It saves a picture of each sighting in this browser and has no name for any other animal.</>,
+    summary: <>It alerts on <Num>{COCO_ANIMAL_CLASSES.length}</Num> kinds of animal: {animals}. It has no name for any other animal, and a sighting keeps its picture in this browser while Keep alert pictures is on.</>,
     details: [
       'It runs the same model as People, once a second at most, after its own motion check.',
     ],

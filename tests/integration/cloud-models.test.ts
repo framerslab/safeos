@@ -4,7 +4,7 @@ import { boundary, image, startPipeline } from '../helpers/pipeline.js';
 it.each([
   ['anthropic', 'ANTHROPIC_API_KEY', 'claude-haiku-5-5'],
   ['openai', 'OPENAI_API_KEY', 'gpt-5.6-terra'],
-  ['openrouter', 'OPENROUTER_API_KEY', 'google/gemini-2.5-flash'],
+  ['openrouter', 'OPENROUTER_API_KEY', 'google/gemini-3.8-flash'],
 ] as const)('uses a current vision model for %s through the worker', async (provider, key, model) => {
   const p = await startPipeline();
   try {

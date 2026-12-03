@@ -290,7 +290,7 @@ console.log('Previously unopened Wildlife page starts and responds offline.');`}
       <StorageTable />
 
       <p>
-        The limits are in the code that writes each store. People keeps {N.maxPeoplePictures} pictures (
+        The limits are in the code that writes each store. People keeps {N.maxPeoplePictures} alerts (
         <Code file="~/src/lib/client-db.ts" from={2211} to={2247} />), and Wildlife keeps {N.maxWildlife} sightings with
         their pictures (<Code file="~/src/stores/animal-alert-store.ts" from={60} to={66} />,{' '}
         <Code file="~/src/stores/animal-alert-store.ts" from={250} to={254} />).

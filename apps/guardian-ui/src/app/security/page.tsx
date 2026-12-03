@@ -28,6 +28,8 @@ import {
 import { useSecurityStore, createIntrusionFrame } from '../../stores/security-store';
 import { getPersonDetector, PersonDetectionResult, calculatePersonChange, DEFAULT_DETECTOR_CONFIG } from '../../lib/person-detection';
 import { mapLiveBox } from '../../lib/alert-pictures/rules';
+import { keptFrame, startPictureWatch, stopPictureWatch } from '../../lib/alert-pictures/keeper';
+import { useAlertPicturesStore } from '../../stores/alert-pictures-store';
 import { startSecurityAlert, stopSecurityAlert } from '../../lib/tts-alerts';
 import { deleteIntrusionFrame, saveIntrusionFrame, type IntrusionFrameDB } from '../../lib/client-db';
 import { keepWatchTimes, rememberWay, watchEnded, watchStarted } from '../../lib/watch-session';
@@ -315,6 +317,8 @@ export default function SecurityPage() {
   }));
   const previousCountRef = useRef(0);
   const alertActiveRef = useRef(false);
+  // With Keep alert pictures off the check takes no picture of the frame.
+  const keepPictures = useAlertPicturesStore((state) => state.keep);
 
   // Keep detector config in sync with settings
   useEffect(() => {
@@ -322,9 +326,9 @@ export default function SecurityPage() {
       confidenceThreshold: settings.confidenceThreshold,
       motionThreshold: settings.motionThreshold,
       minDetectionInterval: settings.detectionInterval,
-      captureFrames: true,
+      captureFrames: keepPictures,
     });
-  }, [settings.confidenceThreshold, settings.motionThreshold, settings.detectionInterval]);
+  }, [settings.confidenceThreshold, settings.motionThreshold, settings.detectionInterval, keepPictures]);
 
   // Initialize frame processing only after the agreed model is ready.
   useEffect(() => {
@@ -367,9 +371,10 @@ export default function SecurityPage() {
       return;
     }
 
-    // Create intrusion frame
+    // The alert keeps its picture only where Keep alert pictures says so at the alert, as every
+    // way's alerts do; its time and count are kept either way.
     const intrusionFrame = createIntrusionFrame(
-      result.frameData || '',
+      keptFrame(result.frameData) ?? '',
       result.personCount,
       settings.allowedPersons,
       result.detections.map(d => ({
@@ -496,6 +501,13 @@ export default function SecurityPage() {
   // This effect's end is the watch's one end, whatever stopped it: Stop,
   // Stop alert, the key pressed during the wait, another tab, or leaving the page.
   const watchOn = armingState !== 'disarmed';
+  // At each start the picture store is tried and pictures past their age are deleted, then every
+  // minute while the watch runs, as on every way's watch.
+  useEffect(() => {
+    if (!watchOn) return;
+    void startPictureWatch();
+    return stopPictureWatch;
+  }, [watchOn]);
   useEffect(() => {
     if (!watchOn) return;
     rememberWay('security');

@@ -74,7 +74,7 @@ function structuredData() {
       'Motion and loud-sound alerts from the camera and microphone of a phone, tablet or laptop, or a USB webcam',
       `Stillness alerts after a time you set, from ${STILLNESS_ALERT_MIN_MINUTES} to ${STILLNESS_ALERT_MAX_MINUTES} minutes`,
       'People: an alert when someone comes into view, from an object-detection model that runs in the browser',
-      `Wildlife: an alert and a saved picture for ${COCO_ANIMAL_CLASSES.length} kinds of animal: ${ANIMALS}`,
+      `Wildlife: an alert for ${COCO_ANIMAL_CLASSES.length} kinds of animal: ${ANIMALS}`,
       'An alert sound, a notification if the browser allows it and a History entry on the device that watches',
       'Motion and sound and Lost and Found with no connection once the browser has saved the app; People and Wildlife once their model is saved',
     ],

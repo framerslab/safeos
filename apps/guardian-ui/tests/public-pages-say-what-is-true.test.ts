@@ -375,12 +375,21 @@ const UNBACKED_CLAIMS: Phrase[] = [
   // Privacy: GitHub Pages logs each visitor's IP address
   { pattern: /nothing about you is collected|We collect nothing/i, why: 'the host logs each visitor\'s IP address' },
   // Storage: Wildlife keeps its sightings with their pictures in localStorage
-  // (stores/animal-alert-store.ts); People's frames (stores/security-store.ts and
+  // (stores/animal-alert-store.ts); People's alerts (stores/security-store.ts and
   // client-db.ts) and the pets (stores/lost-found-store.ts and client-db.ts) are
-  // in both localStorage and IndexedDB.
+  // in both localStorage and IndexedDB, and People's pictures in IndexedDB only.
   {
     pattern: /saved frames[^.]{0,100}\b(in|to) (its |(your|the) browser(\\?'|&apos;|’)s )?\[?IndexedDB/i,
-    why: 'Wildlife keeps its sightings and their pictures in localStorage; People\'s frames and the pets are in localStorage and IndexedDB',
+    why: 'Wildlife keeps its sightings and their pictures in localStorage; People\'s alerts and the pets are in localStorage and IndexedDB, People\'s pictures in IndexedDB',
+  },
+  // Keep alert pictures: a People alert and a Wildlife sighting keep their
+  // picture only while the switch is on (keptFrame in lib/alert-pictures/keeper.ts,
+  // read by app/security/page.tsx and app/wildlife/page.tsx); People's copy in
+  // localStorage keeps no picture (stores/security-store.ts partialize).
+  {
+    pattern:
+      /\ba picture of each sighting|an alert and a saved picture|Each alert saves a picture|\bsaves? frames\b|People(\\?'|&apos;|’)s frames|People keeps \{[^}]*\} pictures|\} People pictures/i,
+    why: 'a People alert and a Wildlife sighting keep their picture only with Keep alert pictures on (keeper.ts keptFrame), and People keeps its pictures in IndexedDB only: say so',
   },
   // The security policy: src/api/server.ts, src/auth/email-auth.ts,
   // src/api/routes/auth.ts and src/components/BackendSettings.tsx

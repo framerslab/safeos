@@ -279,7 +279,7 @@ providers are tried in this order:
 
 | Provider | Model | Provider reference |
 | --- | --- | --- |
-| OpenRouter | `google/gemini-2.5-flash` | [Current model catalog](https://openrouter.ai/api/v1/models) |
+| OpenRouter | `google/gemini-3.8-flash` | [Current model catalog](https://openrouter.ai/api/v1/models) |
 | OpenAI | `gpt-5.6-terra` | [Model and supported endpoints](https://developers.openai.com/api/docs/models/gpt-5.6-terra) |
 | Anthropic | `claude-haiku-5-5` | [Current models](https://platform.claude.com/docs/en/models/overview) |
 

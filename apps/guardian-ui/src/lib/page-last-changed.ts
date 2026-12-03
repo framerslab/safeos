@@ -17,18 +17,18 @@ import { USES, USES_PATH } from './uses';
  * to the UTC day of the commit (tests/sitemap-articles.test.ts reads the
  * history).
  */
-export const USES_LAST_CHANGED = '2026-12-02';
+export const USES_LAST_CHANGED = '2026-12-03';
 
 export const PAGE_LAST_CHANGED: Record<string, string> = {
   ...Object.fromEntries([USES_PATH, ...USES.map(({ path }) => path)].map((path) => [path.replace(/\/$/, ''), USES_LAST_CHANGED])),
-  '/': '2026-12-02',
+  '/': '2026-12-03',
   '/how-it-works': '2026-12-02',
   '/about': '2026-12-02',
-  '/faq': '2026-12-01',
+  '/faq': '2026-12-03',
   '/help': '2026-11-27',
-  '/tutorials': '2026-12-02',
+  '/tutorials': '2026-12-03',
   '/blog': '2026-12-02',
-  '/privacy': '2026-11-28',
+  '/privacy': '2026-12-02',
   '/terms': '2026-11-13',
   '/help/integrations': '2026-12-02',
   '/help/integrations/telegram': '2026-11-13',
@@ -39,10 +39,10 @@ export const PAGE_LAST_CHANGED: Record<string, string> = {
   '/blog/object-detection-in-the-browser': '2026-12-01',
   '/blog/webcam-motion-detection-javascript': '2026-12-01',
   '/blog/image-similarity-by-colour-and-edges': '2026-12-02',
-  '/blog/how-a-pwa-works-offline': '2026-12-02',
+  '/blog/how-a-pwa-works-offline': '2026-12-03',
   '/blog/self-hosted-camera-ai-ollama': '2026-12-02',
   '/blog/playwright-fake-camera-ci': '2026-12-02',
-  '/blog/how-safeos-guardian-works': '2026-12-02',
+  '/blog/how-safeos-guardian-works': '2026-12-03',
 };
 
 /** The day the home page's own files last changed, as YYYY-MM-DD. */

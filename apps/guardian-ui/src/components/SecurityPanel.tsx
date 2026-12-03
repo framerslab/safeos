@@ -661,8 +661,8 @@ export function SecurityPanel({ className = '', onTrigger, armBlockedReason, gua
         {settings.alertMode === 'silent' && (
           <div className="p-4 bg-blue-500/10 border border-blue-500/30 rounded-lg">
             <p className="type-body text-blue-300">
-              <strong>Silent Mode:</strong> Each alert saves a picture, with no siren, voice, flash or notification.
-              The History key shows the pictures.
+              <strong>Silent Mode:</strong> No siren, voice, flash or notification. Each alert is saved with its time,
+              and with a picture while Keep alert pictures is on. The History key shows the alerts.
             </p>
           </div>
         )}
