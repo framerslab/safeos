@@ -961,6 +961,7 @@ html[data-app-started='true'] .dash-state[data-read='no'] .dash-heading {
 .dash-new,
 .dash-line,
 .dash-statement,
+.dash-picture-line,
 .dash-loading,
 .dash-problem {
   margin: 0;
@@ -992,7 +993,8 @@ html[data-app-started='true'] .dash-state[data-read='no'] .dash-heading {
   flex: none;
 }
 
-.dash-statement {
+.dash-statement,
+.dash-picture-line {
   margin-top: 12px;
   text-wrap: pretty;
 }
@@ -1001,6 +1003,7 @@ html[data-app-started='true'] .dash-state[data-read='no'] .dash-heading {
   .dash-line,
   .dash-problem,
   .dash-statement,
+  .dash-picture-line,
   .dash-new {
     max-width: 40rem;
   }

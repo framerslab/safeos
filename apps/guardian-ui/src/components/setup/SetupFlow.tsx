@@ -26,8 +26,9 @@ import { useCameraRequest } from '@/lib/use-camera-request';
 import { FINISH_HREF, useFinish } from '@/lib/use-finish';
 import { useSavedLostFound, useSavedUse, useSetupState } from '@/lib/use-setup-done';
 import { pathBefore } from '@/lib/visit-trail';
+import { sendsToServer } from '@/lib/picture-line';
 import { useCameraStore } from '@/stores/camera-store';
-import { useSettingsStore, type ProcessingMode } from '@/stores/settings-store';
+import { useSettingsStore } from '@/stores/settings-store';
 import { useWatchSettings } from '@/stores/watch-settings';
 import { CameraStep } from './CameraStep';
 import { LastKey } from './LastKey';
@@ -35,10 +36,7 @@ import { PlaceCheck } from './PlaceCheck';
 import { StepFrame, StepHeading } from './StepFrame';
 import { UseChoice } from './UseChoice';
 
-/** A device sends the picture to its own server while it watches only with a server saved and a setting that processes there. */
-export function sendsToServer(apiUrl: string, processingMode: ProcessingMode): boolean {
-  return apiUrl.trim() !== '' && processingMode !== 'local';
-}
+export { sendsToServer };
 
 interface Address {
   again: boolean;

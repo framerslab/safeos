@@ -3,7 +3,8 @@
  *
  * The dashboard's first part: whether this device is watching, the way Start
  * watching uses and when the last watch ended, what stands in a watch's way
- * with its fix, one key, and the statement of what SafeOS does not replace.
+ * with its fix, one key, and the statement of what SafeOS does not replace,
+ * with where the picture goes under it before setup, as setup's camera step.
  * A start call's way (/dashboard/?way=<way>) is taken as the page opens: it
  * becomes the way the line names and Start watching uses, on every device,
  * and leaves the address. Before setup the key reads Start watching too and
@@ -36,6 +37,7 @@ import { startAddress, startChoice, startLine, startWatch, takeStartWay, type St
 import { useOtherTabWatch } from '@/lib/tab-channel';
 import type { SetupUse } from '@/lib/setup-steps';
 import { readLastWay, readWatchSession, type LastWay, type WatchSession } from '@/lib/watch-session';
+import { pictureLine } from '@/lib/picture-line';
 import { CameraFrame, ProblemMark } from './Drawn';
 import { FirstStart } from './FirstStart';
 
@@ -46,6 +48,8 @@ export interface WatchStateProps {
   subjects: SubjectProfileDB[] | null;
   /** How many alerts are new; the sentence shows above 0. */
   newAlerts: number;
+  /** This device sends the picture to its own server while it watches; said before setup, as setup's camera step says it. */
+  serverSaved?: boolean;
 }
 
 type CameraProblem = 'blocked' | 'in-use' | 'failed';
@@ -67,7 +71,7 @@ function Problem({ children }: { children: ReactNode }) {
   );
 }
 
-export function WatchState({ setUp, subjects, newAlerts }: WatchStateProps) {
+export function WatchState({ setUp, subjects, newAlerts, serverSaved = false }: WatchStateProps) {
   const read = setUp !== null && subjects !== null;
   const router = useRouter();
   const otherWatching = useOtherTabWatch();
@@ -287,6 +291,8 @@ export function WatchState({ setUp, subjects, newAlerts }: WatchStateProps) {
       <p className="dash-statement">
         <Brand>SafeOS</Brand> adds an alert. It does not replace a person nearby. A phone or a browser can sleep, lose power or drop the camera, so stay within reach.
       </p>
+      {/* Before setup the key does setup's camera step, which closes on where the picture goes. */}
+      {read && setUp === false && <p className="dash-picture-line">{pictureLine(serverSaved)}</p>}
       {dialog}
     </section>
   );

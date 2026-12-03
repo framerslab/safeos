@@ -5339,6 +5339,7 @@ export async function checkApp(browser, baseUrl, outDir) {
         key: key ? `${key.tagName} ${words(key)}` : null,
         footerSetup: [...document.querySelectorAll('.app-shell__footer a')].some((a) => words(a) === 'Start setup'),
         statement: words(document.querySelector('.dash-statement')),
+        picture: words(document.querySelector('.dash-statement + .dash-picture-line')),
         rows: [...document.querySelectorAll('section.ways li.way')].map((li) => words(li.querySelector('.way__name'))),
         squares: document.querySelectorAll('section.ways .way__square').length,
         since: words(document.querySelector('section.since .since__empty')),
@@ -5350,6 +5351,7 @@ export async function checkApp(browser, baseUrl, outDir) {
     check(seen.setup === null, `${when}the dashboard offers Start setup to ${seen.setup}`);
     check(seen.footerSetup, `${when}the footer does not offer Start setup`);
     check(seen.statement === plain(STATEMENT), `${when}the statement reads "${seen.statement}"`);
+    check(seen.picture === 'The picture stays on this device.', `${when}under the statement the dashboard says "${seen.picture}", not where the picture goes`);
     check(seen.rows.join(', ') === WAY_ROWS.join(', '), `${when}the rows read ${seen.rows.join(', ')}`);
     check(seen.squares === 0, `${when}${seen.squares} rows hold a square`);
     check(seen.since === NOTHING_NEW, `${when}the part below reads "${seen.since}"`);
