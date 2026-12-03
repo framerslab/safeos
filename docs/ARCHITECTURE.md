@@ -430,7 +430,7 @@ Server you run (frames from Motion and sound, in a processing mode that uses it)
       |
       v (only when Ollama is down or its analysis fails, and a key is set)
   Cloud, in this order until one answers (src/lib/analysis/cloud-fallback.ts):
-          google/gemini-2.5-flash via OpenRouter
+          google/gemini-3.8-flash via OpenRouter
           gpt-5.6-terra via OpenAI
           claude-haiku-5-5 via Anthropic
 ```

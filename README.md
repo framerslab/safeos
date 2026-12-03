@@ -152,7 +152,7 @@ In a processing mode that uses the server, the monitor sends camera frames to th
 
 When Ollama is down or its analysis of a frame fails, the API server sends that frame to the cloud providers with a key in `.env`, one after another in this order, until one answers; a frame can therefore reach more than one provider when the first fails ([`src/lib/analysis/cloud-fallback.ts`](src/lib/analysis/cloud-fallback.ts)):
 
-- `google/gemini-2.5-flash` via [OpenRouter](https://openrouter.ai) (`OPENROUTER_API_KEY`)
+- `google/gemini-3.8-flash` via [OpenRouter](https://openrouter.ai) (`OPENROUTER_API_KEY`)
 - `gpt-5.6-terra` via [OpenAI](https://platform.openai.com) (`OPENAI_API_KEY`)
 - `claude-haiku-5-5` via [Anthropic](https://www.anthropic.com) (`ANTHROPIC_API_KEY`)
 
