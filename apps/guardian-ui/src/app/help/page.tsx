@@ -142,7 +142,7 @@ const faqs: FAQItem[] = [
   {
     category: 'technical',
     question: 'Why does it need camera/microphone access?',
-    answer: 'Camera access is needed to monitor visual activity. Microphone access enables sound-level alerts. Setup asks for both together. All processing happens in your browser.',
+    answer: 'Camera access is needed to monitor visual activity. Microphone access enables sound-level alerts. Setup asks for both together, as does Start watching on the dashboard of a device whose setup is not done. All processing happens in your browser.',
   },
   {
     category: 'technical',
