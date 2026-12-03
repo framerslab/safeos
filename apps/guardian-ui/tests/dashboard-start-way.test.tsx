@@ -25,6 +25,7 @@ import { startWatch } from '@/lib/start-watch';
 import { forgetVisit } from '@/lib/visit-store';
 import { readLastWay, rememberWay } from '@/lib/watch-session';
 import { useOnboardingStore } from '@/stores/onboarding-store';
+import { useSettingsStore } from '@/stores/settings-store';
 
 const words = (element: Element | null | undefined) =>
   (element?.textContent || '').replace(/’/g, "'").replace(/ /g, ' ').replace(/\s+/g, ' ').trim();
@@ -71,8 +72,10 @@ jest.mock('@/lib/tab-channel', () => ({
   releaseStart: jest.fn(),
 }));
 
+// The server this device has saved: none unless a test names one.
+let mockApiUrl = '';
 jest.mock('@/contexts/BackendStatusContext', () => ({
-  useBackendStatus: () => ({ status: { api: 'disconnected', ollama: 'disconnected' }, config: { apiUrl: '', wsUrl: '' } }),
+  useBackendStatus: () => ({ status: { api: 'disconnected', ollama: 'disconnected' }, config: { apiUrl: mockApiUrl, wsUrl: '' } }),
 }));
 
 jest.mock('@/lib/websocket', () => ({
@@ -100,6 +103,8 @@ const LOST_FOUND = "Start watching uses Lost and Found. Add your pet's photos fi
 const MOTION = 'Start watching uses Motion and sound.';
 const PEOPLE = 'Start watching uses People.';
 const WILDLIFE = 'Start watching uses Wildlife.';
+const STAYS = 'The picture stays on this device.';
+const SENT = 'This device sends the picture to your own server while it watches.';
 const BLOCKED = "The camera is blocked for safeos.sh in this browser. Allow it in the site's settings, then press Try again.";
 
 const LINES: ReadonlyArray<[string, string]> = [
@@ -176,6 +181,8 @@ beforeEach(() => {
   localStorage.clear();
   forgetVisit();
   useOnboardingStore.getState().reset();
+  useSettingsStore.getState().resetToDefaults();
+  mockApiUrl = '';
   mockPush.mockReset();
   mockReplace.mockReset();
   savedSubjects.mockReset().mockResolvedValue([]);
@@ -211,6 +218,8 @@ describe('the way a start call names', () => {
     expect(readLastWay()).toEqual({ way });
     expect(window.location.search).toBe('');
     expect(screen.getByRole('button', { name: 'Start watching' })).toBeTruthy();
+    // Setup said where the picture goes; a set-up device's dashboard does not repeat it.
+    expect(state().querySelector('p.dash-picture-line')).toBeNull();
   });
 
   it('keeps the pet Lost and Found last watched when its call opens the dashboard', async () => {
@@ -275,7 +284,19 @@ describe("a new device's key", () => {
     expect(words(state().querySelector('p.dash-statement'))).toBe(
       'SafeOS adds an alert. It does not replace a person nearby. A phone or a browser can sleep, lose power or drop the camera, so stay within reach.'
     );
+    // Where the picture goes, as setup's camera step says it under the statement.
+    const statement = state().querySelector('p.dash-statement');
+    expect(statement?.nextElementSibling?.matches('p.dash-picture-line')).toBe(true);
+    expect(words(state().querySelector('p.dash-picture-line'))).toBe(STAYS);
     expect(getUserMedia).not.toHaveBeenCalled();
+  });
+
+  it('says the picture goes to the server saved while the setting processes there, as setup does', async () => {
+    mockApiUrl = 'https://server.example';
+    useSettingsStore.getState().updateGlobalSettings({ processingMode: 'hybrid' });
+    opened('/dashboard/?way=monitor');
+    await shown();
+    expect(words(state().querySelector('p.dash-picture-line'))).toBe(SENT);
   });
 
   it('asks for the camera and the microphone, records A lost pet, and opens Lost and Found to add the photos', async () => {
