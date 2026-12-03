@@ -26,7 +26,7 @@ export interface CloudAnalysisResult {
 
 const ANTHROPIC_MODEL = 'claude-haiku-5-5';
 const OPENAI_MODEL = 'gpt-5.6-terra';
-const OPENROUTER_MODEL = 'google/gemini-2.5-flash';
+const OPENROUTER_MODEL = 'google/gemini-3.8-flash';
 
 // =============================================================================
 // Clients
@@ -117,7 +117,9 @@ async function analyzeWithOpenRouter(
   const base64Data = imageBase64.replace(/^data:image\/\w+;base64,/, '');
   const imageUrl = `data:image/jpeg;base64,${base64Data}`;
 
-  const response = await client.chat.completions.create({
+  const request: OpenAI.ChatCompletionCreateParamsNonStreaming & {
+    reasoning: { effort: 'low' };
+  } = {
     model: OPENROUTER_MODEL,
     messages: [
       {
@@ -128,8 +130,11 @@ async function analyzeWithOpenRouter(
         ],
       },
     ],
-    max_tokens: 500,
-  });
+    // Gemini 3.8 Flash counts required reasoning against this output budget.
+    reasoning: { effort: 'low' },
+    max_tokens: 4096,
+  };
+  const response = await client.chat.completions.create(request);
 
   return {
     content: response.choices[0]?.message?.content || '',
