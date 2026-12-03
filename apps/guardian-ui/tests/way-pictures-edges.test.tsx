@@ -12,7 +12,7 @@
 import './helpers/browser-data';
 import { renderHook, waitFor } from '@testing-library/react';
 import {
-  countIntrusionPictures, deleteIntrusionFrame, dropIntrusionPictures, getIntrusionFrame, saveAlertPicture, saveIntrusionFrame,
+  countIntrusionPictures, countKeptAlertPictures, deleteIntrusionFrame, dropIntrusionPictures, getIntrusionFrame, saveAlertPicture, saveIntrusionFrame,
   type IntrusionFrameDB,
 } from '@/lib/client-db';
 import { deleteAllPictures, useKeptCount } from '@/lib/alert-pictures/keeper';
@@ -22,8 +22,13 @@ import { useAlertPicturesStore } from '@/stores/alert-pictures-store';
 import { DEFAULT_ANIMAL_SETTINGS, useAnimalAlertStore } from '@/stores/animal-alert-store';
 import { useSecurityStore } from '@/stores/security-store';
 
-jest.mock('@/lib/client-db', () => ({ ...jest.requireActual('@/lib/client-db'), countIntrusionPictures: jest.fn() }));
+jest.mock('@/lib/client-db', () => ({
+  ...jest.requireActual('@/lib/client-db'),
+  countIntrusionPictures: jest.fn(),
+  countKeptAlertPictures: jest.fn(),
+}));
 const realCount: typeof countIntrusionPictures = jest.requireActual('@/lib/client-db').countIntrusionPictures;
+const realKeptCount: typeof countKeptAlertPictures = jest.requireActual('@/lib/client-db').countKeptAlertPictures;
 
 const PICTURE = 'data:image/jpeg;base64,/9j/4AAQSkZJRgABAQ';
 const DAY = 24 * 60 * 60 * 1000;
@@ -44,6 +49,7 @@ let round = 0;
 beforeEach(async () => {
   round += 1;
   jest.mocked(countIntrusionPictures).mockImplementation(realCount);
+  jest.mocked(countKeptAlertPictures).mockImplementation(realKeptCount);
   useAlertPicturesStore.setState({ keep: true, noticeAnswered: true, deleteAfterDays: 3, chosenAt: Date.now() - 10 * DAY });
   // Each case starts with no picture kept anywhere.
   useAnimalAlertStore.setState({ settings: DEFAULT_ANIMAL_SETTINGS, detectionHistory: [] });
@@ -78,6 +84,26 @@ it("a People count that cannot be read leaves the other pictures counted", async
 
   const { result } = renderHook(() => useKeptCount());
   await waitFor(() => expect(result.current).toBe(2));
+});
+
+it('a picture store that cannot be counted leaves the People and Wildlife pictures counted', async () => {
+  const at = Date.now();
+  useAnimalAlertStore.setState({ detectionHistory: [sighting(`fox-store-unread-${round}`, at)] });
+  await saveIntrusionFrame(peopleFrame(`people-store-unread-${round}`, at));
+  jest.mocked(countKeptAlertPictures).mockRejectedValue(new Error('read refused'));
+
+  const { result } = renderHook(() => useKeptCount());
+  await waitFor(() => expect(result.current).toBe(2));
+});
+
+it('a longer age chosen while the People sweep writes deletes no People picture', async () => {
+  const id = `people-writing-${round}`;
+  await saveIntrusionFrame(peopleFrame(id, Date.now() - 4 * DAY));
+  // The age is still the one chosen when the old frames are read, and no longer once they are written.
+  let asked = 0;
+  expect(await dropIntrusionPictures(Date.now() - 3 * DAY, () => (asked += 1) === 1)).toEqual([]);
+  expect(asked).toBeGreaterThan(1);
+  expect(await getIntrusionFrame(id)).toMatchObject({ frameData: PICTURE, thumbnailData: PICTURE });
 });
 
 it('a longer age chosen while the People sweep waits deletes no People picture', async () => {

@@ -26,16 +26,13 @@ test.skip(
 
 /** A device set up for People, its model agreed, one person allowed, Keep alert pictures off and a canvas camera. */
 async function openPeople(context: BrowserContext, page: Page): Promise<void> {
-  await setUpDevice(context, { use: 'security' });
+  // The device's one seed writes Keep alert pictures off: init scripts run in no set order.
+  await setUpDevice(context, { use: 'security', keepPictures: false });
   await supplyTwoPeople(context);
   await context.addInitScript(() => {
     localStorage.setItem('safeos-detection-model-consent', '1');
-    if (!localStorage.getItem('safeos-walk-keep-off')) {
-      localStorage.setItem('safeos-walk-keep-off', 'true');
-      localStorage.setItem('safeos-security', JSON.stringify({ version: 0, state: { settings: { allowedPersons: 1 } } }));
-      localStorage.setItem('safeos-alert-pictures', JSON.stringify({ state: {
-        keep: false, deleteAfterDays: 3, noticeAnswered: true, inNotifications: false,
-      }, version: 0 }));
+    if (!localStorage.getItem('safeos-security')) {
+      localStorage.setItem('safeos-security', JSON.stringify({ version: 1, state: { settings: { allowedPersons: 1 } } }));
     }
     Object.defineProperty(navigator.mediaDevices, 'getUserMedia', {
       configurable: true,
