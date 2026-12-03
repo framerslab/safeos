@@ -613,7 +613,7 @@ describe('what people set it up for', () => {
       "Point a camera at the yard or the porch. SafeOS compares what it sees with the colours and shape in your pet's photos and alerts on a possible sighting. It cannot tell your pet from a look-alike, so post an alert on PawBoost or Petco Love Lost too.",
     ]);
     expect(body(4)).toEqual([
-      `The Wildlife page uses an object-detection model to spot ${COCO_ANIMAL_CLASSES.length} kinds of animal, birds, cats and dogs among them. It keeps each sighting’s picture in your browser unless you turn that off.`,
+      `The Wildlife page uses an object-detection model to spot ${COCO_ANIMAL_CLASSES.length} kinds of animal, birds, cats and dogs among them. It keeps each sighting's picture in your browser unless you turn that off.`,
     ]);
   });
 
@@ -749,7 +749,7 @@ describe('the browser checks and what stays on this device', () => {
       'It alerts when more people are in view than you allow, from 0 to 10. Set it to 0 for an empty place and it alerts when someone comes into view. It counts people and does not know who anyone is.'
     );
     expect(summary('wildlife')).toBe(
-      `It alerts on ${COCO_ANIMAL_CLASSES.length} kinds of animal: ${animalList}, and has no name for any other animal. A sighting keeps its picture in this browser while Keep alert pictures is on.`
+      `It alerts on ${COCO_ANIMAL_CLASSES.length} kinds of animal: ${animalList}. It has no name for any other animal, and a sighting keeps its picture in this browser while Keep alert pictures is on.`
     );
     expect(summary('offline')).toBe(
       'Open safeos.sh once online and the browser saves the app\'s files. After that, Motion and sound runs with no internet connection, and so does Lost and Found. People and Wildlife do too once their model is saved.'
