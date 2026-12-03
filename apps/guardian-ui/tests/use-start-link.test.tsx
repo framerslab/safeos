@@ -21,9 +21,11 @@ jest.mock('next/navigation', () => ({
 }));
 
 const words = (element: Element | null) => (element?.textContent || '').replace(/\s+/g, ' ').trim();
+// An address without the slash before its query: the export adds it, the test's links do not.
+const bare = (href: string | null) => (href || '').replace(/\/(?=\?|$)/, '');
 
 /** Each use's key, as words and address, once script has read the device's setup record. */
-async function keys(arrow: boolean): Promise<Array<[string, string | null]>> {
+async function keys(arrow: boolean): Promise<Array<[string, string]>> {
   const view = render(
     <>
       {USES.map((use) => (
@@ -32,15 +34,15 @@ async function keys(arrow: boolean): Promise<Array<[string, string | null]>> {
     </>
   );
   await act(async () => undefined);
-  return Array.from(view.container.querySelectorAll('a')).map((link): [string, string | null] => [words(link), link.getAttribute('href')]);
+  return Array.from(view.container.querySelectorAll('a')).map((link): [string, string] => [words(link), bare(link.getAttribute('href'))]);
 }
 
 const EXPECTED: Array<[string, string]> = [
-  ['Set it up for a nap', '/dashboard/?way=monitor&use=baby'],
-  ['Set it up for your pet', '/dashboard/?way=monitor&use=pet'],
-  ['Set it up together', '/dashboard/?way=monitor&use=elderly'],
-  ['Set it up for a lost pet', '/dashboard/?way=lost-found'],
-  ['Set it up for wildlife', '/dashboard/?way=wildlife'],
+  ['Set it up for a nap', '/dashboard?way=monitor&use=baby'],
+  ['Set it up for your pet', '/dashboard?way=monitor&use=pet'],
+  ['Set it up together', '/dashboard?way=monitor&use=elderly'],
+  ['Set it up for a lost pet', '/dashboard?way=lost-found'],
+  ['Set it up for wildlife', '/dashboard?way=wildlife'],
 ];
 
 afterEach(() => {
