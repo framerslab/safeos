@@ -5467,6 +5467,10 @@ export async function checkApp(browser, baseUrl, outDir) {
           await dashRead(page);
           const dropped = await page.waitForFunction(() => window.location.search === '', null, { timeout: 5_000 }).then(() => true, () => false);
           check(dropped, `after "${words}" the address keeps ${new URL(page.url()).search}`);
+          // The line renders again once the call's query leaves the address; it is
+          // read once it holds words, for 5 seconds at most, so a line that stays
+          // empty still fails.
+          await page.waitForFunction(() => (document.getElementById('dash-line')?.textContent || '').trim() !== '', null, { timeout: 5_000 }).catch(() => {});
           const line = await lineOf(page);
           check(line === said, `after "${words}" on a set-up device the line reads "${line}", not "${said}"`);
           const key = await page.locator('.dash-key-place .dash-key').innerText().then(plain).catch(() => 'nothing');
