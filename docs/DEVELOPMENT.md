@@ -924,9 +924,10 @@ words and the start key; from 1280 px they stand beside the words. Each player
 plays its own recording, muted and looping, once a quarter of it is in view
 and the page shows, and holds its frame otherwise. Its Play example or Pause
 key sits at the top left of its frame (44 px or more), above the recording and
-never over it. "Play example" is named for the example it plays ("Play the
-Lost and Found example", "Play the Watching example"); "Pause" for the run
-("Pause Watching"). Every corner
+never over it. "Play example" is named with its words whole, then the
+example it plays ("Play example: Lost and Found", "Play example: Watching"),
+so a person who says the words on the key reaches it; "Pause" is named for
+the run ("Pause Watching"). Every corner
 of both recordings shows words in some frame (Lost and Found's "Watch for" and
 "Mute alerts" in its first two seconds, Watching's "Alerts" from its alert on,
 words at both feet), and the recorder keeps the word boxes of the held moment
@@ -951,11 +952,15 @@ both players. Each call opens the dashboard, the app's hub, with its way:
 `/dashboard/?way=lost-found`, `/dashboard/?way=monitor`,
 `/dashboard/?way=security` and `/dashboard/?way=wildlife` (`startHref` in
 `src/lib/app-routes.ts`), in the served HTML and the same on every device.
-The use pages' keys do the same, and the three for Motion and sound also name
-their answer (`&use=baby`, `&use=pet`, `&use=elderly`). The dashboard takes
-the query out of the address as it opens, with no reload, and remembers the
-way for its Start watching (`takeStartWay` in `src/lib/start-watch.ts`; a
-refused write is held for the visit). Its line names the way on every device.
+The use pages' keys do the same on a device whose setup is not done, and the
+three for Motion and sound also name their answer (`&use=baby`, `&use=pet`,
+`&use=elderly`); once setup is done a use page's key reads Open and the way's
+name and opens the way's page (`UseStartLink`). The dashboard takes the query
+out of the address as it opens, with no reload, and remembers the way for its
+Start watching (`takeStartWay` in `src/lib/start-watch.ts`; a refused write
+is held for the visit). A named use waits in the tab's session storage until
+a press records it, so a reload before the press keeps it, and a call that
+names no use clears it. Its line names the way on every device.
 On a device whose setup is not done its key also reads Start watching and
 does setup's camera step there (`src/components/dashboard/FirstStart.tsx`):
 it asks for the camera and the microphone with setup's own request, saves
@@ -964,9 +969,13 @@ named use, else the device's use, else An empty place for People and
 Wildlife and A pet for Motion and sound), then starts the way as Start
 watching does on a set-up device. A refusal or a camera that does not start
 says setup's sentence for it, the key reads Try again, and Open setup opens
-`/setup/?next=<way>`. Under the statement it says where the picture goes, as
-setup's camera step does (`src/lib/picture-line.ts`). Setup stays at
-`/setup/` and ends on the dashboard.
+`/setup/?next=<way>`. A second press while the browser asks is let go.
+Under the statement it says where the picture goes, as setup's camera step
+does (`src/lib/picture-line.ts`), and, when the answer it records is A baby
+or An elderly relative, what setup says with that answer (`UseSafety` in
+`src/components/setup/UseChoice.tsx`): the statement that SafeOS is not a
+medical device with the safe-sleep and cord guidance, or the line on asking
+another adult. Setup stays at `/setup/` and ends on the dashboard.
 
 The pull request's capture walks the players (`scripts/home-run-checks.mjs`):
 both play at once on a desktop screen and one player's key pauses that player

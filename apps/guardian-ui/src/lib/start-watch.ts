@@ -34,12 +34,42 @@ export interface StartCall {
   use: SetupUse | null;
 }
 
+/** Where the use a use page's call named waits for the press, for this tab. */
+const START_USE_KEY = 'safeos-start-use';
+
+function writeStartUse(use: SetupUse | null): void {
+  try {
+    if (use) window.sessionStorage.setItem(START_USE_KEY, use);
+    else window.sessionStorage.removeItem(START_USE_KEY);
+  } catch {
+    // A refused write: the use lasts until the page is loaded again.
+  }
+}
+
+/** The use a use page's call named in this tab and no press has recorded yet, or null. */
+export function readStartUse(): SetupUse | null {
+  let kept: string | null = null;
+  try {
+    kept = window.sessionStorage.getItem(START_USE_KEY);
+  } catch {
+    return null;
+  }
+  return SETUP_CHOICES.find((choice): choice is SetupUse => choice !== 'lost_found' && choice === kept) ?? null;
+}
+
+/** Setup is recorded: the named use has done its work. */
+export function forgetStartUse(): void {
+  writeStartUse(null);
+}
+
 /**
  * The way a start call named (/dashboard/?way=<way>, with `&use=<use>` from
  * a use page), taken once as the dashboard opens. The way is remembered as
  * the way Start watching uses, as setup remembers the way its address names
  * (rememberStart: Lost and Found keeps the pet it last watched); a refused
- * write throws nothing and is held for the visit. The query leaves the
+ * write throws nothing and is held for the visit. The use is kept for this
+ * tab until a press records it (readStartUse), so a reload before the press
+ * keeps it; a call that names no use clears it. The query leaves the
  * address in place, with no reload and no new history entry. A value that
  * names no way, or no use, is dropped and counts for nothing. Returns what
  * the call named, or null.
@@ -69,6 +99,7 @@ export function takeStartWay(): StartCall | null {
   } catch {
     // The page names the way for this visit all the same.
   }
+  writeStartUse(use);
   return { way: way.id, use };
 }
 

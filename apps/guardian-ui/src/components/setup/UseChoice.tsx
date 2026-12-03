@@ -31,7 +31,7 @@ export const CHOICE_NAMES: Readonly<Record<SetupChoice, string>> = {
 export const BABY_STATEMENT = 'SafeOS is not a medical device. It does not watch breathing or any vital sign and cannot detect or prevent SIDS. Follow safe-sleep guidance.';
 
 /** What setup says while A lost pet is chosen. One string, so a page check finds it whole. */
-export const LOST_PET_WORDS = 'SafeOS watches for your pet’s colours near home and keeps a picture of each possible sighting. On the dashboard, Start watching opens Lost and Found to add your pet’s photos. Once they are saved, it watches for your pet.';
+export const LOST_PET_WORDS = 'SafeOS watches for your pet’s colours near home and keeps a picture of each possible sighting. On the dashboard, Start watching opens Lost and Found to add your pet’s photos. Once they are saved, press Start watching again to watch for your pet.';
 
 export interface UseChoiceProps {
   /** The answer shown chosen; null shows none. */
@@ -57,6 +57,31 @@ function OutLink({ href, children }: { href: string; children: string }) {
   );
 }
 
+/**
+ * What setup says before a watch of a baby or an elderly relative: the
+ * statement that SafeOS is not a medical device with the safe-sleep and cord
+ * guidance, or the line on asking another adult. Setup shows it with the
+ * answer; the dashboard shows it under its statement on a device whose setup
+ * is not done, when its Start watching records that answer. Nothing for the
+ * other answers.
+ */
+export function UseSafety({ use, className }: { use: SetupChoice; className: string }) {
+  if (use === 'baby') {
+    return (
+      <>
+        <p className={className}>{BABY_STATEMENT}</p>
+        <OutLink href={SAFE_SLEEP_URL}>Safe-sleep guidance from the NIH</OutLink>
+        <p className={className}>Keep this device and its cord at least 3 feet (1 metre) from the crib.</p>
+        <OutLink href={CORD_SAFETY_URL}>Cord safety from the CPSC</OutLink>
+      </>
+    );
+  }
+  if (use === 'elderly') {
+    return <p className={className}>Ask before you watch or listen to another adult. Laws on recording sound differ by place.</p>;
+  }
+  return null;
+}
+
 function ChoiceWords({ choice }: { choice: SetupChoice }) {
   switch (choice) {
     case 'pet':
@@ -69,10 +94,7 @@ function ChoiceWords({ choice }: { choice: SetupChoice }) {
       return (
         <>
           <p className="setup-body">For a nap while you stay close enough to hear this device.</p>
-          <p className="setup-body">{BABY_STATEMENT}</p>
-          <OutLink href={SAFE_SLEEP_URL}>Safe-sleep guidance from the NIH</OutLink>
-          <p className="setup-body">Keep this device and its cord at least 3 feet (1 metre) from the crib.</p>
-          <OutLink href={CORD_SAFETY_URL}>Cord safety from the CPSC</OutLink>
+          <UseSafety use="baby" className="setup-body" />
         </>
       );
     case 'elderly':
@@ -82,7 +104,7 @@ function ChoiceWords({ choice }: { choice: SetupChoice }) {
             SafeOS sounds an alert here when they move or make a sound, and, if you set a time in Settings, when nothing moves
             for that long.
           </p>
-          <p className="setup-body">Ask before you watch or listen to another adult. Laws on recording sound differ by place.</p>
+          <UseSafety use="elderly" className="setup-body" />
         </>
       );
     case 'security':

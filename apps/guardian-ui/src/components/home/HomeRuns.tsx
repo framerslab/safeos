@@ -125,8 +125,8 @@ function RunPlayer({ run, environment }: { run: HomeRun; environment?: Environme
     || (intent === 'auto' && !environment.reduced && !environment.limited)));
   const starting = allowed && !failed && !showFrame;
   // The key follows the video: a run held by the viewport or a hidden page
-  // offers Play example, and one press plays it. Its name says which example
-  // it plays.
+  // offers Play example, and one press plays it. Its name holds the key's
+  // words whole, then the example it plays ("Play example: Watching").
   const playing = allowed && !failed;
   const title = run.key;
   const alt = runAlt(run);
@@ -204,7 +204,7 @@ function RunPlayer({ run, environment }: { run: HomeRun; environment?: Environme
       <div className="home-run__frame" style={firstPoster} data-enhanced={Boolean(environment)}
         data-offline={environment?.online === false || undefined} data-loading={starting || undefined}>
         <button type="button" className="home-run__toggle" disabled={!environment} onClick={toggle}
-          aria-label={playing ? 'Pause ' + title : 'Play the ' + title + ' example'}>
+          aria-label={playing ? 'Pause ' + title : 'Play example: ' + title}>
           {playing ? 'Pause' : 'Play example'}
         </button>
         <div className="home-run__screen">

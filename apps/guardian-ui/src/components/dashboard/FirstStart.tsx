@@ -7,8 +7,9 @@
  * and asks for the camera and the microphone with setup's own request
  * (lib/use-camera-request). Once the camera is allowed, setup's camera is
  * closed and setup is recorded with the answer that fits the way the line
- * names, or the use a use page's call named (answerForWay); the dashboard then starts that way as Start watching
- * does on a set-up device. A refusal, or a camera that does not start, says
+ * names, or the use a use page's call named (answerForWay); the dashboard
+ * then starts that way as Start watching does on a set-up device. A second
+ * press while the browser asks is let go. A refusal, or a camera that does not start, says
  * what setup says then, with its way on (FailureWays) and Open setup with the
  * way named; the key then reads Try again. A browser with no camera request
  * gets no key, only the sentence and Open setup, where setup goes on without
@@ -26,6 +27,7 @@ import { FailureWays } from '@/components/setup/FailureWays';
 import type { WayId } from '@/lib/app-routes';
 import { FAILURE_WORDS } from '@/lib/setup-camera';
 import { answerForWay, finishSetup, NO_ANSWERS, writeNow } from '@/lib/setup-answers';
+import { forgetStartUse } from '@/lib/start-watch';
 import type { SetupUse } from '@/lib/setup-steps';
 import { useCameraRequest, type Asking } from '@/lib/use-camera-request';
 import { useCameraStore } from '@/stores/camera-store';
@@ -87,24 +89,32 @@ export function FirstStart({ way, use, problems, onReady }: FirstStartProps) {
       before,
       now.way
     );
+    forgetStartUse();
     now.onReady(took);
   }, [camera.stream, camera.microphone]);
 
+  // One request at a time: a press that reaches the key before the page
+  // draws the wait asks nothing, and its answer cannot undo the first press.
+  const inFlight = useRef(false);
   const ask = (which: Asking) => {
+    if (inFlight.current) return;
+    inFlight.current = true;
     pressed.current = true;
     void cameraRef.current.request(which).then((result) => {
+      inFlight.current = false;
       if (result !== 'allowed') pressed.current = false;
     });
   };
 
   const press = () => {
-    if (camera.asking !== null) return;
+    if (camera.asking !== null || inFlight.current) return;
     // The statement stands under the key, as it stands on setup's camera step.
     writeNow({ statement: true });
     ask(camera.failure ? 'try-again' : 'turn-on');
   };
 
   const askDefaultCamera = () => {
+    if (inFlight.current) return;
     setDefaultForVisit(true);
     ask('default');
   };

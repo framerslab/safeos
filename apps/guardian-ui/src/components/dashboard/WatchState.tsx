@@ -33,11 +33,14 @@ import { clockTime } from '@/lib/clock-time';
 import { NEEDS_SCRIPT, hideUntilNeeded } from '@/lib/needs-script';
 import { useStorageEnds } from '@/lib/short-lived-storage';
 import { useStartGuard } from '@/lib/start-guard';
-import { startAddress, startChoice, startLine, startWatch, takeStartWay, type StartOutcome } from '@/lib/start-watch';
+import { readStartUse, startAddress, startChoice, startLine, startWatch, takeStartWay, type StartOutcome } from '@/lib/start-watch';
 import { useOtherTabWatch } from '@/lib/tab-channel';
 import type { SetupUse } from '@/lib/setup-steps';
 import { readLastWay, readWatchSession, type LastWay, type WatchSession } from '@/lib/watch-session';
 import { pictureLine } from '@/lib/picture-line';
+import { answerForWay } from '@/lib/setup-answers';
+import { useSavedUse } from '@/lib/use-setup-done';
+import { UseSafety } from '@/components/setup/UseChoice';
 import { CameraFrame, ProblemMark } from './Drawn';
 import { FirstStart } from './FirstStart';
 
@@ -73,6 +76,7 @@ function Problem({ children }: { children: ReactNode }) {
 
 export function WatchState({ setUp, subjects, newAlerts, serverSaved = false }: WatchStateProps) {
   const read = setUp !== null && subjects !== null;
+  const savedUse = useSavedUse();
   const router = useRouter();
   const otherWatching = useOtherTabWatch();
   const cameraAsk = useCameraAsk();
@@ -90,7 +94,9 @@ export function WatchState({ setUp, subjects, newAlerts, serverSaved = false }: 
   useEffect(() => {
     if (!taken.current) {
       taken.current = true;
-      setNamedUse(takeStartWay()?.use ?? null);
+      // A call's use, or one a use page's call named in this tab before a reload.
+      const call = takeStartWay();
+      setNamedUse(call ? call.use : readStartUse());
     }
     setKept({ last: readLastWay(), session: readWatchSession() });
   }, [otherWatching]);
@@ -115,6 +121,10 @@ export function WatchState({ setUp, subjects, newAlerts, serverSaved = false }: 
 
   const choice = startChoice(kept.last, subjects ?? []);
   const opensPage = choice.way === 'lost-found' && !choice.pet;
+  // Before setup, the answer the key will record carries setup's notice for a
+  // baby or an elderly relative (UseSafety), said before the press.
+  const firstAnswer = read && setUp === false ? answerForWay(choice.way, savedUse ?? null, namedUse) : null;
+  const notice = firstAnswer && !firstAnswer.lostFound && (firstAnswer.use === 'baby' || firstAnswer.use === 'elderly') ? firstAnswer.use : null;
 
   const start = async () => {
     setOutcome(null);
@@ -293,6 +303,12 @@ export function WatchState({ setUp, subjects, newAlerts, serverSaved = false }: 
       </p>
       {/* Before setup the key does setup's camera step, which closes on where the picture goes. */}
       {read && setUp === false && <p className="dash-picture-line">{pictureLine(serverSaved)}</p>}
+      {/* And what setup says with the answer the key records, for a baby or an elderly relative. */}
+      {notice && (
+        <div className="dash-use-notice">
+          <UseSafety use={notice} className="dash-use-line" />
+        </div>
+      )}
       {dialog}
     </section>
   );

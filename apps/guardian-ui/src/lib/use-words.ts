@@ -85,8 +85,7 @@ export interface UseStill {
   caption: string;
 }
 
-/** The setup step where the browser asks for the camera, and the one where you say what it watches. */
-
+/** The use a slug names in the registry. */
 const use = (slug: UseSlug): Use => {
   const found = USES.find((each) => each.slug === slug);
   if (!found) throw new Error(`No use ${slug} in the registry`);
@@ -170,7 +169,7 @@ function pageWords(slug: UseSlug): UsePageWords {
         steps: [
           { head: ['Plug in the device that will watch.'], body: ['An old phone, tablet or laptop works. Set its screen to stay on.'] },
           { head: openAndPress, body: dashboardOpens },
-          { head: pressStart, body: ['SafeOS saves A baby as what it watches, then opens the watch.'] },
+          { head: pressStart, body: ['Under the key, the dashboard shows the safe-sleep and cord guidance. SafeOS saves A baby as what it watches, then opens the watch.'] },
           {
             head: ['Place it ', { text: '3 feet (1 metre) or more', href: CORD_SAFETY_URL }, ' from the crib.'],
             body: ['Keep the device and its cord out of reach, with the whole sleep space in view.'],
@@ -303,7 +302,7 @@ function pageWords(slug: UseSlug): UsePageWords {
           { head: ['Plug in a spare phone, tablet or laptop there.'], body: ['Set its screen to stay on.'] },
           {
             head: openAndPress,
-            body: ['On the dashboard, press Start watching and allow the camera and microphone. SafeOS saves An elderly relative as what it watches.'],
+            body: ['On the dashboard, read the line under the key on asking another adult, then press Start watching and allow the camera and microphone. SafeOS saves An elderly relative as what it watches.'],
           },
           {
             head: ['Turn on the stillness alert if you want one.'],
