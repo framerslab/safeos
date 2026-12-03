@@ -29,7 +29,7 @@ export interface Use {
   path: string;
   /** The way to watch the use is for: its call names it, and the dashboard's Start watching uses it. */
   way: WayId;
-  /** The call's words before setup is done on the device. */
+  /** The call's words, the same on every device. */
   setupLabel: string;
   /** The dashboard, with the use's way named and, for Motion and sound, the answer its Start watching records (startHref). */
   startHref: string;

@@ -1789,9 +1789,17 @@ export async function checkHomePage(browser, baseUrl, outDir) {
 
   await open({ name: 'returning use links', width: 390 }, async (page) => {
     await visit(page);
-    const keys = await page.locator('#uses .home-use__key').evaluateAll((links) => links.map((link) => [link.textContent.trim(), link.pathname]));
-    const want = ['Motion and sound', 'Motion and sound', 'Motion and sound', 'Lost and Found', 'Wildlife']
-      .map((name, i) => [`Open ${name}`, `/${['monitor', 'monitor', 'monitor', 'lost-found', 'wildlife'][i]}/`]);
+    // Script has read the device's setup record once the page is idle; the
+    // keys keep their words and the dashboard with their way.
+    await page.waitForLoadState('networkidle', { timeout: 30_000 }).catch(() => {});
+    const keys = await page.locator('#uses .home-use__key').evaluateAll((links) => links.map((link) => [link.textContent.trim(), link.getAttribute('href')]));
+    const want = [
+      ['Set it up for a nap', '/dashboard/?way=monitor&use=baby'],
+      ['Set it up for your pet', '/dashboard/?way=monitor&use=pet'],
+      ['Set it up together', '/dashboard/?way=monitor&use=elderly'],
+      ['Set it up for a lost pet', '/dashboard/?way=lost-found'],
+      ['Set it up for wildlife', '/dashboard/?way=wildlife'],
+    ];
     expect(JSON.stringify(keys) === JSON.stringify(want), `returning use destinations: ${JSON.stringify(keys)}`);
   }, { setupDone: true });
 

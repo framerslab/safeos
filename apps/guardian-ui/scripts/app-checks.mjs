@@ -5372,8 +5372,10 @@ export async function checkApp(browser, baseUrl, outDir) {
   // takes the query out of the address and its line names the way. On a new
   // device its key reads Start watching: a press asks for the camera (the
   // walk's own), records setup and opens the way, as Start watching does on
-  // a set-up device. The dashboard after the first two calls on a new device
-  // is pictured at 390 and 1280 px in both looks.
+  // a set-up device. The dashboard after each call is pictured at 390 and
+  // 1280 px in both looks, on a new device as call-dashboard-<way>-<width>-
+  // <look>.png and on a set-up device as call-dashboard-setup-<way>-<width>-
+  // <look>.png.
   const CALL_WAYS = [
     ['Watch for your lost pet', 'lost-found', "Start watching uses Lost and Found. Add your pet's photos first.", '/lost-found'],
     ['Start watching', 'monitor', MOTION_LINE, '/monitor'],
@@ -5394,9 +5396,8 @@ export async function checkApp(browser, baseUrl, outDir) {
     check(dropped, `after "${words}" the address keeps ${new URL(page.url()).search}`);
   };
   for (const [words, way, said, to] of CALL_WAYS) {
-    const pictured = way === 'lost-found' || way === 'monitor';
-    for (const width of pictured ? [390, 1280] : [390]) {
-      for (const look of pictured ? LOOKS : ['light']) {
+    for (const width of [390, 1280]) {
+      for (const look of LOOKS) {
         await open({ name: `a start call, "${words}"`, width, look, reducedMotion: 'reduce' }, async (page, context, check) => {
           await fromCall(page, check, words, way);
           const line = await lineOf(page);
@@ -5404,10 +5405,8 @@ export async function checkApp(browser, baseUrl, outDir) {
           check((await setupKey(page).count()) === 1, "on a new device the footer does not read Start setup");
           const key = firstKey(page);
           check((await key.count()) === 1, 'on a new device the key is not Start watching');
-          if (pictured) {
-            await page.evaluate(() => document.fonts.ready);
-            await page.screenshot({ path: path.join(outDir, `call-dashboard-${way}-${width}-${look}.png`), fullPage: true });
-          }
+          await page.evaluate(() => document.fonts.ready);
+          await page.screenshot({ path: path.join(outDir, `call-dashboard-${way}-${width}-${look}.png`), fullPage: true });
           if (width !== 390 || look !== 'light') return;
           await pressTo(page, key, to, 30_000);
           check(pathOf(page) === to, `the key's press opened ${pathOf(page)}, not ${to}`);
@@ -5422,13 +5421,65 @@ export async function checkApp(browser, baseUrl, outDir) {
         }, { state: 'new', script: FAKE_CAMERA });
       }
     }
-    await open({ name: `a start call, setup done, "${words}"`, width: 390, look: 'light', reducedMotion: 'reduce' }, async (page, context, check) => {
-      await fromCall(page, check, words, way);
-      const line = await lineOf(page);
-      check(line === said, `on a set-up device the line reads "${line}", not "${said}"`);
-      const key = await page.locator('.dash-key-place .dash-key').innerText().then(plain).catch(() => 'nothing');
-      check(key === 'Start watching', `on a set-up device the key reads "${key}"`);
-    });
+    for (const width of [390, 1280]) {
+      for (const look of LOOKS) {
+        await open({ name: `a start call, setup done, "${words}"`, width, look, reducedMotion: 'reduce' }, async (page, context, check) => {
+          await fromCall(page, check, words, way);
+          const line = await lineOf(page);
+          check(line === said, `on a set-up device the line reads "${line}", not "${said}"`);
+          const key = await page.locator('.dash-key-place .dash-key').innerText().then(plain).catch(() => 'nothing');
+          check(key === 'Start watching', `on a set-up device the key reads "${key}"`);
+          await page.evaluate(() => document.fonts.ready);
+          await page.screenshot({ path: path.join(outDir, `call-dashboard-setup-${way}-${width}-${look}.png`), fullPage: true });
+        });
+      }
+    }
+  }
+
+  // A use page's key opens the dashboard with its way on a set-up device
+  // too, in the words it has before setup, and the dashboard shows no setup
+  // notice. Each use page at 390 px light; the nap's call is pictured at 390
+  // and 1280 px in both looks as call-dashboard-setup-nap-<width>-<look>.png.
+  const USE_CALLS = [
+    ['baby-nap', 'Set it up for a nap', '/dashboard/?way=monitor&use=baby', MOTION_LINE],
+    ['pet-out', 'Set it up for your pet', '/dashboard/?way=monitor&use=pet', MOTION_LINE],
+    ['elderly-parent', 'Set it up together', '/dashboard/?way=monitor&use=elderly', MOTION_LINE],
+    ['lost-pet', 'Set it up for a lost pet', '/dashboard/?way=lost-found', "Start watching uses Lost and Found. Add your pet's photos first."],
+    ['wildlife', 'Set it up for wildlife', '/dashboard/?way=wildlife', 'Start watching uses Wildlife.'],
+  ];
+  for (const [slug, words, href, said] of USE_CALLS) {
+    const pictured = slug === 'baby-nap';
+    for (const width of pictured ? [390, 1280] : [390]) {
+      for (const look of pictured ? LOOKS : ['light']) {
+        await open({ name: `a use page's call, setup done, ${slug}`, width, look, reducedMotion: 'reduce' }, async (page, context, check) => {
+          await visit(page, `/uses/${slug}/`);
+          const keys = page.locator('main a.key--start');
+          await keys.first().waitFor({ timeout: 15_000 });
+          // Script has read the device's setup record once the page is idle.
+          await page.waitForLoadState('networkidle', { timeout: 30_000 }).catch(() => {});
+          const seen = await keys.evaluateAll((links) => links.map((link) => [(link.textContent || '').replace(/\s+/g, ' ').trim(), link.getAttribute('href')]));
+          check(seen.length === 2 && seen.every(([said, to]) => said === words && to === href),
+            `on a set-up device the use page's keys are ${JSON.stringify(seen)}, not "${words}" to ${href}`);
+          await keys.first().click();
+          await reaches(page, '/dashboard', 15_000);
+          check(pathOf(page) === '/dashboard', `"${words}" opened ${pathOf(page)}, not /dashboard`);
+          await stateShown(page);
+          await dashRead(page);
+          const dropped = await page.waitForFunction(() => window.location.search === '', null, { timeout: 5_000 }).then(() => true, () => false);
+          check(dropped, `after "${words}" the address keeps ${new URL(page.url()).search}`);
+          const line = await lineOf(page);
+          check(line === said, `after "${words}" on a set-up device the line reads "${line}", not "${said}"`);
+          const key = await page.locator('.dash-key-place .dash-key').innerText().then(plain).catch(() => 'nothing');
+          check(key === 'Start watching', `after "${words}" on a set-up device the key reads "${key}"`);
+          const notices = await page.locator('.dash-use-notice').count();
+          check(notices === 0, `after "${words}" on a set-up device the dashboard shows ${notices} setup notices`);
+          if (pictured) {
+            await page.evaluate(() => document.fonts.ready);
+            await page.screenshot({ path: path.join(outDir, `call-dashboard-setup-nap-${width}-${look}.png`), fullPage: true });
+          }
+        });
+      }
+    }
   }
 
   // A use page's call names its answer. On a new device the nap's call

@@ -952,10 +952,9 @@ both players. Each call opens the dashboard, the app's hub, with its way:
 `/dashboard/?way=lost-found`, `/dashboard/?way=monitor`,
 `/dashboard/?way=security` and `/dashboard/?way=wildlife` (`startHref` in
 `src/lib/app-routes.ts`), in the served HTML and the same on every device.
-The use pages' keys do the same on a device whose setup is not done, and the
-three for Motion and sound also name their answer (`&use=baby`, `&use=pet`,
-`&use=elderly`); once setup is done a use page's key reads Open and the way's
-name and opens the way's page (`UseStartLink`). The dashboard takes the query
+The use cards' and use pages' keys do the same, in the same words on every
+device (`UseStartLink`), and the three for Motion and sound also name their
+answer (`&use=baby`, `&use=pet`, `&use=elderly`). The dashboard takes the query
 out of the address as it opens, with no reload, and remembers the way for its
 Start watching (`takeStartWay` in `src/lib/start-watch.ts`; a refused write
 is held for the visit). A named use waits in the tab's session storage until
