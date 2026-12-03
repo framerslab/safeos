@@ -197,16 +197,16 @@ const TUTORIALS: TutorialSection[] = [
       },
       {
         title: 'Alert Modes: Loud vs Silent',
-        content: `Choose between extreme alerts (loud alarms, TTS warnings) or silent mode (just saves frames for later review). Extreme mode includes browser TTS speaking warning messages.`,
+        content: `Choose between extreme alerts (loud alarms, TTS warnings) or silent mode (no sound: the alert is saved for later review). Extreme mode includes browser TTS speaking warning messages.`,
         tips: [
           'Extreme mode sounds an alarm and speaks a warning',
-          'Silent mode saves frames without an alarm',
-          'Both modes save frames in your browser',
+          'Silent mode saves the alert without an alarm',
+          'Both modes save alerts in your browser, with a picture while Keep alert pictures is on',
         ],
       },
       {
         title: 'Reviewing Saved Pictures',
-        content: `Each alert saves a picture with its time. The History key on the People page shows the pictures, where you can look at them, acknowledge them and delete them.`,
+        content: `Each alert is saved with its time, and with a picture while Keep alert pictures is on. The History key on the People page shows the pictures, where you can look at them, acknowledge them and delete them.`,
         tips: [
           'JSON and CSV download a list of each picture\'s time and counts, without the pictures',
           'Delete the pictures you no longer need',
@@ -272,7 +272,7 @@ const TUTORIALS: TutorialSection[] = [
     id: 'wildlife',
     title: 'Wildlife Detection',
     icon: <IconWildlife size={20} className="text-emerald-400" />,
-    description: 'Alerts on ten kinds of animal and keeps a picture of each sighting.',
+    description: 'Alerts on ten kinds of animal; a sighting keeps its picture while Keep alert pictures is on.',
     steps: [
       {
         title: 'Wildlife Detection Overview',
