@@ -973,8 +973,8 @@ says setup's sentence for it, the key reads Try again, and Open setup opens
 Under the statement it says where the picture goes, as setup's camera step
 does (`src/lib/picture-line.ts`), and, when the answer it records is A baby
 or An elderly relative, what setup says with that answer (`UseSafety` in
-`src/components/setup/UseChoice.tsx`): the statement that SafeOS is not a
-medical device with the safe-sleep and cord guidance, or the line on asking
+`src/components/setup/UseChoice.tsx`): for A baby its statement with the
+safe-sleep and cord guidance, for An elderly relative the line on asking
 another adult. Setup stays at `/setup/` and ends on the dashboard.
 
 The pull request's capture walks the players (`scripts/home-run-checks.mjs`):
