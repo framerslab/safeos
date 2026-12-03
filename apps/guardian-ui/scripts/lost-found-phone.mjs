@@ -342,12 +342,22 @@ try {
 
   /** A read of what the watch kept, with a line when the page is slow to answer. */
   result.slowestReadSeconds = 0;
+  // A read the page never answers fails the walk after READ_DEADLINE_MS, so the
+  // failure path still writes the result and the phone's record.
+  const READ_DEADLINE_MS = 90_000;
   const timedRead = async () => {
     const began = Date.now();
     const waiting = setInterval(() => console.log(`phone: the page has not answered a read for ${seconds(Date.now() - began)} s, ${since()}`), 5_000);
+    const read = readWatch(page);
+    read.catch(() => {});
+    let timer;
+    const deadline = new Promise((_, reject) => {
+      timer = setTimeout(() => reject(new Error(`the page did not answer a read in ${READ_DEADLINE_MS / 1000} s`)), READ_DEADLINE_MS);
+    });
     try {
-      return await readWatch(page);
+      return await Promise.race([read, deadline]);
     } finally {
+      clearTimeout(timer);
       clearInterval(waiting);
       result.slowestReadSeconds = Math.max(result.slowestReadSeconds, seconds(Date.now() - began));
     }
@@ -400,7 +410,8 @@ try {
   result.phase = await watchPhase(page);
   const verdict = judgeWatch({ ...watch, liveAt: phoneLiveAt, watchMs: WATCH_MS, alertLine: result.alertLine });
   const sounds = await page.evaluate(() => window.__soundsStarted);
-  result.sounds = sounds.filter(({ at }) => at >= phoneLiveAt).length;
+  // Sounds that started inside the watch window, as the sightings are counted.
+  result.sounds = sounds.filter(({ at }) => at >= phoneLiveAt && at <= phoneLiveAt + WATCH_MS).length;
   result.sightings = verdict.sightings.length;
   result.saved = verdict.saved.length;
   result.alerted = verdict.alerted;
@@ -420,7 +431,8 @@ try {
   // Whether Chrome's browser process that started the watch still runs: a lost
   // connection leaves it, a Chrome that ended does not.
   const now = await chromeProcesses();
-  const running = now?.some(({ pid }) => pid === browserPid) ?? null;
+  // Unknown until the browser's starting pid was read.
+  const running = browserPid === null ? null : (now?.some(({ pid }) => pid === browserPid) ?? null);
   result.chromeAtFailure = { browserPidAtStart: browserPid, running, processes: now };
   console.log(`phone: Chrome's processes when the walk failed: ${now === null ? 'adb gave no list' : now.map(({ pid, name }) => `${name} ${pid}`).join(', ') || 'none'}; `
     + `the browser process that started the watch (pid ${browserPid ?? '?'}) is ${running === null ? 'unknown' : running ? 'still running' : 'gone'}`);
