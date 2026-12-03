@@ -565,8 +565,8 @@ async function readCount(): Promise<void> {
   const reading = ++countReads;
   try {
     // People's alerts and Wildlife's sightings that keep a picture count beside the picture store's;
-    // a People count that cannot be read counts none and leaves the others counted.
-    const [kept, people] = await Promise.all([countKeptAlertPictures(), countIntrusionPictures().catch(() => 0)]);
+    // a store that cannot be read counts none and leaves the others counted.
+    const [kept, people] = await Promise.all([countKeptAlertPictures().catch(() => 0), countIntrusionPictures().catch(() => 0)]);
     if (reading !== countReads) return;
     keptCount = kept + people + useAnimalAlertStore.getState().countPictures();
   } catch {

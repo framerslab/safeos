@@ -2308,7 +2308,7 @@ const keepsIntrusionPicture = (frame: IntrusionFrameDB) => Boolean(frame.frameDa
  * Deletes People alerts' pictures: each frame taken at or before `olderThan` (every frame when it is
  * null) loses its frame and thumbnail, in one transaction, and each alert stays with its time and
  * count. Only the frames that old are read. `stillChosen` is asked inside the transaction once
- * they are read: false deletes nothing. Answers the ids whose picture went, or `failed`, which
+ * they are read and again once they are written, before it commits: false deletes nothing. Answers the ids whose picture went, or `failed`, which
  * deleted none.
  */
 export async function dropIntrusionPictures(
@@ -2330,6 +2330,11 @@ export async function dropIntrusionPictures(
       return [];
     }
     for (const frame of kept) await tx.store.put({ ...frame, frameData: '', thumbnailData: '' });
+    // A longer age chosen while they were written undoes them.
+    if (!stillChosen()) {
+      await abandonTransaction(tx);
+      return [];
+    }
     await tx.done;
     alertsChanged();
     return kept.map((frame) => frame.id);
