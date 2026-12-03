@@ -5704,7 +5704,9 @@ export async function checkApp(browser, baseUrl, outDir) {
     await open({ name: 'setup, Back on step 1', width: 390, look }, async (page, context, check) => {
       for (const [from, path] of [['/', '/'], ['/dashboard/', '/dashboard']]) {
         await visit(page, from);
-        const start = page.locator('main').getByRole('link', { name: 'Start setup', exact: true }).first();
+        // The dashboard's own key does setup's camera step; its footer opens setup.
+        const start = (from === '/' ? page.locator('main') : page.locator('.app-shell__footer'))
+          .getByRole('link', { name: 'Start setup', exact: true }).first();
         if (!(await start.count())) { check(false, `${from} shows no Start setup`); continue; }
         await start.click();
         await step1Shown(page);
@@ -6738,18 +6740,15 @@ export async function checkApp(browser, baseUrl, outDir) {
 
       if (width !== 390 || look !== 'light') return;
       await seedAlerts(page, { pets: [{ id: 'pet-mittens', name: 'Mittens' }] });
-      // The words name the Lost and Found page's own start key, so a rename of
-      // that key fails here until the words change with it.
-      const keyNamed = (USE_WORDS['A lost pet'].match(/then press (.+) there\.$/) || [])[1] || '';
-      await visit(page, '/lost-found/');
-      await firstHeading(page);
-      await page.locator('#main-content h3', { hasText: 'Mittens' }).first().click();
-      const pageKey = page.locator('#main-content').getByRole('button', { name: keyNamed, exact: true });
-      const keyShown = await pageKey.waitFor({ timeout: 20_000 }).then(() => true, () => false);
-      check(keyNamed !== '' && keyShown, `with Mittens saved the Lost and Found page shows no key named "${keyNamed}"; its keys read ${(await page.locator('#main-content button').allInnerTexts()).map(plain).join(', ')}`);
+      // The words name the dashboard's own start key, so a rename of that key
+      // fails here until the words change with it; with Mittens saved the
+      // key watches for Mittens, as the words say.
+      const keyNamed = (USE_WORDS['A lost pet'].match(/On the dashboard, (.+?) opens Lost and Found/) || [])[1] || '';
       await openDash(page);
       const named = await lineOf(page);
       check(named === 'Start watching uses Lost and Found, for Mittens.', `with Mittens saved the line reads "${named}"`);
+      const dashKey = plain(await startKey(page).innerText());
+      check(keyNamed !== '' && dashKey === keyNamed, `A lost pet's words name the key "${keyNamed}"; the dashboard's key reads "${dashKey}"`);
       await startKey(page).click();
       await reaches(page, '/monitor', 20_000);
       check(pathOf(page) === '/monitor', `with Mittens saved the key opened ${pathOf(page)}`);
