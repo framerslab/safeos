@@ -26,7 +26,7 @@ export interface CloudAnalysisResult {
 
 const ANTHROPIC_MODEL = 'claude-haiku-5-5';
 const OPENAI_MODEL = 'gpt-5.6-terra';
-const OPENROUTER_MODEL = 'google/gemini-2.5-flash';
+const OPENROUTER_MODEL = 'google/gemini-3.8-flash';
 
 // =============================================================================
 // Clients
