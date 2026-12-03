@@ -481,6 +481,26 @@ Found with look-alikes", plays the kitten and six look-alike clips to the Lost
 and Found watch and reports the possible sightings each raises. See
 [Lost and Found and the look-alike clips](#lost-and-found-and-the-look-alike-clips).
 
+`phone.yml` (Phone) is apart from these too: it runs on a pull request that
+changes the workflow or `apps/guardian-ui/scripts/lost-found-phone.mjs`, and by
+hand (`gh workflow run phone.yml -f ref=<branch>`). Its one job, "Lost and Found
+on a phone", starts an Android 13 emulator with 2 GB of memory
+(`reactivecircus/android-emulator-runner`), serves the static build to it
+through `adb reverse` and drives the phone's own Chrome for Android (Chrome
+109) with Playwright's Android API. Chrome's fake camera and microphone read
+the home page's sample clip. The walk waits for Android's first boot to end
+(BOOT_COMPLETED posted, every broadcast queue idle, the one-minute load under 8,
+240 s at most) before Chrome starts, enrols "Toffee" with the example's three
+photos and watches for 85 s. It passes when the watch raises a possible sighting
+and starts its alert sound, with the camera live at the end. The
+`lost-found-phone` artifact holds the phone's screen recording, with the
+sighting's card brought into view, a picture of the page, the result
+(`lost-found-phone.json`: the phone, its Android and Chrome versions, the
+counts, and a memory reading of the phone, Chrome's processes and the page every
+5 s), the phone's log, Android's reasons for any Chrome process that ended and
+its memory reports. An emulated phone runs Chrome for Android's own code, not a
+phone's camera or its speed.
+
 The star count beside the public header's GitHub link is read when the site is
 built, never by a visitor's browser. Before the build, `deploy-pages.yml` and
 `pictures.yml` run `apps/guardian-ui/scripts/read-github-stars.mjs`. It asks
