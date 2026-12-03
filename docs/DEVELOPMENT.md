@@ -1007,7 +1007,10 @@ and the key reads Start watching. The app walk (`scripts/app-checks.mjs`)
 presses each call on a fresh device with its own camera: the key asks for the
 camera and the microphone, saves setup and opens the way's page; it saves
 the dashboard after "Watch for your lost pet" and "Start watching" as
-`call-dashboard-<way>-<width>-<look>.png` at 390 and 1280 px in both looks. With scripts off the titles, captions, posters, links and the sentence
+`call-dashboard-<way>-<width>-<look>.png` at 390 and 1280 px in both looks,
+and opens the nap's call (`/dashboard/?way=monitor&use=baby`) on a fresh device,
+checks setup's notice for A baby under the statement with its two links, and
+saves it as `call-dashboard-nap-<width>-<look>.png`. With scripts off the titles, captions, posters, links and the sentence
 show as served. It saves the players with their calls as
 `home-calls-<width>-<look>.png` at 390 and 1280 px.
 

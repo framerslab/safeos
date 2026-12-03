@@ -5431,6 +5431,40 @@ export async function checkApp(browser, baseUrl, outDir) {
     });
   }
 
+  // A use page's call names its answer. On a new device the nap's call
+  // (/dashboard/?way=monitor&use=baby) shows setup's notice for A baby under
+  // the statement before any press: the statement that SafeOS is not a
+  // medical device, the cord line and their two links. Pictured at 390 and
+  // 1280 px in both looks as call-dashboard-nap-<width>-<look>.png.
+  const NAP_STATEMENT = 'SafeOS is not a medical device. It does not watch breathing or any vital sign and cannot detect or prevent SIDS. Follow safe-sleep guidance.';
+  const NAP_CORD = 'Keep this device and its cord at least 3 feet (1 metre) from the crib.';
+  for (const width of [390, 1280]) {
+    for (const look of LOOKS) {
+      await open({ name: "the nap's call on a new device", width, look, reducedMotion: 'reduce' }, async (page, context, check) => {
+        await visit(page, '/dashboard/?way=monitor&use=baby');
+        await stateShown(page);
+        await dashRead(page);
+        const seen = await page.evaluate(() => {
+          const words = (el) => (el?.textContent || '').replace(/\s+/g, ' ').trim();
+          const notice = document.querySelector('section.dash-state p.dash-statement ~ .dash-use-notice');
+          return {
+            search: window.location.search,
+            notice: words(notice),
+            links: [...(notice?.querySelectorAll('a') ?? [])].map((a) => a.getAttribute('aria-label')),
+            size: notice?.querySelector('p') ? parseFloat(getComputedStyle(notice.querySelector('p')).fontSize) : 0,
+          };
+        });
+        check(seen.search === '', `the address keeps ${seen.search}`);
+        check(seen.notice.includes(NAP_STATEMENT) && seen.notice.includes(NAP_CORD), `under the statement the dashboard says "${seen.notice}"`);
+        check(seen.links.join(' | ') === 'Safe-sleep guidance from the NIH, opens in a new tab | Cord safety from the CPSC, opens in a new tab',
+          `the notice's links are ${seen.links.join(' | ')}`);
+        check(seen.size >= 18, `the notice's words are ${seen.size} px`);
+        await page.evaluate(() => document.fonts.ready);
+        await page.screenshot({ path: path.join(outDir, `call-dashboard-nap-${width}-${look}.png`), fullPage: true });
+      }, { state: 'new' });
+    }
+  }
+
   const DAMAGED_SETUP = () => { localStorage.setItem('safeos-onboarding', '{bad'); };
   for (const look of LOOKS) {
     await open({ name: 'before setup, a damaged record', width: 390, look }, async (page, context, check) => {
