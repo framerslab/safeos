@@ -58,9 +58,6 @@ const CAMERA_WORDS: Record<CameraProblem, string> = {
 
 const NEEDS_SCRIPT_ID = 'dash-needs-script';
 
-/** What the line adds before setup: the key does setup's camera step first. */
-export const FIRST_START_LINE = 'It asks for the camera and the microphone first.';
-
 function Problem({ children }: { children: ReactNode }) {
   return (
     <p className="dash-problem">
@@ -250,7 +247,7 @@ export function WatchState({ setUp, subjects, newAlerts }: WatchStateProps) {
           the key's place does not move when a one-line line arrives. */}
       <p id="dash-line" className="dash-line">
         {!read && '\u00a0'}
-        {read && (setUp ? startLine(choice) : `${startLine(choice)} ${FIRST_START_LINE}`)}
+        {read && startLine(choice)}
         {read && setUp && session && (
           session.endedAt !== null ? (
             <>

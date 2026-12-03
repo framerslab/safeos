@@ -3101,8 +3101,8 @@ export async function checkApp(browser, baseUrl, outDir) {
   // nothing opens over it.
 
   const STATEMENT = 'SafeOS adds an alert. It does not replace a person nearby. A phone or a browser can sleep, lose power or drop the camera, so stay within reach.';
-  const ASKS = 'It asks for the camera and the microphone first.';
-  const BEFORE_SETUP = `Start watching uses Motion and sound. ${ASKS}`;
+  // Before setup the line names the way as it does after.
+  const BEFORE_SETUP = 'Start watching uses Motion and sound.';
   const MOTION_LINE = 'Start watching uses Motion and sound.';
   const NOTHING_NEW = 'Nothing new since you last looked.';
   const FORGETS = 'This browser forgets SafeOS when the window closes. Your settings and alerts last for this visit.';
@@ -5337,6 +5337,7 @@ export async function checkApp(browser, baseUrl, outDir) {
         line: words(document.getElementById('dash-line')),
         setup: setup ? setup.getAttribute('href') : null,
         key: key ? `${key.tagName} ${words(key)}` : null,
+        footerSetup: [...document.querySelectorAll('.app-shell__footer a')].some((a) => words(a) === 'Start setup'),
         statement: words(document.querySelector('.dash-statement')),
         rows: [...document.querySelectorAll('section.ways li.way')].map((li) => words(li.querySelector('.way__name'))),
         squares: document.querySelectorAll('section.ways .way__square').length,
@@ -5347,6 +5348,7 @@ export async function checkApp(browser, baseUrl, outDir) {
     check(seen.line === BEFORE_SETUP, `${when}the line reads "${seen.line}", not "${BEFORE_SETUP}"`);
     check(seen.key === 'BUTTON Start watching', `${when}the key is ${seen.key || 'not there'}, not the button Start watching`);
     check(seen.setup === null, `${when}the dashboard offers Start setup to ${seen.setup}`);
+    check(seen.footerSetup, `${when}the footer does not offer Start setup`);
     check(seen.statement === plain(STATEMENT), `${when}the statement reads "${seen.statement}"`);
     check(seen.rows.join(', ') === WAY_ROWS.join(', '), `${when}the rows read ${seen.rows.join(', ')}`);
     check(seen.squares === 0, `${when}${seen.squares} rows hold a square`);
@@ -5396,7 +5398,8 @@ export async function checkApp(browser, baseUrl, outDir) {
         await open({ name: `a start call, "${words}"`, width, look, reducedMotion: 'reduce' }, async (page, context, check) => {
           await fromCall(page, check, words, way);
           const line = await lineOf(page);
-          check(line === `${said} ${ASKS}`, `on a new device the line reads "${line}", not "${said} ${ASKS}"`);
+          check(line === said, `on a new device the line reads "${line}", not "${said}"`);
+          check((await setupKey(page).count()) === 1, "on a new device the footer does not read Start setup");
           const key = firstKey(page);
           check((await key.count()) === 1, 'on a new device the key is not Start watching');
           if (pictured) {
@@ -6497,7 +6500,7 @@ export async function checkApp(browser, baseUrl, outDir) {
       check(pathOf(page) === '/dashboard', `the second press opened ${pathOf(page)}`);
       await page.reload({ waitUntil: 'networkidle' });
       await stateShown(page);
-      check((await lineOf(page)) === BEFORE_SETUP, `after a reload the dashboard's line reads "${await lineOf(page)}", not a new device's "${BEFORE_SETUP}"`);
+      check((await setupKey(page).count()) === 1, "after a reload the footer does not offer Start setup, as it does before setup");
     }, { ...NEW_DEVICE, script: FAKE_CAMERA });
   }
 

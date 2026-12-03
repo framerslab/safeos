@@ -1541,9 +1541,8 @@ export async function checkHomePage(browser, baseUrl, outDir) {
 
   // Each call opens the dashboard with its way named, on a new device and on
   // a device whose setup is done. The dashboard takes the query out of the
-  // address and its line names the way; on a new device its key reads Start
-  // watching and the line says the browser will ask for the camera.
-  const ASKS = 'It asks for the camera and the microphone first.';
+  // address, its line names the way and its key reads Start watching, on a
+  // new device too.
   const dashboardLine = async (page) => {
     const line = page.locator('#dash-line');
     await line.filter({ hasText: /Start watching uses/ }).waitFor({ timeout: 10_000 }).catch(() => {});
@@ -1563,7 +1562,7 @@ export async function checkHomePage(browser, baseUrl, outDir) {
           call.click(),
         ]);
         const said = await dashboardLine(page);
-        const wanted = setupDone ? startLine : `${startLine} ${ASKS}`;
+        const wanted = startLine;
         expect(said === wanted, `calls, ${state}: after "${words}" the dashboard says "${said}", not "${wanted}"`);
         const search = await page.waitForFunction(() => window.location.search === '', null, { timeout: 5_000 })
           .then(() => '', () => new URL(page.url()).search);

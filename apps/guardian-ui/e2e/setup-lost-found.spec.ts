@@ -78,7 +78,7 @@ test('Watch for your lost pet on a new device opens the dashboard, whose Start w
   await page.locator('.home-runs').getByRole('link', { name: 'Watch for your lost pet', exact: true }).click();
   await expect(page).toHaveURL(/\/dashboard\/$/);
   await expect(page.locator('#dash-line')).toHaveText(
-    'Start watching uses Lost and Found. Add your pet’s photos first. It asks for the camera and the microphone first.'
+    'Start watching uses Lost and Found. Add your pet’s photos first.'
   );
   await expect(page.getByRole('heading', { level: 1, name: 'Use this device to watch a place' })).toHaveCount(0);
   await page.locator('.dash-key-place').getByRole('button', { name: 'Start watching', exact: true }).click();

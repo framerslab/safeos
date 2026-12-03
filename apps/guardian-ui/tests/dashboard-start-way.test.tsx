@@ -100,7 +100,6 @@ const LOST_FOUND = "Start watching uses Lost and Found. Add your pet's photos fi
 const MOTION = 'Start watching uses Motion and sound.';
 const PEOPLE = 'Start watching uses People.';
 const WILDLIFE = 'Start watching uses Wildlife.';
-const ASKS = 'It asks for the camera and the microphone first.';
 const BLOCKED = "The camera is blocked for safeos.sh in this browser. Allow it in the site's settings, then press Try again.";
 
 const LINES: ReadonlyArray<[string, string]> = [
@@ -194,7 +193,7 @@ describe('the way a start call names', () => {
   it.each(LINES)('on a new device, ?way=%s names the way, is remembered and leaves the address', async (way, said) => {
     opened(`/dashboard/?way=${way}`);
     await shown();
-    expect(words(line())).toBe(`${said} ${ASKS}`);
+    expect(words(line())).toBe(said);
     expect(readLastWay()).toEqual({ way });
     expect(window.location.pathname).toBe('/dashboard/');
     expect(window.location.search).toBe('');
@@ -257,7 +256,7 @@ describe('the way a start call names', () => {
       expect(() => render(<Dashboard />)).not.toThrow();
       await act(async () => {});
       await act(async () => {});
-      expect(words(line())).toBe(`${PEOPLE} ${ASKS}`);
+      expect(words(line())).toBe(PEOPLE);
       expect(window.location.search).toBe('');
       expect(screen.getByRole('button', { name: 'Start watching' })).toBeTruthy();
     } finally {
@@ -330,7 +329,7 @@ describe("a new device's key", () => {
     opened(`/dashboard/?way=monitor&use=${named}`);
     await shown();
     expect(window.location.search).toBe('');
-    expect(words(line())).toBe(`${MOTION} ${ASKS}`);
+    expect(words(line())).toBe(MOTION);
     await press(screen.getByRole('button', { name: 'Start watching' }));
 
     expect(useOnboardingStore.getState().selectedScenario).toBe(use);

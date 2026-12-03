@@ -1503,7 +1503,6 @@ async function checkHomeUseSetup(browser, baseUrl) {
   // setup's two steps with the camera left off end on the dashboard, and its
   // Start watching opens that way's page. Lost and Found's setup shows A lost
   // pet chosen with no press; wildlife's is answered A pet.
-  const asks = 'It asks for the camera and the microphone first.';
   for (const [start, line, way, choose] of [
     ['Set it up for a lost pet', 'Start watching uses Lost and Found. Add your pet’s photos first.', 'lost-found', null],
     ['Set it up for wildlife', 'Start watching uses Wildlife.', 'wildlife', 'A pet'],
@@ -1521,7 +1520,7 @@ async function checkHomeUseSetup(browser, baseUrl) {
         key.click(),
       ]);
       const first = page.locator('#dash-line');
-      await first.filter({ hasText: `${line} ${asks}` }).waitFor({ timeout: 10_000 });
+      await first.filter({ hasText: line }).waitFor({ timeout: 10_000 });
       await page.locator('.dash-key-place').getByRole('button', { name: 'Start watching', exact: true }).click({ timeout: 10_000 });
       await page.getByText('No camera was found on this device. Connect one, then press Try again.', { exact: true }).waitFor({ timeout: 10_000 });
       const open = page.locator('main.dash').getByRole('link', { name: 'Open setup', exact: true });
