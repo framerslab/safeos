@@ -5,7 +5,8 @@
  * record is one alert. A Lost and Found sighting the watch raises is one such
  * record of the watch's list, of kind `sighting`: it is Lost and Found's
  * alert of its pet, never Motion and sound's, and carries the id of its kept
- * picture. People and Wildlife save a frame at every check while something
+ * picture. People and Wildlife save a record at every check (with its frame while
+ * Keep alert pictures is on) while something
  * stays in view, as Lost and Found did in earlier versions, so for those
  * frames one alert is one run: frames of one way, for one pet or one kind of
  * animal, that follow each other with no gap longer than 30 seconds. A Lost

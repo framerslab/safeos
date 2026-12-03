@@ -469,7 +469,7 @@ function pageWords(slug: UseSlug): UsePageWords {
           },
           { head: ['An empty place is chosen at step ', USE_STEP, '.'], body: ['Setup then opens the dashboard, whose Start watching opens Wildlife.'] },
           { head: ['Press Download detection model.'], body: ['It downloads ', N.modelMb, ' MB from Google’s storage, then runs with no connection.'] },
-          { head: ['Press Start Monitoring.'], body: ['Each sighting is saved with its picture in this browser, up to ', N.maxWildlife, ' by default.'] },
+          { head: ['Press Start Monitoring.'], body: ['Each sighting is saved in this browser, up to ', N.maxWildlife, ' by default, with its picture while Keep alert pictures is on.'] },
         ],
         outside: true,
         limits: [

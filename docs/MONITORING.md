@@ -517,8 +517,8 @@ until the watch stops, also once the people have left. It gives the count and
 time of the alert the watch saved. While the count stays above the allowed
 count, a check inside the cooldown saves nothing and leaves the alert as it is.
 When the count falls to or below the allowed count and then rises above it, the
-watch saves a new picture and the alert takes its count and time. Saved pictures
-keep the count and the time. The **History** key shows them. Voice warnings play
+watch saves a new alert, with its picture while **Keep alert pictures** is on,
+and the alert takes its count and time. Saved alerts keep the count and the time. The **History** key shows them. Voice warnings play
 on the watching device.
 
 Wildlife shows an animal's name and the time of the sighting. The browser
@@ -541,13 +541,15 @@ and reconnect timer.
 
 ## Alert history
 
-People keeps up to 100 saved pictures on this device. When it saves a picture
+With **Keep alert pictures** on, People keeps up to 100 saved pictures on this
+device. When it saves a picture
 or opens an older library over the limit, it removes the oldest seen pictures
 first, then the oldest unseen pictures. An alert stays seen if its only marked picture makes room and it still has
 other pictures.
-The People picture library, Wildlife sightings and pictures kept by an
-earlier version of Lost and Found have no automatic deletion by age. The
-**Delete pictures after** choice applies to the alert pictures described above.
+People's and Wildlife's pictures follow **Keep alert pictures**, **Delete
+pictures after** and **Delete all pictures**, as the alert pictures described
+above do; with the switch off they keep no picture. Pictures kept by an earlier
+version of Lost and Found have no automatic deletion by age.
 
 History lists the alerts this device keeps, newest first, on its first tab, **On this device**
 (the tabs show only with a server of your own: **Server alerts** and **Server analysis**; on
