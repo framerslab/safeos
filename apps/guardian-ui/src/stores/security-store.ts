@@ -369,10 +369,22 @@ export const useSecurityStore = create<SecurityState>()(
     }),
     {
       name: 'safeos-security',
+      // Version 1 keeps no picture in this copy: the frames' pictures an earlier version wrote here
+      // leave it when the store is first read, and the copy is written again at once.
+      version: 1,
+      migrate: (persisted) => {
+        const saved = (persisted ?? {}) as Partial<SecurityState>;
+        return {
+          ...saved,
+          intrusionFrames: (saved.intrusionFrames ?? []).map((frame) => ({ ...frame, frameData: '', thumbnailData: '' })),
+        } as SecurityState;
+      },
       merge: mergeFrameSettings,
+      // The frames' pictures are kept in the browser's database alone (lib/client-db), where Delete
+      // pictures after and Delete all pictures reach them: this copy keeps each alert without one.
       partialize: (state) => ({
         settings: state.settings,
-        intrusionFrames: state.intrusionFrames,
+        intrusionFrames: state.intrusionFrames.map((frame) => ({ ...frame, frameData: '', thumbnailData: '' })),
         totalIntrusionEvents: state.totalIntrusionEvents,
         lastIntrusionTime: state.lastIntrusionTime,
       }),

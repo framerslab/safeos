@@ -225,8 +225,8 @@ export const FAQ_GROUPS: FaqGroup[] = [
       {
         question: 'Where are my alerts, pictures and pet photos kept, and for how long?',
         answer: [
-          'In this browser: your settings, and Wildlife’s sightings with their pictures, in its localStorage; alerts, alert pictures and Lost and Found’s sightings in its IndexedDB; People’s pictures and your pet’s photos in both; the app’s files and the detection model in its Cache Storage. ',
-          `Alert pictures are deleted after ${N.keepDays} days unless you choose ${listOf(N.keepChoices, 'or')} days or to keep them, and the browser holds up to ${N.maxPeoplePictures} People pictures and, by default, ${N.maxWildlife} Wildlife sightings. `,
+          'In this browser: your settings and Wildlife’s sightings, with their pictures, in its localStorage; alerts, alert pictures, Lost and Found’s sightings and People’s pictures in its IndexedDB; People’s alerts and your pet’s photos in both; the app’s files and the detection model in its Cache Storage. ',
+          `Alert pictures are deleted after ${N.keepDays} days unless you choose ${listOf(N.keepChoices, 'or')} days or to keep them, and the browser holds up to ${N.maxPeoplePictures} People alerts and, by default, ${N.maxWildlife} Wildlife sightings. `,
           { href: '/blog/how-a-pwa-works-offline/', text: 'How a PWA works offline' },
           ' says what a browser may delete.',
         ],

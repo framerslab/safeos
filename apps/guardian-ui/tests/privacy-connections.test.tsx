@@ -144,9 +144,9 @@ it('names both stores that keep the saved pictures', () => {
   const { container } = render(<PrivacyPage />);
   const page = words(container);
   for (const sentence of [
-    'On this device, SafeOS keeps what it saves in this browser’s own storage: your settings, and Wildlife’s sightings with their pictures, in its localStorage; alerts, alert pictures and Lost & Found’s sightings in its IndexedDB; People’s saved frames and your pets’ photos in both.',
+    'On this device, SafeOS keeps what it saves in this browser’s own storage: your settings and Wildlife’s sightings, with their pictures, in its localStorage; alerts, alert pictures, Lost & Found’s sightings and People’s pictures in its IndexedDB; People’s alerts and your pets’ photos in both.',
     'Wildlife keeps its sightings, with their pictures, in localStorage too.',
-    'People keeps its saved frames in both localStorage and IndexedDB, and Lost & Found keeps your pets and their photos in both.',
+    'People keeps its alerts in both localStorage and IndexedDB and their pictures in IndexedDB, and Lost & Found keeps your pets and their photos in both.',
   ]) {
     expect(page).toContain(sentence);
   }

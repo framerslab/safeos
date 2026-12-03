@@ -35,6 +35,8 @@ export interface Device {
   settings?: Record<string, unknown> | null;
   /** Set times saved on Quiet hours, or none. */
   schedules?: Record<string, unknown> | null;
+  /** Keep alert pictures as answered in the notice; on when not given. */
+  keepPictures?: boolean;
 }
 
 export async function setUpDevice(context: BrowserContext, device: Device): Promise<void> {
@@ -54,7 +56,7 @@ export async function setUpDevice(context: BrowserContext, device: Device): Prom
     localStorage.setItem('safeos-pwa-prompt-dismissed', String(Date.now()));
     // The device has answered the notice about alert pictures, so a watch starts at its key.
     localStorage.setItem('safeos-alert-pictures', JSON.stringify({ state: {
-      keep: true, deleteAfterDays: 3, noticeAnswered: true, inNotifications: false,
+      keep: d.keepPictures ?? true, deleteAfterDays: 3, noticeAnswered: true, inNotifications: false,
     }, version: 0 }));
   }, device);
 }

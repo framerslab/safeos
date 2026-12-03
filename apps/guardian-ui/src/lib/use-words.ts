@@ -450,11 +450,11 @@ function pageWords(slug: UseSlug): UsePageWords {
     default:
       return {
         title: 'Use an old phone as a backyard wildlife camera',
-        description: `Use an old phone, tablet or laptop as a backyard wildlife camera: SafeOS spots ${N.animals} kinds of animal, birds among them, and saves a picture of each sighting.`,
+        description: `Use an old phone, tablet or laptop as a backyard wildlife camera: SafeOS spots ${N.animals} kinds of animal, birds among them, and can keep each sighting’s picture.`,
         h1: 'Use an old phone as a backyard wildlife camera',
         lead: [
           'To use an old phone, tablet or laptop as a backyard wildlife camera, point it at a feeder or a path. SafeOS’s Wildlife page uses an object-detection model to spot ', N.animals,
-          ' kinds of animal, birds, cats and dogs among them, and saves a picture of each sighting in your browser.',
+          ' kinds of animal, birds, cats and dogs among them, and keeps each sighting’s picture in your browser unless you turn that off.',
         ],
         limit: ['It names only those ', N.animals, '. Another animal may be marked as a cat or a dog, or not at all.'],
         stepsTitle: 'How to set up an old phone as a backyard wildlife camera',
@@ -469,7 +469,7 @@ function pageWords(slug: UseSlug): UsePageWords {
           },
           { head: ['An empty place is chosen at step ', USE_STEP, '.'], body: ['Setup then opens the dashboard, whose Start watching opens Wildlife.'] },
           { head: ['Press Download detection model.'], body: ['It downloads ', N.modelMb, ' MB from Google’s storage, then runs with no connection.'] },
-          { head: ['Press Start Monitoring.'], body: ['Each sighting is saved with its picture in this browser, up to ', N.maxWildlife, ' by default.'] },
+          { head: ['Press Start Monitoring.'], body: ['Each sighting is saved in this browser, up to ', N.maxWildlife, ' by default, with its picture while Keep alert pictures is on.'] },
         ],
         outside: true,
         limits: [
@@ -492,7 +492,7 @@ function pageWords(slug: UseSlug): UsePageWords {
             ],
           },
           { question: 'Does it tell which bird it is?', answer: ['No. It says bird.'] },
-          { question: 'What does it keep?', answer: ['A picture of each sighting, in this browser, up to ', N.maxWildlife, ' by default.'] },
+          { question: 'What does it keep?', answer: ['Each sighting with its time, up to ', N.maxWildlife, ' by default, in this browser, and its picture while Keep alert pictures is on.'] },
           {
             question: 'What does it download?',
             answer: ['An ', N.modelMb, ' MB object-detection model from Google’s storage, once you press Download detection model. After that it runs with no connection.'],
@@ -516,7 +516,7 @@ function pageWords(slug: UseSlug): UsePageWords {
         card: [
           [
             'The Wildlife page uses an object-detection model to spot ', N.animals,
-            ' kinds of animal, birds, cats and dogs among them. It saves a picture of each sighting in your browser.',
+            ' kinds of animal, birds, cats and dogs among them. It keeps each sighting’s picture in your browser unless you turn that off.',
           ],
         ],
       };
