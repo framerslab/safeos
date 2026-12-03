@@ -38,7 +38,13 @@ on an NVIDIA host. The images are published from `master` by
 `.github/workflows/docker-publish.yml` for `linux/amd64` and `linux/arm64`, so a
 64-bit Raspberry Pi (or any arm64 host) pulls the same tags as a PC. A pull
 request that changes the Dockerfile or anything copied into the images builds
-both images for both platforms without pushing. The `safeos-ui` image bakes an API URL of
+both images for both platforms without pushing. Each platform builds natively on
+a runner of its own architecture, `linux/amd64` on `ubuntu-24.04` and
+`linux/arm64` on `ubuntu-24.04-arm` (GitHub's standard Arm runner for public
+repositories), with no QEMU emulation: under emulation the arm64 `npm ci`
+sometimes stopped on an illegal instruction and hung until the job's 30-minute
+limit. On `master` each platform's image is pushed by its digest, and the job
+"Build & push (safeos-api)" or "(safeos-ui)" joins the two under the tags. The `safeos-ui` image bakes an API URL of
 `http://localhost:3001` (Next inlines `NEXT_PUBLIC_*` at build time), which is
 correct for local trial; a production deployment builds the UI with its own URL.
 
