@@ -59,6 +59,7 @@ import { getNotificationManager } from '../../lib/notification-manager';
 import {
   LOST_FOUND_INTERVAL_MS,
   LOST_FOUND_LONGEST_INTERVAL_MS,
+  LOST_FOUND_RUN_ENDS_MS,
   PICTURE_CHANGE_SEVERITY_RATIOS,
   SEVERITY_POINTS,
   SHORTEST_INTERVAL_MS,
@@ -81,9 +82,6 @@ const KIND_OF_SOURCE: Record<AlertSource, AlertKind> = {
   pixel: 'picture-change',
   sighting: 'sighting',
 };
-
-/** A sighting's run ends after this long with no check at or over the alert line. */
-const SIGHTING_RUN_ENDS_MS = 30_000;
 
 /** True for a zone that covers the whole frame, which names no part of it. */
 const isWholeFrame = (zone: { x: number; y: number; width: number; height: number }) =>
@@ -278,7 +276,7 @@ export default function MonitorPage() {
 
   // A sighting's run: a check at or over the alert line starts it, it alerts
   // again after the Cooldown Period while such checks go on, and it ends after
-  // 30 seconds with none. One entry a run.
+  // the quiet window below the alert line. One entry a run.
   const sightingEventRef = useRef<DetectorEvent>(newDetectorEvent());
   // Raises a sighting's alert; set further down, where the card, the picture, the live box and
   // the notification are made.
@@ -297,7 +295,7 @@ export default function MonitorPage() {
       severitySeconds: 0,
       cooldownPeriodSeconds: timingSettings.cooldownPeriod,
       sustainedMs: 0,
-      endSustainedMs: SIGHTING_RUN_ENDS_MS,
+      endSustainedMs: LOST_FOUND_RUN_ENDS_MS,
     });
 
     if (result) {

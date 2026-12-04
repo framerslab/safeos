@@ -32,6 +32,9 @@ export const LOST_FOUND_INTERVAL_MS = { local: 500, other: 900 } as const;
 /** The longest Lost and Found waits between comparisons, in ms. */
 export const LOST_FOUND_LONGEST_INTERVAL_MS = 1500;
 
+/** A minute of checks below the alert line ends a sighting run. This spans five 12-second crossings. */
+export const LOST_FOUND_RUN_ENDS_MS = 60_000;
+
 /** While a People alert is on, the model also runs this often whatever moved, in ms. */
 export const PEOPLE_ALERT_RECHECK_MS = 5000;
 

@@ -18,6 +18,7 @@ import { D3A, D3B, Flow } from '@/app/how-it-works/diagrams';
 import { N } from '@/app/how-it-works/numbers';
 import { DEFAULT_SIZE_TOLERANCE, FULL_EDGE_STRENGTH } from '@/lib/visual-fingerprint';
 import { USE_PAGE } from '@/lib/uses';
+import { LOST_FOUND_RUN_ENDS_MS } from '@/lib/watch-numbers';
 import { Excerpt, type PostEntry } from './parts';
 
 const SLUG = 'image-similarity-by-colour-and-edges';
@@ -408,12 +409,10 @@ const percentSimilarity = 1 - Math.abs(bucket1.percentage - bucket2.percentage) 
 
       <h2>What a possible sighting keeps</h2>
 
-      <p>A comparison at or over the line starts a run of alerts:</p>
-
-      <Excerpt file="~/src/app/monitor/page.tsx" from={270} to={273}>{`// A sighting's run: a check at or over the alert line starts it, it alerts
-// again after the Cooldown Period while such checks go on, and it ends after
-// 30 seconds with none. One entry a run.
-const sightingEventRef = useRef<DetectorEvent>(newDetectorEvent());`}</Excerpt>
+      <p>
+        The first check at or over the alert line raises a possible sighting. Later alerts after the Cooldown
+        Period update the same entry until the watch spends {LOST_FOUND_RUN_ENDS_MS / 1000} seconds below the alert line.
+      </p>
 
       <p>
         Each of the run’s alerts asks the question “Could this be” and the pet’s name, keeps the camera’s
