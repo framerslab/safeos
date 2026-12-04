@@ -464,9 +464,9 @@ function pageWords(slug: UseSlug): UsePageWords {
         description: `An old phone at a feeding station for stray cats names each cat or dog that comes, among ${N.animals} kinds of animal, and keeps one entry a visit with its time.`,
         h1: 'Use an old phone as a feeding station camera for stray cats',
         lead: [
-          'To watch a feeding station for stray cats, prop an old phone, tablet or laptop where it sees the bowl and keep it plugged in. SafeOS names the kind of each animal that comes, cat and dog among ',
+          'To watch a feeding station for stray cats, prop an old phone, tablet or laptop where it sees the bowl and keep it plugged in. SafeOS names each cat or dog that comes, among the ',
           N.animals,
-          ' kinds, and keeps one entry a visit in your browser: the time it came, how long it stayed and its picture, unless you turn that off.',
+          ' kinds of animal it knows, and keeps one entry a visit in your browser: the time it came, how long it stayed and its picture, unless you turn that off.',
         ],
         limit: ['It says cat, never which cat: tell your cats apart by the pictures. ', NO_NAME_AT_THE_BOWL],
         stepsTitle: 'How to set up an old phone at a feeding station',
@@ -530,8 +530,8 @@ function pageWords(slug: UseSlug): UsePageWords {
         ],
         card: [
           [
-            'Point a phone at the bowl. It names the kind of each animal that comes to eat, cat or dog among ', N.animals,
-            ', and keeps one entry a visit, with its picture unless you turn that off.',
+            'Point a phone at the bowl. It names each cat or dog that comes to eat, among the ', N.animals,
+            ' kinds of animal it knows, and keeps one entry a visit, with its picture unless you turn that off.',
           ],
         ],
       };

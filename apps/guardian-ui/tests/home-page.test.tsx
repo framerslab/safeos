@@ -653,7 +653,7 @@ describe('what people set it up for', () => {
       "Point a camera at the yard or the porch. SafeOS compares what it sees with the colours and shape in your pet's photos and alerts on a possible sighting. It cannot tell your pet from a look-alike, so post an alert on PawBoost or Petco Love Lost too.",
     ]);
     expect(body(4)).toEqual([
-      `Point a phone at the bowl. It names the kind of each animal that comes to eat, cat or dog among ${COCO_ANIMAL_CLASSES.length}, and keeps one entry a visit, with its picture unless you turn that off.`,
+      `Point a phone at the bowl. It names each cat or dog that comes to eat, among the ${COCO_ANIMAL_CLASSES.length} kinds of animal it knows, and keeps one entry a visit, with its picture unless you turn that off.`,
     ]);
     expect(body(5)).toEqual([
       `Point a phone at a feeder or the yard. The Animals page names birds, cats and dogs among ${COCO_ANIMAL_CLASSES.length} kinds of animal and keeps one entry a visit, with its picture unless you turn that off.`,
