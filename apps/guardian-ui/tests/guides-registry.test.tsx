@@ -22,7 +22,7 @@ import React from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import type { Metadata } from 'next';
 import { FAQ_ITEMS, answerText } from '@/app/faq/questions';
-import { CONTACT_EMAIL, CONTACT_PATH, CONTACT_PROMISE, ISSUES_URL } from '@/lib/contact';
+import { CONTACT_EMAIL, CONTACT_INCLUDE, CONTACT_PATH, CONTACT_PROMISE, ISSUES_URL } from '@/lib/contact';
 import { GUIDES, GUIDES_PAGE, GUIDES_PATH, GUIDE_GROUPS, GUIDE_PAGE, findGuide, plainGuideWords, type Guide } from '@/lib/guides';
 import * as guidePaths from '@/lib/guide-paths';
 import { TITLE_WIDTH_PX, titleWidth } from '@/lib/page-metadata';
@@ -270,7 +270,8 @@ describe.each(SLUGS)('the page of the guide "%s"', (slug) => {
     for (const part of guide.parts ?? []) expect([part.id, words(page.getElementById(part.id))]).toEqual([part.id, said(part.title)]);
     const line = page.querySelector('main [data-contact-line]');
     expect(words(line)).toContain(`Write to ${CONTACT_EMAIL}. ${CONTACT_PROMISE}`);
-    expect(Array.from(line?.querySelectorAll('a') ?? []).map((link) => bare(link.getAttribute('href')))).toEqual([`mailto:${CONTACT_EMAIL}`, '/contact']);
+    expect(words(line)).toContain(CONTACT_INCLUDE);
+    expect(Array.from(line?.querySelectorAll('a') ?? []).map((link) => bare(link.getAttribute('href')))).toEqual([`mailto:${CONTACT_EMAIL}`]);
     expect(words(page.querySelector('.home-closing a'))).toBe('Start setup');
     // The questions and the links to read more.
     expect(Array.from(page.querySelectorAll('[aria-labelledby="questions-title"] h3')).map(words)).toEqual(guide.questions.map(({ question }) => said(question)));

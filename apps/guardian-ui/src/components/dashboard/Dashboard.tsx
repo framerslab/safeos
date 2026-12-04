@@ -2,7 +2,8 @@
  * The dashboard
  *
  * Whether this device is watching and the one key that starts it, the four
- * ways to watch, and the alerts since the person last looked. A device whose
+ * ways to watch, the alerts since the person last looked, and the team's
+ * address with the contact page, as on the guides, the FAQ and Help. A device whose
  * setup is not done sees the same page; its one key reads Start watching and
  * does setup's camera step first. The watching state reads a start call's
  * way (?way=).
@@ -13,6 +14,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
+import { ContactLine } from '@/components/visitor/ContactLine';
 import { useBackendStatus } from '@/contexts/BackendStatusContext';
 import { getAllSubjectProfiles, type SubjectProfileDB } from '@/lib/client-db';
 import { useDeviceAlerts } from '@/lib/device-alerts';
@@ -94,6 +96,7 @@ export function Dashboard() {
       />
       <WaysToWatch setUp={setUp} subjects={subjects} />
       <SinceYouLastLooked />
+      <ContactLine className="dash-contact" />
     </main>
   );
 }

@@ -292,6 +292,11 @@ safeos/
 
 ## Testing
 
+Pull requests run the server and web checks and the GitHub Pages build. Add
+the `pictures` label to run the browser walks and capture before and after
+screenshots. Browser and picture jobs also run weekly and on demand, and
+device measurements run weekly and on demand. See [CI in the development guide](docs/DEVELOPMENT.md#continuous-integration).
+
 ```bash
 npm test            # API tests (vitest)
 npm run test:coverage   # with coverage

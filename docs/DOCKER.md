@@ -36,9 +36,9 @@ docker compose -f docker-compose.ghcr.yml up -d
 Pin a version with `SAFEOS_TAG` (default `latest`); add `-f docker-compose.gpu.yml`
 on an NVIDIA host. The images are published from `master` by
 `.github/workflows/docker-publish.yml` for `linux/amd64` and `linux/arm64`, so a
-64-bit Raspberry Pi (or any arm64 host) pulls the same tags as a PC. A pull
-request that changes the Dockerfile or anything copied into the images builds
-both images for both platforms without pushing. GitHub's free standard Linux
+64-bit Raspberry Pi (or any arm64 host) pulls the same tags as a PC. The
+workflow builds on code and Docker changes on `master` and on manual dispatch
+from `master`. GitHub's free standard Linux
 runners build each platform natively, with `ubuntu-24.04` for `linux/amd64` and
 `ubuntu-24.04-arm` for `linux/arm64`. This avoids the QEMU illegal instruction
 that stalled some arm64 dependency installs.

@@ -364,12 +364,12 @@ export const D5: FlowSpec = {
 export const D6: FlowSpec = {
   id: 'diagram-ci',
   title: 'From pull request to safeos.sh',
-  summary: 'A pull request runs the checks, the walks and the pictures; master is measured, checked offline and deployed.',
+  summary: 'Pull requests run checks and build the site. Master deploys after the offline start check.',
   steps: [
-    { text: 'A pull request starts CI, Pictures and the Deploy workflow’s build.' },
-    { text: 'CI runs the server and web checks and the browser walks. Pictures takes screenshots in both looks and reads contrast from the pixels.' },
+    { text: 'A pull request starts the server and web checks and the Pages build.' },
+    { text: 'The pictures label adds browser walks, screenshots in both looks and contrast checks.' },
     { text: 'The merge to master.' },
-    { text: 'On master, Measure runs on slowed processors. Deploy builds the export and the offline file list, and the offline start check runs.', check: true },
+    { text: 'On master, Deploy builds the export and the offline file list, and checks that the site starts offline.', check: true },
     { text: 'GitHub Pages serves the build, and the live home is compared with it.' },
     { text: 'safeos.sh.' },
   ],

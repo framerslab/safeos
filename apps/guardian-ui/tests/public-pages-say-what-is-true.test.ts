@@ -243,6 +243,7 @@ const HEALTH_CLAIMS: Phrase[] = [
 ];
 
 const UNBACKED_CLAIMS: Phrase[] = [
+  { pattern: /30 seconds (?:with none|below the alert line)/i, why: 'a Lost and Found run has a 60-second quiet window' },
   // Lost & Found: src/lib/visual-fingerprint.ts and src/lib/subject-matcher.ts
   { pattern: /cosine/i, why: 'the matcher scores colours and a weighted mix (compareFingerprints); no cosine similarity exists' },
   { pattern: /sobel/i, why: 'the edge grid is a difference between neighbouring pixels; there is no Sobel kernel' },

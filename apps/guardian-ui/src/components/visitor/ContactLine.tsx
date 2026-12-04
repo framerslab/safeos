@@ -1,21 +1,21 @@
 /**
  * The contact line
  *
- * One short line with the team's address and what happens to a message, at
- * the end of the home page, every guide, the FAQ, Help and the contact page's
- * own first screen. The address is a mailto link; the second link opens the
- * contact page, which says what to put in a message.
+ * One short line with the team's address, what happens to a message and what
+ * to put in one, at the end of the home page, every guide, the FAQ, Help and
+ * the dashboard. The address is a mailto link. What to put in a message is
+ * said in the line itself, so the line answers its own question; the contact
+ * page lists the same four things.
  *
  * @module components/visitor/ContactLine
  */
 
-import Link from 'next/link';
-import { CONTACT_EMAIL, CONTACT_PATH, CONTACT_PROMISE } from '@/lib/contact';
+import { CONTACT_EMAIL, CONTACT_INCLUDE, CONTACT_PROMISE } from '@/lib/contact';
 
 interface ContactLineProps {
   /** The question the line opens with, in the page's own words. */
   ask?: string;
-  /** Leaves out the link to the contact page, on that page itself. */
+  /** Leaves out what to put in a message, on the contact page, which lists it. */
   bare?: boolean;
   className?: string;
 }
@@ -28,12 +28,7 @@ export function ContactLine({ ask = 'A question about setup, or something that d
         {CONTACT_EMAIL}
       </a>
       . {CONTACT_PROMISE}
-      {!bare && (
-        <>
-          {' '}
-          <Link href={CONTACT_PATH}>What to put in a message</Link>.
-        </>
-      )}
+      {!bare && ` ${CONTACT_INCLUDE}`}
     </p>
   );
 }

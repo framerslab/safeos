@@ -23,8 +23,8 @@
 # walks setup's two steps on the pull request's own build
 # (scripts/setup-checks.mjs runs the setup walks of scripts/app-checks.mjs).
 #
-# Opening or updating a pull request captures both versions automatically so changed screens
-# have before and after pictures. Workflow dispatch remains available for other refs.
+# Pull requests labeled pictures capture both versions for comparison. Weekly
+# runs capture master, and workflow dispatch can capture another ref.
 #
 # A third job, "Capture the home page pictures", makes the pictures the home
 # page itself shows. It builds the same commit, feeds Chromium's fake camera
@@ -70,6 +70,8 @@ on:
   pull_request:
     types: [opened, labeled, synchronize, reopened]
     branches: [master]
+  schedule:
+    - cron: '41 8 * * 1'
 
 permissions:
   contents: read
@@ -87,7 +89,7 @@ jobs:
   pictures:
     name: ${{ matrix.version == 'before' && 'Capture before pictures' || 'Capture pictures' }}
     # A manual run that records the demos does nothing else.
-    if: ${{ !inputs.record }}
+    if: ${{ !inputs.record && (github.event_name != 'pull_request' || contains(github.event.pull_request.labels.*.name, 'pictures')) }}
     strategy:
       fail-fast: false
       matrix:
@@ -289,7 +291,7 @@ jobs:
   setup-walks:
     name: Walk setup
     # A manual run that records the demos does nothing else.
-    if: ${{ !inputs.record }}
+    if: ${{ !inputs.record && (github.event_name != 'pull_request' || contains(github.event.pull_request.labels.*.name, 'pictures')) }}
     runs-on: ubuntu-24.04
     # Setup's two steps, walked on the pull request's own build in a job of
     # their own, so the capture of the other pages keeps inside its time.
@@ -352,7 +354,7 @@ jobs:
   home-captures:
     name: Capture the home page pictures
     # A manual run that records the demos does nothing else.
-    if: ${{ !inputs.record }}
+    if: ${{ !inputs.record && (github.event_name != 'pull_request' || contains(github.event.pull_request.labels.*.name, 'pictures')) }}
     runs-on: ubuntu-24.04
     # The home captures, the alert pictures in each state, width and look, then the probe.
     timeout-minutes: 45
@@ -504,7 +506,7 @@ jobs:
   # apps/guardian-ui/public/uses/.
   use-cards:
     name: Crop the use pages' cards
-    if: ${{ !inputs.record }}
+    if: ${{ !inputs.record && (github.event_name != 'pull_request' || contains(github.event.pull_request.labels.*.name, 'pictures')) }}
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     permissions:
@@ -631,7 +633,7 @@ jobs:
   check-home-runs:
     name: Check the committed home runs
     # A manual run that records the demos does nothing else.
-    if: ${{ !inputs.record }}
+    if: ${{ !inputs.record && (github.event_name != 'pull_request' || contains(github.event.pull_request.labels.*.name, 'pictures')) }}
     runs-on: ubuntu-24.04
     permissions:
       contents: read

@@ -5,7 +5,7 @@
 // Each route is captured at 390, 820, 1280 and 1920 pixels wide, in the light
 // and the dark look (the browser's prefers-color-scheme, which the app follows
 // when no theme is saved), as a full-page PNG named <route>-<width>-<look>.png.
-// The pictures workflow (.github/workflows/pictures.yml) runs it in CI.
+// CI runs this for pull requests labeled pictures, weekly and on manual dispatch.
 //
 // When the home page is captured for the pull request's own build
 // (PICTURE_VERSION=after), it also checks a first visit in a real browser:

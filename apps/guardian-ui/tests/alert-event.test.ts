@@ -10,6 +10,7 @@
  * @module tests/alert-event.test
  */
 import { newDetectorEvent, readDetector } from '../src/lib/alert-event';
+import { LOST_FOUND_RUN_ENDS_MS } from '../src/lib/watch-numbers';
 
 const timing = { severitySeconds: 0, cooldownPeriodSeconds: 30, sustainedMs: 250 };
 
@@ -38,7 +39,7 @@ it('keeps an event going through a quiet spell shorter than the window, and hold
 });
 
 it('alerts on the first reading over the line when no sustained window is asked for, as one sighting check is', () => {
-  const sighting = { severitySeconds: 0, cooldownPeriodSeconds: 30, sustainedMs: 0, endSustainedMs: 30_000 };
+  const sighting = { severitySeconds: 0, cooldownPeriodSeconds: 30, sustainedMs: 0, endSustainedMs: LOST_FOUND_RUN_ENDS_MS };
   const event = newDetectorEvent();
   // One check over the line, then none: the run's alert comes with that one check.
   expect(readDetector(event, 0, 'medium', sighting)).toEqual({ kind: 'alert', repeat: false });
@@ -46,7 +47,8 @@ it('alerts on the first reading over the line when no sustained window is asked 
   // The run goes on through the quiet spell and repeats after the Cooldown Period.
   expect(readDetector(event, 20_000, 'medium', sighting)).toEqual({ kind: 'held' });
   expect(readDetector(event, 30_000, 'medium', sighting)).toEqual({ kind: 'alert', repeat: true });
-  // 30 seconds with no check over the line end the run; the next check starts a new one at once.
-  readDetector(event, 30_500, null, sighting);
-  expect(readDetector(event, 61_000, 'medium', sighting)).toEqual({ kind: 'alert', repeat: false });
+  // The full quiet window ends the run. The next check starts a new one at once.
+  const quietSince = 30_500;
+  readDetector(event, quietSince, null, sighting);
+  expect(readDetector(event, quietSince + LOST_FOUND_RUN_ENDS_MS, 'medium', sighting)).toEqual({ kind: 'alert', repeat: false });
 });

@@ -203,13 +203,26 @@ it('puts the watching state, the ways and the alerts in that order inside one ma
   expect(mains).toHaveLength(1);
   expect(mains[0].classList.contains('dash')).toBe(true);
   const parts = Array.from(mains[0].children);
-  expect(parts.map((part) => ['dash-state', 'ways', 'since'].find((name) => part.classList.contains(name)) ?? part.className)).toEqual([
+  expect(parts.map((part) => ['dash-state', 'ways', 'since', 'contact-line'].find((name) => part.classList.contains(name)) ?? part.className)).toEqual([
     'dash-state',
     'ways',
     'since',
+    'contact-line',
   ]);
   expect(screen.getAllByRole('heading', { level: 1 }).map((heading) => words(heading))).toEqual(['Not watching']);
   expect(screen.getAllByRole('heading', { level: 2 }).map((heading) => words(heading))).toEqual(['Ways to watch', 'Since you last looked']);
+});
+
+it("ends with the team's address and what to put in a message, as the guides, the FAQ and Help do", async () => {
+  await shown();
+  const line = document.querySelector('main.dash > .contact-line') as HTMLElement;
+  expect(line).not.toBeNull();
+  expect(words(line)).toContain('We read and answer every message.');
+  const mail = within(line).getByRole('link', { name: 'team@frame.dev' });
+  expect(mail.getAttribute('href')).toBe('mailto:team@frame.dev');
+  expect(words(line)).toContain('Say which phone and browser you used and what you saw, with a screenshot if you can.');
+  // The line answers its own question: its one link is the address.
+  expect(within(line).getAllByRole('link')).toHaveLength(1);
 });
 
 it('shows a new device the dashboard itself, with Start watching and rows that open setup', async () => {

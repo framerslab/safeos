@@ -5,9 +5,7 @@
 #   ghcr.io/<owner>/safeos-api  (the server)
 #   ghcr.io/<owner>/safeos-ui   (the web app's static export behind nginx)
 # for linux/amd64 and linux/arm64, so a 64-bit Raspberry Pi pulls the same
-# tags as a PC. On a pull request that changes the Dockerfile, this workflow or
-# anything else copied into the images, it builds both images for both
-# platforms without pushing.
+# tags as a PC. Both the builds and publishes run from master.
 #
 # Each platform builds on a runner of its own architecture: linux/amd64 on
 # ubuntu-24.04 and linux/arm64 on ubuntu-24.04-arm, GitHub's standard Arm
@@ -27,32 +25,14 @@ on:
     paths-ignore:
       - '**.md'
       - 'docs/**'
-  pull_request:
-    branches: [master]
-    # Everything the Dockerfile copies into an image. The web app's tests, e2e
-    # specs and Markdown are left out: they do not change what either image
-    # builds.
-    paths:
-      - 'Dockerfile'
-      - '.dockerignore'
-      - 'docker/**'
-      - 'package.json'
-      - 'package-lock.json'
-      - 'tsconfig.json'
-      - 'src/**'
-      - 'apps/guardian-ui/**'
-      - '!apps/guardian-ui/tests/**'
-      - '!apps/guardian-ui/e2e/**'
-      - '!apps/guardian-ui/**/*.md'
-      - '.github/workflows/docker-publish.yml'
   workflow_dispatch:
 
 # Publishes run one at a time and a running one is never cancelled; while one
 # runs, GitHub keeps only the newest waiting publish, so `latest` goes straight
-# to the newest commit. A pull request's newer push cancels its older build.
+# to the newest commit.
 concurrency:
-  group: ${{ github.event_name == 'pull_request' && format('images-pr-{0}', github.event.pull_request.number) || 'images-publish' }}
-  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+  group: images-publish
+  cancel-in-progress: false
 
 env:
   REGISTRY: ghcr.io
@@ -62,6 +42,7 @@ jobs:
   # Ubuntu 26.04, where the Playwright this app uses does not install its
   # browsers.
   build:
+    if: github.ref == 'refs/heads/master'
     name: Build (${{ matrix.image }}, linux/${{ matrix.arch }})
     runs-on: ${{ matrix.runner }}
     timeout-minutes: 30
@@ -84,7 +65,7 @@ jobs:
             runner: ubuntu-24.04-arm
     env:
       # Push only from master: a push event, or a manual run started on master.
-      PUSH_IMAGES: ${{ github.event_name != 'pull_request' && github.ref == 'refs/heads/master' }}
+      PUSH_IMAGES: ${{ github.ref == 'refs/heads/master' }}
       IMAGE: ghcr.io/${{ github.repository_owner }}/${{ matrix.image }}
       BUILD_ARCH: ${{ matrix.arch }}
     steps:
@@ -111,7 +92,7 @@ jobs:
             type=raw,value=latest,enable={{is_default_branch}}
             type=sha,format=short
 
-      - name: Build${{ github.event_name != 'pull_request' && ' & push by digest' || '' }} (linux/${{ matrix.arch }})
+      - name: Build & push by digest (linux/${{ matrix.arch }})
         id: build
         uses: docker/build-push-action@v6
         with:
@@ -159,9 +140,9 @@ jobs:
   # passes only when both platforms built, and on master it joins the two
   # pushed digests into one multi-platform image under the tags.
   publish:
-    name: Build ${{ github.event_name == 'pull_request' && 'only' || '& push' }} (${{ matrix.image }})
+    name: Build & push (${{ matrix.image }})
     needs: build
-    if: ${{ !cancelled() }}
+    if: ${{ !cancelled() && github.ref == 'refs/heads/master' }}
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     permissions:
@@ -172,7 +153,7 @@ jobs:
       matrix:
         image: [safeos-api, safeos-ui]
     env:
-      PUSH_IMAGES: ${{ github.event_name != 'pull_request' && github.ref == 'refs/heads/master' }}
+      PUSH_IMAGES: ${{ github.ref == 'refs/heads/master' }}
       IMAGE: ghcr.io/${{ github.repository_owner }}/${{ matrix.image }}
     steps:
       - name: Download the platforms' records
