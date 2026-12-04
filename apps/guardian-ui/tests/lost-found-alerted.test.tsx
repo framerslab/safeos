@@ -231,6 +231,21 @@ it('starts a second sighting on the first check over the alert line after an abs
   expect(sightings()).toHaveLength(2);
 });
 
+it('keeps one sighting when camera checks pause after a check below the alert line', async () => {
+  await watchForPet();
+
+  mockResults.push(result('before-pause', 75), result('below-line', 55));
+  await act(async () => { jest.advanceTimersByTime(1000); });
+  expect(sightings()).toHaveLength(1);
+
+  // Move the clock while the watch receives no camera checks.
+  jest.setSystemTime(Date.now() + 61_000);
+
+  mockResults.push(result('after-pause', 75));
+  await act(async () => { jest.advanceTimersByTime(500); });
+  expect(sightings()).toHaveLength(1);
+});
+
 it('a threshold changed later changes nothing already raised', async () => {
   await twoChecks('later-75', 'later-55');
   await waitFor(() => expect(sightings()).toHaveLength(1));
