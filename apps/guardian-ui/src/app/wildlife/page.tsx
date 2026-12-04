@@ -571,8 +571,8 @@ export default function WildlifePage() {
               />
             </div>
 
-            {/* One switch a size, each naming the kinds of that size the model knows */}
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+            {/* One switch a size, one under another, each naming the kinds of that size the model knows */}
+            <div className="grid grid-cols-1 gap-3">
               <AlertToggle
                 label="Large animals"
                 description={listWords(kindsOfSize('large'))}
