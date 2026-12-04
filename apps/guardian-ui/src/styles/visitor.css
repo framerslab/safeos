@@ -1385,9 +1385,10 @@ html.light .maker-mark__image--light {
   margin-top: 20px;
 }
 
-/* The four jobs under the lead: one link a line, in the ink with a 2 px green
-   underline, each a 44 px row on a phone. On a phone and a tablet they follow
-   the start key and the safety line, so the key stays on the first screen. */
+/* The four jobs: one link a line, in the ink with a 2 px green underline, each
+   a 44 px row on a phone. At every width they follow the start key and the
+   safety line, as the page's order does, so the key stays on the first screen
+   and reading and Tab go in the order the screen shows. */
 .home-jobs {
   display: grid;
   gap: 0;
@@ -1867,12 +1868,12 @@ html.reduce-motion .home-run__frame[data-loading='true']::after {
     grid-column: 1 / span 5;
   }
 
-  /* From 1280 px the jobs stand under the lead, then the key row and the safety line.
-     A pointer needs less than a finger: each job is a 32 px row, so the key row
-     stays in a 1280 by 853 first screen. */
+  /* From 1280 px the key row and the safety line stand under the lead, then the
+     jobs, in the page's order. A pointer needs less than a finger: each job is
+     a 32 px row. */
   .home-first__text { grid-row: 1; }
-  .home-jobs { grid-row: 2; }
-  .home-first__start { grid-row: 3; }
+  .home-first__start { grid-row: 2; }
+  .home-jobs { grid-row: 3; }
 
   .home-jobs__link {
     min-height: 32px;

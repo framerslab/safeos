@@ -148,18 +148,6 @@ export default function HomePage() {
             <p className="home-lead">{HOME_LEAD}</p>
           </div>
 
-          {/* The jobs, each a link to its use's page: under the lead on a wide screen, under the
-              start key and the safety line on a phone and a tablet, so the key stays on the first screen. */}
-          <ul className="home-jobs" aria-label="What people watch for with it">
-            {HOME_JOBS.map(({ words, href, job }) => (
-              <li key={job}>
-                <Link className="home-jobs__link" href={href}>
-                  {words}
-                </Link>
-              </li>
-            ))}
-          </ul>
-
           <div className="home-first__start">
             <HomeStart />
             <p className="home-statement">
@@ -171,6 +159,18 @@ export default function HomePage() {
             </p>
             <script dangerouslySetInnerHTML={{ __html: HIDE_NEEDS_SCRIPT }} />
           </div>
+
+          {/* The jobs, each a link to its use's page, after the start key and the safety line at every
+              width, so the key stays on the first screen and reading and Tab follow the drawn order. */}
+          <ul className="home-jobs" aria-label="What people watch for with it">
+            {HOME_JOBS.map(({ words, href, job }) => (
+              <li key={job}>
+                <Link className="home-jobs__link" href={href}>
+                  {words}
+                </Link>
+              </li>
+            ))}
+          </ul>
 
           <HomeRuns runs={RECORD.runs} />
           <HomePosterSave />

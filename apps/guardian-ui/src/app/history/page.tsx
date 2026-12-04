@@ -66,6 +66,7 @@ import {
 } from '@/lib/history-delete';
 import { DeleteQuestion } from '@/components/history/DeleteQuestion';
 import { KeptLine } from '@/components/history/KeptLine';
+import { visitLength } from '@/lib/animal-visits';
 
 // =============================================================================
 // Types
@@ -468,12 +469,14 @@ export default function HistoryPage() {
     }
     for (const sighting of sightings) {
       const animal = sighting.type === 'unknown_animal' ? 'animal' : sighting.type;
-      // Every kind is listed at one level: nothing rates how dangerous an animal is.
+      // Every kind is listed at one level and shows no level word: nothing rates how dangerous an
+      // animal is. A visit of a minute or more says how long it stayed.
       const severity: Severity = 'low';
+      const stayed = visitLength(sighting.timestamp, sighting.lastSeen);
       events.push({
         source: 'wildlife', id: sighting.id, key: keyOf({ source: 'wildlife', id: sighting.id }), timestamp: sighting.timestamp,
-        acknowledged: sighting.acknowledged, severity, kind: 'Animals', level: levelWords(severity),
-        description: `Looks like ${/^[aeiou]/.test(animal) ? 'an' : 'a'} ${animal}`,
+        acknowledged: sighting.acknowledged, severity, kind: 'Animals', level: '',
+        description: `Looks like ${/^[aeiou]/.test(animal) ? 'an' : 'a'} ${animal}${stayed ? `. In view ${stayed.toLowerCase()}` : ''}`,
         show: 'wildlife', hasPicture: Boolean(sighting.frameData), thumbnailData: sighting.frameData,
       });
     }

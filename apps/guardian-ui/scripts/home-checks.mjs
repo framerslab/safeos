@@ -1487,7 +1487,7 @@ export async function checkHomePage(browser, baseUrl, outDir) {
         const wanted = { 320: 288, 390: 358, 768: 340, 1280: 333, 1440: 365.67, 1920: 403 }[width];
         expect(seen.frames.length === 2 && Math.abs(seen.frames[0] - seen.frames[1]) < 1, 'Recording widths ' + at + ': ' + seen.frames.join(', '));
         if (wanted) expect(Math.abs(seen.width - wanted) < 1, 'Recording width ' + at + ': ' + seen.width + ' px, expected ' + wanted);
-        // A 1280 by 853 screen shows the key row without scrolling, the four jobs above it.
+        // A 1280 by 853 screen shows the key row without scrolling, the four jobs under it.
         if (width === 1280) expect(seen.bottoms[2] <= 853, `start key ${at}: the key row ends at ${seen.bottoms[2]} px, under a 853 px first screen`);
         if (width === 390) {
           expect(seen.groups === 4 && seen.pair.width === 358, 'First-screen controls ' + at + ': ' + seen.groups + ' groups, the key row ' + seen.pair.width + ' px');

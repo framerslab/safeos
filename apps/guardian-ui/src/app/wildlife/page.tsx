@@ -36,10 +36,9 @@ import {
   IconPaw,
   IconActivity,
 } from '../../components/icons';
-import { useAnimalAlertStore, shouldAlert, sortByPriority, type DetectionHistoryEntry } from '../../stores/animal-alert-store';
+import { useAnimalAlertStore, shouldAlert, type DetectionHistoryEntry } from '../../stores/animal-alert-store';
 import {
   getAnimalDetector,
-  createAnimalAnnouncement,
   getSizeIcon,
   kindsOfSize,
   type AnimalDetection,
@@ -273,29 +272,44 @@ export default function WildlifePage() {
     const alertableDetections = detections.filter(d => shouldAlert(d, settings));
     if (alertableDetections.length === 0) return;
 
+    // Each visit keeps its first picture only where Keep alert pictures says so at the alert; its
+    // time and animal are kept either way.
+    const withKeptPicture = ({ frameData, ...sighting }: AnimalDetection): AnimalDetection => {
+      const picture = keptFrame(frameData);
+      return picture ? { ...sighting, frameData: picture } : sighting;
+    };
+
     // One entry a visit: a kind named again within a minute moves its visit's last time on, and
     // only a visit that starts now is saved and sounds.
     const { started, continued } = sortIntoVisits(openVisits.current, alertableDetections);
-    extendVisits(continued);
+    const gone = new Set(extendVisits(continued));
+    if (gone.size > 0) {
+      // The list no longer holds the entry of a visit that goes on (trimmed to its limit, or
+      // deleted or cleared while the animal stays): this sighting gives the visit a new entry, and
+      // no second alert sounds.
+      const again: AnimalDetection[] = [];
+      openVisits.current.forEach((visit, type) => {
+        if (!gone.has(visit.id)) return;
+        const sighting = alertableDetections.find((d) => d.type === type);
+        if (!sighting) return;
+        visit.id = sighting.id;
+        again.push(withKeptPicture(sighting));
+      });
+      if (again.length > 0) addDetections(again);
+    }
     if (started.length === 0) return;
 
-    // Each visit keeps its first picture only where Keep alert pictures says so at the alert; its
-    // time and animal are kept either way.
-    const kept: AnimalDetection[] = started.map(({ frameData, ...sighting }) => {
-      const picture = keptFrame(frameData);
-      return picture ? { ...sighting, frameData: picture } : sighting;
-    });
+    const kept: AnimalDetection[] = started.map(withKeptPicture);
     addDetections(kept);
 
-    // Sort by priority for announcements
-    const sorted = sortByPriority(started);
-    const primary = sorted[0];
+    // One alert for the visits that start in this check, naming each kind in the order the check
+    // found them: nothing ranks one animal above another.
+    const alertWords = `${animalAtTime(listWords(started.map((d) => d.displayName)), started[0].timestamp)}.`;
 
     // Play alerts
     if (settings.alertMode === 'voice' || settings.alertMode === 'both') {
       const tts = getTTSManager();
-      const announcement = createAnimalAnnouncement(primary);
-      tts.speak(announcement);
+      tts.speak(alertWords);
     }
 
     // Every kind sounds the same tone: nothing rates how dangerous an animal is.
@@ -307,7 +321,7 @@ export default function WildlifePage() {
     if (settings.browserNotifications && 'Notification' in window) {
       if (Notification.permission === 'granted') {
         void showBrowserNotification('Animals', {
-          body: `${animalAtTime(primary.displayName, primary.timestamp)}.`,
+          body: alertWords,
           icon: '/icons/icon-192.png',
           tag: 'wildlife-alert',
         });
@@ -423,9 +437,10 @@ export default function WildlifePage() {
   const recentDetections = detectionHistory.slice(0, 5);
 
   // The settings sheet closes on Escape, a press outside it or its close key, and gives the focus
-  // back to the key that opened it.
+  // back to the key that opened it. While it is open, Tab and Shift+Tab stay inside it.
   const settingsKey = useRef<HTMLButtonElement | null>(null);
   const settingsClose = useRef<HTMLButtonElement | null>(null);
+  const settingsSheet = useRef<HTMLDivElement | null>(null);
   const closeSettings = useCallback(() => {
     setShowSettings(false);
     settingsKey.current?.focus();
@@ -434,7 +449,25 @@ export default function WildlifePage() {
     if (!showSettings) return;
     settingsClose.current?.focus();
     const onKey = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') closeSettings();
+      if (event.key === 'Escape') {
+        closeSettings();
+        return;
+      }
+      if (event.key !== 'Tab' || !settingsSheet.current) return;
+      const controls = Array.from(
+        settingsSheet.current.querySelectorAll<HTMLElement>('button, a[href], input, select, textarea, [tabindex]:not([tabindex="-1"])'),
+      ).filter((control) => !(control as HTMLButtonElement).disabled);
+      if (controls.length === 0) return;
+      const first = controls[0];
+      const last = controls[controls.length - 1];
+      const inside = settingsSheet.current.contains(document.activeElement);
+      if (event.shiftKey && (!inside || document.activeElement === first)) {
+        event.preventDefault();
+        last.focus();
+      } else if (!event.shiftKey && (!inside || document.activeElement === last)) {
+        event.preventDefault();
+        first.focus();
+      }
     };
     document.addEventListener('keydown', onKey);
     return () => document.removeEventListener('keydown', onKey);
@@ -692,6 +725,7 @@ export default function WildlifePage() {
           onClick={closeSettings}
         >
           <div
+            ref={settingsSheet}
             id="animals-settings"
             role="dialog"
             aria-modal="true"

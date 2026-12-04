@@ -17,6 +17,8 @@ import WildlifePage from '@/app/wildlife/page';
 import { showBrowserNotification } from '@/lib/browser-notification';
 import { getAnimalDetector, type AnimalDetection } from '@/lib/animal-detection';
 import { forgetVisit } from '@/lib/visit-store';
+import { VISIT_SAVE_STEP_MS } from '@/lib/animal-visits';
+import { getTTSManager } from '@/lib/tts-alerts';
 import { useOnboardingStore } from '@/stores/onboarding-store';
 import { DEFAULT_ANIMAL_SETTINGS, useAnimalAlertStore } from '@/stores/animal-alert-store';
 import { useSettingsStore } from '@/stores/settings-store';
@@ -99,15 +101,72 @@ async function seconds(count: number) {
 }
 
 describe('one entry a visit', () => {
-  it('keeps one entry and sounds once while the cat stays, and its last time moves on', async () => {
+  it('keeps one entry and sounds once while the cat stays, and writes its last time every ten seconds', async () => {
     check().mockImplementation(async () => answer([cat()]));
     await watching();
     await seconds(5);
-    const history = useAnimalAlertStore.getState().detectionHistory;
+    let history = useAnimalAlertStore.getState().detectionHistory;
     expect(history).toHaveLength(1);
     expect(notifications()).toHaveLength(1);
     expect(notifications()[0][1]?.body).toMatch(/^Cat in view at /);
-    expect(history[0].lastSeen).toBeGreaterThan(history[0].timestamp);
+    // A visit that goes on writes the stored list once its saved last time is ten seconds
+    // behind, not at each check.
+    expect(VISIT_SAVE_STEP_MS).toBe(10_000);
+    expect(history[0].lastSeen).toBeUndefined();
+    await seconds(8);
+    history = useAnimalAlertStore.getState().detectionHistory;
+    expect(history).toHaveLength(1);
+    expect(history[0].lastSeen! - history[0].timestamp).toBeGreaterThanOrEqual(VISIT_SAVE_STEP_MS);
+    expect(notifications()).toHaveLength(1);
+  });
+
+  it('sounds one alert naming each kind whose visit starts in the same check, in the order the check found them', async () => {
+    const dog = (): AnimalDetection => ({ ...cat(), id: `dog-${(seen += 1)}`, type: 'dog', displayName: 'Dog', sizeCategory: 'medium' });
+    check().mockImplementation(async () => answer([cat(), dog()]));
+    useAnimalAlertStore.setState((state) => ({ settings: { ...state.settings, alertMode: 'voice' } }));
+    await watching();
+    await seconds(3);
+    expect(useAnimalAlertStore.getState().detectionHistory.map((entry) => entry.displayName).sort()).toEqual(['Cat', 'Dog']);
+    expect(notifications()).toHaveLength(1);
+    expect(notifications()[0][1]?.body).toMatch(/^Cat and dog in view at /);
+    const spoken = jest.mocked(getTTSManager().speak).mock.calls;
+    expect(spoken).toHaveLength(1);
+    expect(String(spoken[0][0])).toMatch(/^Cat and dog in view at /);
+  });
+
+  it('gives a visit whose entry was deleted while the cat stays a new entry, with no second alert', async () => {
+    check().mockImplementation(async () => answer([cat()]));
+    await watching();
+    await seconds(2);
+    const [first] = useAnimalAlertStore.getState().detectionHistory;
+    act(() => useAnimalAlertStore.getState().deleteDetection(first.id));
+    expect(useAnimalAlertStore.getState().detectionHistory).toHaveLength(0);
+    await seconds(2);
+    const history = useAnimalAlertStore.getState().detectionHistory;
+    expect(history.map((entry) => entry.displayName)).toEqual(['Cat']);
+    expect(history[0].id).not.toBe(first.id);
+    expect(notifications()).toHaveLength(1);
+  });
+
+  it('keeps a visit\'s later last time when storage refuses its write', async () => {
+    check().mockImplementation(async () => answer([cat()]));
+    await watching();
+    await seconds(1);
+    const write = Object.getPrototypeOf(localStorage).setItem as Storage['setItem'];
+    const refuse = jest.spyOn(localStorage, 'setItem').mockImplementation((key: string, value: string) => {
+      if (key === 'safeos-animal-alerts') throw new DOMException('The device is out of room.', 'QuotaExceededError');
+      write.call(localStorage, key, value);
+    });
+    await seconds(11);
+    const [visit] = useAnimalAlertStore.getState().detectionHistory;
+    const later = visit.lastSeen!;
+    expect(later - visit.timestamp).toBeGreaterThanOrEqual(VISIT_SAVE_STEP_MS);
+    refuse.mockRestore();
+    // Marking it seen starts from the stored list, which holds the visit's earlier time.
+    act(() => useAnimalAlertStore.getState().acknowledgeDetection(visit.id));
+    const [after] = useAnimalAlertStore.getState().detectionHistory;
+    expect(after.acknowledged).toBe(true);
+    expect(after.lastSeen).toBe(later);
   });
 
   it('starts a new visit, saved and sounding, a minute after the check last named the kind', async () => {
@@ -249,6 +308,27 @@ describe('every control a keyboard reaches, and the settings sheet', () => {
     expect(sheet()?.getAttribute('aria-modal')).toBe('true');
     expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Close settings' }));
     expect(sheet()?.textContent).not.toMatch(/Danger|Caution/);
+  });
+
+  it('keeps the focus inside the sheet: Tab from its last control goes to its close key, Shift+Tab from the close key to its last control', async () => {
+    render(<WildlifePage />);
+    await act(async () => {});
+    fireEvent.click(settingsKey());
+    const controls = Array.from(sheet()!.querySelectorAll<HTMLElement>('button, a[href], input, select, textarea'))
+      .filter((control) => !(control as HTMLButtonElement).disabled);
+    const close = screen.getByRole('button', { name: 'Close settings' });
+    expect(controls[0]).toBe(close);
+    const last = controls[controls.length - 1];
+    expect(last).not.toBe(close);
+    last.focus();
+    fireEvent.keyDown(document, { key: 'Tab' });
+    expect(document.activeElement).toBe(close);
+    fireEvent.keyDown(document, { key: 'Tab', shiftKey: true });
+    expect(document.activeElement).toBe(last);
+    // From the page behind it, Tab comes back into the sheet.
+    settingsKey().focus();
+    fireEvent.keyDown(document, { key: 'Tab' });
+    expect(document.activeElement).toBe(close);
   });
 
   it('closes on Escape and gives the focus back to Settings', async () => {

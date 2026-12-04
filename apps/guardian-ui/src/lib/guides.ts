@@ -813,7 +813,7 @@ export const GUIDES: readonly Guide[] = [
     questions: [
       {
         question: 'Why did a cat or a bird not alert?',
-        answer: ['Small animals may be off, the cat or bird may still be on a visit that started less than a minute before, or it was too small or too far away to start the model.'],
+        answer: ['Small animals may be off, the cat or bird may still be on a visit whose last sighting was less than a minute before, or it was too small or too far away to start the model.'],
       },
       {
         question: 'Does it need a connection?',

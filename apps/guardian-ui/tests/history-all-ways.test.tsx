@@ -214,6 +214,22 @@ it('lists a Wildlife sighting with its picture and its time', async () => {
   expect(timeOf(entry)).not.toBe('');
 });
 
+it('lists an Animals visit with no level word beside its kind, and how long a visit of four minutes stayed', async () => {
+  const m = await app();
+  await act(() => m.save.sighting('animal-1'));
+  const [visit] = m.animals.getState().detectionHistory;
+  await act(async () => {
+    m.animals.getState().extendVisits([{ id: visit.id, at: visit.timestamp + 4 * 60_000 }]);
+  });
+
+  m.openHistory();
+
+  const entry = await waitFor(() => entryOf('Looks like a bird. In view about 4 minutes'), SLOW);
+  expect(within(entry).getByText('Animals')).toBeTruthy();
+  expect(entry.querySelector('.history-row__level')).toBeNull();
+  expect(entry.textContent).not.toMatch(/\bLow\b/);
+});
+
 it('opens on "On this device" when the device holds new alerts, and marks them seen there', async () => {
   const m = await app();
   await m.firstRun();

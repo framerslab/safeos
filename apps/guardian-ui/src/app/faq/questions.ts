@@ -193,7 +193,7 @@ export const FAQ_GROUPS: FaqGroup[] = [
       {
         question: 'Can it tell which cat it is?',
         answer: [
-          'No. It says cat, never which cat. Look at the picture each visit keeps to tell your cats apart. ',
+          'No. It says cat, never which cat. While Keep alert pictures is on, each visit keeps its picture, so you can tell your cats apart yourself. ',
           { href: '/blog/object-detection-in-the-browser/', text: 'Object detection in the browser' },
           ' shows what the model returns for each box.',
         ],

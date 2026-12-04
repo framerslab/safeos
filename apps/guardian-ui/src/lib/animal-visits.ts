@@ -17,6 +17,13 @@ import type { AnimalDetection, AnimalType } from './animal-detection';
 /** A visit ends this long after the check last named its kind, in ms. */
 export const VISIT_GAP_MS = 60_000;
 
+/**
+ * A visit that goes on writes its last time to the stored list once the saved
+ * time is this far behind, in ms, never at each check: the list holds every
+ * visit's picture, and an old phone checks once a second.
+ */
+export const VISIT_SAVE_STEP_MS = 10_000;
+
 /** The visit of each kind still going on in this watch: its entry's id and when its kind was last named. */
 export type OpenVisits = Map<AnimalType, { id: string; lastSeen: number }>;
 
