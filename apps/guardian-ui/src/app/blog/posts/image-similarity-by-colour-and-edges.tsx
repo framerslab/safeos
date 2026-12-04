@@ -411,7 +411,8 @@ const percentSimilarity = 1 - Math.abs(bucket1.percentage - bucket2.percentage) 
 
       <p>
         The first check at or over the alert line raises a possible sighting. Later alerts after the Cooldown
-        Period update the same entry until the watch spends {LOST_FOUND_RUN_ENDS_MS / 1000} seconds below the alert line.
+        Period update the same entry until the watch sees {LOST_FOUND_RUN_ENDS_MS / 1000} seconds of checks below the
+        alert line. If checking pauses, the watch starts timing that quiet window again when checks resume.
       </p>
 
       <p>

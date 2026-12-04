@@ -83,6 +83,9 @@ const KIND_OF_SOURCE: Record<AlertSource, AlertKind> = {
   sighting: 'sighting',
 };
 
+/** Allow four of the longest scheduled check intervals for a late check. */
+const SIGHTING_CHECK_PAUSE_MS = LOST_FOUND_LONGEST_INTERVAL_MS * 4;
+
 /** True for a zone that covers the whole frame, which names no part of it. */
 const isWholeFrame = (zone: { x: number; y: number; width: number; height: number }) =>
   zone.x === 0 && zone.y === 0 && zone.width === 100 && zone.height === 100;
@@ -278,6 +281,7 @@ export default function MonitorPage() {
   // again after the Cooldown Period while such checks go on, and it ends after
   // the quiet window below the alert line. One entry a run.
   const sightingEventRef = useRef<DetectorEvent>(newDetectorEvent());
+  const lastSightingCheckAt = useRef<number | null>(null);
   // Raises a sighting's alert; set further down, where the card, the picture, the live box and
   // the notification are made.
   const raiseSightingRef = useRef<((result: MatchResult, now: number, repeat: boolean) => void) | null>(null);
@@ -289,9 +293,17 @@ export default function MonitorPage() {
     const matcher = matcherRef.current;
     const result = matcher.processFrame(video);
     const now = Date.now();
+    const event = sightingEventRef.current;
+    const previousCheck = lastSightingCheckAt.current;
+    lastSightingCheckAt.current = now;
+
+    // Start observing the quiet window again when checks resume after a pause.
+    if (previousCheck !== null && now - previousCheck > SIGHTING_CHECK_PAUSE_MS) {
+      event.belowSince = null;
+    }
 
     // A check at or over the alert line counts for the run; any other check counts against it.
-    const outcome = readDetector(sightingEventRef.current, now, result && matcher.shouldAlert() ? 'medium' : null, {
+    const outcome = readDetector(event, now, result && matcher.shouldAlert() ? 'medium' : null, {
       severitySeconds: 0,
       cooldownPeriodSeconds: timingSettings.cooldownPeriod,
       sustainedMs: 0,
@@ -322,6 +334,7 @@ export default function MonitorPage() {
   // A run ends with the comparison: when the Lost & Found watch stops or its pet changes.
   useEffect(() => {
     endDetectorEvent(sightingEventRef.current);
+    lastSightingCheckAt.current = null;
   }, [isLostFoundWatching, activeSubject?.id]);
 
   // The person's own Lost & Found sounds stop when the Lost & Found watch ends,
