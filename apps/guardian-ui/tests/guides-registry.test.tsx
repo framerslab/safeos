@@ -273,6 +273,11 @@ describe.each(SLUGS)('the page of the guide "%s"', (slug) => {
     expect(Array.from(page.querySelectorAll('[aria-labelledby="questions-title"] h3')).map(words)).toEqual(guide.questions.map(({ question }) => said(question)));
     expect(Array.from(page.querySelectorAll('[aria-labelledby="more-title"] a')).map((link) => bare(link.getAttribute('href'))))
       .toEqual(guide.more.map((link) => bare(link.href)));
+    // A link row is a flex row: its words stand in one span, so the spaces
+    // around a kept "SafeOS" are not dropped between flex items.
+    for (const link of Array.from(page.querySelectorAll('[aria-labelledby="more-title"] a.link-row'))) {
+      expect([link.getAttribute('href'), link.childNodes.length, (link.firstChild as Element | null)?.tagName]).toEqual([link.getAttribute('href'), 1, 'SPAN']);
+    }
   });
 
   it('keeps the name SafeOS as it is in a translated page, and the not-medical line where the guide names a baby', async () => {
