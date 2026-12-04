@@ -2,6 +2,7 @@
 
 import Link from 'next/link';
 import { IconMail, IconServer } from '@/components/icons';
+import { ContactLine } from '@/components/visitor/ContactLine';
 import { StartLink } from '@/components/visitor/StartLink';
 import { SETUP_CAMERA_STEP, SETUP_STEP_COUNT } from '@/lib/setup-steps';
 import { Brand } from './Brand';
@@ -203,6 +204,9 @@ export function HomeClosing() {
           </p>
         </div>
         <StartLink className="key key--solid key--start" arrow />
+      </div>
+      <div className="home-wrap home-contact">
+        <ContactLine />
       </div>
     </section>
   );

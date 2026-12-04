@@ -10,12 +10,7 @@
  */
 
 import Link from 'next/link';
-
-export const CONTACT_PATH = '/contact/';
-export const CONTACT_EMAIL = 'team@frame.dev';
-export const CONTACT_PROMISE = 'We read and answer every message.';
-/** Bug reports and requests in the open, where others can find them. */
-export const ISSUES_URL = 'https://github.com/framerslab/safeos/issues';
+import { CONTACT_EMAIL, CONTACT_PATH, CONTACT_PROMISE } from '@/lib/contact';
 
 interface ContactLineProps {
   /** The question the line opens with, in the page's own words. */

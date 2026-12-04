@@ -1,0 +1,126 @@
+/*
+ * The guide pages and /guides/
+ *
+ * Built on the use pages' sheet (components/uses/uses.module.css) and the
+ * home page's own classes (styles/visitor.css), with the same tokens, so both
+ * looks hold by construction. This sheet adds only what a guide has and a use
+ * page has not: parts under their own headings, and the index's groups. Body
+ * text 18 px (20 px from 1440 px), every other word 16 px; 44 px press areas.
+ */
+
+/* A part of a guide: its heading, its paragraphs, then its list. */
+.part + .part,
+.steps + .part {
+  margin-top: 40px;
+}
+
+.part :global(.home-h2) {
+  margin-bottom: 16px;
+}
+
+.part ul {
+  display: grid;
+  gap: 12px;
+  margin: 16px 0 0;
+  padding: 0 0 0 1.25em;
+}
+
+.part li {
+  max-width: 35em;
+  color: var(--color-steel-50);
+  font-size: var(--type-body-size);
+  line-height: 1.55;
+}
+
+.part li a {
+  --inline-link-padding: max(0px, calc((44px - 1em) / 2));
+  display: inline;
+  padding-block: var(--inline-link-padding);
+  margin-block: calc(-1 * var(--inline-link-padding));
+  color: inherit;
+  text-decoration: underline;
+  text-underline-offset: 0.18em;
+  -webkit-box-decoration-break: clone;
+  box-decoration-break: clone;
+}
+
+.part li a:focus-visible,
+.card a:focus-visible {
+  outline: 2px solid var(--look-accent);
+  outline-offset: 2px;
+  border-radius: 2px;
+}
+
+/* A guide with no picture: the words keep the column the steps keep. */
+.plain :global(.home-headline) {
+  max-width: 20em;
+}
+
+/* =============================================================================
+   /guides/: the guides in groups, one card a guide
+   ============================================================================= */
+
+.group + .group {
+  margin-top: 40px;
+}
+
+.group :global(.home-h2) {
+  margin-bottom: 16px;
+}
+
+.cards {
+  display: grid;
+  gap: 16px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.card {
+  --color-steel-50: var(--visitor-panel-ink);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+  padding: 24px;
+  border-radius: 12px;
+  background: var(--color-steel-900);
+}
+
+/* A guide's name on its card: the link to its page, bold with the 2 px green
+   underline 4 px under the words, 44 px tall. */
+.name {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  color: inherit;
+  text-decoration-line: underline;
+  text-decoration-color: var(--look-accent);
+  text-decoration-thickness: 2px;
+  text-underline-offset: 4px;
+}
+
+.name:hover {
+  text-decoration-thickness: 3px;
+}
+
+.card :global(.home-use__medical) a {
+  color: inherit;
+}
+
+@media (min-width: 48em) {
+  .cards {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (min-width: 80em) {
+  .cards {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+/* The contact line's own part, above the closing band. */
+.contact {
+  padding-top: 0;
+}

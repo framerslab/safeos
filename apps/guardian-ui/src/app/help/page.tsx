@@ -12,6 +12,8 @@ import React, { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { ShortcutList } from '../../hooks/useKeyboardShortcuts';
 import { NotAMedicalDevice } from '../../components/NotAMedicalDevice';
+import { ContactLine } from '../../components/visitor/ContactLine';
+import { GUIDES_PATH, GUIDE_PAGE } from '../../lib/guides';
 
 // =============================================================================
 // Types
@@ -322,6 +324,31 @@ export default function HelpPage() {
                   </div>
                 </Link>
 
+                {/* The guides: each on its own page */}
+                <div className="bg-slate-800/50 rounded-xl border border-slate-700/50 p-6">
+                  <h3 className="type-entry text-white mb-1">Step-by-step guides</h3>
+                  <p className="type-body text-slate-300 mb-3">
+                    Each guide has its own page, with what to press and what the app cannot do.
+                  </p>
+                  <ul className="type-body text-slate-100 space-y-1">
+                    <li>
+                      <Link href={GUIDE_PAGE.firstWatch} className="text-emerald-100 underline">Set up your first watch</Link>
+                    </li>
+                    <li>
+                      <Link href={GUIDE_PAGE.lowCostPhone} className="text-emerald-100 underline">What an old or low-cost phone needs</Link>
+                    </li>
+                    <li>
+                      <Link href={GUIDE_PAGE.severalPhones} className="text-emerald-100 underline">Several phones watching at once</Link>
+                    </li>
+                    <li>
+                      <Link href={GUIDE_PAGE.fewerFalseAlerts} className="text-emerald-100 underline">Fewer false alerts</Link>
+                    </li>
+                    <li>
+                      <Link href={GUIDES_PATH} className="text-emerald-100 underline">All guides</Link>
+                    </li>
+                  </ul>
+                </div>
+
                 <NotAMedicalDevice className="type-word text-slate-400" />
               </div>
             )}
@@ -424,10 +451,7 @@ export default function HelpPage() {
 
                 <div className="bg-amber-500/10 border border-amber-500/30 rounded-xl p-6">
                   <h3 className="text-amber-400 type-entry mb-2">Still having issues?</h3>
-                  <p className="text-slate-300 type-body">
-                    If you&apos;re still experiencing problems, please reach out to our support team with
-                    details about your browser, device, and the specific issue you&apos;re facing.
-                  </p>
+                  <ContactLine className="text-slate-300" ask="Still stuck? Tell us your device, your browser and what you saw." />
                 </div>
               </div>
             )}
@@ -438,6 +462,8 @@ export default function HelpPage() {
                 <p className="text-slate-300 mb-6">
                   Need help? Reach out through any of these channels:
                 </p>
+
+                <ContactLine className="text-slate-100 mb-6" />
 
                 <div className="grid sm:grid-cols-2 gap-4">
                   <a
