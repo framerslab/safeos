@@ -29,8 +29,12 @@ import { GUIDES, findGuide } from '@/lib/guides';
 import { pageMetadata } from '@/lib/page-metadata';
 import { CLOSING_LINE, CLOSING_TITLE } from '@/lib/use-words';
 
+/**
+ * The route's params. Next.js 15 hands a page and its generateMetadata the
+ * params as a Promise (https://nextjs.org/docs/app/guides/upgrading/version-15#params--searchparams).
+ */
 interface Params {
-  params: { slug: string };
+  params: Promise<{ slug: string }>;
 }
 
 export const dynamicParams = false;
@@ -39,8 +43,8 @@ export function generateStaticParams() {
   return GUIDES.map(({ slug }) => ({ slug }));
 }
 
-export function generateMetadata({ params }: Params): Metadata {
-  const guide = findGuide(params.slug);
+export async function generateMetadata({ params }: Params): Promise<Metadata> {
+  const guide = findGuide((await params).slug);
   if (!guide) return {};
   return pageMetadata({
     title: guide.title,
@@ -50,8 +54,8 @@ export function generateMetadata({ params }: Params): Metadata {
   });
 }
 
-export default function GuidePage({ params }: Params) {
-  const guide = findGuide(params.slug);
+export default async function GuidePage({ params }: Params) {
+  const guide = findGuide((await params).slug);
   if (!guide) notFound();
   const trail = guideTrail(guide);
 

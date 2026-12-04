@@ -42,15 +42,16 @@ const said = (text: string) => text.replace(/’/g, "'");
 
 // eslint-disable-next-line @typescript-eslint/no-var-requires
 const guideModule = () => require('@/app/guides/[slug]/page') as {
-  default: (props: { params: { slug: string } }) => React.ReactElement;
-  generateMetadata: (props: { params: { slug: string } }) => Metadata;
+  default: (props: { params: Promise<{ slug: string }> }) => Promise<React.ReactElement>;
+  generateMetadata: (props: { params: Promise<{ slug: string }> }) => Promise<Metadata>;
   generateStaticParams: () => { slug: string }[];
   dynamicParams: boolean;
 };
 
-const guidePage = (slug: string) => {
+/** A guide's page as served, awaited as Next.js 15 awaits a page with its params. */
+const guidePage = async (slug: string) => {
   const GuidePage = guideModule().default;
-  return served(renderToStaticMarkup(<GuidePage params={{ slug }} />));
+  return served(renderToStaticMarkup(await GuidePage({ params: Promise.resolve({ slug }) })));
 };
 
 /** The structured data on a page, each block's @graph opened out. */
@@ -199,8 +200,8 @@ describe('the three guides on low-cost devices say what is live and no more', ()
 describe.each(SLUGS)('the page of the guide "%s"', (slug) => {
   const guide = findGuide(slug)!;
 
-  it('has its own title, description and canonical address', () => {
-    const metadata = guideModule().generateMetadata({ params: { slug } });
+  it('has its own title, description and canonical address', async () => {
+    const metadata = await guideModule().generateMetadata({ params: Promise.resolve({ slug }) });
     expect(metadata.alternates?.canonical).toBe(guide.path);
     expect(metadata.description).toBe(guide.description);
     const title = typeof metadata.title === 'string' ? metadata.title : (metadata.title as { absolute: string }).absolute;
@@ -209,8 +210,8 @@ describe.each(SLUGS)('the page of the guide "%s"', (slug) => {
     expect((metadata.openGraph as { url?: string }).url).toBe(guide.path);
   });
 
-  it('has one h1 with the answer first under it, the trail, and what the app cannot do', () => {
-    const page = guidePage(slug);
+  it('has one h1 with the answer first under it, the trail, and what the app cannot do', async () => {
+    const page = await guidePage(slug);
     expect(Array.from(page.querySelectorAll('h1')).map(words)).toEqual([said(guide.h1)]);
     const lead = page.querySelector('h1 + p');
     expect(words(lead)).toBe(said(plainGuideWords(guide.lead)));
@@ -225,8 +226,8 @@ describe.each(SLUGS)('the page of the guide "%s"', (slug) => {
     expect(levels.filter((level, at) => at > 0 && level > levels[at - 1] + 1)).toEqual([]);
   });
 
-  it('carries its own structured data: a HowTo with its steps or an article, the trail and the publisher', () => {
-    const nodes = nodesOf(guidePage(slug));
+  it('carries its own structured data: a HowTo with its steps or an article, the trail and the publisher', async () => {
+    const nodes = nodesOf(await guidePage(slug));
     const url = `${SITE}${guide.path}`;
     const main = nodes.find((node) => node['@id'] === `${url}#guide`);
     expect(main).toBeDefined();
@@ -255,8 +256,8 @@ describe.each(SLUGS)('the page of the guide "%s"', (slug) => {
     ]);
   });
 
-  it('gives each step an address of its own, and closes on the contact line and the start call', () => {
-    const page = guidePage(slug);
+  it('gives each step an address of its own, and closes on the contact line and the start call', async () => {
+    const page = await guidePage(slug);
     if (guide.steps) {
       expect(words(page.querySelector('#steps-title'))).toBe(said(guide.stepsTitle!));
       expect(Array.from(page.querySelectorAll('ol.home-steps > li')).map((step) => step.id)).toEqual(guide.steps.map((_, index) => `step-${index + 1}`));
@@ -274,8 +275,8 @@ describe.each(SLUGS)('the page of the guide "%s"', (slug) => {
       .toEqual(guide.more.map((link) => bare(link.href)));
   });
 
-  it('keeps the name SafeOS as it is in a translated page, and the not-medical line where the guide names a baby', () => {
-    const page = guidePage(slug);
+  it('keeps the name SafeOS as it is in a translated page, and the not-medical line where the guide names a baby', async () => {
+    const page = await guidePage(slug);
     const MEDICAL = 'SafeOS is not a medical device:';
     const loose: string[] = [];
     const walker = page.createTreeWalker(page.body, 4 /* NodeFilter.SHOW_TEXT */);
