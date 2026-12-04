@@ -800,7 +800,7 @@ export const GUIDES: readonly Guide[] = [
       },
       {
         head: ['Listen for the alert.'],
-        body: ['A bear plays the most urgent alert sound, then an elephant, then a zebra. Every other animal plays the standard sound, and a spoken alert names the animal.'],
+        body: ['Alert Mode on Wildlife sets what you hear: voice, sound, both or silent. It starts on voice, which speaks the animal’s name and plays no alert sound. With sound or both, a bear plays the most urgent alert sound, then an elephant, then a zebra, and every other animal plays the standard sound.'],
       },
     ],
     limits: [
@@ -937,7 +937,7 @@ export const GUIDES: readonly Guide[] = [
       {
         id: 'export',
         title: 'How to export',
-        paragraphs: [['On History, Download Bundle saves your settings, the alerts listed there and saved frames as one file.']],
+        paragraphs: [['On History, under Download a copy, Download the file saves your settings, the alerts listed there and saved frames as one file.']],
       },
       {
         id: 'delete',

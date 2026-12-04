@@ -261,7 +261,7 @@ export const FAQ_GROUPS: FaqGroup[] = [
       {
         question: 'Can I export or delete my data?',
         answer: [
-          'Yes. On History, Download Bundle saves your settings, the alerts listed there and saved frames as one file. On Settings, Data on this device, Clear all data on this device empties the app’s databases, deletes its caches, the detection model among them, and removes its keys from this browser; records on a server you run stay on that server. ',
+          'Yes. On History, under Download a copy, Download the file saves your settings, the alerts listed there and saved frames as one file. On Settings, Data on this device, Clear all data on this device empties the app’s databases, deletes its caches, the detection model among them, and removes its keys from this browser; records on a server you run stay on that server. ',
           { href: '/how-it-works/#offline-and-storage', text: 'The storage table on How it works' },
           ' lists every store the clear empties.',
         ],
