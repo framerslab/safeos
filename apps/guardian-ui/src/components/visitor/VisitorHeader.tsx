@@ -22,7 +22,7 @@ import { usePathname } from 'next/navigation';
 import { barePath } from '@/lib/visitor-routes';
 import { useSetupDone } from '@/lib/use-setup-done';
 import { CONTACT_PATH, CONTACT_TITLE } from '@/lib/contact';
-import { GUIDES_PATH, GUIDES_TITLE } from '@/lib/guides';
+import { GUIDES_PATH, GUIDES_TITLE } from '@/lib/guide-paths';
 import { USES_PATH, USES_TITLE } from '@/lib/uses';
 import { SiteMark } from './SiteMark';
 import { LookSwitch } from './LookSwitch';

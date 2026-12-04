@@ -5,8 +5,9 @@
  * /guides/, its name on the index and in its trail, the title and description
  * written for the search it answers, its h1, its lead, its steps or parts,
  * what the app cannot do, its questions and its links. /guides/, each guide's
- * page, the sitemap, the FAQ and the use pages read this list, so they cannot
- * disagree, and a guide is never a part of another page.
+ * page and the sitemap read this list, so they cannot disagree, and a guide is
+ * never a part of another page. The addresses are in lib/guide-paths, which
+ * the header, the footer, Help, the FAQ and the use pages link from.
  *
  * Every number comes from the app's own constants (through How it works'
  * numbers), so a number that moves in code moves on the page. A part of a
@@ -22,19 +23,11 @@ import { KEEP_SWITCH } from './alert-pictures/words';
 import { SETUP_STEP_COUNT } from './setup-steps';
 import { USES_PATH, USE_PAGE } from './uses';
 import type { UseSocialCard, UseStill, WordLink, Words } from './use-words';
+import { GUIDE_PAGE, guidePath, type GuideSlug } from './guide-paths';
 
-export type GuideSlug =
-  | 'first-watch'
-  | 'nap-mode'
-  | 'pet-alerts'
-  | 'people-in-view'
-  | 'lost-and-found-photos'
-  | 'wildlife-alerts'
-  | 'your-data'
-  | 'fewer-false-alerts'
-  | 'low-cost-phone'
-  | 'several-phones'
-  | 'lost-and-found-no-model';
+// The addresses live in lib/guide-paths, so a page that runs in the browser
+// can link a guide without this registry; they are re-exported here.
+export { GUIDES_PATH, GUIDES_TITLE, GUIDE_PAGE, guidePath, type GuideSlug } from './guide-paths';
 
 /** The groups /guides/ lists the guides under, in its order. */
 export type GuideGroup = 'Start here' | 'Low-cost devices' | 'Ways to watch' | 'Settings and data';
@@ -94,10 +87,6 @@ export interface Guide {
   socialCard?: UseSocialCard;
 }
 
-/** The page that lists the guides, and its name in the header, the footer and the trails. */
-export const GUIDES_PATH = '/guides/';
-export const GUIDES_TITLE = 'Guides';
-
 /**
  * The day /guides/ or any guide last changed, as YYYY-MM-DD: the sitemap's
  * day and the structured data's. The guides are listed from this registry,
@@ -105,24 +94,6 @@ export const GUIDES_TITLE = 'Guides';
  */
 export const GUIDES_PUBLISHED = '2026-12-04';
 export const GUIDES_LAST_CHANGED = '2026-12-04';
-
-/** Where a guide's page is: the one place the address is put together. */
-const pathOf = (slug: GuideSlug) => `${GUIDES_PATH}${slug}/`;
-
-/** Each guide's page by a name for code, for a link from the FAQ, Help or a use page. */
-export const GUIDE_PAGE = {
-  firstWatch: pathOf('first-watch'),
-  napMode: pathOf('nap-mode'),
-  petAlerts: pathOf('pet-alerts'),
-  peopleInView: pathOf('people-in-view'),
-  lostAndFoundPhotos: pathOf('lost-and-found-photos'),
-  wildlifeAlerts: pathOf('wildlife-alerts'),
-  yourData: pathOf('your-data'),
-  fewerFalseAlerts: pathOf('fewer-false-alerts'),
-  lowCostPhone: pathOf('low-cost-phone'),
-  severalPhones: pathOf('several-phones'),
-  lostAndFoundNoModel: pathOf('lost-and-found-no-model'),
-} as const;
 
 /** The /guides/ page's own words. */
 export const GUIDES_PAGE = {
@@ -180,7 +151,7 @@ const LOST_FOUND_STILL: UseStill = {
 };
 
 function guide(slug: GuideSlug, words: Omit<Guide, 'slug' | 'path'>): Guide {
-  return { slug, path: pathOf(slug), ...words };
+  return { slug, path: guidePath(slug), ...words };
 }
 
 export const GUIDES: readonly Guide[] = [

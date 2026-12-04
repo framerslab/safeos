@@ -16,7 +16,7 @@ import { UseTrail } from '@/components/uses/UseTrail';
 import styles from '@/components/uses/uses.module.css';
 import { APP_ID, ORGANIZATION, ORGANIZATION_ID, SITE_URL, jsonLd } from '@/lib/article-structured-data';
 import { CONTACT_EMAIL, CONTACT_PATH, CONTACT_PROMISE, CONTACT_TITLE, ISSUES_URL } from '@/lib/contact';
-import { GUIDES_PATH } from '@/lib/guides';
+import { GUIDES_PATH } from '@/lib/guide-paths';
 import { pageMetadata } from '@/lib/page-metadata';
 
 const TITLE = 'Contact SafeOS Guardian: setup help, feedback and bug reports';

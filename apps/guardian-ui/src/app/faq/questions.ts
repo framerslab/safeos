@@ -16,7 +16,7 @@
 
 import { CONTACT_EMAIL, CONTACT_PATH, CONTACT_PROMISE } from '@/lib/contact';
 import { MODEL_SIZE_MB } from '@/lib/detection-model-facts';
-import { GUIDES_PATH, GUIDE_PAGE } from '@/lib/guides';
+import { GUIDES_PATH, GUIDE_PAGE } from '@/lib/guide-paths';
 import { USES_PATH, USE_PAGE } from '@/lib/uses';
 import { DEFAULT_PRESETS, SLEEP_PRESETS } from '@/stores/settings-store';
 import { N, listOf } from '../how-it-works/numbers';

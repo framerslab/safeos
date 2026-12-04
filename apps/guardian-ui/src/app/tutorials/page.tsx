@@ -11,7 +11,7 @@
 
 import type { Metadata } from 'next';
 import { Forward } from '@/components/Forward';
-import { GUIDES_PATH } from '@/lib/guides';
+import { GUIDES_PATH } from '@/lib/guide-paths';
 import { pageMetadata } from '@/lib/page-metadata';
 
 export const metadata: Metadata = pageMetadata({

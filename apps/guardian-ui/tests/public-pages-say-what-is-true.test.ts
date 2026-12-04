@@ -123,6 +123,7 @@ const PUBLIC_FILES = [
   app('src', 'lib', 'uses.ts'), // the footer, home, the use pages: each use's name and setup key
   app('src', 'lib', 'use-words.ts'), // home, the use pages: each use's words
   app('src', 'lib', 'guides.ts'), // /guides/ and each guide's page: every guide's words
+  app('src', 'lib', 'guide-paths.ts'), // the header, the footer, Help, the FAQ, the use pages: each guide's address
   app('src', 'lib', 'guide-structured-data.ts'), // each guide's page: its structured data
   app('src', 'lib', 'contact.ts'), // the contact line, the contact page: the address and what happens to a message
   component('visitor', 'ContactLine.tsx'), // home, the guides, the FAQ, Help: the contact line

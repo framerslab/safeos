@@ -15,7 +15,7 @@ import { CORD_SAFETY_URL, SAFE_SLEEP_URL } from '@/components/NotAMedicalDevice'
 import { DEFAULT_DELETE_AFTER_DAYS } from './alert-pictures/rules';
 import { KEEP_SWITCH } from './alert-pictures/words';
 import { WAYS } from './app-routes';
-import { GUIDE_PAGE } from './guides';
+import { GUIDE_PAGE } from './guide-paths';
 import { USES, type Use, type UseSlug } from './uses';
 
 export interface WordLink {

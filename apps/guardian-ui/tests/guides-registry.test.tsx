@@ -24,6 +24,7 @@ import type { Metadata } from 'next';
 import { FAQ_ITEMS, answerText } from '@/app/faq/questions';
 import { CONTACT_EMAIL, CONTACT_PATH, CONTACT_PROMISE, ISSUES_URL } from '@/lib/contact';
 import { GUIDES, GUIDES_PAGE, GUIDES_PATH, GUIDE_GROUPS, GUIDE_PAGE, findGuide, plainGuideWords, type Guide } from '@/lib/guides';
+import * as guidePaths from '@/lib/guide-paths';
 import { TITLE_WIDTH_PX, titleWidth } from '@/lib/page-metadata';
 import { bare, served, words } from './helpers/served-html';
 
@@ -441,5 +442,31 @@ describe('the contact line', () => {
     // Help links the guides, each on its own page.
     const guides = Array.from(page.querySelectorAll('a[href^="/guides"]')).map((link) => bare(link.getAttribute('href')));
     expect(guides).toEqual(expect.arrayContaining(['/guides', bare(GUIDE_PAGE.firstWatch), bare(GUIDE_PAGE.lowCostPhone), bare(GUIDE_PAGE.severalPhones)]));
+  });
+});
+
+describe('the pages that run in the browser link a guide without the registry', () => {
+  const SRC = path.resolve(__dirname, '..', 'src');
+  // The header and the footer are on every public page, and Help and the FAQ
+  // are client pages: each takes a guide's address from lib/guide-paths, so
+  // the registry's words and its imports (the settings store among them) stay
+  // out of their scripts. The use pages' words do too, which also keeps
+  // lib/use-words and lib/guides from importing each other.
+  it.each([
+    'components/visitor/VisitorHeader.tsx',
+    'components/visitor/VisitorFooter.tsx',
+    'app/help/page.tsx',
+    'app/faq/page.tsx',
+    'app/faq/questions.ts',
+    'lib/use-words.ts',
+  ])('%s', (file) => {
+    const code = readFileSync(path.join(SRC, file), 'utf8');
+    expect(code).not.toMatch(/from\s+['"](?:@\/lib\/|(?:\.\.?\/)+(?:lib\/)?)guides['"]/);
+  });
+
+  it('every address in lib/guide-paths is a guide in the registry, and the registry re-exports them', () => {
+    expect(Object.values(guidePaths.GUIDE_PAGE).sort()).toEqual(GUIDES.map(({ path: address }) => address).sort());
+    expect(guidePaths.GUIDES_PATH).toBe(GUIDES_PATH);
+    expect(guidePaths.GUIDE_PAGE).toBe(GUIDE_PAGE);
   });
 });

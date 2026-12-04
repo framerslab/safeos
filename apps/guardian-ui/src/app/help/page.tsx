@@ -13,7 +13,7 @@ import Link from 'next/link';
 import { ShortcutList } from '../../hooks/useKeyboardShortcuts';
 import { NotAMedicalDevice } from '../../components/NotAMedicalDevice';
 import { ContactLine } from '../../components/visitor/ContactLine';
-import { GUIDES_PATH, GUIDE_PAGE } from '../../lib/guides';
+import { GUIDES_PATH, GUIDE_PAGE } from '../../lib/guide-paths';
 
 // =============================================================================
 // Types

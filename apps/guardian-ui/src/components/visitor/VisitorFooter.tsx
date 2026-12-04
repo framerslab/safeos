@@ -26,7 +26,7 @@ import { MakerMark, type Maker } from './MakerMark';
 import { FrameProfiles } from './FrameProfiles';
 import { starCount, starsSentence } from '@/lib/github-stars';
 import { CONTACT_PATH, CONTACT_TITLE } from '@/lib/contact';
-import { GUIDES_PATH, GUIDES_TITLE } from '@/lib/guides';
+import { GUIDES_PATH, GUIDES_TITLE } from '@/lib/guide-paths';
 import { USES, USES_TITLE } from '@/lib/uses';
 import { barePath } from '@/lib/app-routes';
 
