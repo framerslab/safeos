@@ -706,7 +706,7 @@ export async function checkHomePage(browser, baseUrl, outDir) {
     // the skip link's #main-content and start Tab there.
     await visit(page);
     const order = [];
-    for (let i = 0; i < 10; i += 1) {
+    for (let i = 0; i < 12; i += 1) {
       await page.keyboard.press('Tab');
       order.push(await page.evaluate(() => {
         const element = document.activeElement;
@@ -714,7 +714,7 @@ export async function checkHomePage(browser, baseUrl, outDir) {
       }));
     }
     // The brand links home on the home page too, so it is the first stop after the skip link.
-    const wanted = ['Skip to content', 'SafeOS Guardian, home', 'How it works', 'Uses', 'Guides', 'FAQ', 'Privacy', GITHUB_HEADER_NAME, 'Switch to the light look', 'Start setup'];
+    const wanted = ['Skip to content', 'SafeOS Guardian, home', 'How it works', 'Uses', 'Guides', 'FAQ', 'Privacy', 'About', 'Contact', GITHUB_HEADER_NAME, 'Switch to the light look', 'Start setup'];
     expect(order.join(' > ') === wanted.join(' > '), `header: the Tab order is ${order.join(' > ')}`);
   });
 
@@ -989,7 +989,8 @@ export async function checkHomePage(browser, baseUrl, outDir) {
           const brand = 'SafeOS Guardian, home';
           const want = phone ? [brand, githubName, 'Switch to the dark look|Switch to the light look', 'Menu']
             : screen < 1024 ? [brand, 'How it works', 'Uses', 'Guides', 'FAQ', githubName, 'Switch to the dark look|Switch to the light look', 'Start setup']
-              : [brand, 'How it works', 'Uses', 'Guides', 'FAQ', 'Privacy', githubName, 'Switch to the dark look|Switch to the light look', 'Start setup'];
+              : screen < 1280 ? [brand, 'How it works', 'Uses', 'Guides', 'FAQ', 'Privacy', githubName, 'Switch to the dark look|Switch to the light look', 'Start setup']
+                : [brand, 'How it works', 'Uses', 'Guides', 'FAQ', 'Privacy', 'About', 'Contact', githubName, 'Switch to the dark look|Switch to the light look', 'Start setup'];
           if (names.length !== want.length || names.some((name, i) => !want[i].split('|').includes(name))) out.push(`its items are ${names.join(', ')}`);
           if (nav.querySelector('[aria-label="Help"], [aria-label*="otification"]')) out.push('it holds a bell or a shortcuts key');
           const links = nav.querySelector('.site-header__links');
@@ -1057,7 +1058,7 @@ export async function checkHomePage(browser, baseUrl, outDir) {
       expect(opened.words === 'Close' && opened.name === 'Close menu' && opened.expanded === 'true' && opened.controls === 'site-menu',
         `header: the open Menu key shows "${opened.words}", is named "${opened.name}", aria-expanded ${opened.expanded}`);
       expect(Math.abs(opened.width - sizes.key[0]) < 0.5, `header: the Menu key changes width when open (${sizes.key[0]} to ${opened.width})`);
-      const wantedRows = `Start setup, How it works, Uses, Guides, FAQ, Privacy, About SafeOS, Blog, ${STARS ? GITHUB_NAME : 'GitHub'}`;
+      const wantedRows = `Start setup, How it works, Uses, Guides, FAQ, Privacy, About, Contact, Blog, ${STARS ? GITHUB_NAME : 'GitHub'}`;
       expect(opened.rows.join(', ') === wantedRows, `header: the Menu's rows are ${opened.rows.join(', ')}`);
       expect(opened.heights.every((height) => height >= 48), `header: the Menu's rows are ${opened.heights.join(', ')} px tall`);
       expect(opened.animation === 'site-menu-in', `header: the Menu panel's animation is ${opened.animation}`);
@@ -1096,11 +1097,11 @@ export async function checkHomePage(browser, baseUrl, outDir) {
     expect(last.name === 'none' || parseFloat(last.duration) < 0.001, `header, reduced motion: the Menu panel still fades (${last.name}, ${last.duration})`);
   });
 
-  // How it works, Guides, FAQ and Privacy open with their own H1 and the same header and footer.
+  // How it works, Guides, FAQ, Privacy, About and Contact open with their own H1 and the same header and footer.
   await open({ name: 'header, links', width: 1280, height: 800 }, async (page) => {
     await visit(page);
     const footerGroups = await page.evaluate(() => [...document.querySelectorAll('footer h2')].map((heading) => heading.textContent.trim()).join(', '));
-    for (const [link, address] of [['How it works', '/how-it-works/'], ['Guides', '/tutorials/'], ['FAQ', '/faq/'], ['Privacy', '/privacy/']]) {
+    for (const [link, address] of [['How it works', '/how-it-works/'], ['Guides', '/guides/'], ['FAQ', '/faq/'], ['Privacy', '/privacy/'], ['About', '/about/'], ['Contact', '/contact/']]) {
       await visit(page);
       await Promise.all([
         page.waitForURL((url) => url.pathname === address, { timeout: 15_000 }),
@@ -1787,8 +1788,8 @@ export async function checkHomePage(browser, baseUrl, outDir) {
     same(seen.footer.map(slashless), [
       'Use it: Start setup /setup',
       'Uses: A baby\'s nap /uses/baby-nap | A pet while you are out /uses/pet-out | An elderly parent /uses/elderly-parent | A lost pet near home /uses/lost-pet | Strays at a food bowl /uses/feeding-station | Backyard wildlife /uses/wildlife',
-      'Learn: How it works /how-it-works | Guides /tutorials | FAQ /faq | Help /help | Blog /blog',
-      `About: About SafeOS /about | ${GITHUB_NAME} https://github.com/framerslab/safeos | Discord https://wilds.ai/discord | team@frame.dev mailto:team@frame.dev`,
+      'Learn: How it works /how-it-works | Guides /guides | FAQ /faq | Help /help | Blog /blog',
+      `About: About SafeOS /about | Contact /contact | ${GITHUB_NAME} https://github.com/framerslab/safeos | Discord https://wilds.ai/discord | team@frame.dev mailto:team@frame.dev`,
       'Legal: Privacy /privacy | Terms /terms | MIT License https://github.com/framerslab/safeos/blob/master/LICENSE | Security policy https://github.com/framerslab/safeos/blob/master/SECURITY.md',
       'From Frame: Frame https://frame.dev | AgentOS https://agentos.sh | Paracosm https://paracosm.agentos.sh',
     ], 'footer: the groups are');

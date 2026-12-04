@@ -1,10 +1,10 @@
-// Walks How it works, the six posts, the FAQ, the blog's index, /uses/ and the
-// five use pages in a real browser.
+// Walks How it works, the six posts, the FAQ, the blog's index, /uses/, the
+// five use pages, /guides/, every guide's page and /contact/ in a real browser.
 //
 //   node scripts/article-checks.mjs <base-url> <out-dir>
 //
-// Each page is opened at 390 and 1280 pixels wide, and /uses/ and the five use
-// pages at 320 as well, in the light and the dark look (the browser's
+// Each page is opened at 390 and 1280 pixels wide, and the use pages, the
+// guides and the contact page at 320 as well, in the light and the dark look (the browser's
 // prefers-color-scheme). On each it checks that:
 // - every navigation row keeps its links and keys on one row: the header's
 //   row (the navigation named "Site"), the page's trail (named
@@ -60,15 +60,32 @@ const ARTICLE_PAGES = [
   { path: '/uses/lost-pet/', type: 'BreadcrumbList' },
   { path: '/uses/feeding-station/', type: 'BreadcrumbList' },
   { path: '/uses/wildlife/', type: 'BreadcrumbList' },
+  // /guides/, each guide's page and /contact/ reuse the use pages' sheet and
+  // trail. tests/guides-registry.test.tsx keeps this list in step with the
+  // guides registry (src/lib/guides.ts).
+  { path: '/guides/', type: 'ItemList' },
+  { path: '/guides/first-watch/', type: 'HowTo' },
+  { path: '/guides/low-cost-phone/', type: 'Article' },
+  { path: '/guides/several-phones/', type: 'HowTo' },
+  { path: '/guides/lost-and-found-no-model/', type: 'Article' },
+  { path: '/guides/nap-mode/', type: 'HowTo' },
+  { path: '/guides/pet-alerts/', type: 'HowTo' },
+  { path: '/guides/people-in-view/', type: 'HowTo' },
+  { path: '/guides/lost-and-found-photos/', type: 'HowTo' },
+  { path: '/guides/wildlife-alerts/', type: 'HowTo' },
+  { path: '/guides/fewer-false-alerts/', type: 'HowTo' },
+  { path: '/guides/your-data/', type: 'Article' },
+  { path: '/contact/', type: 'ContactPage' },
 ];
 
 const SIZES = [
   { width: 390, height: 844, isMobile: true },
   { width: 1280, height: 800, isMobile: false },
 ];
-// The use pages are also read on the narrowest phone the site is built for.
+// The use pages, the guides and the contact page are also read on the
+// narrowest phone the site is built for.
 const NARROWEST = { width: 320, height: 568, isMobile: true };
-const sizesOf = (pagePath) => (pagePath.startsWith('/uses/') ? [NARROWEST, ...SIZES] : SIZES);
+const sizesOf = (pagePath) => (/^\/(uses|guides|contact)\//.test(pagePath) ? [NARROWEST, ...SIZES] : SIZES);
 const LOOKS = ['light', 'dark'];
 // A use page's start key and How it works stand on one row too, at its top and in its closing band.
 const ROWS = ['nav[aria-label="Site"] > :first-child', 'nav[aria-label="Breadcrumb"]', 'nav[aria-label="More from SafeOS"]', 'main .key-pair'];

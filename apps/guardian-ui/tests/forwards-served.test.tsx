@@ -13,6 +13,7 @@ import TutorialForward from '@/app/tutorial/page';
 import AnalyticsForward from '@/app/analytics/page';
 import ProfilesForward from '@/app/profiles/page';
 import OldSupportAddress from '@/app/donate/page';
+import TutorialsForward from '@/app/tutorials/page';
 import { bare, served, words } from './helpers/served-html';
 
 const mockReplace = jest.fn();
@@ -27,6 +28,7 @@ const ROWS: [string, string, string, string, React.ComponentType][] = [
   ['/analytics/', '/history/', 'Past alerts are in History.', 'Open history', AnalyticsForward],
   ['/profiles/', '/settings/detection/', 'Watch settings are in Detection.', 'Open Detection', ProfilesForward],
   ['/donate/', '/about/', 'Read about SafeOS.', 'Open About SafeOS', OldSupportAddress],
+  ['/tutorials/', '/guides/', 'Each guide has its own page.', 'Open the guides', TutorialsForward],
 ];
 
 it('serves the line and the link for a browser without script', () => {

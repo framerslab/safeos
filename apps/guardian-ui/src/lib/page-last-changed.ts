@@ -9,6 +9,7 @@
  * @module lib/page-last-changed
  */
 
+import { GUIDES, GUIDES_LAST_CHANGED, GUIDES_PATH } from './guides';
 import { USES, USES_PATH } from './uses';
 
 /**
@@ -21,12 +22,14 @@ export const USES_LAST_CHANGED = '2026-12-04';
 
 export const PAGE_LAST_CHANGED: Record<string, string> = {
   ...Object.fromEntries([USES_PATH, ...USES.map(({ path }) => path)].map((path) => [path.replace(/\/$/, ''), USES_LAST_CHANGED])),
+  // /guides/ and each guide's page, from the guides registry: one day for them all.
+  ...Object.fromEntries([GUIDES_PATH, ...GUIDES.map(({ path }) => path)].map((path) => [path.replace(/\/$/, ''), GUIDES_LAST_CHANGED])),
   '/': '2026-12-04',
   '/how-it-works': '2026-12-04',
   '/about': '2026-12-04',
+  '/contact': '2026-12-04',
   '/faq': '2026-12-04',
   '/help': '2026-12-04',
-  '/tutorials': '2026-12-04',
   '/blog': '2026-12-02',
   '/privacy': '2026-12-04',
   '/terms': '2026-11-13',

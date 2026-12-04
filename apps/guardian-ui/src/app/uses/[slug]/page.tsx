@@ -204,11 +204,16 @@ export default async function UsePage({ params }: Params) {
               <li key={link.href}>
                 {link.href.startsWith('/') ? (
                   <Link className="link-row" href={link.href}>
-                    {link.text}
+                    {/* One span, so the flex row keeps the spaces around a kept name. */}
+                    <span>
+                      <Named text={link.text} />
+                    </span>
                   </Link>
                 ) : (
                   <a className="link-row" href={link.href}>
-                    {link.text}
+                    <span>
+                      <Named text={link.text} />
+                    </span>
                   </a>
                 )}
               </li>

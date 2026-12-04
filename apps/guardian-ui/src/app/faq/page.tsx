@@ -17,6 +17,7 @@ import { useState } from 'react';
 import Link from 'next/link';
 import { IconChevronDown, IconSearch } from '../../components/icons';
 import { NotAMedicalDevice } from '../../components/NotAMedicalDevice';
+import { ContactLine } from '../../components/visitor/ContactLine';
 import { FAQ_GROUPS, answerText, type AnswerPart, type FaqGroup } from './questions';
 
 // =============================================================================
@@ -239,9 +240,7 @@ export default function FAQPage() {
             <h2 className="type-part text-white mb-4">
               Still have questions?
             </h2>
-            <p className="text-slate-200 mb-6">
-              Write to the team, or open an issue on GitHub.
-            </p>
+            <ContactLine className="text-slate-200 mb-6 mx-auto" ask="Is your question not here?" />
             <div className="flex flex-col sm:flex-row items-center justify-center gap-4">
               <a
                 href="mailto:team@frame.dev"

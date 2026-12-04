@@ -97,6 +97,57 @@ export async function checkHeaders(browser, baseUrl) {
         }
       }
 
+      // The visitor header on the guides' index, a guide's page and the
+      // contact page, at each phone and tablet width and at the two widths
+      // where links join the row: one row, nothing off the screen, no control
+      // under 44 px tall, no word under 13 px, and the links each width holds.
+      for (const route of ['/guides/', '/guides/low-cost-phone/', '/contact/']) {
+        for (const width of [320, 360, 390, 430, 480, 768, 1024, 1280]) {
+          await walk(route, width, 'The visitor header in one row', async () => {
+            const row = await page.locator('nav[aria-label="Site"] .site-header__bar').evaluate((bar) => {
+              const shown = (control) => control.getClientRects().length > 0 && getComputedStyle(control).visibility !== 'hidden';
+              const controls = [...bar.querySelectorAll('a, button')].filter(shown);
+              const boxes = controls.map((control) => control.getBoundingClientRect());
+              return {
+                one: Math.max(...boxes.map((box) => box.top)) < Math.min(...boxes.map((box) => box.bottom)),
+                right: Math.max(...boxes.map((box) => box.right)),
+                left: Math.min(...boxes.map((box) => box.left)),
+                over: bar.scrollWidth > bar.clientWidth + 1,
+                short: controls.filter((control) => control.getBoundingClientRect().height < 43.5).map((control) => control.getAttribute('aria-label') || control.textContent.trim()),
+                small: controls.filter((control) => control.textContent.trim() && parseFloat(getComputedStyle(control).fontSize) < 13).map((control) => control.textContent.trim()),
+                links: [...bar.querySelectorAll('.site-header__links a')].filter(shown).map((link) => link.textContent.trim()).join(', '),
+                menu: controls.some((control) => control.matches('.site-header__menu-key')),
+                current: bar.querySelector('.site-header__links [aria-current="page"]')?.textContent.trim() ?? null,
+                sideways: document.documentElement.scrollWidth - document.documentElement.clientWidth,
+              };
+            });
+            const at = `${route}, ${width} px, ${look}`;
+            check(row.one, `${at}: the header wraps`);
+            check(!row.over && row.left >= -0.5 && row.right <= width + 0.5, `${at}: the header's controls run from ${Math.round(row.left)} to ${Math.round(row.right)} px`);
+            check(row.short.length === 0, `${at}: under 44 px tall: ${row.short.join(', ')}`);
+            check(row.small.length === 0, `${at}: set under 13 px: ${row.small.join(', ')}`);
+            check(row.sideways <= 0, `${at}: the page scrolls ${row.sideways} px sideways`);
+            const wanted = width < 768 ? '' : width < 1024 ? 'How it works, Uses, Guides, FAQ'
+              : width < 1280 ? 'How it works, Uses, Guides, FAQ, Privacy' : 'How it works, Uses, Guides, FAQ, Privacy, About, Contact';
+            check(row.links === wanted, `${at}: the row holds "${row.links}", not "${wanted}"`);
+            check(row.menu === (width < 768), `${at}: the Menu key ${row.menu ? 'shows' : 'does not show'}`);
+            if (width >= 1280) check(row.current === (route === '/contact/' ? 'Contact' : 'Guides'), `${at}: the link of the page being read is "${row.current}"`);
+          });
+        }
+      }
+
+      // On a phone the Menu holds every link the row has no room for, About
+      // and Contact among them, each row 48 px tall or more.
+      await walk('/guides/', 390, 'Menu on the guides', async () => {
+        await page.getByRole('button', { name: 'Menu', exact: true }).click();
+        const panel = page.locator('#site-menu');
+        await panel.waitFor();
+        const rows = await panel.getByRole('link').evaluateAll((links) => links.map((link) => ({ words: link.textContent.replace(/\s+/g, ' ').trim(), height: link.getBoundingClientRect().height })));
+        const words = rows.map((row) => row.words);
+        for (const name of ['Guides', 'About', 'Contact']) check(words.includes(name), `Menu on /guides/, ${look}: no row named "${name}" (${words.join(', ')})`);
+        check(rows.every((row) => row.height >= 47.5), `Menu on /guides/, ${look}: a row is under 48 px tall`);
+      });
+
       for (const [route, selector] of [
         ['/wildlife/', '.way-head__keys'],
         ['/dashboard/', '.phone-bar'],

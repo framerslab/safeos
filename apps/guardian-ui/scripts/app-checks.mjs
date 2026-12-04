@@ -1021,9 +1021,9 @@ export async function checkApp(browser, baseUrl, outDir) {
 
   // The reading pages keep the visitor header, with no app navigation and
   // no bar at the foot of the screen, whatever it is called: their only
-  // navigations are the header's and the footer's, and on the FAQ its trail,
-  // Home then FAQ.
-  for (const route of ['/', '/about/', '/faq/', '/blog/', '/privacy/', '/terms/']) {
+  // navigations are the header's and the footer's, and on the FAQ, the
+  // contact page, the guides' index and each guide its trail.
+  for (const route of ['/', '/about/', '/contact/', '/faq/', '/guides/', '/guides/several-phones/', '/blog/', '/privacy/', '/terms/']) {
     for (const width of [390, 1280]) {
       for (const look of LOOKS) {
         await open({ name: 'visitor pages', width, look }, async (page, context, check) => {
@@ -1060,13 +1060,13 @@ export async function checkApp(browser, baseUrl, outDir) {
             };
           });
           const destinations = seen.links.map((link) => link.words).join(', ');
-          check(destinations === 'How it works, Uses, Guides, FAQ, Privacy', `on ${route} the navigation "Site" holds ${destinations}`);
+          check(destinations === 'How it works, Uses, Guides, FAQ, Privacy, About, Contact', `on ${route} the navigation "Site" holds ${destinations}`);
           if (width >= 1280) check(seen.links.every((link) => link.shown), `on ${route} not every destination shows in the row`);
           if (width < 768) check(seen.menu, `on ${route} no Menu key shows`);
           check(seen.start === 'Open dashboard', `on ${route} the start key reads "${seen.start}"`);
           check(seen.app === 0, `${route} has ${seen.app} navigations named "App"`);
           check(seen.bar === 0, `${route} has a phone bar`);
-          const navigations = route === '/faq/' ? 'Breadcrumb, Site, Site links' : 'Site, Site links';
+          const navigations = ['/faq/', '/contact/'].includes(route) || route.startsWith('/guides/') ? 'Breadcrumb, Site, Site links' : 'Site, Site links';
           check(seen.navigations.join(', ') === navigations, `the navigations on ${route} are ${seen.navigations.join(', ')}, not ${navigations} alone`);
           check(!seen.foot, `a navigation is fixed at the foot of the screen on ${route}: ${seen.foot}`);
           check(!/\b(Monitor|Security)\b/.test(seen.words), `the header on ${route} names Monitor or Security`);
@@ -8393,6 +8393,7 @@ export async function checkApp(browser, baseUrl, outDir) {
     { from: '/analytics/', to: '/history/', line: 'Past alerts are in History.', link: 'Open history' },
     { from: '/profiles/', to: '/settings/detection/', line: 'Watch settings are in Detection.', link: 'Open Detection' },
     { from: '/donate/', to: '/about/', line: 'Read about SafeOS.', link: 'Open About SafeOS' },
+    { from: '/tutorials/', to: '/guides/', line: 'Each guide has its own page.', link: 'Open the guides' },
   ];
   // The address a page shows, with its query.
   const whereIs = (page) => {

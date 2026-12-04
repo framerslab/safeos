@@ -45,7 +45,7 @@ function finishSetup() {
 }
 
 describe('the Menu', () => {
-  it('opens a panel that lists the start link, the row\'s five links, About SafeOS, Blog and GitHub, and shows "Close" named "Close menu"', () => {
+  it('opens a panel that lists the start link, the row\'s seven links, Blog and GitHub, and shows "Close" named "Close menu"', () => {
     const { container } = render(<VisitorHeader />);
     const key = screen.getByRole('button', { name: 'Menu' });
     const menu = container.querySelector('#site-menu') as HTMLElement;
@@ -65,10 +65,11 @@ describe('the Menu', () => {
       'Start setup /setup',
       'How it works /how-it-works',
       'Uses /uses',
-      'Guides /tutorials',
+      'Guides /guides',
       'FAQ /faq',
       'Privacy /privacy',
-      'About SafeOS /about',
+      'About /about',
+      'Contact /contact',
       'Blog /blog',
       'GitHub https://github.com/framerslab/safeos',
     ]);
@@ -351,18 +352,29 @@ describe('the start links once setup is done on this device', () => {
 describe('a row that runs short', () => {
   // jsdom lays nothing out, so the row's widths are given here: the row is
   // 1000 px wide, and its contents need 1100 px with every link, 1050 px
-  // without GitHub and 990 px without GitHub and Privacy. Before the window
-  // narrows, everything fits in 900 px.
-  function giveWidths(narrow: () => boolean) {
+  // without GitHub's count, 1020 px without About and Contact as well, and
+  // 990 px without Privacy too. Before the window narrows, everything fits in
+  // 900 px.
+  function giveWidths(narrow: () => boolean, widths = { github: 1050, about: 1020, privacy: 990 }) {
     const scroll = jest.spyOn(Element.prototype, 'scrollWidth', 'get').mockImplementation(function (this: Element) {
       if (!narrow()) return 900;
       const short = this.closest('.site-header')?.getAttribute('data-short');
-      return short === 'privacy' ? 990 : short === 'github' ? 1050 : 1100;
+      return short === 'privacy' ? widths.privacy : short === 'about' ? widths.about : short === 'github' ? widths.github : 1100;
     });
     const client = jest.spyOn(Element.prototype, 'clientWidth', 'get').mockReturnValue(1000);
     return () => {
       scroll.mockRestore();
       client.mockRestore();
+    };
+  }
+
+  // A measured shortening happens at desktop widths, where the stylesheet
+  // shows the row's links: every width rule matches.
+  function atDesktop(): () => void {
+    const before = window.matchMedia;
+    window.matchMedia = ((query: string) => ({ ...before(query), matches: true })) as typeof window.matchMedia;
+    return () => {
+      window.matchMedia = before;
     };
   }
 
@@ -372,6 +384,7 @@ describe('a row that runs short', () => {
   ])('keeps focus in the row when %s folds', (_name, selector, next) => {
     let narrow = false;
     const restore = giveWidths(() => narrow);
+    const restoreWidth = atDesktop();
     try {
       const { container } = render(<VisitorHeader />);
       const link = container.querySelector(selector) as HTMLElement;
@@ -386,6 +399,119 @@ describe('a row that runs short', () => {
       expect(document.activeElement).toBe(container.querySelector(next));
     } finally {
       restore();
+      restoreWidth();
+    }
+  });
+
+  it('gives up About and Contact before Privacy, and keeps focus in the row when they leave', () => {
+    let narrow = false;
+    // Without GitHub's count the row needs 1050 px of its 1000; without About
+    // and Contact as well, 980 px: Privacy stays.
+    const restore = giveWidths(() => narrow, { github: 1050, about: 980, privacy: 940 });
+    const restoreWidth = atDesktop();
+    try {
+      const { container } = render(<VisitorHeader />);
+      const wider = Array.from(container.querySelectorAll('.site-header__link--wider'));
+      expect(wider.map((link) => link.textContent)).toEqual(['About', 'Contact']);
+      expect(Array.from(container.querySelectorAll('.site-header__link--wide')).map((link) => link.textContent)).toEqual(['Privacy']);
+      const contact = wider[1] as HTMLElement;
+      contact.focus();
+      expect(document.activeElement).toBe(contact);
+
+      narrow = true;
+      act(() => {
+        window.dispatchEvent(new Event('resize'));
+      });
+      expect(container.querySelector('.site-header')?.getAttribute('data-short')).toBe('about');
+      expect(container.querySelector('.site-header')?.hasAttribute('data-collapsed')).toBe(false);
+      expect(document.activeElement).toBe(container.querySelector('.site-header__start'));
+    } finally {
+      restore();
+      restoreWidth();
+    }
+  });
+
+  it.each<[string, string, number, string[], string[]]>([
+    // About and Contact show from 1280 px (80em), Privacy from 1024 px (64em).
+    ['Contact', '.site-header__link--wider', 1, ['48em', '64em', '80em'], ['48em', '64em']],
+    ['About', '.site-header__link--wider', 0, ['48em', '64em', '80em'], ['48em', '64em']],
+    ['Privacy', '.site-header__link--wide', 0, ['48em', '64em'], ['48em']],
+  ])('keeps focus in the row when the window narrows past the width that shows %s, though the row still fits', (_name, selector, index, wide, narrower) => {
+    const before = window.matchMedia;
+    let widths = wide;
+    window.matchMedia = ((query: string) => ({
+      ...before(query),
+      matches: widths.some((width) => query.includes(`min-width: ${width}`)),
+    })) as typeof window.matchMedia;
+    // jsdom lays nothing out: the row fits at both widths, so no measured
+    // shortening hides the link; only the stylesheet's width rule does.
+    const restore = giveWidths(() => false);
+    try {
+      const { container } = render(<VisitorHeader />);
+      const link = container.querySelectorAll(selector)[index] as HTMLElement;
+      link.focus();
+      expect(document.activeElement).toBe(link);
+
+      widths = narrower;
+      act(() => {
+        window.dispatchEvent(new Event('resize'));
+      });
+      expect(container.querySelector('.site-header')?.hasAttribute('data-short')).toBe(false);
+      expect(container.querySelector('.site-header')?.hasAttribute('data-collapsed')).toBe(false);
+      expect(document.activeElement).toBe(container.querySelector('.site-header__start'));
+    } finally {
+      restore();
+      window.matchMedia = before;
+    }
+  });
+
+  it.each<[string, string, number, string[]]>([
+    // Under 768 px (48em) the row's links and the start key are hidden and the Menu key shows.
+    ['Contact', '.site-header__link--wider', 1, ['48em', '64em', '80em']],
+    ['Privacy', '.site-header__link--wide', 0, ['48em', '64em']],
+    ['the first row link', '.site-header__links a', 0, ['48em']],
+    ['the start key', '.site-header__start', 0, ['48em']],
+  ])('moves focus from %s to the Menu key when the window narrows to a phone, though the row still fits', (_name, selector, index, wide) => {
+    const before = window.matchMedia;
+    let widths = wide;
+    window.matchMedia = ((query: string) => ({
+      ...before(query),
+      matches: widths.some((width) => query.includes(`min-width: ${width}`)),
+    })) as typeof window.matchMedia;
+    const restore = giveWidths(() => false);
+    try {
+      const { container } = render(<VisitorHeader />);
+      const target = container.querySelectorAll(selector)[index] as HTMLElement;
+      target.focus();
+      expect(document.activeElement).toBe(target);
+
+      widths = [];
+      act(() => {
+        window.dispatchEvent(new Event('resize'));
+      });
+      expect(container.querySelector('.site-header')?.hasAttribute('data-collapsed')).toBe(false);
+      expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Menu' }));
+    } finally {
+      restore();
+      window.matchMedia = before;
+    }
+  });
+
+  it('leaves focus on Contact when the window stays at 1280 px or wider and the row fits', () => {
+    const before = window.matchMedia;
+    window.matchMedia = ((query: string) => ({ ...before(query), matches: true })) as typeof window.matchMedia;
+    const restore = giveWidths(() => false);
+    try {
+      const { container } = render(<VisitorHeader />);
+      const contact = container.querySelectorAll('.site-header__link--wider')[1] as HTMLElement;
+      contact.focus();
+      act(() => {
+        window.dispatchEvent(new Event('resize'));
+      });
+      expect(document.activeElement).toBe(contact);
+    } finally {
+      restore();
+      window.matchMedia = before;
     }
   });
 
@@ -397,7 +523,7 @@ describe('a row that runs short', () => {
       const nav = this.closest('.site-header');
       if (nav?.getAttribute('data-collapsed') === 'true') return 800;
       const short = nav?.getAttribute('data-short');
-      return short === 'privacy' ? 1020 : short === 'github' ? 1050 : 1100;
+      return short === 'privacy' ? 1020 : short === 'about' ? 1035 : short === 'github' ? 1050 : 1100;
     });
     const client = jest.spyOn(Element.prototype, 'clientWidth', 'get').mockReturnValue(1000);
     try {

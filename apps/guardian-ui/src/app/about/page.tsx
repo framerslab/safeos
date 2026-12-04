@@ -493,9 +493,12 @@ export default function AboutPage() {
         </section>
 
         {/* Links */}
-        <div className="mt-12 flex justify-center">
-          <Link href="/tutorials/" className="link-row">
+        <div className="mt-12 flex flex-wrap justify-center gap-x-8 gap-y-2">
+          <Link href="/guides/" className="link-row">
             Guides
+          </Link>
+          <Link href="/contact/" className="link-row">
+            Contact the team
           </Link>
         </div>
       </main>

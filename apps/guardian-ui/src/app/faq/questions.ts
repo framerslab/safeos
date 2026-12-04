@@ -14,7 +14,9 @@
  * @module app/faq/questions
  */
 
+import { CONTACT_EMAIL, CONTACT_PATH, CONTACT_PROMISE } from '@/lib/contact';
 import { MODEL_SIZE_MB } from '@/lib/detection-model-facts';
+import { GUIDES_PATH, GUIDE_PAGE } from '@/lib/guide-paths';
 import { USES_PATH, USE_PAGE } from '@/lib/uses';
 import { DEFAULT_PRESETS, SLEEP_PRESETS } from '@/stores/settings-store';
 import { N, listOf } from '../how-it-works/numbers';
@@ -88,6 +90,23 @@ export const FAQ_GROUPS: FaqGroup[] = [
           ' shows what the device does next, and ',
           { href: USES_PATH, text: 'the uses for an old phone, tablet or laptop' },
           ' each have a page with their steps.',
+        ],
+      },
+      {
+        question: 'What is the cheapest device that runs SafeOS?',
+        answer: [
+          'An older or low-cost Android phone with a camera and a browser that gives a page its camera. Motion and sound alerts and Lost and Found run with no model, so the page is all it downloads; People and Animals add one model of ',
+          `${MODEL_SIZE_MB} MB. No phone was tried in our tests, so try yours before you rely on it: `,
+          { href: GUIDE_PAGE.lowCostPhone, text: 'what an old or low-cost phone needs to run SafeOS' },
+          ' lists the least a device needs, its power and its placement.',
+        ],
+      },
+      {
+        question: 'Can I use several phones at once?',
+        answer: [
+          'Yes. Open safeos.sh on a phone in each place and start a watch on each: every phone runs its own watch, sounds its own alert and keeps its own History, and safeos.sh has no account to sign them in to. No channel sends every phone’s alerts to one place today. ',
+          { href: GUIDE_PAGE.severalPhones, text: 'Use several old or low-cost phones as cameras at once' },
+          ' gives the steps and says where each alert goes.',
         ],
       },
       {
@@ -237,6 +256,14 @@ export const FAQ_GROUPS: FaqGroup[] = [
           '.',
         ],
       },
+      {
+        question: 'Does Lost and Found need an AI model?',
+        answer: [
+          'No. It reads the colours and outline of the camera’s picture and of your pet’s photos and compares them with arithmetic in the browser, so it downloads nothing and runs on any device that runs the page. The model the Animals page runs is a separate way to watch, and optional. ',
+          { href: GUIDE_PAGE.lostAndFoundNoModel, text: 'Lost and Found with no AI model' },
+          ' shows how the comparison works and what it cannot do.',
+        ],
+      },
     ],
   },
   {
@@ -264,7 +291,7 @@ export const FAQ_GROUPS: FaqGroup[] = [
       {
         question: 'Can I export or delete my data?',
         answer: [
-          'Yes. On History, Download Bundle saves your settings, the alerts listed there and saved frames as one file. On Settings, Data on this device, Clear all data on this device empties the app’s databases, deletes its caches, the detection model among them, and removes its keys from this browser; records on a server you run stay on that server. ',
+          'Yes. On History, under Download a copy, Download the file saves your settings, the alerts listed there and saved frames as one file. On Settings, Data on this device, Clear all data on this device empties the app’s databases, deletes its caches, the detection model among them, and removes its keys from this browser; records on a server you run stay on that server. ',
           { href: '/how-it-works/#offline-and-storage', text: 'The storage table on How it works' },
           ' lists every store the clear empties.',
         ],
@@ -345,6 +372,16 @@ export const FAQ_GROUPS: FaqGroup[] = [
           ', where you can open an issue or a pull request, and docs/DEVELOPMENT.md there says how to run the app and its checks. You can also write to team@frame.dev, and ',
           { href: '/how-it-works/#built-and-tested', text: 'how SafeOS is built and tested' },
           ' links the code.',
+        ],
+      },
+      {
+        question: 'How do I get help or send feedback?',
+        answer: [
+          `Write to ${CONTACT_EMAIL} with a question about setup, feedback or a bug. ${CONTACT_PROMISE} `,
+          { href: CONTACT_PATH, text: 'The contact page' },
+          ' says what to put in a message, and ',
+          { href: GUIDES_PATH, text: 'the guides' },
+          ' each have a page with their steps.',
         ],
       },
       {

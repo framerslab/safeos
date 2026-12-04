@@ -15,6 +15,7 @@ import { CORD_SAFETY_URL, SAFE_SLEEP_URL } from '@/components/NotAMedicalDevice'
 import { DEFAULT_DELETE_AFTER_DAYS } from './alert-pictures/rules';
 import { KEEP_SWITCH } from './alert-pictures/words';
 import { WAYS } from './app-routes';
+import { GUIDE_PAGE } from './guide-paths';
 import { USES, type Use, type UseSlug } from './uses';
 
 export interface WordLink {
@@ -102,6 +103,7 @@ const NIH: WordLink = { text: 'Safe-sleep guidance from the NIH', href: SAFE_SLE
 const LOST_PET_RESEARCH = 'https://lostpetresearch.com/?p=8649';
 const FAQ: WordLink = { text: 'All questions and answers', href: '/faq/' };
 const MOTION_AND_SOUND: WordLink = { text: 'How the motion and sound checks work', href: '/how-it-works/#motion-and-sound' };
+const LOW_COST_PHONE: WordLink = { text: 'What an old or low-cost phone needs to run SafeOS', href: GUIDE_PAGE.lowCostPhone };
 
 /** Where a watch runs, said once on each page that needs it. */
 const OPEN_IN_FRONT = 'It watches only while the page is open in front and the screen is on.';
@@ -224,6 +226,8 @@ function pageWords(slug: UseSlug): UsePageWords {
         more: [
           MOTION_AND_SOUND,
           NIH,
+          { text: 'Nap Mode: motion and sound alerts for a baby’s nap', href: GUIDE_PAGE.napMode },
+          LOW_COST_PHONE,
           { text: 'An old phone as a camera for an elderly parent', href: registered('elderly-parent').path },
           FAQ,
         ],
@@ -284,6 +288,8 @@ function pageWords(slug: UseSlug): UsePageWords {
         more: [
           MOTION_AND_SOUND,
           { text: 'Webcam motion detection in JavaScript, plus sound levels', href: '/blog/webcam-motion-detection-javascript/' },
+          { text: 'Pet camera alerts: the sound line, your own sound and History', href: GUIDE_PAGE.petAlerts },
+          LOW_COST_PHONE,
           { text: 'An old phone to watch the door for a lost cat or dog', href: registered('lost-pet').path },
           FAQ,
         ],
@@ -362,6 +368,8 @@ function pageWords(slug: UseSlug): UsePageWords {
         more: [
           MOTION_AND_SOUND,
           { text: 'What works offline, and where things are kept', href: '/how-it-works/#offline-and-storage' },
+          { text: 'Fewer false alerts: sensitivity, zones and alert sounds', href: GUIDE_PAGE.fewerFalseAlerts },
+          { text: 'Several old or low-cost phones as cameras at once', href: GUIDE_PAGE.severalPhones },
           { text: 'An old phone as a baby monitor for naps', href: registered('baby-nap').path },
           FAQ,
         ],
@@ -443,6 +451,9 @@ function pageWords(slug: UseSlug): UsePageWords {
           { text: 'How Lost and Found compares a pet’s photos', href: '/how-it-works/#lost-and-found' },
           { text: 'Security cameras for finding a lost indoor cat, from Lost Pet Research', href: LOST_PET_RESEARCH },
           { text: 'Image similarity by colour histogram, k-means and edges', href: '/blog/image-similarity-by-colour-and-edges/' },
+          { text: 'Lost and Found with no AI model: colours and outline, on any device', href: GUIDE_PAGE.lostAndFoundNoModel },
+          { text: 'Add your pet’s photos and set the Alert line', href: GUIDE_PAGE.lostAndFoundPhotos },
+          { text: 'Several old or low-cost phones as cameras at once', href: GUIDE_PAGE.severalPhones },
           { text: 'An old phone as a pet camera while you are out', href: registered('pet-out').path },
           FAQ,
         ],
@@ -603,6 +614,9 @@ function pageWords(slug: UseSlug): UsePageWords {
           { text: 'The object-detection model in your browser', href: '/how-it-works/#models' },
           { text: 'Object detection in the browser: COCO-SSD on TensorFlow.js', href: '/blog/object-detection-in-the-browser/' },
           { text: 'An old phone at a feeding station for stray cats', href: registered('feeding-station').path },
+          { text: 'Animals: which kinds of animal it names, by size', href: GUIDE_PAGE.wildlifeAlerts },
+          LOW_COST_PHONE,
+          { text: 'An old phone to watch the door for a lost cat or dog', href: registered('lost-pet').path },
           FAQ,
         ],
         card: [
