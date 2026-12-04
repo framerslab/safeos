@@ -1852,10 +1852,16 @@ html.reduce-motion .home-run__frame[data-loading='true']::after {
     grid-column: 1 / span 5;
   }
 
-  /* From 1280 px the jobs stand under the lead, then the key row and the safety line. */
+  /* From 1280 px the jobs stand under the lead, then the key row and the safety line.
+     A pointer needs less than a finger: each job is a 32 px row, so the key row
+     stays in a 1280 by 853 first screen. */
   .home-first__text { grid-row: 1; }
   .home-jobs { grid-row: 2; }
   .home-first__start { grid-row: 3; }
+
+  .home-jobs__link {
+    min-height: 32px;
+  }
 
   .home-runs {
     grid-column: 6 / span 7;

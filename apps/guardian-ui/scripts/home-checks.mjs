@@ -1486,6 +1486,8 @@ export async function checkHomePage(browser, baseUrl, outDir) {
         const wanted = { 320: 288, 390: 358, 768: 340, 1280: 333, 1440: 365.67, 1920: 403 }[width];
         expect(seen.frames.length === 2 && Math.abs(seen.frames[0] - seen.frames[1]) < 1, 'Recording widths ' + at + ': ' + seen.frames.join(', '));
         if (wanted) expect(Math.abs(seen.width - wanted) < 1, 'Recording width ' + at + ': ' + seen.width + ' px, expected ' + wanted);
+        // A 1280 by 853 screen shows the key row without scrolling, the four jobs above it.
+        if (width === 1280) expect(seen.bottoms[2] <= 853, `start key ${at}: the key row ends at ${seen.bottoms[2]} px, under a 853 px first screen`);
         if (width === 390) {
           expect(seen.groups === 4 && seen.pair.width === 358, 'First-screen controls ' + at + ': ' + seen.groups + ' groups, the key row ' + seen.pair.width + ' px');
           // The lead stands between the H1 and the key, so Lost and Found's
@@ -1554,7 +1556,8 @@ export async function checkHomePage(browser, baseUrl, outDir) {
         expect(jobs.map(({ words, href }) => `${words} ${href}`).join(' | ') === JOBS.map(([words, href]) => `${words} ${href}`).join(' | '),
           `jobs ${at}: the jobs read ${jobs.map(({ words, href }) => `"${words}" to ${href}`).join(', ')}`);
         for (const job of jobs) {
-          expect(job.height >= 43.5 && job.left >= 0 && job.right <= width, `jobs ${at}: "${job.words}" is ${job.height} px tall or runs off the screen`);
+          // A 44 px row for a finger under 1280 px, a 32 px row for a pointer from it.
+          expect(job.height >= (width >= 1280 ? 31.5 : 43.5) && job.left >= 0 && job.right <= width, `jobs ${at}: "${job.words}" is ${job.height} px tall or runs off the screen`);
           expect(job.size >= 18 && job.weight === '700' && job.ink === INK[look], `jobs ${at}: "${job.words}" is ${job.size} px at weight ${job.weight} in ${job.ink}`);
           expect(job.underline === 'underline' && job.underlineColour === SOLID_KEY[look].fill && job.underlineThickness === '2px',
             `jobs ${at}: "${job.words}" has ${job.underline} ${job.underlineThickness} in ${job.underlineColour} under it`);
