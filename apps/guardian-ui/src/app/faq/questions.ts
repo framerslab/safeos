@@ -328,8 +328,8 @@ export const FAQ_GROUPS: FaqGroup[] = [
       {
         question: 'How is SafeOS tested?',
         answer: [
-          'Every pull request runs the server’s and the web app’s type checks, lints and tests, and walks in Chromium; the alert walk feeds its fake camera and microphone a sample clip in the public domain (CC0 1.0). ',
-          `Every push to master is then measured in Chromium with the processor slowed up to ${mostSlowed} times, and deploys only after a check opens an unvisited page offline. No test runs People’s watch with the real model at its real line, sends the web app’s frames to the real server, or uses Safari or a real phone, and nothing measures how often a check is right: `,
+          'Every pull request runs type checks, lint, tests and the site build. The pictures label adds browser walks and screenshots. The alert walk feeds Chromium’s fake camera and microphone a sample clip in the public domain (CC0 1.0). ',
+          `Browser walks, captures and measurements also run weekly and by hand. Measure slows Chromium’s processor up to ${mostSlowed} times. Master deploys after a check opens an unvisited page offline. No test runs People’s watch with the real model at its real line, sends the web app’s frames to the real server, or uses Safari or a real phone, and nothing measures how often a check is right: `,
           { href: '/blog/playwright-fake-camera-ci/', text: 'the post on the fake camera in CI' },
           ' has the details.',
         ],
