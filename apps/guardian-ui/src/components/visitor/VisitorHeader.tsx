@@ -73,7 +73,7 @@ function rowClass(link: HeaderLink): string {
  * read it. Without matchMedia the rule cannot be read, so the link counts as
  * shown and focus stays where it is.
  */
-function widthShows(width: '64em' | '80em'): boolean {
+function widthShows(width: '48em' | '64em' | '80em'): boolean {
   if (typeof window.matchMedia !== 'function') return true;
   return window.matchMedia(`(min-width: ${width})`).matches;
 }
@@ -224,8 +224,11 @@ export function VisitorHeader() {
             else nav.removeAttribute('data-short');
             next.focus();
           }
-        } else if (rowOverflows && focused.closest('.site-header__links, .site-header__start')) {
-          nav.setAttribute('data-collapsed', 'true');
+        } else if ((rowOverflows || !widthShows('48em')) && focused.closest('.site-header__links, .site-header__start')) {
+          // The row's links and the start key leave when the row collapses,
+          // and under 768 px (48em) the stylesheet hides them and shows the
+          // Menu key even when the row would fit.
+          if (rowOverflows) nav.setAttribute('data-collapsed', 'true');
           menuKeyRef.current?.focus();
         } else if (
           // A link leaves the row when the row runs short or when the window
