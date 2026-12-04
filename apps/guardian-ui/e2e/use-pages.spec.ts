@@ -11,13 +11,14 @@
 
 import { test, expect, type Locator, type Page } from '@playwright/test';
 
-// The five uses as a visitor reads them: the name in the footer and on the
+// The six uses as a visitor reads them: the name in the footer and on the
 // home card, the page it opens and that page's h1.
 const USES = [
   { name: 'A baby’s nap', path: '/uses/baby-nap/', h1: 'Use an old phone or laptop as a baby monitor for naps' },
   { name: 'A pet while you are out', path: '/uses/pet-out/', h1: 'Leave an old phone watching your pet while you are out' },
   { name: 'An elderly parent', path: '/uses/elderly-parent/', h1: 'Use an old phone as a camera for an elderly parent' },
   { name: 'A lost pet near home', path: '/uses/lost-pet/', h1: 'Watch the door for your lost cat or dog with an old phone' },
+  { name: 'Strays at a food bowl', path: '/uses/feeding-station/', h1: 'Use an old phone as a feeding station camera for stray cats' },
   { name: 'Backyard wildlife', path: '/uses/wildlife/', h1: 'Use an old phone as a backyard wildlife camera' },
 ];
 

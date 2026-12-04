@@ -81,8 +81,8 @@ beforeEach(() => {
     detectionHistory: [],
     settings: { ...DEFAULT_ANIMAL_SETTINGS, alertMode: 'silent', flashScreen: false, browserNotifications: true },
   });
-  Object.defineProperty(Notification, 'permission', { configurable: true, value: 'granted' });
   installCameraBrowser();
+  Object.defineProperty(Notification, 'permission', { configurable: true, value: 'granted' });
 });
 afterEach(() => { cleanup(); jest.useRealTimers(); jest.restoreAllMocks(); });
 

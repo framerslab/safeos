@@ -42,6 +42,7 @@ const EXPECTED: Array<[string, string]> = [
   ['Set it up for your pet', '/dashboard?way=monitor&use=pet'],
   ['Set it up together', '/dashboard?way=monitor&use=elderly'],
   ['Set it up for a lost pet', '/dashboard?way=lost-found'],
+  ['Set it up for a feeding station', '/dashboard?way=wildlife'],
   ['Set it up for wildlife', '/dashboard?way=wildlife'],
 ];
 

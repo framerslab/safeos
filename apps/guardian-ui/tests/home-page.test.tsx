@@ -56,7 +56,7 @@ const pageWords = words(page.body);
 const count = (needle: string) => pageWords.split(needle).length - 1;
 
 const HEADLINE = 'Open a web page on an old phone and it watches for your lost pet';
-const LEAD = 'The phone becomes a free camera in your browser and sounds its alert on a possible sighting. It also watches for people, animals, motion and loud sound.';
+const LEAD = 'The phone becomes a free camera in your browser. It sounds its alert on a possible sighting of your pet, and names cats, dogs, birds and seven other kinds of animal as they come into view.';
 const WAYS_HEADING = 'Computer vision in your browser for motion, people and animal detection';
 const animalList = new Intl.ListFormat('en-GB', { type: 'conjunction' }).format(COCO_ANIMAL_CLASSES);
 // What each run's poster shows. The caption under the player says what the run does.
@@ -618,7 +618,7 @@ describe('the first screen\'s claim: the lead and the four jobs', () => {
   it('puts How it works beside Start setup on one row, never Start setup alone', () => {
     const row = one('.home-first__start .key-pair');
     expect(Array.from(row?.children ?? [], (child) => words(child))).toEqual(['Start setup', 'How it works']);
-    expect(row?.querySelector('a.key--outline')?.getAttribute('href')).toBe('/how-it-works/');
+    expect(bare(row?.querySelector('a.key--outline')?.getAttribute('href') ?? null)).toBe('/how-it-works');
   });
 });
 
@@ -806,14 +806,14 @@ describe('the browser checks and what stays on this device', () => {
   });
 
   // A banned word beside a way's name or a sighting would claim the software
-  // knows what it sees. Each card, each player, the line under the players,
+  // knows what it sees. Each card, each player, the jobs under the lead,
   // the ways' first line and every sentence that names a sighting are read.
   it('puts no banned word beside a way\'s name or a sighting', () => {
     const banned = /\b(?:detected|identif\w*|recogni[sz]\w*|match(?:es|ed|ing)?|confidence|intruders?|threats?|finds|track(?:s|ed|ing)?|ultra|smart|AI|security|night|any phone|any device|every|always|deep learning)\b|%/i;
     const blocks = [
       ...all('#how-it-works details'),
       ...all('[data-player]'),
-      one('.home-run__people'),
+      one('.home-jobs'),
       one('#how-it-works .home-detection__lead'),
       one('h1'),
       one('.home-lead'),

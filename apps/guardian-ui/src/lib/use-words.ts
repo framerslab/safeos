@@ -460,7 +460,7 @@ function pageWords(slug: UseSlug): UsePageWords {
 
     case 'feeding-station':
       return {
-        title: 'Use an old phone as a feeding station camera for stray cats',
+        title: 'Feeding station camera for stray cats',
         description: `An old phone at a feeding station for stray cats names each cat or dog that comes, among ${N.animals} kinds of animal, and keeps one entry a visit with its time.`,
         h1: 'Use an old phone as a feeding station camera for stray cats',
         lead: [
