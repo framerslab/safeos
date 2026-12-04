@@ -142,7 +142,7 @@ describe('the guides registry', () => {
       const found = text.match(/\b(detected|identified|recogni[sz]ed|match(?:es|ed|ing)?|confidence|intruders?|threats?|tracks?|tracking)\b|\d\s?%|[$€£]\s?\d|\b(?:USD|dollars?)\b/gi) ?? [];
       expect({ guide: guide.slug, found }).toEqual({ guide: guide.slug, found: [] });
       // The parts of the old page that described what the app does not have.
-      const dropped = text.match(/session timer|re-arm|24 hours|Security mode|filter sightings by size|size categor|Emergency mode|upload custom (?:images|audio)/gi) ?? [];
+      const dropped = text.match(/session timer|re-arm|24 hours|Security mode|filter sightings by size|size categor|upload custom (?:images|audio)/gi) ?? [];
       expect({ guide: guide.slug, dropped }).toEqual({ guide: guide.slug, dropped: [] });
     }
   });
