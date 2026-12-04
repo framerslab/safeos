@@ -3,7 +3,7 @@
  * The visitor header and footer as they are served
  *
  * Renders both to the HTML a browser gets before any script runs. The header
- * is a navigation named "Site" with the brand as a link home, five links,
+ * is a navigation named "Site" with the brand as a link home, seven links,
  * the two forms of the GitHub link and the start key as working links, and Menu as a link to
  * the footer's links; the look switch has only its place held.
  * The footer is six small groups of links in a navigation named
@@ -74,13 +74,16 @@ describe('visitor header, before script runs', () => {
     expect(brand?.querySelector('img')).toBeNull();
   });
 
-  it('marks the current link on Privacy and on the FAQ', () => {
+  it('marks the current link on Privacy, the FAQ, About, Contact and the guides', () => {
     const current = (pathname: string) =>
       Array.from(header(pathname).querySelectorAll('.site-header__bar [aria-current="page"]')).map((item) => item.getAttribute('aria-label') || words(item));
     expect(current('/')).toEqual([]);
     expect(current('/privacy/')).toEqual(['Privacy']);
     expect(current('/faq')).toEqual(['FAQ']);
-    expect(current('/about/')).toEqual([]);
+    expect(current('/about/')).toEqual(['About']);
+    expect(current('/contact/')).toEqual(['Contact']);
+    expect(current('/guides/')).toEqual(['Guides']);
+    expect(current('/guides/low-cost-phone/')).toEqual(['Guides']);
   });
 
   it('shows the GitHub mark and word without a count and opens the link in the same tab', () => {
@@ -98,11 +101,11 @@ describe('visitor header, before script runs', () => {
     expect(words(page.body)).not.toMatch(/Dashboard|Monitor|History|Settings|Sign in|Log in/);
   });
 
-  it('lists the start link, the five links, About SafeOS, Blog and GitHub as the rows of the Menu, closed', () => {
+  it('lists the start link, the seven links, Blog and GitHub as the rows of the Menu, closed', () => {
     const page = header();
     const menu = page.querySelector('#site-menu');
     expect(menu?.hasAttribute('hidden')).toBe(true);
-    expect(Array.from(menu?.querySelectorAll('a') || []).map(words)).toEqual(['Start setup', 'How it works', 'Uses', 'Guides', 'FAQ', 'Privacy', 'About SafeOS', 'Blog', 'GitHub']);
+    expect(Array.from(menu?.querySelectorAll('a') || []).map(words)).toEqual(['Start setup', 'How it works', 'Uses', 'Guides', 'FAQ', 'Privacy', 'About', 'Contact', 'Blog', 'GitHub']);
   });
 });
 

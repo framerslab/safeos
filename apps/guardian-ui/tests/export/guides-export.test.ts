@@ -135,8 +135,9 @@ describe('/guides/ as the export serves it', () => {
     expect(hrefs(doc, 'link[rel="canonical"]')).toEqual([`${SITE}${GUIDES_PATH}`]);
     const linked = hrefs(doc.querySelector('main')!);
     expect(GUIDE_PATHS.filter((page) => !linked.includes(page))).toEqual([]);
-    // The index lists and links: no guide's steps stand on it.
-    expect(doc.querySelector('main ol')).toBeNull();
+    // The index lists and links: no guide's steps stand on it. The one
+    // ordered list in it is the breadcrumb trail.
+    expect(Array.from(doc.querySelectorAll('main ol')).filter((list) => !list.closest('nav[aria-label="Breadcrumb"]'))).toEqual([]);
     const list = nodesOf(doc).find((node) => typesOf(node).includes('ItemList'));
     expect((list?.itemListElement as { url: string }[]).map((item) => item.url)).toEqual(GUIDE_PATHS.map((page) => `${SITE}${page}`));
   });
