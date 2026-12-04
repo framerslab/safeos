@@ -28,7 +28,7 @@
 
 import fs from 'fs';
 import path from 'path';
-import { CONTACT_EMAIL, CONTACT_PATH, CONTACT_PROMISE, ISSUES_URL } from '@/lib/contact';
+import { CONTACT_EMAIL, CONTACT_INCLUDE, CONTACT_PATH, CONTACT_PROMISE, ISSUES_URL } from '@/lib/contact';
 import { GUIDES, GUIDES_LAST_CHANGED, GUIDES_PATH, GUIDE_PAGE, plainGuideWords } from '@/lib/guides';
 
 // jsdom ships no type declarations; the two members used here are declared.
@@ -123,7 +123,8 @@ describe.each(GUIDES.map((guide) => [guide.path, guide] as const))('%s as the ex
   it('closes on the contact line, with the team\'s address as a mailto link', () => {
     const line = read(address).querySelector('main [data-contact-line]');
     expect(words(line)).toContain(`Write to ${CONTACT_EMAIL}. ${CONTACT_PROMISE}`);
-    expect(hrefs(line!)).toEqual([`mailto:${CONTACT_EMAIL}`, CONTACT_PATH]);
+    expect(words(line)).toContain(CONTACT_INCLUDE);
+    expect(hrefs(line!)).toEqual([`mailto:${CONTACT_EMAIL}`]);
   });
 });
 

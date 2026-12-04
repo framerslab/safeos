@@ -213,14 +213,16 @@ it('puts the watching state, the ways and the alerts in that order inside one ma
   expect(screen.getAllByRole('heading', { level: 2 }).map((heading) => words(heading))).toEqual(['Ways to watch', 'Since you last looked']);
 });
 
-it("ends with the team's address and the contact page, as the guides, the FAQ and Help do", async () => {
+it("ends with the team's address and what to put in a message, as the guides, the FAQ and Help do", async () => {
   await shown();
   const line = document.querySelector('main.dash > .contact-line') as HTMLElement;
   expect(line).not.toBeNull();
   expect(words(line)).toContain('We read and answer every message.');
   const mail = within(line).getByRole('link', { name: 'team@frame.dev' });
   expect(mail.getAttribute('href')).toBe('mailto:team@frame.dev');
-  expect(within(line).getByRole('link', { name: 'What to put in a message' }).getAttribute('href')).toMatch(/^\/contact\/?$/);
+  expect(words(line)).toContain('Say which phone and browser you used and what you saw, with a screenshot if you can.');
+  // The line answers its own question: its one link is the address.
+  expect(within(line).getAllByRole('link')).toHaveLength(1);
 });
 
 it('shows a new device the dashboard itself, with Start watching and rows that open setup', async () => {
