@@ -29,7 +29,7 @@ interface DrawingState {
 
 interface DetectionZoneEditorProps {
     /** Video element to overlay zones on */
-    videoRef?: React.RefObject<HTMLVideoElement>;
+    videoRef?: React.RefObject<HTMLVideoElement | null>;
     /** Width of the editor */
     width?: number;
     /** Height of the editor */

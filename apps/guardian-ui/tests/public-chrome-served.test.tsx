@@ -366,7 +366,8 @@ describe('the keys of the FAQ, the blog and a post', () => {
 
   const faq = () => served(renderToStaticMarkup(<FAQPage />));
   const blog = () => served(renderToStaticMarkup(<BlogPage />));
-  const post = () => served(renderToStaticMarkup(<BlogArticlePage params={{ slug: generateStaticParams()[0].slug }} />));
+  const post = async () =>
+    served(renderToStaticMarkup(await BlogArticlePage({ params: Promise.resolve({ slug: generateStaticParams()[0].slug }) })));
 
   /** The links and buttons of a page's own content; its top bar holds no key. */
   const controls = (page: Document) => Array.from(page.querySelectorAll('a, button')).filter((control) => !control.closest('header'));
@@ -399,16 +400,16 @@ describe('the keys of the FAQ, the blog and a post', () => {
     ]);
   });
 
-  it('ends a post on two link rows', () => {
-    expect(kinds(post(), ['All Posts', 'About SafeOS'])).toEqual(['All Posts: link-row', 'About SafeOS: link-row']);
+  it('ends a post on two link rows', async () => {
+    expect(kinds(await post(), ['All Posts', 'About SafeOS'])).toEqual(['All Posts: link-row', 'About SafeOS: link-row']);
   });
 
   it.each([
     ['the FAQ', faq],
     ['the blog', blog],
     ['a post', post],
-  ])('draws no key by hand on %s: a link or button with a fill and padding of its own is a key', (_name, page) => {
-    const drawn = controls(page()).filter((control) => {
+  ])('draws no key by hand on %s: a link or button with a fill and padding of its own is a key', async (_name, page) => {
+    const drawn = controls(await page()).filter((control) => {
       const classes = control.className.split(/\s+/);
       return classes.some((name) => /^bg-[a-z]+-\d+$/.test(name)) && classes.some((name) => /^px-\d/.test(name)) && !classes.includes('key');
     });

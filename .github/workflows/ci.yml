@@ -149,7 +149,7 @@ jobs:
       # `next lint` needs, pinned to the Next.js version in the lockfile,
       # without changing package.json or the lockfile.
       - name: Install ESLint for next lint
-        run: npm install --no-save eslint@8.57.1 eslint-config-next@14.2.35
+        run: npm install --no-save eslint@8.57.1 eslint-config-next@15.5.29
 
       - name: Lint
         run: npx next lint

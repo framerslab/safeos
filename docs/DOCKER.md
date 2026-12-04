@@ -38,9 +38,16 @@ on an NVIDIA host. The images are published from `master` by
 `.github/workflows/docker-publish.yml` for `linux/amd64` and `linux/arm64`, so a
 64-bit Raspberry Pi (or any arm64 host) pulls the same tags as a PC. A pull
 request that changes the Dockerfile or anything copied into the images builds
-both images for both platforms without pushing. The `safeos-ui` image bakes an API URL of
-`http://localhost:3001` (Next inlines `NEXT_PUBLIC_*` at build time), which is
-correct for local trial; a production deployment builds the UI with its own URL.
+both images for both platforms without pushing. GitHub's free standard Linux
+runners build each platform natively, with `ubuntu-24.04` for `linux/amd64` and
+`ubuntu-24.04-arm` for `linux/arm64`. This avoids the QEMU illegal instruction
+that stalled some arm64 dependency installs.
+[GitHub-hosted runner reference](https://docs.github.com/en/actions/reference/runners/github-hosted-runners#standard-github-hosted-runners-for-public-repositories)
+
+On `master`, each build pushes its image by digest. The publish job joins the
+two digests under `latest` and the commit tag. The `safeos-ui` image bakes in
+`http://localhost:3001` for local use. A production deployment builds the UI
+with its own API URL because Next.js inlines `NEXT_PUBLIC_*` at build time.
 
 ## What `up` does, in order
 
@@ -137,6 +144,10 @@ docker build --target frontend    -t safeos-ui \
   --build-arg NEXT_PUBLIC_WS_URL=wss://api.example.com .
 docker build --target development -t safeos-dev .
 ```
+
+The backend and development targets install the committed root lockfile with
+`npm ci --legacy-peer-deps`. The frontend and development targets install the
+committed web app lockfile with `npm ci`.
 
 `NEXT_PUBLIC_API_URL` and `NEXT_PUBLIC_WS_URL` are inlined into the frontend
 bundle at build time, so pass them as build args when the API is not on

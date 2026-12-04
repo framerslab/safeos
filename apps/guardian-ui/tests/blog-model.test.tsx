@@ -34,16 +34,16 @@ function linkedLines(html: string, file: string, from: number, to: number): stri
   return citedLines(link?.sha as string, link?.file as string, from, to);
 }
 
-it('names the detection model the app downloads, with its weights as they are', () => {
-  const html = renderToStaticMarkup(<BlogArticlePage params={{ slug: 'how-safeos-guardian-works' }} />);
+it('names the detection model the app downloads, with its weights as they are', async () => {
+  const html = renderToStaticMarkup(await BlogArticlePage({ params: Promise.resolve({ slug: 'how-safeos-guardian-works' }) }));
 
   expect(MODEL_URL).toContain('ssdlite_mobilenet_v2');
   expect(html).toContain('on SSDLite MobileNet V2, its 4.5 million weights stored as 32-bit floats');
   expect(html).not.toMatch(/quantized/i);
 });
 
-it('cites the lines of person-detection.ts that hold the motion gate', () => {
-  const html = renderToStaticMarkup(<BlogArticlePage params={{ slug: 'how-safeos-guardian-works' }} />);
+it('cites the lines of person-detection.ts that hold the motion gate', async () => {
+  const html = renderToStaticMarkup(await BlogArticlePage({ params: Promise.resolve({ slug: 'how-safeos-guardian-works' }) }));
   const cited = /lines (\d+)-(\d+): run detection when the motion level crosses its threshold/.exec(html);
   expect(cited).not.toBeNull();
 
@@ -53,8 +53,8 @@ it('cites the lines of person-detection.ts that hold the motion gate', () => {
   expect(lines).toContain('return null;');
 });
 
-it('cites the lines of CameraFeed.tsx that hold the check intervals', () => {
-  const html = renderToStaticMarkup(<BlogArticlePage params={{ slug: 'how-safeos-guardian-works' }} />);
+it('cites the lines of CameraFeed.tsx that hold the check intervals', async () => {
+  const html = renderToStaticMarkup(await BlogArticlePage({ params: Promise.resolve({ slug: 'how-safeos-guardian-works' }) }));
   const cited = / at lines (\d+)\u2013(\d+):/.exec(html);
   expect(cited).not.toBeNull();
 
@@ -64,8 +64,8 @@ it('cites the lines of CameraFeed.tsx that hold the check intervals', () => {
   expect(lines).toContain('const AUDIO_INTERVAL = 100;');
 });
 
-it('cites the lines of monitor/page.tsx that hold the Lost & Found loop', () => {
-  const html = renderToStaticMarkup(<BlogArticlePage params={{ slug: 'how-safeos-guardian-works' }} />);
+it('cites the lines of monitor/page.tsx that hold the Lost & Found loop', async () => {
+  const html = renderToStaticMarkup(await BlogArticlePage({ params: Promise.resolve({ slug: 'how-safeos-guardian-works' }) }));
   const cited = /around lines (\d+)\u2013(\d+)\./.exec(html);
   expect(cited).not.toBeNull();
 

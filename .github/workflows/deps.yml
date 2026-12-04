@@ -132,3 +132,35 @@ jobs:
       # npm audit reads package-lock.json alone; nothing is installed.
       - name: Audit the committed root lockfile
         run: npm audit --audit-level=high
+
+  # ---------------------------------------------------------------------------
+  # Dependency audit (apps/guardian-ui): the web app's committed lockfile
+  # carries no advisory rated high or critical, in what the site ships and in
+  # what its build, tests and tools use.
+  # ---------------------------------------------------------------------------
+  audit-app:
+    name: Dependency audit (apps/guardian-ui)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: apps/guardian-ui
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: The web app's lockfile is committed
+        run: |
+          if [ ! -f package-lock.json ]; then
+            echo "::error::apps/guardian-ui/package-lock.json is missing: npm audit reads the committed lockfile."
+            exit 1
+          fi
+
+      # npm audit reads package-lock.json alone; nothing is installed.
+      - name: Audit the committed web app lockfile
+        run: npm audit --audit-level=high

@@ -15,6 +15,12 @@ import { GUIDES, GUIDES_PATH } from '@/lib/guides';
 import { PAGE_LAST_CHANGED } from '@/lib/page-last-changed';
 import { USES, USES_PATH } from '@/lib/uses';
 
+// A static export builds this file once. On Next.js 15 a route handler, as this
+// file is, is built static only when it says so, and with output 'export' the
+// build stops without it
+// (https://nextjs.org/docs/app/guides/upgrading/version-15#route-handlers-1).
+export const dynamic = 'force-static';
+
 export default function sitemap(): MetadataRoute.Sitemap {
   const siteUrl = (process.env.NEXT_PUBLIC_SITE_URL || 'https://safeos.sh').replace(/\/+$/, '');
   // The page-dates record names a page without its closing slash.

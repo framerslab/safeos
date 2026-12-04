@@ -198,8 +198,18 @@ it('keeps a camera that starts playing after the person went back out of the new
   expect(screen.getAllByRole('button', { name: 'Start' })).toHaveLength(2);
 });
 
+/**
+ * Fake timers for a count of the page's own timers. React 19's act queues a
+ * microtask, through the global queueMicrotask, to warn when an act call is not
+ * awaited (https://github.com/react/react/blob/v19.3.1/packages/react/src/ReactAct.js#L121).
+ * Jest's fake timers fake queueMicrotask too and count a waiting one in
+ * jest.getTimerCount() (https://jestjs.io/docs/29.7/jest-object#jestusefaketimersfaketimersconfig),
+ * so with it faked the count would hold React's check and not the page's.
+ */
+const fakeTimersForTheCount = () => jest.useFakeTimers({ doNotFake: ['queueMicrotask'] });
+
 it('schedules nothing for a camera that starts playing after the page closed', async () => {
-  jest.useFakeTimers();
+  fakeTimersForTheCount();
   const play = holdPlay();
   const view = render(<NapPage />);
   await screen.findByRole('checkbox');
@@ -212,7 +222,7 @@ it('schedules nothing for a camera that starts playing after the page closed', a
 });
 
 it('starts no motion check for a page that closed before it began', async () => {
-  jest.useFakeTimers();
+  fakeTimersForTheCount();
   const view = render(<NapPage />);
   await screen.findByRole('checkbox');
   startCameraCheck();

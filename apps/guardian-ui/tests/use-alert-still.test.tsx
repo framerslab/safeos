@@ -45,12 +45,13 @@ interface Run { id: string; description: string; variants: Record<string, Record
 const manifest = JSON.parse(fs.readFileSync(path.join(PUBLIC, 'home', 'runs', 'runs.json'), 'utf8')) as { runs: Run[] };
 const watching = manifest.runs.find(({ id }) => id === 'watching') as Run;
 
-type Page = (props: { params: { slug: string } }) => React.ReactElement;
+// The page awaits its params, as Next.js 15 hands them (a Promise).
+type Page = (props: { params: Promise<{ slug: string }> }) => Promise<React.ReactElement>;
 // eslint-disable-next-line @typescript-eslint/no-var-requires
 const usePage = () => require('@/app/uses/[slug]/page').default as Page;
-const servedPage = (slug: string) => {
+const servedPage = async (slug: string) => {
   const UsePage = usePage();
-  return served(renderToStaticMarkup(<UsePage params={{ slug }} />));
+  return served(renderToStaticMarkup(await UsePage({ params: Promise.resolve({ slug }) })));
 };
 
 describe('the recorder\'s alert stills', () => {
@@ -71,8 +72,8 @@ describe('the recorder\'s alert stills', () => {
 });
 
 describe.each(['baby-nap', 'pet-out', 'elderly-parent'])('the page of the use "%s"', (slug) => {
-  it('serves the alert still as the Watching run\'s picture, for each size and look', () => {
-    const frame = servedPage(slug).querySelector('[data-run="watching"]');
+  it('serves the alert still as the Watching run\'s picture, for each size and look', async () => {
+    const frame = (await servedPage(slug)).querySelector('[data-run="watching"]');
     expect(frame).not.toBeNull();
     const offered = Array.from(frame?.querySelectorAll('picture source') ?? []).map((source) => source.getAttribute('srcset'));
     expect(offered.slice().sort()).toEqual(STILLS.slice().sort());
@@ -80,8 +81,8 @@ describe.each(['baby-nap', 'pet-out', 'elderly-parent'])('the page of the use "%
     expect(frame?.querySelector('picture img')?.getAttribute('src')).toBe(still('square', 'dark'));
   });
 
-  it('says in the still\'s text what the still shows, in words the recordings may use', () => {
-    const image = servedPage(slug).querySelector('[data-run="watching"] picture img');
+  it('says in the still\'s text what the still shows, in words the recordings may use', async () => {
+    const image = (await servedPage(slug)).querySelector('[data-run="watching"] picture img');
     const alt = image?.getAttribute('alt') ?? '';
     // The Motion meter past its line, and the new alert with its picture.
     expect(alt).toMatch(/\bMotion\b[^.]*\bline\b/);
@@ -101,8 +102,8 @@ it('the home page keeps the Watching run\'s own poster', () => {
   expect(html).toMatch(/\/home\/runs\/watching-square-dark\.webp/);
 });
 
-it('the lost pet page keeps its possible sighting', () => {
-  const frame = servedPage('lost-pet').querySelector('[data-run="lost-found"]');
+it('the lost pet page keeps its possible sighting', async () => {
+  const frame = (await servedPage('lost-pet')).querySelector('[data-run="lost-found"]');
   expect(frame?.querySelector('picture img')?.getAttribute('src')).toBe('/home/runs/lost-found-square-dark.webp');
   expect(frame?.innerHTML).not.toMatch(/-alert\.webp/);
 });

@@ -48,7 +48,7 @@ export default function GlobalError({ error }: { error: Error & { digest?: strin
               </p>
               <div style={{ display: 'flex', gap: 12, justifyContent: 'center', flexWrap: 'wrap' }}>
                 <button type="button" style={key} onClick={() => window.location.reload()}>Reload</button>
-                {/* A plain link: the app's router may be what failed. */}
+                {/* eslint-disable-next-line @next/next/no-html-link-for-pages -- A plain link: the app's router may be what failed. */}
                 <a href="/" style={{ minHeight: 44, display: 'inline-flex', alignItems: 'center', fontSize: 18, color: '#e6edf3' }}>
                   Go to the home page
                 </a>

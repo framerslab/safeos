@@ -27,7 +27,7 @@ The Guardian UI is a standalone Progressive Web App that requires no server.
 
 ```bash
 cd apps/guardian-ui
-npm install
+npm ci
 npm run build
 ```
 

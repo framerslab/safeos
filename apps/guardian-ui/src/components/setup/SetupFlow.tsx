@@ -13,7 +13,7 @@
 
 'use client';
 
-import { useCallback, useEffect, useRef, useState, type MouseEvent } from 'react';
+import { useCallback, useEffect, useRef, useState, type JSX, type MouseEvent } from 'react';
 import { useRouter } from 'next/navigation';
 import { useBackendStatus } from '@/contexts/BackendStatusContext';
 import { alertLines } from '@/lib/alert-lines';
