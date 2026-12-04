@@ -68,6 +68,16 @@ function rowClass(link: HeaderLink): string {
   return link.wide ? 'site-header__link site-header__link--wide' : 'site-header__link';
 }
 
+/**
+ * Whether the window is at least this wide, as the stylesheet's media rules
+ * read it. Without matchMedia the rule cannot be read, so the link counts as
+ * shown and focus stays where it is.
+ */
+function widthShows(width: '64em' | '80em'): boolean {
+  if (typeof window.matchMedia !== 'function') return true;
+  return window.matchMedia(`(min-width: ${width})`).matches;
+}
+
 /** Whether the link names the page being read, or the section it stands in. */
 function marksPage(link: HeaderLink, pathname: string): boolean {
   if (!link.page) return false;
@@ -218,8 +228,12 @@ export function VisitorHeader() {
           nav.setAttribute('data-collapsed', 'true');
           menuKeyRef.current?.focus();
         } else if (
-          (shortRow === 'privacy' && focused.closest('.site-header__link--wide, .site-header__link--wider')) ||
-          (shortRow === 'about' && focused.closest('.site-header__link--wider'))
+          // A link leaves the row when the row runs short or when the window
+          // narrows past the width the stylesheet shows it from: Privacy
+          // from 1024 px (64em), About and Contact from 1280 px (80em).
+          (focused.closest('.site-header__link--wide, .site-header__link--wider') &&
+            (shortRow === 'privacy' || !widthShows('64em'))) ||
+          (focused.closest('.site-header__link--wider') && (shortRow === 'about' || !widthShows('80em')))
         ) {
           nav.querySelector<HTMLElement>('.site-header__start')?.focus();
         }

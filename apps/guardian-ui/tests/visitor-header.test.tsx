@@ -416,6 +416,58 @@ describe('a row that runs short', () => {
     }
   });
 
+  it.each<[string, string, number, string[], string[]]>([
+    // About and Contact show from 1280 px (80em), Privacy from 1024 px (64em).
+    ['Contact', '.site-header__link--wider', 1, ['48em', '64em', '80em'], ['48em', '64em']],
+    ['About', '.site-header__link--wider', 0, ['48em', '64em', '80em'], ['48em', '64em']],
+    ['Privacy', '.site-header__link--wide', 0, ['48em', '64em'], ['48em']],
+  ])('keeps focus in the row when the window narrows past the width that shows %s, though the row still fits', (_name, selector, index, wide, narrower) => {
+    const before = window.matchMedia;
+    let widths = wide;
+    window.matchMedia = ((query: string) => ({
+      ...before(query),
+      matches: widths.some((width) => query.includes(`min-width: ${width}`)),
+    })) as typeof window.matchMedia;
+    // jsdom lays nothing out: the row fits at both widths, so no measured
+    // shortening hides the link; only the stylesheet's width rule does.
+    const restore = giveWidths(() => false);
+    try {
+      const { container } = render(<VisitorHeader />);
+      const link = container.querySelectorAll(selector)[index] as HTMLElement;
+      link.focus();
+      expect(document.activeElement).toBe(link);
+
+      widths = narrower;
+      act(() => {
+        window.dispatchEvent(new Event('resize'));
+      });
+      expect(container.querySelector('.site-header')?.hasAttribute('data-short')).toBe(false);
+      expect(container.querySelector('.site-header')?.hasAttribute('data-collapsed')).toBe(false);
+      expect(document.activeElement).toBe(container.querySelector('.site-header__start'));
+    } finally {
+      restore();
+      window.matchMedia = before;
+    }
+  });
+
+  it('leaves focus on Contact when the window stays at 1280 px or wider and the row fits', () => {
+    const before = window.matchMedia;
+    window.matchMedia = ((query: string) => ({ ...before(query), matches: true })) as typeof window.matchMedia;
+    const restore = giveWidths(() => false);
+    try {
+      const { container } = render(<VisitorHeader />);
+      const contact = container.querySelectorAll('.site-header__link--wider')[1] as HTMLElement;
+      contact.focus();
+      act(() => {
+        window.dispatchEvent(new Event('resize'));
+      });
+      expect(document.activeElement).toBe(contact);
+    } finally {
+      restore();
+      window.matchMedia = before;
+    }
+  });
+
   it('moves focus from the start key to the Menu key when the row collapses', () => {
     let narrow = false;
     // Even without GitHub and Privacy the row needs 1020 px of its 1000; collapsed, 800 px.
