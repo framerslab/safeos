@@ -698,23 +698,20 @@ export default function HowItWorksPage() {
         {/* ------------------------------------------------------------------ */}
         <Section id="built-and-tested" title={SECTIONS[5].title}>
           <p className="lead">
-            Every pull request runs the server and web checks, browser walks that feed Chromium’s fake camera a clip
-            in the public domain, and screenshots of the public pages in both looks. Every push to master is then
-            measured on slowed processors, deploys only after an offline start check passes, and the live home page is
-            compared with the build.
+            Every pull request runs the server and web checks and builds the site. The pictures label starts the
+            browser walks and captures before and after screenshots in both looks. On master, the offline start
+            check must pass before the site deploys, and the live home page is compared with the build.
           </p>
 
           <Flow spec={D6} />
 
           <h3>The workflows</h3>
           <p>
-            Every workflow runs on GitHub’s <code>ubuntu-24.04</code> runners. CI runs on pull requests and master (
-            <Code file=".github/workflows/ci.yml" from={12} to={16} />) with these jobs: server type check and lint,
-            server tests, server build, web app type check and lint, web app tests, the alert walk, the Lost and Found
-            walks, compose ports and account form pictures (
-            <Code file=".github/workflows/ci.yml" from={34} to={450} />). Pictures runs on pull requests (
-            <Code file=".github/workflows/pictures.yml" from={39} to={52} />); Measure runs on master (
-            <Code file=".github/workflows/measure.yml" from={10} to={13} />); Deploy builds on pull requests and
+            <Out href={`${REPOSITORY}/blob/master/.github/workflows/ci.yml`}>CI</Out> runs the server type check, lint,
+            tests and build, plus the web app’s type check, lint and tests, on pull requests and master. Browser
+            walks and <Out href={`${REPOSITORY}/blob/master/.github/workflows/pictures.yml`}>Pictures</Out> also run
+            every Monday and by hand. <Out href={`${REPOSITORY}/blob/master/.github/workflows/measure.yml`}>Measure</Out>{' '}
+            records timings on slowed processors every Monday and by hand. Deploy builds on pull requests and
             deploys from master (<Code file=".github/workflows/deploy-pages.yml" from={17} to={22} />,{' '}
             <Code file=".github/workflows/deploy-pages.yml" from={120} to={136} />).
           </p>

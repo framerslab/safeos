@@ -444,9 +444,12 @@ export const ExampleQuerySchema = z.object({
 
 ## Continuous Integration
 
-Every pull request into `master` and every push to `master` runs these
-workflows in `.github/workflows/`. Any failing step fails the run; no check
-prints an error and carries on.
+Every pull request into `master` runs the five required CI jobs and the
+required Pages build. Add the `pictures` label to run the browser walks,
+account form pictures, Compose ports check and Pictures workflow. The
+browser and capture jobs also run every Monday and on manual dispatch.
+The five CI checks, Compose ports and the Pages build also run on master
+pushes. Look-alikes, Phone and Dependencies have their own triggers.
 
 | Workflow | Job | What it proves |
 |---|---|---|
@@ -462,15 +465,14 @@ prints an error and carries on.
 | `deploy-pages.yml` | build | The static export builds in static mode (no API, no analytics ids). On `master` it then deploys GitHub Pages; this is the only workflow that deploys the site |
 | `deploy-pages.yml` | Check the published home | After a master deployment, Chromium checks the live home at phone and desktop widths and compares served HTML and the recording inventory with the build, and plays every run |
 | `deploy-pages.yml` | Tell IndexNow what changed | Master only, after the published home's check, and only when the build listed changed addresses: posts them to IndexNow (see "A new page in the sitemap and IndexNow" below). A refusal prints a warning and never fails the deploy |
-| `docker-publish.yml` | Build & push | On `master`, builds and pushes `ghcr.io/<owner>/safeos-api` and `ghcr.io/<owner>/safeos-ui` for `linux/amd64` and `linux/arm64` (a 64-bit Raspberry Pi pulls the same tags). On a pull request that changes the Dockerfile or anything copied into the images it builds both platforms without pushing. Each platform builds on a runner of its own architecture (`ubuntu-24.04` and `ubuntu-24.04-arm`), with no QEMU emulation; on `master` the job "Build & push" of each image joins the two platforms' digests under the tags. This is the only workflow that publishes images |
+| `docker-publish.yml` | Build & push | On `master`, builds and pushes `ghcr.io/<owner>/safeos-api` and `ghcr.io/<owner>/safeos-ui` for `linux/amd64` and `linux/arm64` (a 64-bit Raspberry Pi pulls the same tags). Also available by manual dispatch from `master`. Each platform builds on a runner of its own architecture (`ubuntu-24.04` and `ubuntu-24.04-arm`), with no QEMU emulation; on `master` the job "Build & push" of each image joins the two platforms' digests under the tags. This is the only workflow that publishes images |
 | `pictures.yml` | Capture pictures | Screenshots of the web app (see below), with browser checks of the home page and the app's pages for the pull request's own build. A page with a recorded run is captured once each run shows a painted picture, a frame its video has presented or its loaded still, and the capture fails after 15 seconds without one (`apps/guardian-ui/scripts/painted-runs.mjs`). Each use page's first screen is captured again under reduced motion, down to its run's caption (`uses-<use>-still-<width>-<look>.png`); on the pull request's own build that fails when the nap, pet or elderly parent page's first picture of the Watching run is not its alert still. The same walk holds the public header to one row on the guides' index, a guide's page and the contact page at 320, 360, 390, 430, 480, 768, 1024 and 1280 px: no control off the screen, under 44 px tall or set under 13 px, and the links each width holds (`apps/guardian-ui/scripts/header-checks.mjs`). On that build it also opens How it works, the six technical posts, the FAQ, the blog's index, `/uses/`, the five use pages, `/guides/`, every guide's page and `/contact/` at 390 and 1280 px (the use pages, the guides and the contact page at 320 px too) in both looks and fails when a navigation row (the header's row, the page's trail, the links under an article) takes more than one row or a link in it wraps, when the page scrolls sideways, when a heading of the page's words is drawn in the other look's ink, when the served page lacks its canonical address or (except the blog's index) its one JSON-LD graph, or when a word reads under the readability rule: body text (headings and the words of paragraphs and list items) under 18 px or 12:1 against the colour behind it, any other word (links, code, captions, tables, the meta row, the trail, the diagrams' words, the search field's placeholder, a step's numeral) under 15 px or 7:1, a glyph such as the trail's separator under 4.5:1 (`apps/guardian-ui/scripts/article-checks.mjs`, results in `article-checks.json` in the `pictures` artifact) |
 | `pictures.yml` | Capture the home page pictures | Makes stills from the sample clip through Chromium's fake camera, the sharing card and install pictures, and captures each alert picture state |
 | `pictures.yml` | Record the home page runs | Runs only on a manual run with `record` set to true, never on a pull request or a push. Records Lost and Found's wide dark variant with each answer from the page 0.25 s late, which must hold its possible sighting 2.5 seconds, then records the app on the chosen ref and publishes the complete `home-runs` artifact |
 | `pictures.yml` | Crop the use pages' cards | Crops each use page's shared-link card, a 1200 by 630 JPEG with no words in it, from the camera picture of its run's committed poster or the Wildlife capture, and `/uses/`'s card from the three side by side (`apps/guardian-ui/scripts/use-cards.mjs`), into the `use-cards` artifact; the files are committed under `apps/guardian-ui/public/uses/`. It records nothing |
 | `pictures.yml` | Check the committed home runs | Checks the committed files and their hashes, source ancestry and available producer bytes; a change to a source the demos were recorded from does not fail it |
 
-`measure.yml` (Measure) is apart from these: it runs on each push to
-`master` and by hand, never on a pull request. It records how fast the watch,
+`measure.yml` (Measure) runs every Monday on `master` and by hand. It records how fast the watch,
 the detection model and Lost & Found matching run in Chromium with the CPU
 slowed, and a slow number does not fail it. See [Performance](./PERFORMANCE.md).
 
@@ -708,6 +710,7 @@ are given by the script. A finding fails the run.
   (home, How it works, `/uses/` and the five use pages, monitoring, setup,
   dashboard, history, settings, Data on this device, Alert sounds,
   notifications, models, nap, admin, privacy, FAQ and help).
+- Every Monday: captures the default routes on `master`.
 - By hand: Actions, Pictures, Run workflow. Give a branch, tag or commit and the
   routes separated by spaces (for example `/ /about/ /faq/`).
 - The capture script is `apps/guardian-ui/scripts/capture-pictures.mjs`; with
