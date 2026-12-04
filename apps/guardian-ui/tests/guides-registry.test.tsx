@@ -16,6 +16,8 @@
  * the job that builds the site.
  */
 
+import { readFileSync } from 'fs';
+import path from 'path';
 import React from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import type { Metadata } from 'next';
@@ -330,6 +332,18 @@ describe('/guides/', () => {
     const page = guideModule();
     expect(page.dynamicParams).toBe(false);
     expect(page.generateStaticParams().map(({ slug }) => slug)).toEqual(SLUGS);
+  });
+
+  it('is read in the browser for word size and contrast with every guide and /contact/, each held to its structured data', () => {
+    // scripts/article-checks.mjs cannot import the registry, so its list is
+    // written out; this keeps it in step: a new guide is measured too.
+    const script = readFileSync(path.resolve(__dirname, '..', 'scripts', 'article-checks.mjs'), 'utf8');
+    const listed = Array.from(script.matchAll(/\{ path: '(\/(?:guides|contact)\/[^']*)', type: '([^']+)' \}/g)).map(([, page, type]) => [page, type]);
+    expect(listed).toEqual([
+      [GUIDES_PATH, 'ItemList'],
+      ...GUIDES.map((guide) => [guide.path, guide.kind]),
+      [CONTACT_PATH, 'ContactPage'],
+    ]);
   });
 });
 
