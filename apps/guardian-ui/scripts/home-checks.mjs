@@ -1549,13 +1549,22 @@ export async function checkHomePage(browser, baseUrl, outDir) {
           const rect = link.getBoundingClientRect();
           const style = getComputedStyle(link);
           return {
-            words: link.textContent.replace(/\s+/g, ' ').trim(), href: link.getAttribute('href'),
+            words: link.textContent.replace(/\s+/g, ' ').trim(), href: link.getAttribute('href'), top: rect.top,
             left: rect.left, right: rect.right, height: rect.height, size: parseFloat(style.fontSize), weight: style.fontWeight, ink: style.color,
             underline: style.textDecorationLine, underlineColour: style.textDecorationColor, underlineThickness: style.textDecorationThickness,
           };
         }));
         expect(jobs.map(({ words, href }) => `${words} ${href}`).join(' | ') === JOBS.map(([words, href]) => `${words} ${href}`).join(' | '),
           `jobs ${at}: the jobs read ${jobs.map(({ words, href }) => `"${words}" to ${href}`).join(', ')}`);
+        // The screen draws the key row, then the safety line, then the four jobs, the page's own
+        // order, so reading and Tab follow what the screen shows.
+        const above = await page.evaluate(() => ({
+          keys: document.querySelector('.home-first__start .key-pair')?.getBoundingClientRect().bottom ?? null,
+          statement: document.querySelector('.home-first .home-statement')?.getBoundingClientRect().bottom ?? null,
+        }));
+        expect(above.keys !== null && above.statement !== null && above.statement >= above.keys - 0.5
+          && jobs.every(({ top }) => top >= above.statement - 0.5),
+          `jobs ${at}: the key row ends at ${above.keys} px and the safety line at ${above.statement} px, the jobs start at ${jobs.map(({ top }) => top).join(', ')} px`);
         for (const job of jobs) {
           // A 44 px row for a finger under 1280 px, a 32 px row for a pointer from it.
           expect(job.height >= (width >= 1280 ? 31.5 : 43.5) && job.left >= 0 && job.right <= width, `jobs ${at}: "${job.words}" is ${job.height} px tall or runs off the screen`);

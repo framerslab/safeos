@@ -12,17 +12,18 @@ const at = (type: AnimalType, timestamp: number, id = `${type}-${timestamp}`): A
 describe('sortIntoVisits', () => {
   it('starts a visit on the first sighting of a kind, and continues it while the kind is named within the gap', () => {
     const open: OpenVisits = new Map();
-    expect(sortIntoVisits(open, [at('cat', 0)])).toEqual({ started: [at('cat', 0)], continued: [] });
-    expect(sortIntoVisits(open, [at('cat', 30_000)])).toEqual({ started: [], continued: [{ id: 'cat-0', at: 30_000 }] });
+    expect(sortIntoVisits(open, [at('cat', 0)])).toEqual({ started: [at('cat', 0)], continued: [], ended: [] });
+    expect(sortIntoVisits(open, [at('cat', 30_000)])).toEqual({ started: [], continued: [{ id: 'cat-0', at: 30_000 }], ended: [] });
     // The gap runs from the last sighting, not from the start.
-    expect(sortIntoVisits(open, [at('cat', 30_000 + VISIT_GAP_MS)])).toEqual({ started: [], continued: [{ id: 'cat-0', at: 90_000 }] });
+    expect(sortIntoVisits(open, [at('cat', 30_000 + VISIT_GAP_MS)])).toEqual({ started: [], continued: [{ id: 'cat-0', at: 90_000 }], ended: [] });
   });
 
-  it('starts a new visit once the kind has gone unnamed for longer than the gap', () => {
+  it('starts a new visit once the kind has gone unnamed for longer than the gap, and names the visit it ended with its last time', () => {
     const open: OpenVisits = new Map();
     sortIntoVisits(open, [at('dog', 0)]);
-    const later = at('dog', VISIT_GAP_MS + 1);
-    expect(sortIntoVisits(open, [later])).toEqual({ started: [later], continued: [] });
+    sortIntoVisits(open, [at('dog', 15_000)]);
+    const later = at('dog', 15_000 + VISIT_GAP_MS + 1);
+    expect(sortIntoVisits(open, [later])).toEqual({ started: [later], continued: [], ended: [{ id: 'dog-0', at: 15_000 }] });
     expect(open.get('dog')).toEqual({ id: later.id, lastSeen: later.timestamp });
   });
 
@@ -32,13 +33,14 @@ describe('sortIntoVisits', () => {
     const sorted = sortIntoVisits(open, [first, at('cat', 0, 'cat-b'), at('bird', 0)]);
     expect(sorted.started.map(({ id }) => id)).toEqual(['cat-a', 'bird-0']);
     expect(sorted.continued).toEqual([]);
+    expect(sorted.ended).toEqual([]);
   });
 
   it('moves nothing on for a sighting no later than the visit\'s last one', () => {
     const open: OpenVisits = new Map();
     sortIntoVisits(open, [at('cat', 10_000)]);
-    expect(sortIntoVisits(open, [at('cat', 10_000)])).toEqual({ started: [], continued: [] });
-    expect(sortIntoVisits(open, [at('cat', 5_000)])).toEqual({ started: [], continued: [] });
+    expect(sortIntoVisits(open, [at('cat', 10_000)])).toEqual({ started: [], continued: [], ended: [] });
+    expect(sortIntoVisits(open, [at('cat', 5_000)])).toEqual({ started: [], continued: [], ended: [] });
     expect(open.get('cat')?.lastSeen).toBe(10_000);
   });
 });

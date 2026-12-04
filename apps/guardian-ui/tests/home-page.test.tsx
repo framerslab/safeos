@@ -615,16 +615,11 @@ describe('the first screen\'s claim: the lead and the four jobs', () => {
     expect(jobs?.querySelectorAll('button, img')).toHaveLength(0);
   });
 
-  it('puts the key row and the safety line before the four jobs, so reading and Tab follow the order the screen shows at every width', () => {
+  it('puts the key row and the safety line before the four jobs in the page\'s order, so reading and Tab follow it', () => {
     const jobs = one('ul.home-jobs');
-    // Start setup, How it works and the safety line come first in the page's order ...
     expect(Number(one('.home-first__start')?.compareDocumentPosition(jobs!)) & 4).toBe(4);
     expect(Number(one('.home-statement')?.compareDocumentPosition(jobs!)) & 4).toBe(4);
-    // ... and in the drawn order: no width moves the jobs above the key row.
-    const css = source('src', 'styles', 'visitor.css');
-    expect(css).toMatch(/\.home-first__start \{ grid-row: 2; \}/);
-    expect(css).toMatch(/\.home-jobs \{ grid-row: 3; \}/);
-    expect(css).not.toMatch(/\.home-jobs \{ grid-row: 2; \}/);
+    // The drawn order at each width is measured in the browser (scripts/home-checks.mjs, "jobs").
   });
 
   it('puts How it works beside Start setup on one row, never Start setup alone', () => {

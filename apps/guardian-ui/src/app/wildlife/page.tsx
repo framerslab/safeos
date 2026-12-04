@@ -281,7 +281,9 @@ export default function WildlifePage() {
 
     // One entry a visit: a kind named again within a minute moves its visit's last time on, and
     // only a visit that starts now is saved and sounds.
-    const { started, continued } = sortIntoVisits(openVisits.current, alertableDetections);
+    const { started, continued, ended } = sortIntoVisits(openVisits.current, alertableDetections);
+    // A visit that ended keeps its last time, even one between the ten-second writes.
+    extendVisits(ended, { force: true });
     const gone = new Set(extendVisits(continued));
     if (gone.size > 0) {
       // The list no longer holds the entry of a visit that goes on (trimmed to its limit, or
@@ -418,7 +420,12 @@ export default function WildlifePage() {
       dropStart();
       useAnimalAlertStore.getState().clearCurrentDetections();
       getTTSManager().stop();
-      // The next watch starts new visits.
+      // Each open visit keeps its last time, even one between the ten-second writes; the next
+      // watch starts new visits.
+      useAnimalAlertStore.getState().extendVisits(
+        Array.from(visits.values(), ({ id, lastSeen }) => ({ id, at: lastSeen })),
+        { force: true },
+      );
       visits.clear();
     };
   }, [isMonitoring]);

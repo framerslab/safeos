@@ -107,10 +107,11 @@ export interface AnimalAlertState {
   /**
    * Moves each named visit's last time on to the time given, in every tab; an earlier time changes
    * nothing. A visit is written only once its saved time is VISIT_SAVE_STEP_MS
-   * behind. Answers the ids of the visits whose entry the list no longer holds (trimmed to the
-   * list's limit, or deleted or cleared while the animal stays), so the page can keep a new one.
+   * behind, or at once with `force` (a visit that ended, or the watch's end). Answers the ids of
+   * the visits whose entry the list no longer holds (trimmed to the list's limit, or deleted or
+   * cleared while the animal stays), so the page can keep a new one.
    */
-  extendVisits: (updates: { id: string; at: number }[]) => string[];
+  extendVisits: (updates: { id: string; at: number }[], options?: { force?: boolean }) => string[];
   
   acknowledgeDetection: (id: string) => void;
   acknowledgeDetections: (ids: string[]) => void;
@@ -324,13 +325,13 @@ export const useAnimalAlertStore = create<AnimalAlertState>()<[['zustand/persist
 
       clearCurrentDetections: () => set({ currentDetections: [] }),
 
-      extendVisits: (updates) => {
+      extendVisits: (updates, options) => {
         if (updates.length === 0) return [];
         const own = get().detectionHistory;
         const mine = new Map(own.map((d) => [d.id, d]));
         // A visit is written once its saved last time is a step behind, or when this tab no longer
         // holds its entry; the stored list is read only then.
-        const due = updates.filter(({ id, at }) => {
+        const due = options?.force ? updates : updates.filter(({ id, at }) => {
           const d = mine.get(id);
           return !d || at - (d.lastSeen ?? d.timestamp) >= VISIT_SAVE_STEP_MS;
         });

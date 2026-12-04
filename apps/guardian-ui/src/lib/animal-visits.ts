@@ -32,6 +32,8 @@ export interface SortedSightings {
   started: AnimalDetection[];
   /** The visits that go on, with the time of this check's sighting. */
   continued: { id: string; at: number }[];
+  /** The visits a new visit of their kind replaced, each with its last time, which may not be written yet. */
+  ended: { id: string; at: number }[];
 }
 
 /**
@@ -42,6 +44,7 @@ export interface SortedSightings {
 export function sortIntoVisits(open: OpenVisits, sightings: readonly AnimalDetection[], gapMs = VISIT_GAP_MS): SortedSightings {
   const started: AnimalDetection[] = [];
   const continued: { id: string; at: number }[] = [];
+  const ended: { id: string; at: number }[] = [];
   const seenThisCheck = new Set<AnimalType>();
   for (const sighting of sightings) {
     if (seenThisCheck.has(sighting.type)) continue;
@@ -54,10 +57,11 @@ export function sortIntoVisits(open: OpenVisits, sightings: readonly AnimalDetec
       }
       continue;
     }
+    if (visit) ended.push({ id: visit.id, at: visit.lastSeen });
     open.set(sighting.type, { id: sighting.id, lastSeen: sighting.timestamp });
     started.push(sighting);
   }
-  return { started, continued };
+  return { started, continued, ended };
 }
 
 /**

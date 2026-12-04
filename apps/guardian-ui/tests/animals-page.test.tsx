@@ -120,6 +120,33 @@ describe('one entry a visit', () => {
     expect(notifications()).toHaveLength(1);
   });
 
+  it('saves a visit\'s latest time when the watch stops, between its ten-second writes', async () => {
+    check().mockImplementation(async () => answer([cat()]));
+    await watching();
+    await seconds(15);
+    const [during] = useAnimalAlertStore.getState().detectionHistory;
+    expect(during.lastSeen! - during.timestamp).toBeLessThan(14_000);
+    await act(async () => useAnimalAlertStore.getState().setMonitoring(false));
+    const [visit] = useAnimalAlertStore.getState().detectionHistory;
+    expect(visit.lastSeen! - visit.timestamp).toBe(14_000);
+  });
+
+  it('saves an ended visit\'s latest time when the kind comes back and starts a new visit', async () => {
+    let inView = true;
+    check().mockImplementation(async () => (inView ? answer([cat()]) : null));
+    await watching();
+    await seconds(15);
+    inView = false;
+    await seconds(62);
+    inView = true;
+    await seconds(1);
+    const history = useAnimalAlertStore.getState().detectionHistory;
+    expect(history).toHaveLength(2);
+    const first = history[history.length - 1];
+    expect(first.lastSeen! - first.timestamp).toBe(14_000);
+    expect(notifications()).toHaveLength(2);
+  });
+
   it('sounds one alert naming each kind whose visit starts in the same check, in the order the check found them', async () => {
     const dog = (): AnimalDetection => ({ ...cat(), id: `dog-${(seen += 1)}`, type: 'dog', displayName: 'Dog', sizeCategory: 'medium' });
     check().mockImplementation(async () => answer([cat(), dog()]));
