@@ -1942,27 +1942,29 @@ html.reduce-motion .home-run__frame[data-loading='true']::after {
   background: var(--color-steel-850);
 }
 
+/* Two cards a row from tablet, three from desktop: the six uses fill two rows
+   of three. A last card alone on its row takes the row's width. */
 @media (min-width: 48em) {
   .home-uses {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 
-  .home-use:last-child {
+  .home-use:last-child:nth-child(odd) {
     grid-column: 1 / -1;
   }
 }
 
 @media (min-width: 64em) {
   .home-uses {
-    grid-template-columns: repeat(6, minmax(0, 1fr));
+    grid-template-columns: repeat(3, minmax(0, 1fr));
   }
 
-  .home-use {
-    grid-column: span 2;
+  .home-use:last-child:nth-child(odd) {
+    grid-column: auto;
   }
 
-  .home-use:nth-child(n + 4) {
-    grid-column: span 3;
+  .home-use:last-child:nth-child(3n + 1) {
+    grid-column: 1 / -1;
   }
 }
 
