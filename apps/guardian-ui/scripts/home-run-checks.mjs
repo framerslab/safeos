@@ -189,6 +189,9 @@ export async function checkRunPolicies(browser, baseUrl, runs) {
       }
       assert.deepEqual(sorted(log.document), sorted(ids.map((id) => file(id, 'dark'))));
       assert.deepEqual(log.worker, []);
+      // On a phone the four jobs stand above the runs, so the first run is brought into view, where
+      // a run plays, before its key is pressed.
+      await player(page, opening.id).evaluate((element) => element.scrollIntoView({ block: 'center' }));
       await player(page, opening.id).getByRole('button', { name: playName(opening.key), exact: true }).click();
       await waitForPlaying(page, opening.id, 0, 15000);
       assert.deepEqual(sorted(log.document), sorted([...ids.map((id) => file(id, 'dark')), file(opening.id, 'dark', 'mp4')]),
@@ -345,6 +348,8 @@ export async function checkRunPolicies(browser, baseUrl, runs) {
   }, async (page) => {
     const { id, key: title } = opening;
     await open(page);
+    // On a phone the four jobs stand above the runs: the run plays once it is in view.
+    await player(page, id).evaluate((element) => element.scrollIntoView({ block: 'center' }));
     await waitForPlaying(page, id, 0, 15000);
     await toggleReads(page, id, title, 'Pause', 'A playing recording offers Pause to a tap');
     await toggle(page, id).tap();
@@ -562,8 +567,8 @@ export async function checkRunPolicies(browser, baseUrl, runs) {
     assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), 390, 'The page scrolls sideways at larger text');
   });
 
-  // Tab goes through each player in turn: its key, then its call; then the
-  // line on People. Each stop shows whole with its ring.
+  // Tab goes through each player in turn: its key, then its call; then it
+  // leaves the runs. Each stop in the runs shows whole with its ring.
   await inContext('each 320 px Tab stop shows whole, a player at a time', {
     viewport: { width: 320, height: 844 }, isMobile: true, hasTouch: true, reducedMotion: 'reduce', serviceWorkers: 'block',
   }, async (page) => {
@@ -571,7 +576,7 @@ export async function checkRunPolicies(browser, baseUrl, runs) {
     await toggle(page, opening.id).and(page.locator(':enabled')).waitFor();
     await toggle(page, opening.id).focus();
     const stops = [];
-    for (let step = 0; step < 6; step += 1) {
+    for (let step = 0; step < 5; step += 1) {
       if (step) await page.keyboard.press('Tab');
       stops.push(await page.evaluate(() => {
         const element = document.activeElement;
@@ -583,12 +588,12 @@ export async function checkRunPolicies(browser, baseUrl, runs) {
         };
       }));
     }
-    assert.deepEqual(stops.map(({ words, player }) => words + ' ' + player), [
-      'Play example ' + opening.id, 'Watch for your lost pet ' + opening.id, 'Play example ' + following.id, 'Start watching ' + following.id, 'set up People null',
-      'Wildlife null',
+    assert.deepEqual(stops.slice(0, 4).map(({ words, player }) => words + ' ' + player), [
+      'Play example ' + opening.id, 'Watch for your lost pet ' + opening.id, 'Play example ' + following.id, 'Start watching ' + following.id,
     ], 'The Tab stops: ' + JSON.stringify(stops));
+    assert.ok(!stops[4].inRegion && stops[4].player === null, 'Tab leaves the runs after the second call: ' + JSON.stringify(stops[4]));
     // The first stop takes focus from the script; the ring is read on the stops Tab reaches.
-    for (const [index, stop] of stops.entries()) {
+    for (const [index, stop] of stops.slice(0, 4).entries()) {
       assert.ok(stop.inRegion && (index === 0 || stop.ring === 'solid') && stop.left >= 0 && stop.right <= 320,
         stop.words + ' on focus: ' + JSON.stringify(stop));
     }

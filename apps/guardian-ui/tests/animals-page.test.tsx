@@ -135,9 +135,12 @@ describe('one entry a visit', () => {
     await watching();
     await seconds(1);
     await act(async () => useAnimalAlertStore.getState().setMonitoring(false));
+    expect(useAnimalAlertStore.getState().detectionHistory).toHaveLength(1);
     await act(async () => useAnimalAlertStore.getState().setMonitoring(true));
-    await seconds(1);
+    // The camera opens again before the first check of the new watch.
+    await seconds(3);
     expect(useAnimalAlertStore.getState().detectionHistory).toHaveLength(2);
+    expect(notifications()).toHaveLength(2);
   });
 
   it('lists each visit with the time it came into view and, past a minute, how long it stayed', async () => {

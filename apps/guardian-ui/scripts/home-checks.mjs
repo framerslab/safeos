@@ -1136,7 +1136,10 @@ export async function checkHomePage(browser, baseUrl, outDir) {
         menu: document.querySelector('#site-menu a')?.textContent.trim(),
         h1: document.querySelector('h1').textContent.trim(),
       }));
-      expect(/^Open dashboard \/dashboard\/?$/.test(seen.first[0] || '') && /^Run setup again \/setup\/?\?again=1$/.test(seen.first[1] || ''),
+      // The first screen's links after the four jobs: the start key, How it works beside it, then Run setup again.
+      const keys = seen.first.filter((link) => !JOBS.some(([words]) => link.startsWith(`${words} `)));
+      expect(/^Open dashboard \/dashboard\/?$/.test(keys[0] || '') && /^How it works \/how-it-works\/?$/.test(keys[1] || '')
+        && /^Run setup again \/setup\/?\?again=1$/.test(keys[2] || ''),
         `start key, setup done at ${width} px: the first screen's keys are ${seen.first.join(' | ')}`);
       expect([seen.closing, seen.footer, seen.header, seen.menu].every((words) => words === 'Open dashboard'),
         `start key, setup done at ${width} px: the start links read ${[seen.closing, seen.footer, seen.header, seen.menu].join(', ')}`);
@@ -1642,10 +1645,10 @@ export async function checkHomePage(browser, baseUrl, outDir) {
   }, selector);
 
   const layouts = {
-    390: { uses: '1,1,1,1,1', cards: '1,1,1,1,1,1', footer: '2,2,2' },
-    820: { uses: '2,2,1', cards: '2,2,2', footer: '3,3' },
-    1280: { uses: '3,2', cards: '2,2,2', footer: '6' },
-    1440: { uses: '3,2', cards: '3,3', footer: '6' },
+    390: { uses: '1,1,1,1,1,1', cards: '1,1,1,1,1,1', footer: '2,2,2' },
+    820: { uses: '2,2,2', cards: '2,2,2', footer: '3,3' },
+    1280: { uses: '3,3', cards: '2,2,2', footer: '6' },
+    1440: { uses: '3,3', cards: '3,3', footer: '6' },
   };
   for (const width of [390, 820, 1280, 1440]) {
     for (const look of LOOKS) {
@@ -1772,7 +1775,7 @@ export async function checkHomePage(browser, baseUrl, outDir) {
     same(seen.h2s, [WAYS_HEADING, 'One device does the watching and the alerting', 'What people set it up for', 'Free on safeos.sh, with the code in the open'], 'home section order');
     same(seen.benefits, [], 'benefit headings');
     expect(/^COCO-SSD on TensorFlow\.js · \d+\.\d+ MB, after you agree$/.test(seen.model) && seen.wildlifeModel === seen.model, `model card tags: ${seen.model}, ${seen.wildlifeModel}`);
-    same(seen.useLinks, ['monitor&use=baby', 'monitor&use=pet', 'monitor&use=elderly', 'lost-found', 'wildlife'].map((way) => `/dashboard/?way=${way}`), 'home use card destinations');
+    same(seen.useLinks, ['monitor&use=baby', 'monitor&use=pet', 'monitor&use=elderly', 'lost-found', 'wildlife', 'wildlife'].map((way) => `/dashboard/?way=${way}`), 'home use card destinations');
     expect(seen.noteLink === 'https://github.com/framerslab/safeos/blob/master/docs/DEPLOYMENT.md#option-b-full-stack-deployment', `server guide: ${seen.noteLink}`);
     expect(seen.codeLink === 'https://github.com/framerslab/safeos/tree/master/apps/guardian-ui/src/lib', `detection code: ${seen.codeLink}`);
     expect(seen.qr === 'QR code for https://safeos.sh/', `device: QR alternative text is "${seen.qr}"`);
@@ -1780,7 +1783,7 @@ export async function checkHomePage(browser, baseUrl, outDir) {
     const slashless = (line) => line.replace(/(\/[a-z-]+)\/(?= |$)/g, '$1');
     same(seen.footer.map(slashless), [
       'Use it: Start setup /setup',
-      'Uses: A baby\'s nap /uses/baby-nap | A pet while you are out /uses/pet-out | An elderly parent /uses/elderly-parent | A lost pet near home /uses/lost-pet | Backyard wildlife /uses/wildlife',
+      'Uses: A baby\'s nap /uses/baby-nap | A pet while you are out /uses/pet-out | An elderly parent /uses/elderly-parent | A lost pet near home /uses/lost-pet | Strays at a food bowl /uses/feeding-station | Backyard wildlife /uses/wildlife',
       'Learn: How it works /how-it-works | Guides /tutorials | FAQ /faq | Help /help | Blog /blog',
       `About: About SafeOS /about | ${GITHUB_NAME} https://github.com/framerslab/safeos | Discord https://wilds.ai/discord | team@frame.dev mailto:team@frame.dev`,
       'Legal: Privacy /privacy | Terms /terms | MIT License https://github.com/framerslab/safeos/blob/master/LICENSE | Security policy https://github.com/framerslab/safeos/blob/master/SECURITY.md',
@@ -1824,6 +1827,7 @@ export async function checkHomePage(browser, baseUrl, outDir) {
       ['Set it up for your pet', '/dashboard/?way=monitor&use=pet'],
       ['Set it up together', '/dashboard/?way=monitor&use=elderly'],
       ['Set it up for a lost pet', '/dashboard/?way=lost-found'],
+      ['Set it up for a feeding station', '/dashboard/?way=wildlife'],
       ['Set it up for wildlife', '/dashboard/?way=wildlife'],
     ];
     expect(JSON.stringify(keys) === JSON.stringify(want), `returning use destinations: ${JSON.stringify(keys)}`);
