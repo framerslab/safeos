@@ -284,7 +284,7 @@ export default function AboutPage() {
           <div className="mt-6 p-4 bg-slate-800/30 border border-slate-700/50 rounded-xl">
             <p className="type-word text-slate-400">
               <span className="text-emerald-400 type-label">Browser-based:</span>{' '}
-              Security and Wildlife run COCO-SSD with TensorFlow.js in your browser. Nothing is
+              People and Animals run COCO-SSD with TensorFlow.js in your browser. Nothing is
               uploaded unless you connect a server you run yourself.
             </p>
           </div>
@@ -311,7 +311,7 @@ export default function AboutPage() {
                 step={2}
                 icon={<IconCpu size={16} />}
                 title="Local Processing"
-                description="Your browser compares frames for motion and pixel change and measures sound levels. In Security and Wildlife, TensorFlow.js runs COCO-SSD to find people and animals."
+                description="Your browser compares frames for motion and pixel change and measures sound levels. In People and Animals, TensorFlow.js runs COCO-SSD to find people and animals."
               />
               <ArchitectureStep
                 step={3}

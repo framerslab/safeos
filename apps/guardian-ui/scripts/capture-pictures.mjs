@@ -1404,7 +1404,7 @@ async function checkModeLinks(browser, baseUrl, outDir) {
     { name: 'Motion and sound', path: '/monitor' },
     { name: 'Lost and Found', path: '/lost-found' },
     { name: 'People', path: '/security' },
-    { name: 'Wildlife', path: '/wildlife' },
+    { name: 'Animals', path: '/wildlife' },
   ];
   const problems = [];
   const bare = (href) => (href || '').replace(/\/$/, '');
@@ -1505,7 +1505,7 @@ async function checkHomeUseSetup(browser, baseUrl) {
   // pet chosen with no press; wildlife's is answered A pet.
   for (const [start, line, way, choose] of [
     ['Set it up for a lost pet', 'Start watching uses Lost and Found. Add your pet’s photos first.', 'lost-found', null],
-    ['Set it up for wildlife', 'Start watching uses Wildlife.', 'wildlife', 'A pet'],
+    ['Set it up for wildlife', 'Start watching uses Animals.', 'wildlife', 'A pet'],
   ]) {
     const context = await cameraContext(browser, {
       viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, colorScheme: 'light',

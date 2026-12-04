@@ -18,7 +18,14 @@ const LOOKS = ['light', 'dark'];
 // phone, the title what the camera detects and where, with the name last.
 const HEADLINE = 'Open a web page on an old phone and it watches for your lost pet';
 const TITLE = 'Free motion, people and animal detection camera from an old phone or webcam | SafeOS Guardian';
-const LEAD = 'The phone becomes a free camera in your browser and sounds its alert on a possible sighting. It also watches for people, animals, motion and loud sound.';
+const LEAD = 'The phone becomes a free camera in your browser. It sounds its alert on a possible sighting of your pet, and names cats, dogs, birds and seven other kinds of animal as they come into view.';
+// The four jobs under the lead, each a link to its use's page.
+const JOBS = [
+  ['A lost cat or dog coming back to the door', '/uses/lost-pet/'],
+  ['Strays at the food bowl', '/uses/feeding-station/'],
+  ['Birds at a feeder or in the yard', '/uses/wildlife/'],
+  ['People, motion and sound in a room', '/uses/'],
+];
 const WAYS_HEADING = 'Computer vision in your browser for motion, people and animal detection';
 const STATEMENT = 'SafeOS adds an alert. It does not replace a person nearby. A phone or a browser can sleep, lose power or drop the camera, so stay within reach.';
 const NEEDS_SCRIPT = 'Setup needs JavaScript. The rest of this page reads without it.';
@@ -29,10 +36,8 @@ const CALLS = [
   ['Watch for your lost pet', 'lost-found', "Start watching uses Lost and Found. Add your pet's photos first."],
   ['Start watching', 'monitor', 'Start watching uses Motion and sound.'],
 ];
-const PEOPLE_CALLS = [['set up People', 'security', 'Start watching uses People.'], ['Wildlife', 'wildlife', 'Start watching uses Wildlife.']];
-const PEOPLE_LINE = 'To get an alert when a person or one of 10 kinds of animal comes into view, set up People or Wildlife.';
-const DESCRIPTION = 'Turn an old phone, laptop or webcam into a free camera that compares what it sees with photos of your lost pet and shows a possible sighting. '
-  + 'SafeOS Guardian also alerts you to motion, loud sound, people and 10 kinds of animal, and its open-source computer vision runs in your browser.';
+const DESCRIPTION = 'Turn an old phone or webcam into a free camera that shows a possible sighting of your lost pet and names 10 kinds of animal, from cats at a food bowl to birds. '
+  + 'SafeOS Guardian also alerts you to motion, loud sound and people, and its open-source computer vision runs in your browser.';
 // What each run's poster shows; the caption under the player says what the run does.
 const RUN_ALTS = {
   'lost-found': 'A possible sighting in SafeOS Lost and Found: a close-up from the camera beside Toffee’s saved photo of a kitten, over the words Could this be Toffee?',
@@ -495,7 +500,7 @@ export async function checkHomePage(browser, baseUrl, outDir) {
       expect(/From[\s\S]*Camera[\s\S]*Your pet[’']s photos/.test(sources),
         `diagram at ${width} px: Lost and Found sources missing from the accessibility snapshot`);
       const alert = await page.locator('[data-node="alert"]').ariaSnapshot();
-      expect(/From[\s\S]*Motion[\s\S]*People and Wildlife/.test(alert),
+      expect(/From[\s\S]*Motion[\s\S]*People and Animals/.test(alert),
         `diagram at ${width} px: the alert inputs are missing from the accessibility snapshot`);
 
       const session = await context.newCDPSession(page);
@@ -552,9 +557,11 @@ export async function checkHomePage(browser, baseUrl, outDir) {
           posters: [...document.querySelectorAll('.home-run__first-poster')].map((poster) => getComputedStyle(poster).backgroundImage),
           labels: [...document.querySelectorAll('.home-runs .home-run__title')].filter(visible).map((title) => title.textContent.trim()),
           captions: [...document.querySelectorAll('.home-runs [data-run-caption]')].filter(visible).map((caption) => caption.textContent.trim()),
-          calls: [...document.querySelectorAll('.home-run__call, .home-run__people a')]
+          calls: [...document.querySelectorAll('.home-run__call')]
             .map((link) => `${link.textContent.trim()} ${link.getAttribute('href')}${visible(link) ? '' : ' (not shown)'}`),
           people: document.querySelector('.home-run__people')?.textContent.replace(/\s+/g, ' ').trim(),
+          jobs: [...document.querySelectorAll('.home-first .home-jobs a')]
+            .map((link) => `${link.textContent.trim()} ${link.getAttribute('href')}${visible(link) ? '' : ' (not shown)'}`),
           steps: document.querySelectorAll('.home-runs [data-run]').length,
         };
       }, NEEDS_SCRIPT);
@@ -572,8 +579,10 @@ export async function checkHomePage(browser, baseUrl, outDir) {
         'Scripts off: each player shows its own poster in ' + look + ': ' + seen.posters.join(', '));
       expect(seen.labels.join(',') === runRecord.runs.map(({ key }) => key).join(','), 'Scripts off: every run title shows: ' + seen.labels.join(', '));
       expect(seen.captions.join(' | ') === runRecord.runs.map(({ description }) => description).join(' | '), 'Scripts off: every run caption shows');
-      expect(seen.calls.join(' | ') === [...CALLS, ...PEOPLE_CALLS].map(([words, way]) => `${words} /dashboard/?way=${way}`).join(' | ')
-        && plain(seen.people) === PEOPLE_LINE, `calls, scripts off, ${look}: the links are ${seen.calls.join(' | ')} and the line reads "${seen.people}"`);
+      expect(seen.calls.join(' | ') === CALLS.map(([words, way]) => `${words} /dashboard/?way=${way}`).join(' | ')
+        && seen.people === undefined, `calls, scripts off, ${look}: the links are ${seen.calls.join(' | ')} and the People line reads "${seen.people}"`);
+      expect(seen.jobs.join(' | ') === JOBS.map(([words, href]) => `${words} ${href}`).join(' | '),
+        `jobs, scripts off, ${look}: the jobs read ${seen.jobs.join(' | ')}`);
       expect(seen.steps === 0, `players, scripts off, ${look}: ${seen.steps} step keys show`);
       // A disclosure opens with scripts off.
       const question = page.locator('details.home-detection__card').nth(1);
@@ -1403,6 +1412,17 @@ export async function checkHomePage(browser, baseUrl, outDir) {
             lefts: { text: box('.home-first__text').left, textRight: box('.home-first__text').right, capture: frame.left, captureRight: frame.right, wrap: box('.home-first__grid').left, wrapRight: box('.home-first__grid').right },
             tops: { text: box('.home-first__text').top, capture: frame.top },
             keys: document.querySelectorAll('.home-first__start a, .home-first__start button').length,
+            pair: (() => {
+              const row = document.querySelector('.home-first__start .key-pair');
+              const keys = row ? [...row.querySelectorAll('a')] : [];
+              const tops = keys.map((one) => Math.round(one.getBoundingClientRect().top));
+              return {
+                one: keys.length === 2 && tops[0] === tops[1],
+                words: keys.map((one) => one.textContent.trim()).join(' | '),
+                second: keys[1]?.getAttribute('href'),
+                width: row?.getBoundingClientRect().width ?? 0,
+              };
+            })(),
             steps: Array.from(document.querySelectorAll('.home-runs .home-run__title'), (title) => title.textContent.trim()),
             captions: Array.from(document.querySelectorAll('.home-runs [data-run-caption]'), (element) => ({
               lines: Math.round(element.getBoundingClientRect().height / parseFloat(getComputedStyle(element).lineHeight)),
@@ -1436,11 +1456,13 @@ export async function checkHomePage(browser, baseUrl, outDir) {
         expect(/Space_Grotesk|Space Grotesk/i.test(seen.face), `headline ${at}: the headline's face is ${seen.face}`);
         expect(plain(seen.statement) === STATEMENT, `start key ${at}: the statement reads "${seen.statement}"`);
         expect(seen.statementSize >= 18 && seen.statementInk === INK[look], `start key ${at}: the statement is ${seen.statementSize} px in ${seen.statementInk}`);
-        expect(seen.keys === 1, `start key ${at}: the first screen holds ${seen.keys} keys`);
+        expect(seen.keys === 2 && seen.pair.one, `start key ${at}: the first screen holds ${seen.keys} keys, ${seen.pair.one ? 'on one row' : 'on two rows'}`);
+        expect(seen.pair.words === 'Start setup | How it works' && seen.pair.second === '/how-it-works/',
+          `start key ${at}: the key row reads ${seen.pair.words}, its second key to ${seen.pair.second}`);
         expect(/^\/setup\/?$/.test(seen.key.href || ''), `start key ${at}: the start key opens ${seen.key.href}`);
         expect(Math.abs(seen.key.height - 56) < 0.5, `start key ${at}: the start key is ${seen.key.height} px tall`);
-        if (width < 768) expect(Math.abs(seen.key.width - seen.key.column) < 0.5, `start key ${at}: the start key is ${seen.key.width} px wide in a ${seen.key.column} px column`);
-        else expect(seen.key.width < seen.key.column - 40, `start key ${at}: the start key is as wide as its column`);
+        if (width < 768) expect(Math.abs(seen.pair.width - seen.key.column) < 0.5, `start key ${at}: the key row is ${seen.pair.width} px wide in a ${seen.key.column} px column`);
+        else expect(seen.pair.width < seen.key.column - 40, `start key ${at}: the key row is as wide as its column`);
         expect(seen.caption === firstRun.description && seen.poster === RUN_ALTS[firstRun.id], firstRun.key + ' needs its caption and its poster\'s own text ' + at);
         expect(seen.steps.join(',') === runRecord.runs.map(({ key }) => key).join(','), 'Run order ' + at + ': ' + seen.steps);
         expect(seen.playerFollowsSetup, 'The player must follow setup in the page ' + at);
@@ -1462,7 +1484,7 @@ export async function checkHomePage(browser, baseUrl, outDir) {
         expect(seen.frames.length === 2 && Math.abs(seen.frames[0] - seen.frames[1]) < 1, 'Recording widths ' + at + ': ' + seen.frames.join(', '));
         if (wanted) expect(Math.abs(seen.width - wanted) < 1, 'Recording width ' + at + ': ' + seen.width + ' px, expected ' + wanted);
         if (width === 390) {
-          expect(seen.groups === 4 && seen.key.width === 358, 'First-screen controls ' + at + ': ' + seen.groups + ' groups, setup ' + seen.key.width + ' px');
+          expect(seen.groups === 4 && seen.pair.width === 358, 'First-screen controls ' + at + ': ' + seen.groups + ' groups, the key row ' + seen.pair.width + ' px');
           // The lead stands between the H1 and the key, so Lost and Found's
           // frame starts in the first screen and its title follows below it.
           expect(seen.tops.capture < seen.screen, 'First-screen bounds ' + at + ': Lost and Found\'s frame starts at ' + seen.tops.capture);
@@ -1515,20 +1537,24 @@ export async function checkHomePage(browser, baseUrl, outDir) {
             `calls ${at}: "${call.words}" has ${call.underline} ${call.underlineThickness} in ${call.underlineColour} under it`);
           expect(!call.cut && call.left >= 0 && call.right <= width, `calls ${at}: "${call.words}" is cut or runs off the screen`);
         }
-        expect(seen.line && plain(seen.line.words) === PEOPLE_LINE, `People line ${at}: reads "${seen.line?.words}"`);
-        if (seen.line) {
-          expect(seen.line.top >= seen.playersBottom - 0.5, `People line ${at}: starts above the players' foot`);
-          expect(seen.line.size >= 16 && seen.line.ink === seen.captionInk, `People line ${at}: ${seen.line.size} px in ${seen.line.ink}, the caption is ${seen.captionInk}`);
-          const most = width >= 1280 ? 2 : width >= 768 ? 2 : 3;
-          expect(seen.line.rows >= 1 && seen.line.rows <= most, `People line ${at}: ${seen.line.rows} lines, at most ${most}`);
-          expect(seen.line.links.map(({ words, href }) => `${words} ${href}`).join(' | ') === PEOPLE_CALLS.map(([words, way]) => `${words} /dashboard/?way=${way}`).join(' | '),
-            `People line ${at}: its links read ${seen.line.links.map(({ words, href }) => `"${words}" to ${href}`).join(', ')}`);
-          for (const link of seen.line.links) {
-            expect(link.targets.length > 0 && link.targets.every((height) => height >= 43.5),
-              `People line ${at}: "${link.words}" has targets of ${link.targets.join(', ')} px, expected 44 px`);
-            expect(link.weight === '700' && link.ink === INK[look] && link.underline === 'underline' && link.underlineColour === SOLID_KEY[look].fill,
-              `People line ${at}: "${link.words}" is weight ${link.weight} in ${link.ink} with ${link.underline} in ${link.underlineColour}`);
-          }
+        // The line on People and Wildlife under the runs is gone: the four jobs under the lead say it.
+        expect(!seen.line, `People line ${at}: still shows "${seen.line?.words}"`);
+        const jobs = await page.evaluate(() => [...document.querySelectorAll('.home-first .home-jobs a')].map((link) => {
+          const rect = link.getBoundingClientRect();
+          const style = getComputedStyle(link);
+          return {
+            words: link.textContent.replace(/\s+/g, ' ').trim(), href: link.getAttribute('href'),
+            left: rect.left, right: rect.right, height: rect.height, size: parseFloat(style.fontSize), weight: style.fontWeight, ink: style.color,
+            underline: style.textDecorationLine, underlineColour: style.textDecorationColor, underlineThickness: style.textDecorationThickness,
+          };
+        }));
+        expect(jobs.map(({ words, href }) => `${words} ${href}`).join(' | ') === JOBS.map(([words, href]) => `${words} ${href}`).join(' | '),
+          `jobs ${at}: the jobs read ${jobs.map(({ words, href }) => `"${words}" to ${href}`).join(', ')}`);
+        for (const job of jobs) {
+          expect(job.height >= 43.5 && job.left >= 0 && job.right <= width, `jobs ${at}: "${job.words}" is ${job.height} px tall or runs off the screen`);
+          expect(job.size >= 18 && job.weight === '700' && job.ink === INK[look], `jobs ${at}: "${job.words}" is ${job.size} px at weight ${job.weight} in ${job.ink}`);
+          expect(job.underline === 'underline' && job.underlineColour === SOLID_KEY[look].fill && job.underlineThickness === '2px',
+            `jobs ${at}: "${job.words}" has ${job.underline} ${job.underlineThickness} in ${job.underlineColour} under it`);
         }
         expect(seen.steps === 0, `players ${at}: ${seen.steps} step keys show`);
         expect(seen.sideways <= 0, `calls ${at}: the page scrolls sideways`);
@@ -1548,7 +1574,7 @@ export async function checkHomePage(browser, baseUrl, outDir) {
     await line.filter({ hasText: /Start watching uses/ }).waitFor({ timeout: 10_000 }).catch(() => {});
     return plain(await line.innerText({ timeout: 2_000 }).catch(() => ''));
   };
-  for (const [words, way, startLine] of [...CALLS, ...PEOPLE_CALLS]) {
+  for (const [words, way, startLine] of CALLS) {
     for (const setupDone of [false, true]) {
       const state = setupDone ? 'setup done' : 'first visit';
       await open({ name: `calls, ${state}, "${words}"`, width: 390 }, async (page) => {
@@ -1750,7 +1776,7 @@ export async function checkHomePage(browser, baseUrl, outDir) {
     expect(seen.noteLink === 'https://github.com/framerslab/safeos/blob/master/docs/DEPLOYMENT.md#option-b-full-stack-deployment', `server guide: ${seen.noteLink}`);
     expect(seen.codeLink === 'https://github.com/framerslab/safeos/tree/master/apps/guardian-ui/src/lib', `detection code: ${seen.codeLink}`);
     expect(seen.qr === 'QR code for https://safeos.sh/', `device: QR alternative text is "${seen.qr}"`);
-    same(seen.closing, ['No account and no paid plan.', 'Setup has 2 short steps and asks for the camera at step 1.', 'Start setup'], 'closing block');
+    same(seen.closing, ['No account and no paid plan.', 'Setup has 2 short steps and asks for the camera at step 1.', 'Start setup', 'How it works'], 'closing block');
     const slashless = (line) => line.replace(/(\/[a-z-]+)\/(?= |$)/g, '$1');
     same(seen.footer.map(slashless), [
       'Use it: Start setup /setup',
@@ -1856,7 +1882,7 @@ export async function checkHomePage(browser, baseUrl, outDir) {
     });
     // The title leads with what people type and gives the site's name last, after a pipe.
     expect(tags.title === TITLE, `search and card: the title is "${tags.title}"`);
-    expect(tags.description === DESCRIPTION && tags.description.length === 285, `search and card: the description is "${tags.description}"`);
+    expect(tags.description === DESCRIPTION && tags.description.length === 283, `search and card: the description is "${tags.description}"`);
     expect(/^https?:\/\/[^/]+\/$/.test(tags.canonical || ''), `search and card: the canonical address is ${tags.canonical}`);
     expect(tags.keywords === null, 'search and card: a keywords tag is present');
     expect(tags.lang === 'en', `search and card: the page's language is ${tags.lang}`);

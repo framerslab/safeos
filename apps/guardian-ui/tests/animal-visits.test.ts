@@ -1,0 +1,56 @@
+/**
+ * Visits: one entry for each kind while the check keeps naming it within a
+ * minute, and how long a visit lasted in words.
+ */
+import { VISIT_GAP_MS, sortIntoVisits, visitLength, type OpenVisits } from '@/lib/animal-visits';
+import type { AnimalDetection, AnimalType } from '@/lib/animal-detection';
+
+const at = (type: AnimalType, timestamp: number, id = `${type}-${timestamp}`): AnimalDetection => ({
+  id, type, displayName: type, sizeCategory: 'small', dangerLevel: 'none', confidence: 0.8, bbox: [0, 0, 1, 1], timestamp,
+});
+
+describe('sortIntoVisits', () => {
+  it('starts a visit on the first sighting of a kind, and continues it while the kind is named within the gap', () => {
+    const open: OpenVisits = new Map();
+    expect(sortIntoVisits(open, [at('cat', 0)])).toEqual({ started: [at('cat', 0)], continued: [] });
+    expect(sortIntoVisits(open, [at('cat', 30_000)])).toEqual({ started: [], continued: [{ id: 'cat-0', at: 30_000 }] });
+    // The gap runs from the last sighting, not from the start.
+    expect(sortIntoVisits(open, [at('cat', 30_000 + VISIT_GAP_MS)])).toEqual({ started: [], continued: [{ id: 'cat-0', at: 90_000 }] });
+  });
+
+  it('starts a new visit once the kind has gone unnamed for longer than the gap', () => {
+    const open: OpenVisits = new Map();
+    sortIntoVisits(open, [at('dog', 0)]);
+    const later = at('dog', VISIT_GAP_MS + 1);
+    expect(sortIntoVisits(open, [later])).toEqual({ started: [later], continued: [] });
+    expect(open.get('dog')).toEqual({ id: later.id, lastSeen: later.timestamp });
+  });
+
+  it('keeps one visit a kind in a check, and a visit of each kind in view', () => {
+    const open: OpenVisits = new Map();
+    const first = at('cat', 0, 'cat-a');
+    const sorted = sortIntoVisits(open, [first, at('cat', 0, 'cat-b'), at('bird', 0)]);
+    expect(sorted.started.map(({ id }) => id)).toEqual(['cat-a', 'bird-0']);
+    expect(sorted.continued).toEqual([]);
+  });
+
+  it('moves nothing on for a sighting no later than the visit\'s last one', () => {
+    const open: OpenVisits = new Map();
+    sortIntoVisits(open, [at('cat', 10_000)]);
+    expect(sortIntoVisits(open, [at('cat', 10_000)])).toEqual({ started: [], continued: [] });
+    expect(sortIntoVisits(open, [at('cat', 5_000)])).toEqual({ started: [], continued: [] });
+    expect(open.get('cat')?.lastSeen).toBe(10_000);
+  });
+});
+
+describe('visitLength', () => {
+  it('says nothing under a minute, and the minutes rounded from a minute on', () => {
+    expect(visitLength(0, undefined)).toBeNull();
+    expect(visitLength(0, 59_999)).toBeNull();
+    expect(visitLength(0, 60_000)).toBe('About 1 minute');
+    expect(visitLength(0, 89_999)).toBe('About 1 minute');
+    expect(visitLength(0, 90_000)).toBe('About 2 minutes');
+    expect(visitLength(0, 4 * 60_000 + 10_000)).toBe('About 4 minutes');
+    expect(visitLength(Number.NaN, 60_000)).toBeNull();
+  });
+});

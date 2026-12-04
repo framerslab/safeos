@@ -117,7 +117,7 @@ const faqs: FAQItem[] = [
   {
     category: 'privacy',
     question: 'What happens to my video data?',
-    answer: 'Video is processed in your browser. The motion check keeps only the last three frames in memory. Frames that People, Wildlife or Lost and Found save stay in your browser\'s IndexedDB. If you connect a server you run yourself and choose a processing mode that uses it, the monitor sends frames to it.',
+    answer: 'Video is processed in your browser. The motion check keeps only the last three frames in memory. Frames that People, Animals or Lost and Found save stay in your browser\'s IndexedDB. If you connect a server you run yourself and choose a processing mode that uses it, the monitor sends frames to it.',
   },
   {
     category: 'privacy',
@@ -147,7 +147,7 @@ const faqs: FAQItem[] = [
   {
     category: 'technical',
     question: 'How does the AI work?',
-    answer: 'On safeos.sh, the monitor compares frames and sound levels in your browser, and People and Wildlife run the COCO-SSD model in your browser. If you run the optional SafeOS server, it can also send frames to a local Ollama model, and to a cloud model you configure when the local one fails.',
+    answer: 'On safeos.sh, the monitor compares frames and sound levels in your browser, and People and Animals run the COCO-SSD model in your browser. If you run the optional SafeOS server, it can also send frames to a local Ollama model, and to a cloud model you configure when the local one fails.',
   },
   {
     category: 'alerts',
@@ -291,7 +291,7 @@ export default function HelpPage() {
                       <div>
                         <h3 className="type-entry text-white mb-1">Start watching</h3>
                         <p className="type-body text-slate-100">
-                          Setup ends on one key, Open the dashboard, whatever page you came from. On the dashboard, the line above Start watching names the way it starts: the one the page you came from named, such as Lost and Found after the home page&apos;s Watch for your lost pet, and Lost and Found whenever A lost pet is chosen. Press Start watching. Wildlife and People wait for the detection model: on a device that has not saved it, Start watching opens that page, where you press Download detection model first, then Start watching on People and Start Monitoring on Wildlife. With no pet saved, Start watching opens the Lost and Found page: add your pet&apos;s photos and press Start Monitoring, then Start watching on the page it opens.
+                          Setup ends on one key, Open the dashboard, whatever page you came from. On the dashboard, the line above Start watching names the way it starts: the one the page you came from named, such as Lost and Found after the home page&apos;s Watch for your lost pet, and Lost and Found whenever A lost pet is chosen. Press Start watching. Animals and People wait for the detection model: on a device that has not saved it, Start watching opens that page, where you press Download detection model first, then Start watching on People and Start Monitoring on Animals. With no pet saved, Start watching opens the Lost and Found page: add your pet&apos;s photos and press Start Monitoring, then Start watching on the page it opens.
                         </p>
                       </div>
                     </div>

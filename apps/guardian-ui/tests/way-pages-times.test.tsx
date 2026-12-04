@@ -18,7 +18,7 @@ import { getTTSManager, PRESET_MESSAGES } from '@/lib/tts-alerts';
 import { forgetVisit } from '@/lib/visit-store';
 import { readLastWay, readWatchSession } from '@/lib/watch-session';
 import { raisedByThisWatch } from '@/lib/watch-sound';
-import { getAnimalDetector, getDangerLabel, type AnimalDetection, type DangerLevel } from '@/lib/animal-detection';
+import { getAnimalDetector, type AnimalDetection, type DangerLevel } from '@/lib/animal-detection';
 import {
   calculateAverageColor,
   estimateSizeRatio,
@@ -496,33 +496,14 @@ it('shows the Wildlife alert line as a plain number', async () => {
   expect(slider.parentElement?.textContent).toContain('50');
 });
 
-function luminance(rgb: string) {
-  const channels = rgb.match(/\d+/g)?.map((value) => {
-    const s = Number(value) / 255;
-    return s <= 0.04045 ? s / 12.92 : ((s + 0.055) / 1.055) ** 2.4;
-  });
-  if (!channels || channels.length !== 3) throw new Error(`Expected an opaque RGB colour, got "${rgb}"`);
-  return 0.2126 * channels[0] + 0.7152 * channels[1] + 0.0722 * channels[2];
-}
-
 it.each<DangerLevel>(['medium', 'none', 'low', 'high', 'extreme'])(
-  'gives the %s Wildlife badge 7:1 contrast in both looks',
+  'gives a %s animal no danger word: the Animals page rates no animal',
   async (level) => {
     useAnimalAlertStore.setState({ currentDetections: [{ ...zebra(), dangerLevel: level }] });
     render(<WildlifePage />);
     await act(async () => {});
-    const badge = screen.getByText(getDangerLabel(level), { exact: true });
-    const original = document.documentElement.className;
-    try {
-      for (const look of ['light', 'dark']) {
-        document.documentElement.className = look;
-        const { color, backgroundColor } = getComputedStyle(badge);
-        const ink = luminance(color);
-        const ground = luminance(backgroundColor);
-        expect((Math.max(ink, ground) + 0.05) / (Math.min(ink, ground) + 0.05)).toBeGreaterThanOrEqual(7);
-      }
-    } finally {
-      document.documentElement.className = original;
-    }
+    const page = document.body.textContent ?? '';
+    expect(page).not.toMatch(/\bdanger|\b(high|low) risk|caution|\bwarning\b/i);
+    expect(screen.getAllByText('Zebra', { exact: true }).length).toBeGreaterThan(0);
   }
 );

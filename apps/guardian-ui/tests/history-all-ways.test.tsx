@@ -209,7 +209,7 @@ it('lists a Wildlife sighting with its picture and its time', async () => {
   m.openHistory();
 
   const entry = await waitFor(() => entryOf('Looks like a bird'), SLOW);
-  expect(within(entry).getByText('Wildlife')).toBeTruthy();
+  expect(within(entry).getByText('Animals')).toBeTruthy();
   expect(entry.querySelector('img')?.getAttribute('src')).toBe(PICTURE);
   expect(timeOf(entry)).not.toBe('');
 });
@@ -223,7 +223,7 @@ it('opens on "On this device" when the device holds new alerts, and marks them s
   m.openHistory({ press: false });
 
   const entry = await waitFor(() => entryOf('Looks like a bird'), SLOW);
-  expect(within(entry).getByText('Wildlife')).toBeTruthy();
+  expect(within(entry).getByText('Animals')).toBeTruthy();
   await waitFor(() => expect(m.animals.getState().detectionHistory.map((e) => e.acknowledged)).toEqual([true]), SLOW);
   // The server's alerts stay one press away.
   expect(screen.getByRole('tab', { name: 'Server alerts' })).toBeTruthy();
@@ -248,7 +248,7 @@ it("lists only Wildlife's sightings under Show's Wildlife", async () => {
   m.openHistory();
   await waitFor(() => entryOf('Looks like a bird'), SLOW);
   const type = screen.getAllByRole('combobox')[0];
-  expect(within(type).getByRole('option', { name: 'Wildlife' })).toBeTruthy();
+  expect(within(type).getByRole('option', { name: 'Animals' })).toBeTruthy();
 
   fireEvent.change(type, { target: { value: 'wildlife' } });
 

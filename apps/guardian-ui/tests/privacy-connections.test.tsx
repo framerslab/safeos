@@ -58,7 +58,7 @@ it('lists each connection with when it happens, who sees what and how to stop it
   expect(row('The host’s log')).toContain('GitHub, which hosts safeos.sh, logs your IP address');
   expect(row('The detection model')).toContain('Only after you agree');
   expect(row('The detection model')).toContain('Google’s storage (storage.googleapis.com) sees your IP address');
-  expect(row('A spoken alert')).toContain('People, Wildlife and Lost & Found speak their alerts with a voice on this device.');
+  expect(row('A spoken alert')).toContain('People, Animals and Lost & Found speak their alerts with a voice on this device.');
   expect(row('A spoken alert')).toContain('An online voice is a service run by the browser’s maker, which receives the words to speak.');
   expect(row('A spoken alert')).toContain('Voice Warnings');
   expect(row('A spoken alert')).toContain('Alert Mode');
@@ -73,7 +73,7 @@ it('lists each connection with when it happens, who sees what and how to stop it
 const SPEAKERS: Record<string, { page: string; stop: string }[]> = {
   'lib/tts-alerts.ts': [
     { page: 'People', stop: 'Voice Warnings' },
-    { page: 'Wildlife', stop: 'Alert Mode' },
+    { page: 'Animals', stop: 'Alert Mode' },
   ],
   'lib/custom-media-player.ts': [{ page: 'Lost & Found', stop: 'Speak alert message' }],
 };
@@ -101,7 +101,7 @@ it('names every page that speaks through the browser’s voices, with the switch
     expect([page, spoken.includes(page)]).toEqual([page, true]);
     expect([stop, spoken.includes(stop)]).toEqual([stop, true]);
   }
-  expect(security).toContain('People, Wildlife and Lost & Found speak their alerts with a voice on this device');
+  expect(security).toContain('People, Animals and Lost & Found speak their alerts with a voice on this device');
   expect(security).toContain('They use an online voice only when you choose one under **Spoken alert voice**');
 });
 
@@ -144,8 +144,8 @@ it('names both stores that keep the saved pictures', () => {
   const { container } = render(<PrivacyPage />);
   const page = words(container);
   for (const sentence of [
-    'On this device, SafeOS keeps what it saves in this browser’s own storage: your settings and Wildlife’s sightings, with their pictures, in its localStorage; alerts, alert pictures, Lost & Found’s sightings and People’s pictures in its IndexedDB; People’s alerts and your pets’ photos in both.',
-    'Wildlife keeps its sightings, with their pictures, in localStorage too.',
+    'On this device, SafeOS keeps what it saves in this browser’s own storage: your settings and the Animals page’s visits, with their pictures, in its localStorage; alerts, alert pictures, Lost & Found’s sightings and People’s pictures in its IndexedDB; People’s alerts and your pets’ photos in both.',
+    'The Animals page keeps its visits, with their pictures, in localStorage too.',
     'People keeps its alerts in both localStorage and IndexedDB and their pictures in IndexedDB, and Lost & Found keeps your pets and their photos in both.',
   ]) {
     expect(page).toContain(sentence);

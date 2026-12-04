@@ -6,7 +6,8 @@
  * first under the h1, with its main limit under it; the app's own screen at
  * work (a recorded run, or a capture of the page); how to set it up, under a
  * heading in the words people search; what it cannot do; that use's
- * questions; links to read more; and the use's start call, which opens the dashboard with its way. A shared link
+ * questions; links to read more; and the use's start call, which opens the dashboard with its way, with How
+ * it works beside it on one row at its top and in its closing band. A shared link
  * shows the use's own card. The words are lib/use-words'; the pages are in
  * the home page's look.
  *
@@ -108,8 +109,11 @@ export default async function UsePage({ params }: Params) {
               )
             )}
           </div>
-          <div className={styles.key}>
+          <div className={`key-pair ${styles.key}`}>
             <UseStartLink use={use} className="key key--solid key--start" arrow />
+            <Link href="/how-it-works/" className="key key--outline key-pair__second">
+              How it works
+            </Link>
           </div>
         </div>
       </section>
@@ -223,7 +227,12 @@ export default async function UsePage({ params }: Params) {
               <Say words={CLOSING_LINE} />
             </p>
           </div>
-          <UseStartLink use={use} className="key key--solid key--start" arrow />
+          <div className="key-pair">
+            <UseStartLink use={use} className="key key--solid key--start" arrow />
+            <Link href="/how-it-works/" className="key key--outline key-pair__second">
+              How it works
+            </Link>
+          </div>
         </div>
       </section>
     </main>

@@ -29,13 +29,13 @@ it('says what an alert keeps, where, for how long and how to delete it', () => {
   const { container } = render(<PrivacyPage />);
   const page = (container.textContent ?? '').replace(/\s+/g, ' ');
   for (const sentence of [
-    'On this device, SafeOS keeps what it saves in this browser’s own storage: your settings and Wildlife’s sightings, with their pictures, in its localStorage; alerts, alert pictures, Lost & Found’s sightings and People’s pictures in its IndexedDB; People’s alerts and your pets’ photos in both.',
+    'On this device, SafeOS keeps what it saves in this browser’s own storage: your settings and the Animals page’s visits, with their pictures, in its localStorage; alerts, alert pictures, Lost & Found’s sightings and People’s pictures in its IndexedDB; People’s alerts and your pets’ photos in both.',
     'Alert pictures are not sent to that server.',
     'Alert pictures: For each Motion and Picture change alert on the monitor page, SafeOS keeps the camera\'s picture of the moment and, where it can mark what changed, a box round it and a close-up of that box.',
     'A box over more than half of the picture has no close-up, and a Picture change over more than half of the picture has no box.',
     'A Sound alert keeps the picture with no box, and a Lost & Found alert keeps the camera\'s picture with a box round the part like your pet\'s photos.',
-    'A People alert and a Wildlife sighting keep the camera\'s picture of the moment with no box.',
-    'They are kept in this browser on this device, in its IndexedDB and Wildlife\'s in its localStorage; Frame, which runs safeos.sh, never receives them.',
+    'A People alert and an Animals visit keep the camera\'s picture of the moment with no box.',
+    'They are kept in this browser on this device, in its IndexedDB and the Animals page\'s in its localStorage; Frame, which runs safeos.sh, never receives them.',
     'With Keep alert pictures off, no alert keeps a picture, and pictures already kept stay until they are deleted.',
     'They are deleted after the time you choose under Keep alert pictures (3 days unless you choose 1, 7 or 30 days, or until you delete them); the alert\'s words stay in History.',
     'A picture is also deleted with its alert when the alert leaves under the limits above.',

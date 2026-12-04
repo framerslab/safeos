@@ -110,7 +110,7 @@ test('History reads in its own order, with no back link, a Show choice, a search
   const show = page.getByLabel('Show', { exact: true });
   await expect(show).toBeVisible();
   expect(await show.locator('option').allTextContents()).toEqual(
-    ['All alerts', 'Unacknowledged', 'Motion', 'Sound', 'Picture change', 'Lost and Found', 'People', 'Wildlife']);
+    ['All alerts', 'Unacknowledged', 'Motion', 'Sound', 'Picture change', 'Lost and Found', 'People', 'Animals']);
   const search = page.getByRole('searchbox', { name: 'Search alerts and notes' });
   await expect(search).toBeVisible();
   await expect(page.getByRole('button', { name: 'Select', exact: true })).toBeVisible();
@@ -698,7 +698,7 @@ test('A Wildlife delete the browser refuses keeps its row and leaves the list an
     state: { detectionHistory: entries, totalDetections: entries.length, historyClearedAt: 0 }, version: 0,
   })), { key: WILDLIFE_KEY, entries: [sighting('wildlife-seen', HOUR)] });
   await openHistory(page);
-  const key = page.getByRole('button', { name: /^Delete alert: Wildlife, / });
+  const key = page.getByRole('button', { name: /^Delete alert: Animals, / });
   await expect(key).toHaveCount(1);
 
   // Another tab saves a newer sighting; then the browser refuses this tab's next write of the list once.

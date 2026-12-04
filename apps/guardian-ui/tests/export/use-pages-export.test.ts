@@ -53,6 +53,7 @@ const PHRASE: Record<string, RegExp> = {
   'pet-out': /pet camera/i,
   'elderly-parent': /camera for an elderly parent/i,
   'lost-pet': /lost cat or dog/i,
+  'feeding-station': /feeding station/i,
   wildlife: /wildlife camera/i,
 };
 

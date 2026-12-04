@@ -61,7 +61,7 @@ it('lists the four ways on a dashboard opened after setup, each a link to its pa
     ['Motion and sound', '/monitor'],
     ['Lost and Found', '/lost-found'],
     ['People', '/security'],
-    ['Wildlife', '/wildlife'],
+    ['Animals', '/wildlife'],
   ]);
   expect(replace).not.toHaveBeenCalled();
 });
@@ -73,7 +73,7 @@ it('before setup each way opens setup with its way named', async () => {
     ['Motion and sound', '/setup?next=monitor'],
     ['Lost and Found', '/setup?next=lost-found'],
     ['People', '/setup?next=security'],
-    ['Wildlife', '/setup?next=wildlife'],
+    ['Animals', '/setup?next=wildlife'],
   ]);
   expect(replace).not.toHaveBeenCalled();
 });

@@ -1,0 +1,257 @@
+/** @jest-environment jsdom */
+/**
+ * The Animals page, on its real components with the stand-in camera
+ *
+ * One entry a visit: a kind the check names again within a minute moves its
+ * visit's last time on and sounds nothing; a minute after the check last named
+ * it, the next sighting starts a new visit, which is saved and alerts. The
+ * switches name only the kinds the model knows, by size. Every control is a
+ * native control a keyboard reaches, and the settings sheet closes on Escape,
+ * on a press outside it and on its close key, giving the focus back to
+ * Settings.
+ */
+import React from 'react';
+import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react';
+import WildlifePage from '@/app/wildlife/page';
+import { showBrowserNotification } from '@/lib/browser-notification';
+import { getAnimalDetector, type AnimalDetection } from '@/lib/animal-detection';
+import { forgetVisit } from '@/lib/visit-store';
+import { useOnboardingStore } from '@/stores/onboarding-store';
+import { DEFAULT_ANIMAL_SETTINGS, useAnimalAlertStore } from '@/stores/animal-alert-store';
+import { useSettingsStore } from '@/stores/settings-store';
+import { installCameraBrowser } from './helpers/camera-browser';
+import { barredWording } from '../scripts/home-wording.cjs';
+
+jest.mock('@/lib/browser-notification', () => ({ showBrowserNotification: jest.fn() }));
+jest.mock('next/navigation', () => ({
+  useSearchParams: () => new URLSearchParams(),
+  useRouter: () => ({ push: () => {}, replace: () => {} }),
+}));
+jest.mock('@/contexts/BackendStatusContext', () => ({
+  useBackendStatus: () => ({ config: { wsUrl: 'wss://monitor.example.test' } }),
+}));
+jest.mock('@/lib/tab-channel', () => ({
+  ...jest.requireActual('@/lib/tab-channel'),
+  announceWatch: jest.fn(() => () => {}),
+}));
+// A model that is saved, and a detector whose answers each case gives.
+const mockModel = { status: 'ready', setupComplete: true };
+jest.mock('@/lib/detection-model', () => ({
+  ...jest.requireActual('@/lib/detection-model'),
+  useDetectionModel: () => mockModel,
+}));
+jest.mock('@/components/ModelDownloadProgress', () => ({ ModelDownloadProgress: () => null }));
+jest.mock('@/lib/animal-detection', () => {
+  const detector = {
+    initialize: async () => {},
+    dispose() {},
+    updateConfig() {},
+    processFrame: jest.fn(async () => null),
+    forceDetection: async () => null,
+  };
+  return { ...jest.requireActual('@/lib/animal-detection'), getAnimalDetector: () => detector };
+});
+jest.mock('@/lib/tts-alerts', () => {
+  const manager = { initialize: async () => {}, setCustomMessages() {}, speak: jest.fn(), stop: jest.fn() };
+  return { ...jest.requireActual('@/lib/tts-alerts'), getTTSManager: () => manager };
+});
+
+const notifications = () => jest.mocked(showBrowserNotification).mock.calls;
+const check = () => jest.mocked(getAnimalDetector().processFrame);
+
+let seen = 0;
+/** A cat in view at the moment of the check, as the detector returns it. */
+const cat = (): AnimalDetection => ({
+  id: `cat-${(seen += 1)}`, type: 'cat', displayName: 'Cat', sizeCategory: 'small', dangerLevel: 'none',
+  confidence: 0.8, bbox: [0, 0, 40, 40], timestamp: Date.now(),
+});
+const answer = (animals: AnimalDetection[]) => ({ animals, largeAnimals: [], smallAnimals: animals, dangerousAnimals: [], processingTimeMs: 12 });
+
+beforeEach(() => {
+  jest.useFakeTimers();
+  localStorage.clear();
+  forgetVisit();
+  jest.clearAllMocks();
+  check().mockReset().mockResolvedValue(null);
+  useSettingsStore.setState({ globalMute: true });
+  useOnboardingStore.setState({ selectedScenario: null, lostFoundChosen: false });
+  useAnimalAlertStore.setState({
+    isMonitoring: false,
+    currentDetections: [],
+    detectionHistory: [],
+    settings: { ...DEFAULT_ANIMAL_SETTINGS, alertMode: 'silent', flashScreen: false, browserNotifications: true },
+  });
+  Object.defineProperty(Notification, 'permission', { configurable: true, value: 'granted' });
+  installCameraBrowser();
+});
+afterEach(() => { cleanup(); jest.useRealTimers(); jest.restoreAllMocks(); });
+
+async function watching() {
+  render(<WildlifePage />);
+  await act(async () => {});
+  await act(async () => useAnimalAlertStore.getState().setMonitoring(true));
+}
+
+/** Lets the page's check run once a second for `seconds` seconds. */
+async function seconds(count: number) {
+  for (let i = 0; i < count; i += 1) await act(async () => { jest.advanceTimersByTime(1_000); });
+}
+
+describe('one entry a visit', () => {
+  it('keeps one entry and sounds once while the cat stays, and its last time moves on', async () => {
+    check().mockImplementation(async () => answer([cat()]));
+    await watching();
+    await seconds(5);
+    const history = useAnimalAlertStore.getState().detectionHistory;
+    expect(history).toHaveLength(1);
+    expect(notifications()).toHaveLength(1);
+    expect(notifications()[0][1]?.body).toMatch(/^Cat in view at /);
+    expect(history[0].lastSeen).toBeGreaterThan(history[0].timestamp);
+  });
+
+  it('starts a new visit, saved and sounding, a minute after the check last named the kind', async () => {
+    let inView = true;
+    check().mockImplementation(async () => (inView ? answer([cat()]) : null));
+    await watching();
+    await seconds(2);
+    inView = false;
+    await seconds(61);
+    inView = true;
+    await seconds(1);
+    expect(useAnimalAlertStore.getState().detectionHistory.map((entry) => entry.displayName)).toEqual(['Cat', 'Cat']);
+    expect(notifications()).toHaveLength(2);
+  });
+
+  it('counts two cats in one check as one visit of a cat: it says cat, never which cat', async () => {
+    check().mockImplementation(async () => answer([cat(), cat()]));
+    await watching();
+    await seconds(1);
+    expect(useAnimalAlertStore.getState().detectionHistory).toHaveLength(1);
+    expect(notifications()).toHaveLength(1);
+  });
+
+  it('starts new visits when the watch starts again', async () => {
+    check().mockImplementation(async () => answer([cat()]));
+    await watching();
+    await seconds(1);
+    await act(async () => useAnimalAlertStore.getState().setMonitoring(false));
+    await act(async () => useAnimalAlertStore.getState().setMonitoring(true));
+    await seconds(1);
+    expect(useAnimalAlertStore.getState().detectionHistory).toHaveLength(2);
+  });
+
+  it('lists each visit with the time it came into view and, past a minute, how long it stayed', async () => {
+    const start = Date.now();
+    useAnimalAlertStore.setState({
+      detectionHistory: [{
+        ...cat(), timestamp: start - 4 * 60_000, lastSeen: start, acknowledged: false, notes: '', exported: false,
+      }],
+    });
+    render(<WildlifePage />);
+    await act(async () => {});
+    const visits = within(screen.getByRole('heading', { name: 'Recent visits' }).parentElement!);
+    expect(visits.getByText(/^Came into view at /)).toBeTruthy();
+    expect(visits.getByText('About 4 minutes')).toBeTruthy();
+    expect(visits.getByText('Cat').parentElement?.textContent ?? '').not.toMatch(barredWording);
+  });
+});
+
+describe('what the page names', () => {
+  it('names only the kinds the model knows beside its switches, one switch a size', async () => {
+    render(<WildlifePage />);
+    await act(async () => {});
+    const switches = ['Large animals', 'Medium animals', 'Small animals'].map((name) =>
+      screen.getAllByRole('button').find((button) => button.textContent?.startsWith(name)));
+    expect(switches.map((button) => button?.textContent)).toEqual([
+      'Large animalsHorse, cow, elephant, bear, zebra and giraffe',
+      'Medium animalsDog and sheep',
+      'Small animalsCat and bird',
+    ]);
+    expect(document.body.textContent).not.toMatch(/deer|coyote|wolves|rodent|rabbit|squirrel/i);
+  });
+
+  it('says the model\'s state in words, with no "AI:" badge', async () => {
+    render(<WildlifePage />);
+    await act(async () => {});
+    expect(screen.getByText('Model saved')).toBeTruthy();
+    expect(document.body.textContent).not.toMatch(/AI:/);
+    expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('Animals');
+  });
+
+  it('switching medium animals off keeps a dog from being saved or sounding', async () => {
+    check().mockImplementation(async () => answer([{ ...cat(), type: 'dog', displayName: 'Dog', sizeCategory: 'medium' }]));
+    await watching();
+    fireEvent.click(screen.getAllByRole('button').find((button) => button.textContent?.startsWith('Medium animals'))!);
+    expect(useAnimalAlertStore.getState().settings.mediumAnimalAlertEnabled).toBe(false);
+    await seconds(2);
+    expect(useAnimalAlertStore.getState().detectionHistory).toHaveLength(0);
+    expect(notifications()).toHaveLength(0);
+  });
+});
+
+describe('every control a keyboard reaches, and the settings sheet', () => {
+  it('holds only native controls, none of them taken out of the tab order', async () => {
+    render(<WildlifePage />);
+    await act(async () => {});
+    const controls = Array.from(document.querySelectorAll<HTMLElement>('main button, main a[href], main input, main select, header button, header a[href]'))
+      .filter((control) => !(control as HTMLButtonElement).disabled);
+    expect(controls.length).toBeGreaterThan(3);
+    // The switches, Settings and Start Monitoring among them.
+    const names = controls.map((control) => control.textContent?.trim() ?? '');
+    for (const name of ['Settings', 'Start Monitoring']) expect([name, names.includes(name)]).toEqual([name, true]);
+    for (const name of ['Large animals', 'Medium animals', 'Small animals']) expect([name, names.some((one) => one.startsWith(name))]).toEqual([name, true]);
+    for (const control of controls) {
+      expect(control.getAttribute('tabindex')).not.toBe('-1');
+      control.focus();
+      expect(document.activeElement).toBe(control);
+    }
+    expect(document.querySelectorAll('main [onclick], main div[role="button"]')).toHaveLength(0);
+  });
+
+  const settingsKey = () => screen.getByRole('button', { name: 'Settings' });
+  const sheet = () => screen.queryByRole('dialog', { name: 'Animals settings' });
+
+  it('opens as a dialog named by its heading, with the focus on its close key and no danger setting', async () => {
+    render(<WildlifePage />);
+    await act(async () => {});
+    expect(settingsKey().getAttribute('aria-expanded')).toBe('false');
+    fireEvent.click(settingsKey());
+    expect(sheet()).not.toBeNull();
+    expect(settingsKey().getAttribute('aria-expanded')).toBe('true');
+    expect(sheet()?.getAttribute('aria-modal')).toBe('true');
+    expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Close settings' }));
+    expect(sheet()?.textContent).not.toMatch(/Danger|Caution/);
+  });
+
+  it('closes on Escape and gives the focus back to Settings', async () => {
+    render(<WildlifePage />);
+    await act(async () => {});
+    fireEvent.click(settingsKey());
+    fireEvent.keyDown(document, { key: 'Escape' });
+    expect(sheet()).toBeNull();
+    expect(document.activeElement).toBe(settingsKey());
+  });
+
+  it('closes on a press outside it, and stays open on a press inside it', async () => {
+    render(<WildlifePage />);
+    await act(async () => {});
+    fireEvent.click(settingsKey());
+    fireEvent.click(screen.getByRole('heading', { name: 'Animals settings' }));
+    expect(sheet()).not.toBeNull();
+    fireEvent.click(screen.getByTestId('animals-settings-backdrop'));
+    expect(sheet()).toBeNull();
+    expect(document.activeElement).toBe(settingsKey());
+  });
+
+  it('closes on its close key, a 44 px button named "Close settings"', async () => {
+    render(<WildlifePage />);
+    await act(async () => {});
+    fireEvent.click(settingsKey());
+    const close = screen.getByRole('button', { name: 'Close settings' });
+    expect(close.className).toMatch(/min-h-\[44px\]/);
+    expect(close.className).toMatch(/min-w-\[44px\]/);
+    fireEvent.click(close);
+    expect(sheet()).toBeNull();
+    expect(document.activeElement).toBe(settingsKey());
+  });
+});

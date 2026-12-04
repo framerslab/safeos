@@ -119,7 +119,15 @@ const WATCHING_CARD_ALT = 'The kitten clip in SafeOS’s camera picture: a pale 
 const card = (slug: UseSlug, alt: string): UseSocialCard => ({ src: `/uses/${slug}-card.jpg`, alt });
 const FREE_ANSWER = 'Yes. safeos.sh needs no account and has no paid plan, and its code is MIT-licensed.';
 
-/** The four lines on pointing a camera outside: the lost pet and wildlife pages carry them under the steps. */
+/**
+ * The feeding station page's two lines about the usual visitors at a bowl the
+ * model has no name for. Each names them only to say the model cannot (the
+ * test of the public pages lets these two lines, and no other, name them).
+ */
+export const NO_NAME_AT_THE_BOWL = 'A raccoon, an opossum or a skunk has no name in the model.';
+export const NO_NAME_QUESTION = 'Will it name a raccoon or an opossum that eats the food?';
+
+/** The four lines on pointing a camera outside: the lost pet, feeding station and wildlife pages carry them under the steps. */
 export const OUTSIDE_TITLE = 'Pointing it outside';
 export const OUTSIDE_LINES: readonly string[] = [
   'Aim at your own property and the street in front of it, never into another home’s windows or doors, a neighbour’s yard, patio or pool, or anywhere people undress or expect privacy.',
@@ -136,13 +144,13 @@ export const CLOSING_LINE: Words = ['No account and no paid plan. The browser as
 export const USES_PAGE = {
   title: 'Uses for an old phone, tablet or laptop',
   description:
-    'Free motion and sound alerts from an old phone, tablet or laptop: for a baby’s nap, a pet while you are out, an elderly parent, a lost pet or wildlife.',
+    'Free alerts from an old phone, tablet or laptop: for a baby’s nap, a pet while you are out, an elderly parent, a lost pet, strays at a bowl or wildlife.',
   h1: 'Uses for an old phone, tablet or laptop with SafeOS',
-  lead: 'SafeOS turns an old phone, tablet or laptop into a camera that sounds motion and sound alerts in its browser, free. Each use below has its own page: what it does for that use, how to set it up and what it cannot do.',
+  lead: 'SafeOS turns an old phone, tablet or laptop into a camera that sounds an alert in its browser, free: on motion and sound, on a possible sighting of your lost pet, or when it names one of ten kinds of animal. Each use below has its own page: what it does for that use, how to set it up and what it cannot do.',
   /** The picture of a shared link to /uses/: the three use pages' camera pictures side by side, with no words in it. */
   socialCard: {
     src: '/uses/uses-card.jpg',
-    alt: 'The kitten clip three times, side by side: in SafeOS’s camera picture, in Lost and Found’s with a box around a possible sighting, and on the Wildlife page.',
+    alt: 'The kitten clip three times, side by side: in SafeOS’s camera picture, in Lost and Found’s with a box around a possible sighting, and on the Animals page.',
   } satisfies UseSocialCard,
 };
 
@@ -450,14 +458,92 @@ function pageWords(slug: UseSlug): UsePageWords {
         socialCard: card('lost-pet', 'The kitten clip in Lost and Found’s camera picture, with a box around a possible sighting.'),
       };
 
+    case 'feeding-station':
+      return {
+        title: 'Use an old phone as a feeding station camera for stray cats',
+        description: `An old phone at a feeding station for stray cats names each cat or dog that comes, among ${N.animals} kinds of animal, and keeps one entry a visit with its time.`,
+        h1: 'Use an old phone as a feeding station camera for stray cats',
+        lead: [
+          'To watch a feeding station for stray cats, prop an old phone, tablet or laptop where it sees the bowl and keep it plugged in. SafeOS names the kind of each animal that comes, cat and dog among ',
+          N.animals,
+          ' kinds, and keeps one entry a visit in your browser: the time it came, how long it stayed and its picture, unless you turn that off.',
+        ],
+        limit: ['It says cat, never which cat: tell your cats apart by the pictures. ', NO_NAME_AT_THE_BOWL],
+        stepsTitle: 'How to set up an old phone at a feeding station',
+        steps: [
+          {
+            head: ['Choose a spot that sees the bowl.'],
+            body: ['On your own porch or yard, close enough that a cat fills part of the picture, with light at feeding time.'],
+          },
+          {
+            head: ['Plug in the device and open safeos.sh.'],
+            body: ['Press ', setupLabel, '. The dashboard opens, set to ', wayName, '.'],
+          },
+          { head: pressStart, body: ['SafeOS saves An empty place as what it watches, then opens ', wayName, '.'] },
+          { head: ['Press Download detection model.'], body: ['It downloads ', N.modelMb, ' MB from Google’s storage once, then runs with no connection.'] },
+          {
+            head: ['Press Start Monitoring.'],
+            body: ['Each visit is kept in this browser with its time and how long it stayed, up to ', N.maxWildlife, ' by default, and its picture while Keep alert pictures is on.'],
+          },
+        ],
+        outside: true,
+        limits: [
+          ['It knows ', N.animals, ' kinds of animal: ', listOf(N.animalNames), '.'],
+          ['It says cat, never which cat.'],
+          ['It sees only where there is light enough for the camera.'],
+          ['The alert sounds on the device that watches. It sends no email or text.'],
+        ],
+        questionsTitle: 'Questions about a feeding station',
+        questions: [
+          {
+            question: 'Will it tell me which cat came?',
+            answer: ['No. It says cat. Each visit keeps its picture while Keep alert pictures is on, so you can tell your cats apart yourself.'],
+          },
+          {
+            question: NO_NAME_QUESTION,
+            answer: ['No. The model has no name for them. Another animal may be marked as a cat or a dog, or not at all.'],
+          },
+          { question: 'Does it work at night?', answer: ['Only where there is light enough for the camera. A porch light over the bowl helps.'] },
+          {
+            question: 'Can I check it from my own phone somewhere else?',
+            answer: ['No. On safeos.sh the alert sounds on the device that watches, and it sends no email or text.'],
+          },
+          {
+            question: 'What does it keep?',
+            answer: ['Each visit with its time and how long it stayed, up to ', N.maxWildlife, ' by default, in this browser, and its picture while Keep alert pictures is on.'],
+          },
+          { question: 'Is it free?', answer: [FREE_ANSWER] },
+        ],
+        still: {
+          src: '/uses/wildlife-sighting.jpg',
+          width: 798,
+          height: 388,
+          alt: 'The Animals page’s camera picture of the kitten clip: a pale kitten sitting on a grey carpet.',
+          caption: 'The kitten clip in the Animals page’s camera picture, while it watches.',
+        },
+        socialCard: card('feeding-station', 'The Animals page’s camera picture of the kitten clip: a pale kitten sitting on a grey carpet.'),
+        more: [
+          { text: 'The object-detection model in your browser', href: '/how-it-works/#models' },
+          { text: 'An old phone to watch the door for a lost cat or dog', href: registered('lost-pet').path },
+          { text: 'An old phone as a backyard wildlife camera', href: registered('wildlife').path },
+          FAQ,
+        ],
+        card: [
+          [
+            'Point a phone at the bowl. It names the kind of each animal that comes to eat, cat or dog among ', N.animals,
+            ', and keeps one entry a visit, with its picture unless you turn that off.',
+          ],
+        ],
+      };
+
     default:
       return {
         title: 'Use an old phone as a backyard wildlife camera',
-        description: `Use an old phone, tablet or laptop as a backyard wildlife camera: SafeOS spots ${N.animals} kinds of animal, birds among them, and can keep each sighting’s picture.`,
+        description: `Use an old phone, tablet or laptop as a backyard wildlife camera: SafeOS names ${N.animals} kinds of animal, birds among them, and keeps one entry a visit.`,
         h1: 'Use an old phone as a backyard wildlife camera',
         lead: [
-          'To use an old phone, tablet or laptop as a backyard wildlife camera, point it at a feeder or a path. SafeOS’s Wildlife page uses an object-detection model to spot ', N.animals,
-          ' kinds of animal, birds, cats and dogs among them, and keeps each sighting’s picture in your browser unless you turn that off.',
+          'To use an old phone, tablet or laptop as a backyard wildlife camera, point it at a feeder or a path. SafeOS’s Animals page uses an object-detection model to name ', N.animals,
+          ' kinds of animal, birds, cats and dogs among them, and keeps one entry a visit with its picture in your browser unless you turn that off.',
         ],
         limit: ['It names only those ', N.animals, '. Another animal may be marked as a cat or a dog, or not at all.'],
         stepsTitle: 'How to set up an old phone as a backyard wildlife camera',
@@ -468,11 +554,14 @@ function pageWords(slug: UseSlug): UsePageWords {
           },
           {
             head: ['Plug in the device and open safeos.sh.'],
-            body: ['Press ', setupLabel, '. The dashboard opens, set to Wildlife.'],
+            body: ['Press ', setupLabel, '. The dashboard opens, set to ', wayName, '.'],
           },
-          { head: pressStart, body: ['SafeOS saves An empty place as what it watches, then opens Wildlife.'] },
+          { head: pressStart, body: ['SafeOS saves An empty place as what it watches, then opens ', wayName, '.'] },
           { head: ['Press Download detection model.'], body: ['It downloads ', N.modelMb, ' MB from Google’s storage, then runs with no connection.'] },
-          { head: ['Press Start Monitoring.'], body: ['Each sighting is saved in this browser, up to ', N.maxWildlife, ' by default, with its picture while Keep alert pictures is on.'] },
+          {
+            head: ['Press Start Monitoring.'],
+            body: ['Each visit is kept in this browser with its time and how long it stayed, up to ', N.maxWildlife, ' by default, and its picture while Keep alert pictures is on.'],
+          },
         ],
         outside: true,
         limits: [
@@ -495,7 +584,7 @@ function pageWords(slug: UseSlug): UsePageWords {
             ],
           },
           { question: 'Does it tell which bird it is?', answer: ['No. It says bird.'] },
-          { question: 'What does it keep?', answer: ['Each sighting with its time, up to ', N.maxWildlife, ' by default, in this browser, and its picture while Keep alert pictures is on.'] },
+          { question: 'What does it keep?', answer: ['Each visit with its time and how long it stayed, up to ', N.maxWildlife, ' by default, in this browser, and its picture while Keep alert pictures is on.'] },
           {
             question: 'What does it download?',
             answer: ['An ', N.modelMb, ' MB object-detection model from Google’s storage, once you press Download detection model. After that it runs with no connection.'],
@@ -506,20 +595,20 @@ function pageWords(slug: UseSlug): UsePageWords {
           src: '/uses/wildlife-sighting.jpg',
           width: 798,
           height: 388,
-          alt: 'The Wildlife page’s camera picture of the kitten clip: a pale kitten sitting on a grey carpet.',
-          caption: 'The kitten clip in the Wildlife page’s camera picture, while it watches.',
+          alt: 'The Animals page’s camera picture of the kitten clip: a pale kitten sitting on a grey carpet.',
+          caption: 'The kitten clip in the Animals page’s camera picture, while it watches.',
         },
-        socialCard: card('wildlife', 'The Wildlife page’s camera picture of the kitten clip: a pale kitten sitting on a grey carpet.'),
+        socialCard: card('wildlife', 'The Animals page’s camera picture of the kitten clip: a pale kitten sitting on a grey carpet.'),
         more: [
           { text: 'The object-detection model in your browser', href: '/how-it-works/#models' },
           { text: 'Object detection in the browser: COCO-SSD on TensorFlow.js', href: '/blog/object-detection-in-the-browser/' },
-          { text: 'An old phone to watch the door for a lost cat or dog', href: registered('lost-pet').path },
+          { text: 'An old phone at a feeding station for stray cats', href: registered('feeding-station').path },
           FAQ,
         ],
         card: [
           [
-            'The Wildlife page uses an object-detection model to spot ', N.animals,
-            ' kinds of animal, birds, cats and dogs among them. It keeps each sighting’s picture in your browser unless you turn that off.',
+            'Point a phone at a feeder or the yard. The Animals page names birds, cats and dogs among ', N.animals,
+            ' kinds of animal and keeps one entry a visit, with its picture unless you turn that off.',
           ],
         ],
       };

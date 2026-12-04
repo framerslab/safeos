@@ -101,7 +101,7 @@ it.each([
   ['/setup/?next=monitor', 'wildlife', 'A pet', MOTION],
   ['/setup/?next=lost-found', null, null, LOST_FOUND],
   ['/setup/?next=security', null, null, 'Start watching uses People.'],
-  ['/setup/?next=wildlife', null, null, 'Start watching uses Wildlife.'],
+  ['/setup/?next=wildlife', null, null, 'Start watching uses Animals.'],
 ] as const)(
   'a first setup from %s (the dashboard last on %s) ends on the dashboard, whose start uses the way it came for',
   async (address, before, answer, line) => {
@@ -121,7 +121,7 @@ it.each([
   ['/setup/?next=monitor', 'wildlife', MOTION],
   ['/setup/?next=lost-found', 'monitor', LOST_FOUND],
   ['/setup/?next=security', null, 'Start watching uses People.'],
-  ['/setup/?next=wildlife', 'security', 'Start watching uses Wildlife.'],
+  ['/setup/?next=wildlife', 'security', 'Start watching uses Animals.'],
 ] as const)(
   'a device whose setup is done, sent to %s (the dashboard last on %s), is sent on to the dashboard, whose start uses the way it came for',
   async (address, before, line) => {
@@ -151,7 +151,7 @@ it("keeps the pet Lost and Found last watched when a device whose setup is done 
 it.each([
   ['/setup/?next=monitor', MOTION],
   ['/setup/?next=security', 'Start watching uses People.'],
-  ['/setup/?next=wildlife', 'Start watching uses Wildlife.'],
+  ['/setup/?next=wildlife', 'Start watching uses Animals.'],
   ['/setup/?next=lost-found', LOST_FOUND],
 ] as const)(
   'a device whose setup answer is A lost pet, sent to %s, is sent on to the dashboard, whose start uses the way the address names',

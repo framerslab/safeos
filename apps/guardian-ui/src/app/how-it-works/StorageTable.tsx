@@ -41,9 +41,9 @@ const ROWS: Kept[] = [
     howLong: `People keeps ${N.maxPeoplePictures} alerts; pets until you remove them`,
   },
   {
-    what: 'Your settings, Wildlife’s sightings with their pictures, your yes to the model download',
+    what: 'Your settings, the Animals page’s visits with their pictures, your yes to the model download',
     where: 'localStorage',
-    howLong: `Wildlife keeps ${N.maxWildlife} sightings, their pictures as long as alert pictures; the rest until you change them`,
+    howLong: `The Animals page keeps ${N.maxWildlife} visits, their pictures as long as alert pictures; the rest until you change them`,
   },
   {
     what: 'An alert sound you added',

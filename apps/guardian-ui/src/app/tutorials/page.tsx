@@ -57,7 +57,7 @@ const TUTORIALS: TutorialSection[] = [
     steps: [
       {
         title: 'Welcome to SafeOS Guardian',
-        content: `SafeOS Guardian is a browser-based monitoring system that helps you watch over loved ones, pets, and property. Monitoring runs in your browser. Nothing is uploaded unless you connect a server you run yourself; Security and Wildlife download their detection model from Google model storage after you agree.`,
+        content: `SafeOS Guardian is a browser-based monitoring system that helps you watch over loved ones, pets, and property. Monitoring runs in your browser. Nothing is uploaded unless you connect a server you run yourself; People and Animals download their detection model from Google model storage after you agree.`,
         tips: [
           'Needs a browser with camera access and IndexedDB: current Chrome, Edge, Firefox and Safari have both',
           'Ensure camera and microphone permissions are granted',
@@ -270,15 +270,15 @@ const TUTORIALS: TutorialSection[] = [
   },
   {
     id: 'wildlife',
-    title: 'Wildlife Detection',
+    title: 'Animals',
     icon: <IconWildlife size={20} className="text-emerald-400" />,
-    description: 'Alerts on ten kinds of animal; a sighting keeps its picture while Keep alert pictures is on.',
+    description: 'Names ten kinds of animal and keeps one entry a visit, with its picture while Keep alert pictures is on.',
     steps: [
       {
-        title: 'Wildlife Detection Overview',
-        content: `Wildlife detection runs the COCO-SSD model in your browser. It knows ten kinds of animal: dogs, cats, birds, horses, sheep, cows, elephants, bears, zebras and giraffes. Each is given a size: small, medium or large.`,
+        title: 'What the Animals page names',
+        content: `The Animals page runs the COCO-SSD model in your browser. It knows ten kinds of animal: dogs, cats, birds, horses, sheep, cows, elephants, bears, zebras and giraffes. Each is given a size: small, medium or large.`,
         tips: [
-          'It finds only those ten kinds of animal',
+          'It names only those ten kinds of animal',
           'A larger animal can start it from further away',
           'Good light helps',
         ],
@@ -534,7 +534,7 @@ export default function TutorialsPage() {
             <div>
               <h3 className="type-entry text-emerald-400 mb-1">Does it work offline?</h3>
               <p className="type-body text-slate-400">
-                Yes, once the app has installed while online. Security and Wildlife also need their detection model downloaded and saved first.
+                Yes, once the app has installed while online. People and Animals also need their detection model downloaded and saved first.
               </p>
             </div>
             <div>

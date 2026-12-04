@@ -11,13 +11,14 @@
  * @module app/page
  */
 import type { Metadata } from 'next';
+import Link from 'next/link';
 import { HomeRuns } from '@/components/home/HomeRuns';
 import { HomePosterSave } from '@/components/home/HomePosterSave';
 import { HomeDetection } from '@/components/home/HomeDetection';
 import { HomeStart } from '@/components/home/HomeStart';
 import { HomeUses, HomeHow, HomeFree, HomeClosing } from '@/components/home/HomeSections';
 import { Brand, HomeLockup } from '@/components/home/Brand';
-import { HOME_DESCRIPTION, HOME_HEADLINE, HOME_LEAD, HOME_TITLE, SITE_NAME, pageMetadata, socialImage } from '@/lib/page-metadata';
+import { HOME_DESCRIPTION, HOME_HEADLINE, HOME_JOBS, HOME_LEAD, HOME_TITLE, SITE_NAME, pageMetadata, socialImage } from '@/lib/page-metadata';
 import { COCO_ANIMAL_CLASSES } from '@/lib/animal-kinds';
 import { MAX_PET_PHOTOS, MIN_PET_PHOTOS } from '@/lib/pet-photo-limits';
 import { STILLNESS_ALERT_MAX_MINUTES, STILLNESS_ALERT_MIN_MINUTES } from '@/lib/stillness-bounds';
@@ -74,9 +75,9 @@ function structuredData() {
       'Motion and loud-sound alerts from the camera and microphone of a phone, tablet or laptop, or a USB webcam',
       `Stillness alerts after a time you set, from ${STILLNESS_ALERT_MIN_MINUTES} to ${STILLNESS_ALERT_MAX_MINUTES} minutes`,
       'People: an alert when someone comes into view, from an object-detection model that runs in the browser',
-      `Wildlife: an alert for ${COCO_ANIMAL_CLASSES.length} kinds of animal: ${ANIMALS}`,
+      `Animals: names ${COCO_ANIMAL_CLASSES.length} kinds of animal (${ANIMALS}) and keeps one entry a visit`,
       'An alert sound, a notification if the browser allows it and a History entry on the device that watches',
-      'Motion and sound and Lost and Found with no connection once the browser has saved the app; People and Wildlife once their model is saved',
+      'Motion and sound and Lost and Found with no connection once the browser has saved the app; People and Animals once their model is saved',
     ],
     offers: {
       '@type': 'Offer',
@@ -146,6 +147,18 @@ export default function HomePage() {
             </h1>
             <p className="home-lead">{HOME_LEAD}</p>
           </div>
+
+          {/* The jobs, each a link to its use's page: under the lead on a wide screen, under the
+              start key and the safety line on a phone and a tablet, so the key stays on the first screen. */}
+          <ul className="home-jobs" aria-label="What people watch for with it">
+            {HOME_JOBS.map(({ words, href, job }) => (
+              <li key={job}>
+                <Link className="home-jobs__link" href={href}>
+                  {words}
+                </Link>
+              </li>
+            ))}
+          </ul>
 
           <div className="home-first__start">
             <HomeStart />

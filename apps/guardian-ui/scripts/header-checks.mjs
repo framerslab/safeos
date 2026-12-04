@@ -147,15 +147,15 @@ export async function checkHeaders(browser, baseUrl) {
       });
 
       for (const width of [320, 1024, 1280]) {
-        await walk('/wildlife/', width, 'Wildlife sighting', async () => {
+        await walk('/wildlife/', width, 'Animals visit', async () => {
           await page.evaluate(() => localStorage.setItem('safeos-animal-alerts', JSON.stringify({ version: 0, state: {
             detectionHistory: [{
               id: 'bear-1', type: 'bear', displayName: 'Bear', confidence: 0.82, sizeCategory: 'large', dangerLevel: 'extreme',
-              bbox: [0, 0, 40, 40], timestamp: Date.now(), acknowledged: false,
+              bbox: [0, 0, 40, 40], timestamp: Date.now() - 5 * 60_000, lastSeen: Date.now(), acknowledged: false,
             }],
           } })));
           await page.reload({ waitUntil: 'domcontentloaded' });
-          await page.getByText('EXTREME DANGER', { exact: true }).waitFor();
+          await page.getByText('About 5 minutes', { exact: true }).waitFor();
           const lines = await page.evaluate(() => {
             const read = (words) => {
               const node = [...document.querySelectorAll('main div')].find((one) => one.childElementCount === 0 && one.textContent.trim() === words);
@@ -164,10 +164,11 @@ export async function checkHeaders(browser, baseUrl) {
               range.selectNodeContents(node);
               return new Set([...range.getClientRects()].map((box) => Math.round(box.top))).size;
             };
-            return { name: read('Bear'), badge: read('EXTREME DANGER') };
+            return { name: read('Bear'), length: read('About 5 minutes'), danger: /danger|high risk|caution/i.test(document.querySelector('main')?.textContent ?? '') };
           });
-          check(lines.name === 1, `Wildlife, ${width} px, ${look}: "Bear" is broken over ${lines.name} lines`);
-          check(lines.badge !== null && lines.badge <= 2, `Wildlife, ${width} px, ${look}: "EXTREME DANGER" is broken over ${lines.badge} lines`);
+          check(lines.name === 1, `Animals, ${width} px, ${look}: "Bear" is broken over ${lines.name} lines`);
+          check(lines.length === 1, `Animals, ${width} px, ${look}: "About 5 minutes" is broken over ${lines.length} lines`);
+          check(!lines.danger, `Animals, ${width} px, ${look}: the page rates the bear's danger`);
           await page.evaluate(() => localStorage.removeItem('safeos-animal-alerts'));
         });
       }

@@ -68,6 +68,12 @@ export interface DetectionHistoryEntry extends AnimalDetection {
   acknowledged: boolean;
   notes: string;
   exported: boolean;
+  /**
+   * The last time, in ms, the check named this kind during the visit the
+   * entry stands for; absent until it names it again. One entry stands for
+   * one visit (lib/animal-visits), and its timestamp is the visit's start.
+   */
+  lastSeen?: number;
 }
 
 export interface AnimalAlertState {
@@ -97,6 +103,8 @@ export interface AnimalAlertState {
   addDetection: (detection: AnimalDetection) => void;
   addDetections: (detections: AnimalDetection[]) => void;
   clearCurrentDetections: () => void;
+  /** Moves each named visit's last sighting on to the time given, in every tab; an earlier time changes nothing. */
+  extendVisits: (updates: { id: string; at: number }[]) => void;
   
   acknowledgeDetection: (id: string) => void;
   acknowledgeDetections: (ids: string[]) => void;
@@ -298,6 +306,21 @@ export const useAnimalAlertStore = create<AnimalAlertState>()<[['zustand/persist
 
       clearCurrentDetections: () => set({ currentDetections: [] }),
 
+      extendVisits: (updates) => {
+        if (updates.length === 0) return;
+        const until = new Map(updates.map(({ id, at }) => [id, at]));
+        let moved = false;
+        const list = withStored(get().detectionHistory).map((d) => {
+          const at = until.get(d.id);
+          if (at === undefined || at <= (d.lastSeen ?? d.timestamp)) return d;
+          moved = true;
+          return { ...d, lastSeen: at };
+        });
+        if (!moved) return;
+        set({ detectionHistory: list });
+        alertsChanged();
+      },
+
       // History actions
       acknowledgeDetection: (id) => {
         set((state) => ({
@@ -494,17 +517,9 @@ export function shouldAlert(
     return false;
   }
   
-  // Check danger-based settings
-  const isDangerous = detection.dangerLevel === 'high' || detection.dangerLevel === 'extreme';
-  const isCaution = detection.dangerLevel === 'medium';
-  
-  if (isDangerous && !settings.dangerAlertEnabled) {
-    return false;
-  }
-  if (isCaution && !settings.cautionAlertEnabled) {
-    return false;
-  }
-  
+  // No setting reads a danger level: nothing rates how dangerous an animal
+  // is, and a danger switch an earlier version saved has no control left to
+  // turn it back on.
   return true;
 }
 

@@ -159,7 +159,7 @@ export default function IntegrationsIndexPage() {
         <div className="mt-8 p-4 bg-slate-800/30 border border-slate-700/40 rounded-xl type-body text-slate-300">
           <p>
             The motion and sound checks, Lost and Found&apos;s comparison and, on People and
-            Wildlife, the object-detection model run in your browser with no integration at all.{' '}
+            Animals, the object-detection model run in your browser with no integration at all.{' '}
             <Link href="/how-it-works/" className="text-emerald-300 underline-offset-2 hover:underline">
               How it works
             </Link>{' '}

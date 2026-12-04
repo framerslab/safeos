@@ -17,20 +17,20 @@ import { USES, USES_PATH } from './uses';
  * to the UTC day of the commit (tests/sitemap-articles.test.ts reads the
  * history).
  */
-export const USES_LAST_CHANGED = '2026-12-03';
+export const USES_LAST_CHANGED = '2026-12-04';
 
 export const PAGE_LAST_CHANGED: Record<string, string> = {
   ...Object.fromEntries([USES_PATH, ...USES.map(({ path }) => path)].map((path) => [path.replace(/\/$/, ''), USES_LAST_CHANGED])),
-  '/': '2026-12-03',
-  '/how-it-works': '2026-12-02',
-  '/about': '2026-12-02',
-  '/faq': '2026-12-03',
-  '/help': '2026-12-03',
-  '/tutorials': '2026-12-03',
+  '/': '2026-12-04',
+  '/how-it-works': '2026-12-04',
+  '/about': '2026-12-04',
+  '/faq': '2026-12-04',
+  '/help': '2026-12-04',
+  '/tutorials': '2026-12-04',
   '/blog': '2026-12-02',
-  '/privacy': '2026-12-02',
+  '/privacy': '2026-12-04',
   '/terms': '2026-11-13',
-  '/help/integrations': '2026-12-02',
+  '/help/integrations': '2026-12-04',
   '/help/integrations/telegram': '2026-11-13',
   '/help/integrations/push': '2026-12-02',
   '/help/integrations/twilio': '2026-11-13',

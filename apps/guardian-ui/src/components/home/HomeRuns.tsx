@@ -3,9 +3,7 @@
 import Link from 'next/link';
 import { useEffect, useRef, useState, type CSSProperties } from 'react';
 import { HOME_RUN_SIZE, mediaPath, runAlt, type HomeRun, type RunId, type RunLook } from '@/lib/home-runs';
-import { COCO_ANIMAL_CLASSES } from '@/lib/animal-kinds';
 import { startHref } from '@/lib/app-routes';
-import { Num } from '@/components/visitor/Num';
 
 type Intent = 'auto' | 'play' | 'pause';
 type Connection = EventTarget & { effectiveType?: string; saveData?: boolean };
@@ -22,6 +20,12 @@ const failedMessage = 'This recording did not load. Its picture shows the moment
 const calls: Partial<Record<RunId, { href: string; words: string }>> = {
   'lost-found': { href: startHref('lost-found'), words: 'Watch for your lost pet' },
   watching: { href: startHref('monitor'), words: 'Start watching' },
+};
+
+// The limit beside a run's claim, after its caption: Lost and Found compares
+// colours, so it does best where the camera sees them.
+const notes: Partial<Record<RunId, string>> = {
+  'lost-found': 'It works best in daylight.',
 };
 
 function useRunEnvironment() {
@@ -230,7 +234,10 @@ function RunPlayer({ run, environment }: { run: HomeRun; environment?: Environme
         <p className="home-run__title" id={titleId}>{title}</p>
         {call && <Link href={call.href} className="home-run__call">{call.words}</Link>}
       </div>
-      <p className="home-run__caption" data-run-caption>{run.description}</p>
+      <p className="home-run__caption">
+        <span data-run-caption>{run.description}</span>
+        {notes[run.id] && <>{' '}<span data-run-note>{notes[run.id]}</span></>}
+      </p>
       <div className="home-run__status" role="status">
         {status && <>{failed && <Trouble />}<span>{status}</span></>}
       </div>
@@ -244,8 +251,7 @@ function RunPlayer({ run, environment }: { run: HomeRun; environment?: Environme
 
 // Both runs at once, in the manifest's order: Lost and Found, then Watching.
 // From 768 px they stand side by side; under it they stack. Each has its own
-// key and plays by itself, and the line on People and Wildlife sits once
-// under both.
+// key and plays by itself.
 export function HomeRuns({ runs }: { runs: HomeRun[] }) {
   const environment = useRunEnvironment();
   return (
@@ -253,10 +259,6 @@ export function HomeRuns({ runs }: { runs: HomeRun[] }) {
       <div className="home-runs__pair">
         {runs.map((run) => <RunPlayer key={run.id} run={run} environment={environment} />)}
       </div>
-      <p className="home-run__people" data-run-note>
-        To get an alert when a person or one of <Num>{COCO_ANIMAL_CLASSES.length}</Num> kinds of animal comes into view,{' '}
-        <Link href={startHref('security')}>set up People</Link> or <Link href={startHref('wildlife')}>Wildlife</Link>.
-      </p>
     </section>
   );
 }

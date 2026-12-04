@@ -9,6 +9,8 @@
  * @module lib/app-routes
  */
 
+import { COCO_ANIMAL_CLASSES } from './animal-kinds';
+
 export type WayId = 'monitor' | 'lost-found' | 'security' | 'wildlife';
 
 export interface Way {
@@ -25,7 +27,9 @@ export const WAYS: readonly Way[] = [
   { id: 'monitor', href: '/monitor/', name: 'Motion and sound', line: 'Alerts on movement or sound.' },
   { id: 'lost-found', href: '/lost-found/', name: 'Lost and Found', line: 'Watches for your pet’s colours.' },
   { id: 'security', href: '/security/', name: 'People', line: 'Alerts when someone is in view.' },
-  { id: 'wildlife', href: '/wildlife/', name: 'Wildlife', line: 'Alerts when an animal is in view.' },
+  // Animals: six of the ten kinds the model names are pets and farm animals, so the way is named for
+  // all of them; its address stays /wildlife/.
+  { id: 'wildlife', href: '/wildlife/', name: 'Animals', line: `Names ${COCO_ANIMAL_CLASSES.length} kinds of animal.` },
 ];
 
 export interface Destination {
