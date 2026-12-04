@@ -131,6 +131,7 @@ export interface AnimalAlertState {
   
   getFilteredHistory: () => DetectionHistoryEntry[];
   getLargeAnimalCount: () => number;
+  getMediumAnimalCount: () => number;
   getSmallAnimalCount: () => number;
   getDangerousCount: () => number;
   
@@ -424,6 +425,11 @@ export const useAnimalAlertStore = create<AnimalAlertState>()<[['zustand/persist
       getLargeAnimalCount: () => {
         const { detectionHistory } = get();
         return detectionHistory.filter((d) => d.sizeCategory === 'large').length;
+      },
+
+      getMediumAnimalCount: () => {
+        const { detectionHistory } = get();
+        return detectionHistory.filter((d) => d.sizeCategory === 'medium').length;
       },
 
       getSmallAnimalCount: () => {

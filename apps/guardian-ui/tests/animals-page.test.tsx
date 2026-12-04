@@ -6,9 +6,10 @@
  * visit's last time on and sounds nothing; a minute after the check last named
  * it, the next sighting starts a new visit, which is saved and alerts. The
  * switches name only the kinds the model knows, by size. Every control is a
- * native control a keyboard reaches, and the settings sheet closes on Escape,
- * on a press outside it and on its close key, giving the focus back to
- * Settings.
+ * native control a keyboard reaches (the size switches as switches that say
+ * whether they are on), each visit counts under its size, and the settings
+ * sheet closes on Escape, on a press outside it and on its close key, giving
+ * the focus back to Settings.
  */
 import React from 'react';
 import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react';
@@ -166,14 +167,33 @@ describe('what the page names', () => {
   it('names only the kinds the model knows beside its switches, one switch a size', async () => {
     render(<WildlifePage />);
     await act(async () => {});
-    const switches = ['Large animals', 'Medium animals', 'Small animals'].map((name) =>
-      screen.getAllByRole('button').find((button) => button.textContent?.startsWith(name)));
-    expect(switches.map((button) => button?.textContent)).toEqual([
+    const switches = screen.getAllByRole('switch');
+    expect(switches.map((one) => one.textContent)).toEqual([
       'Large animalsHorse, cow, elephant, bear, zebra and giraffe',
       'Medium animalsDog and sheep',
       'Small animalsCat and bird',
     ]);
+    // Each says whether it is on, and a press turns it off and on again.
+    expect(switches.map((one) => one.getAttribute('aria-checked'))).toEqual(['true', 'true', 'true']);
+    fireEvent.click(switches[0]);
+    expect(switches[0].getAttribute('aria-checked')).toBe('false');
+    expect(useAnimalAlertStore.getState().settings.largeAnimalAlertEnabled).toBe(false);
+    fireEvent.click(switches[0]);
+    expect(switches[0].getAttribute('aria-checked')).toBe('true');
     expect(document.body.textContent).not.toMatch(/deer|coyote|wolves|rodent|rabbit|squirrel/i);
+  });
+
+  it('counts each visit under its size, a dog under Medium animals, with every count in the ink', async () => {
+    check().mockImplementation(async () => answer([{ ...cat(), type: 'dog', displayName: 'Dog', sizeCategory: 'medium' }]));
+    await watching();
+    await seconds(2);
+    const counts = Object.fromEntries(screen.getAllByRole('term').map((term) => [
+      term.textContent?.trim(),
+      term.nextElementSibling?.textContent,
+    ]));
+    expect(counts).toEqual({ 'Large animals': '0', 'Medium animals': '1', 'Small animals': '0', Visits: '1' });
+    // The colour is the card's edge; the number is drawn in the ink, as every word is.
+    for (const value of screen.getAllByRole('definition')) expect((value as HTMLElement).style.color).toBe('');
   });
 
   it('says the model\'s state in words, with no "AI:" badge', async () => {
@@ -187,7 +207,9 @@ describe('what the page names', () => {
   it('switching medium animals off keeps a dog from being saved or sounding', async () => {
     check().mockImplementation(async () => answer([{ ...cat(), type: 'dog', displayName: 'Dog', sizeCategory: 'medium' }]));
     await watching();
-    fireEvent.click(screen.getAllByRole('button').find((button) => button.textContent?.startsWith('Medium animals'))!);
+    const medium = screen.getAllByRole('switch').find((one) => one.textContent?.startsWith('Medium animals'))!;
+    fireEvent.click(medium);
+    expect(medium.getAttribute('aria-checked')).toBe('false');
     expect(useAnimalAlertStore.getState().settings.mediumAnimalAlertEnabled).toBe(false);
     await seconds(2);
     expect(useAnimalAlertStore.getState().detectionHistory).toHaveLength(0);

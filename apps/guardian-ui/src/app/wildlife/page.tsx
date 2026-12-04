@@ -112,14 +112,15 @@ interface StatsCardProps {
   icon?: React.ReactNode;
 }
 
+/** One count, a name and its number in a description list. The colour is the card's edge; the number is in the ink. */
 function StatsCard({ label, value, color, icon }: StatsCardProps) {
   return (
-    <div className={`p-4 rounded-lg border bg-slate-800/50`} style={{ borderColor: color }}>
-      <div className="flex items-center gap-2 mb-1">
+    <div className="p-4 rounded-lg border bg-slate-800/50" style={{ borderColor: color }}>
+      <dt className="flex items-center gap-2 mb-1">
         {icon}
         <span className="type-label text-slate-400">{label}</span>
-      </div>
-      <div className="type-numeral" style={{ color }}>{value}</div>
+      </dt>
+      <dd className="m-0 type-numeral text-white">{value}</dd>
     </div>
   );
 }
@@ -133,12 +134,19 @@ interface AlertToggleProps {
   color: string;
 }
 
+/**
+ * A size switch: the whole card is the switch, named by its words, and says whether it is on. Its
+ * track and knob are the alert pictures' switch, in the look's colours, so it reads at 3:1 or more
+ * on its card in both looks; the card keeps its full ink when off.
+ */
 function AlertToggle({ label, description, enabled, onChange, icon, color }: AlertToggleProps) {
   return (
     <button
       type="button"
-      className={`p-4 rounded-lg border-2 transition-all cursor-pointer ${
-        enabled ? 'bg-slate-800/50' : 'bg-slate-900/30 opacity-60'
+      role="switch"
+      aria-checked={enabled}
+      className={`animal-size-switch p-4 rounded-lg border-2 transition-all cursor-pointer ${
+        enabled ? 'bg-slate-800/50' : 'bg-slate-900/30'
       }`}
       style={{ borderColor: enabled ? color : '#374151' }}
       onClick={() => onChange(!enabled)}
@@ -154,17 +162,9 @@ function AlertToggle({ label, description, enabled, onChange, icon, color }: Ale
           <div className="type-label text-white">{label}</div>
           <div className="type-word text-slate-400">{description}</div>
         </div>
-        <div
-          className={`ml-auto w-12 h-6 shrink-0 rounded-full p-1 transition-colors ${
-            enabled ? 'bg-emerald-500' : 'bg-slate-600'
-          }`}
-        >
-          <div
-            className={`w-4 h-4 rounded-full bg-white transition-transform ${
-              enabled ? 'translate-x-6' : 'translate-x-0'
-            }`}
-          />
-        </div>
+        <span className="ml-auto shrink-0 alert-pictures-switch__track" aria-hidden="true">
+          <span className="alert-pictures-switch__knob" />
+        </span>
       </div>
     </button>
   );
@@ -193,6 +193,7 @@ export default function WildlifePage() {
     acknowledgeDetection,
     updateSettings,
     getLargeAnimalCount,
+    getMediumAnimalCount,
     getSmallAnimalCount,
   } = useAnimalAlertStore();
 
@@ -550,12 +551,18 @@ export default function WildlifePage() {
             </div>
 
             {/* Stats */}
-            <div className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,8rem),1fr))] gap-4">
+            <dl className="m-0 grid grid-cols-[repeat(auto-fit,minmax(min(100%,8rem),1fr))] gap-4">
               <StatsCard
                 label="Large animals"
                 value={getLargeAnimalCount()}
                 color="#f59e0b"
                 icon={<IconBear size={16} className="text-amber-400" />}
+              />
+              <StatsCard
+                label="Medium animals"
+                value={getMediumAnimalCount()}
+                color="#22c55e"
+                icon={<IconPaw size={16} className="text-emerald-400" />}
               />
               <StatsCard
                 label="Small animals"
@@ -569,7 +576,7 @@ export default function WildlifePage() {
                 color="#3b82f6"
                 icon={<IconActivity size={16} className="text-blue-400" />}
               />
-            </div>
+            </dl>
 
             {/* One switch a size, one under another, each naming the kinds of that size the model knows */}
             <div className="grid grid-cols-1 gap-3">
