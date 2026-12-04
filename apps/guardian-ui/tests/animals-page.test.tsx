@@ -136,8 +136,10 @@ describe('one entry a visit', () => {
     await seconds(1);
     await act(async () => useAnimalAlertStore.getState().setMonitoring(false));
     expect(useAnimalAlertStore.getState().detectionHistory).toHaveLength(1);
-    // The stop ended the stand-in camera's tracks: the new watch opens a camera of its own.
+    // The stop ended the stand-in camera's tracks: the new watch opens a camera of its own, and
+    // the browser still allows notifications.
     installCameraBrowser();
+    Object.defineProperty(Notification, 'permission', { configurable: true, value: 'granted' });
     await act(async () => useAnimalAlertStore.getState().setMonitoring(true));
     await seconds(3);
     expect(useAnimalAlertStore.getState().detectionHistory).toHaveLength(2);
