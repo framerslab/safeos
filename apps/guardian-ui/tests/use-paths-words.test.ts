@@ -1,7 +1,7 @@
 /**
  * The words one press after a use page
  *
- * The watch's description of the A baby setting and the Guides page say what
+ * The watch's description of the A baby setting and the guides say what
  * the use pages say: alerts on movement and sound, for a nap while you stay
  * close enough to hear the device, with no score, percentage, danger level,
  * intrusion or tracking.
@@ -11,7 +11,8 @@ import fs from 'fs';
 import path from 'path';
 import { DEFAULT_PRESETS } from '@/stores/settings-store';
 
-const GUIDES = fs.readFileSync(path.join(__dirname, '..', 'src', 'app', 'tutorials', 'page.tsx'), 'utf8');
+// Every guide's words are in the guides registry; each guide's page writes them out.
+const GUIDES = fs.readFileSync(path.join(__dirname, '..', 'src', 'lib', 'guides.ts'), 'utf8');
 const WATCH_PANEL = fs.readFileSync(path.join(__dirname, '..', 'src', 'components', 'monitor', 'InlineSettingsPanel.tsx'), 'utf8');
 
 it("describes the A baby setting as alerts on movement and sound for a nap you stay close to", () => {
@@ -31,7 +32,12 @@ it.each([
   'intrusion',
   'tracking',
   'detected',
-])('the Guides page says nothing of "%s"', (phrase) => {
+  'identified',
+  'recognised',
+  'recognized',
+  'intruder',
+  'threat',
+])('the guides say nothing of "%s"', (phrase) => {
   expect(GUIDES.toLowerCase()).not.toContain(phrase);
 });
 

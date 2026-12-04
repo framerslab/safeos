@@ -12,6 +12,8 @@ import fs from 'fs';
 import os from 'os';
 import path from 'path';
 import sitemap from '@/app/sitemap';
+import { CONTACT_PATH } from '@/lib/contact';
+import { GUIDES, GUIDES_LAST_CHANGED, GUIDES_PATH } from '@/lib/guides';
 import { PAGE_LAST_CHANGED } from '@/lib/page-last-changed';
 import { USES, USES_PATH } from '@/lib/uses';
 import { lastCommitDay as lastDayIn } from './helpers/last-commit-day';
@@ -39,6 +41,24 @@ it('lists How it works, the six posts and the FAQ, each with the day its record 
     expect({ address, recorded: PAGE_LAST_CHANGED[address] }).toEqual({ address, recorded: expect.stringMatching(/^\d{4}-\d{2}-\d{2}$/) });
     expect({ address, lastModified: day(entry?.lastModified) }).toEqual({ address, lastModified: PAGE_LAST_CHANGED[address] });
   }
+});
+
+it('lists /guides/, every guide\'s own page and /contact/, each with its day, and no longer lists /tutorials/', () => {
+  const entries = sitemap();
+  const listed = (page: string) => entries.find((item) => item.url === `${SITE}${page}`);
+  expect(GUIDES.length).toBeGreaterThanOrEqual(11);
+  for (const page of [GUIDES_PATH, ...GUIDES.map(({ path: own }) => own)]) {
+    expect({ page, listed: listed(page) !== undefined }).toEqual({ page, listed: true });
+    expect({ page, lastModified: day(listed(page)?.lastModified) }).toEqual({ page, lastModified: GUIDES_LAST_CHANGED });
+  }
+  expect(GUIDES_LAST_CHANGED).toMatch(/^\d{4}-\d{2}-\d{2}$/);
+  expect({ page: CONTACT_PATH, lastModified: day(listed(CONTACT_PATH)?.lastModified) })
+    .toEqual({ page: CONTACT_PATH, lastModified: PAGE_LAST_CHANGED['/contact'] });
+  // The old address forwards, so the sitemap names the guides' own pages instead.
+  expect(entries.filter((item) => /\/tutorials?\//.test(item.url)).map((item) => item.url)).toEqual([]);
+  // No address is listed twice.
+  const urls = entries.map((item) => item.url);
+  expect(urls.filter((url, at) => urls.indexOf(url) !== at)).toEqual([]);
 });
 
 it('gives every address the day its record gives, never the day of the build', () => {

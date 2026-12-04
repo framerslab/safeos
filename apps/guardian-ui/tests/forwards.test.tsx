@@ -2,13 +2,13 @@
 /**
  * Old addresses that forward
  *
- * Four old addresses keep working as forwards to the page that does their job
- * now: /tutorial to Help, /analytics to History, /profiles to Detection and
- * /donate to About. Each replaces itself with its target, adding no entry to
+ * Five old addresses keep working as forwards to the page that does their job
+ * now: /tutorial to Help, /analytics to History, /profiles to Detection,
+ * /donate to About and /tutorials to the guides' index. Each replaces itself with its target, adding no entry to
  * the history, so Back returns to the page before it, and says in one line,
  * with one link, where the page went. Each asks search engines not to index
  * it and names its target as its address; the three app addresses carry the
- * target's own title, and /donate names About.
+ * target's own title, /donate names About and /tutorials names Guides.
  */
 
 import React from 'react';
@@ -18,6 +18,7 @@ import TutorialForward, { metadata as tutorialMetadata } from '@/app/tutorial/pa
 import AnalyticsForward, { metadata as analyticsMetadata } from '@/app/analytics/page';
 import ProfilesForward, { metadata as profilesMetadata } from '@/app/profiles/page';
 import OldSupportAddress, { metadata as donateMetadata } from '@/app/donate/page';
+import TutorialsForward, { metadata as tutorialsMetadata } from '@/app/tutorials/page';
 
 // The helpers of served-html load jsdom's own parser, which needs what this
 // environment lacks, so the two comparisons are written here.
@@ -48,6 +49,7 @@ const ROWS: Row[] = [
     { absolute: 'Detection | SafeOS' },
   ],
   ['/donate/', '/about/', 'Read about SafeOS.', 'Open About SafeOS', OldSupportAddress, donateMetadata, 'About SafeOS'],
+  ['/tutorials/', '/guides/', 'Each guide has its own page.', 'Open the guides', TutorialsForward, tutorialsMetadata, 'Guides'],
 ];
 
 beforeEach(() => {

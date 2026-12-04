@@ -161,6 +161,22 @@ describe('the use pages keep the name SafeOS as it is in a translated page', () 
     expect({ slug, loose: loose(page) }).toEqual({ slug, loose: [] });
   });
 
+  // A Read more row is a flex row: its words stand in one span, so the
+  // spaces around a kept "SafeOS" are not dropped between flex items (the
+  // low-cost phone guide's link read "runSafeOS").
+  it.each(SLUGS)('in one span in each Read more row of the use "%s"', async (slug) => {
+    // eslint-disable-next-line @typescript-eslint/no-var-requires
+    const UsePage = require('@/app/uses/[slug]/page').default as (props: { params: Promise<{ slug: string }> }) => Promise<React.ReactElement>;
+    const page = served(renderToStaticMarkup(await UsePage({ params: Promise.resolve({ slug }) })));
+    const rows = Array.from(page.querySelectorAll('[aria-labelledby="more-title"] a.link-row'));
+    expect(rows.length).toBeGreaterThan(0);
+    for (const link of rows) {
+      expect([link.getAttribute('href'), link.childNodes.length, (link.firstChild as Element | null)?.tagName]).toEqual([link.getAttribute('href'), 1, 'SPAN']);
+    }
+    const lowCost = rows.find((link) => bare(link.getAttribute('href')) === bare('/guides/low-cost-phone/'));
+    if (lowCost) expect(words(lowCost)).toBe('What an old or low-cost phone needs to run SafeOS');
+  });
+
   it('on /uses/', () => {
     // eslint-disable-next-line @typescript-eslint/no-var-requires
     const UsesPage = require('@/app/uses/page').default as () => React.ReactElement;

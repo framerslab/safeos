@@ -141,6 +141,9 @@ describe('sitemap', () => {
     // eslint-disable-next-line @typescript-eslint/no-var-requires
     const usePages = require('@/app/uses/[slug]/page') as { generateStaticParams: () => Array<{ slug: string }> };
     const builtUses = new Set(usePages.generateStaticParams().map((p) => p.slug));
+    // eslint-disable-next-line @typescript-eslint/no-var-requires
+    const guidePages = require('@/app/guides/[slug]/page') as { generateStaticParams: () => Array<{ slug: string }> };
+    const builtGuides = new Set(guidePages.generateStaticParams().map((p) => p.slug));
     const missing: string[] = [];
     for (const { url } of sitemap()) {
       const route = new URL(url).pathname.replace(/^\/|\/$/g, '');
@@ -153,6 +156,12 @@ describe('sitemap', () => {
       const use = route.match(/^uses\/([^/]+)$/);
       if (use) {
         if (!builtUses.has(use[1])) missing.push(url);
+        continue;
+      }
+      // Each guide's page is built from the guides registry by guides/[slug].
+      const guide = route.match(/^guides\/([^/]+)$/);
+      if (guide) {
+        if (!builtGuides.has(guide[1])) missing.push(url);
         continue;
       }
       const pageFile = path.join(APP_ROOT, 'src', 'app', route, 'page.tsx');

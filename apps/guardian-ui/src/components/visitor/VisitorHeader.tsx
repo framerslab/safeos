@@ -2,11 +2,13 @@
  * Visitor header
  *
  * The header of the home page and the other public pages: the mark and the
- * wordmark as a link to the home page on every page, four links with Privacy as the fifth from 1024 px, GitHub,
- * the look switch and the start key, in one row
- * at every width from 320 px. On a phone, and whenever the links do not fit
- * the row (a narrow window or larger text), the links and the start key are
- * rows of the Menu. Before script runs every link works and Menu is a link to
+ * wordmark as a link to the home page on every page, four links with Privacy
+ * as the fifth from 1024 px and About and Contact after it from 1280 px,
+ * GitHub, the look switch and the start key, in one row at every width from
+ * 320 px. A row that runs short gives up links before it wraps: GitHub's
+ * count, then About and Contact, then Privacy. On a phone, and whenever the
+ * links that remain do not fit the row (a narrow window or larger text), the
+ * links and the start key are rows of the Menu. Before script runs every link works and Menu is a link to
  * the footer's links. App pages carry the app's header (components/app).
  *
  * @module components/visitor/VisitorHeader
@@ -19,6 +21,8 @@ import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { barePath } from '@/lib/visitor-routes';
 import { useSetupDone } from '@/lib/use-setup-done';
+import { CONTACT_PATH, CONTACT_TITLE } from '@/lib/contact';
+import { GUIDES_PATH, GUIDES_TITLE } from '@/lib/guide-paths';
 import { USES_PATH, USES_TITLE } from '@/lib/uses';
 import { SiteMark } from './SiteMark';
 import { LookSwitch } from './LookSwitch';
@@ -36,24 +40,43 @@ interface HeaderLink {
   section?: boolean;
   /** In the row from 1024 px only; under that the footer and the Menu hold it. */
   wide?: boolean;
+  /** In the row from 1280 px only; under that the footer and the Menu hold it. */
+  wider?: boolean;
 }
 
 // The row's links, in the order a first visit needs them.
 const LINKS: HeaderLink[] = [
   { href: '/how-it-works/', label: 'How it works', page: '/how-it-works' },
   { href: USES_PATH, label: USES_TITLE, page: '/uses', section: true },
-  { href: '/tutorials/', label: 'Guides', page: '/tutorials' },
+  { href: GUIDES_PATH, label: GUIDES_TITLE, page: '/guides', section: true },
   { href: '/faq/', label: 'FAQ', page: '/faq' },
   { href: '/privacy/', label: 'Privacy', page: '/privacy', wide: true },
+  { href: '/about/', label: 'About', page: '/about', wider: true },
+  { href: CONTACT_PATH, label: CONTACT_TITLE, page: '/contact', wider: true },
 ];
 
-// The Menu's rows after the start key: the row's links, then the two pages
-// the row has no room for. GitHub with its count is the last row.
+// The Menu's rows after the start key: the row's links, then the page the
+// row has no room for. GitHub with its count is the last row.
 const MENU_LINKS: HeaderLink[] = [
   ...LINKS,
-  { href: '/about/', label: 'About SafeOS', page: '/about' },
   { href: '/blog/', label: 'Blog', page: '/blog' },
 ];
+
+/** The row link's class: its own, and the width it joins the row at. */
+function rowClass(link: HeaderLink): string {
+  if (link.wider) return 'site-header__link site-header__link--wider';
+  return link.wide ? 'site-header__link site-header__link--wide' : 'site-header__link';
+}
+
+/**
+ * Whether the window is at least this wide, as the stylesheet's media rules
+ * read it. Without matchMedia the rule cannot be read, so the link counts as
+ * shown and focus stays where it is.
+ */
+function widthShows(width: '48em' | '64em' | '80em'): boolean {
+  if (typeof window.matchMedia !== 'function') return true;
+  return window.matchMedia(`(min-width: ${width})`).matches;
+}
 
 /** Whether the link names the page being read, or the section it stands in. */
 function marksPage(link: HeaderLink, pathname: string): boolean {
@@ -76,8 +99,9 @@ export function VisitorHeader() {
   const [collapsed, setCollapsed] = useState(false);
   // 'small': the wordmark keeps its own size; 'true': the wordmark leaves the row.
   const [compact, setCompact] = useState<'small' | 'true' | null>(null);
-  // A short row folds the star count to the GitHub mark, then drops Privacy.
-  const [short, setShort] = useState<'github' | 'privacy' | null>(null);
+  // A short row folds the star count to the GitHub mark, then drops About and
+  // Contact, then Privacy.
+  const [short, setShort] = useState<'github' | 'about' | 'privacy' | null>(null);
   const [scrolled, setScrolled] = useState(false);
   const navRef = useRef<HTMLElement>(null);
   const barRef = useRef<HTMLDivElement>(null);
@@ -158,10 +182,11 @@ export function VisitorHeader() {
       nav.removeAttribute('data-collapsed');
       nav.removeAttribute('data-compact');
       nav.removeAttribute('data-short');
-      // Fold the star count to the GitHub mark, then give up Privacy.
-      // The remaining links move into the Menu if the row still overflows.
-      let shortRow: 'github' | 'privacy' | null = null;
-      for (const leaves of ['github', 'privacy'] as const) {
+      // Fold the star count to the GitHub mark, then give up About and
+      // Contact, then Privacy. The remaining links move into the Menu if the
+      // row still overflows.
+      let shortRow: 'github' | 'about' | 'privacy' | null = null;
+      for (const leaves of ['github', 'about', 'privacy'] as const) {
         if (!overflows()) break;
         nav.setAttribute('data-short', leaves);
         shortRow = leaves;
@@ -199,10 +224,20 @@ export function VisitorHeader() {
             else nav.removeAttribute('data-short');
             next.focus();
           }
-        } else if (rowOverflows && focused.closest('.site-header__links, .site-header__start')) {
-          nav.setAttribute('data-collapsed', 'true');
+        } else if ((rowOverflows || !widthShows('48em')) && focused.closest('.site-header__links, .site-header__start')) {
+          // The row's links and the start key leave when the row collapses,
+          // and under 768 px (48em) the stylesheet hides them and shows the
+          // Menu key even when the row would fit.
+          if (rowOverflows) nav.setAttribute('data-collapsed', 'true');
           menuKeyRef.current?.focus();
-        } else if (shortRow === 'privacy' && focused.closest('.site-header__link--wide')) {
+        } else if (
+          // A link leaves the row when the row runs short or when the window
+          // narrows past the width the stylesheet shows it from: Privacy
+          // from 1024 px (64em), About and Contact from 1280 px (80em).
+          (focused.closest('.site-header__link--wide, .site-header__link--wider') &&
+            (shortRow === 'privacy' || !widthShows('64em'))) ||
+          (focused.closest('.site-header__link--wider') && (shortRow === 'about' || !widthShows('80em')))
+        ) {
           nav.querySelector<HTMLElement>('.site-header__start')?.focus();
         }
       }
@@ -273,7 +308,7 @@ export function VisitorHeader() {
             <Link
               key={link.href}
               href={link.href}
-              className={link.wide ? 'site-header__link site-header__link--wide' : 'site-header__link'}
+              className={rowClass(link)}
               aria-current={marksPage(link, pathname) ? 'page' : undefined}
             >
               {link.label}

@@ -326,8 +326,9 @@ html.light .visitor-shell {
   text-underline-offset: 6px;
 }
 
-/* Privacy joins the row from 1024 px. */
-.site-header__link--wide {
+/* Privacy joins the row from 1024 px, About and Contact from 1280 px. */
+.site-header__link--wide,
+.site-header__link--wider {
   display: none;
 }
 
@@ -558,6 +559,20 @@ html.light .visitor-shell {
   .site-header:not([data-collapsed='true']):not([data-short]) .site-header__github {
     display: inline-flex;
     margin-right: 8px;
+  }
+}
+
+/* From 1280 px About and Contact follow Privacy. A row that runs short gives
+   them up before Privacy: GitHub folds to its mark first (data-short of any
+   value), then these two leave (about), then Privacy (privacy). */
+@media (min-width: 80em) {
+  .site-header__link--wider {
+    display: inline-flex;
+  }
+
+  .site-header[data-short='about'] .site-header__link--wider,
+  .site-header[data-short='privacy'] .site-header__link--wider {
+    display: none;
   }
 }
 
@@ -2198,5 +2213,67 @@ html.reduce-motion .home-run__frame[data-loading='true']::after {
 @container (width < 44rem) {
   .home-detection__cards {
     grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/* =============================================================================
+   The contact line: the team's address and what happens to a message
+   ============================================================================= */
+
+/* One short line at the end of the home page, each guide, the FAQ and Help,
+   at the body size. Its links are underlined in the words' own colour, with
+   44 px of press area through their padding, the line's height unchanged. */
+.contact-line {
+  max-width: 35em;
+  margin: 0;
+  font-size: var(--type-body-size);
+  line-height: 1.55;
+  font-weight: var(--weight-regular);
+  text-wrap: pretty;
+}
+
+.home .contact-line {
+  color: var(--color-steel-50);
+}
+
+.contact-line a {
+  --inline-link-padding: max(0px, calc((44px - 1em) / 2));
+  display: inline;
+  padding-block: var(--inline-link-padding);
+  margin-block: calc(-1 * var(--inline-link-padding));
+  color: inherit;
+  text-decoration: underline;
+  text-underline-offset: 0.18em;
+  -webkit-box-decoration-break: clone;
+  box-decoration-break: clone;
+}
+
+.contact-line a:hover {
+  text-decoration-thickness: 2px;
+}
+
+.contact-line a:focus-visible {
+  outline: 2px solid var(--look-accent);
+  outline-offset: 2px;
+  border-radius: 2px;
+}
+
+/* On the home page the line stands under the closing block, in its band:
+   centred with it from the tablet width, at the left with it when wide. */
+.home-contact {
+  margin-top: 24px;
+}
+
+@media (min-width: 48em) {
+  .home-contact .contact-line {
+    margin-inline: auto;
+    text-align: center;
+  }
+}
+
+@media (min-width: 90em) {
+  .home-contact .contact-line {
+    margin-inline: 0;
+    text-align: left;
   }
 }
