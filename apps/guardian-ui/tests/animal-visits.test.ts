@@ -2,7 +2,7 @@
  * Visits: one entry for each kind while the check keeps naming it within a
  * minute, and how long a visit lasted in words.
  */
-import { VISIT_GAP_MS, sortIntoVisits, visitLength, type OpenVisits } from '@/lib/animal-visits';
+import { VISIT_GAP_MS, sortIntoVisits, takeExpired, visitLength, type OpenVisits } from '@/lib/animal-visits';
 import type { AnimalDetection, AnimalType } from '@/lib/animal-detection';
 
 const at = (type: AnimalType, timestamp: number, id = `${type}-${timestamp}`): AnimalDetection => ({
@@ -42,6 +42,20 @@ describe('sortIntoVisits', () => {
     expect(sortIntoVisits(open, [at('cat', 10_000)])).toEqual({ started: [], continued: [], ended: [] });
     expect(sortIntoVisits(open, [at('cat', 5_000)])).toEqual({ started: [], continued: [], ended: [] });
     expect(open.get('cat')?.lastSeen).toBe(10_000);
+  });
+});
+
+describe('takeExpired', () => {
+  it('ends each visit whose kind has gone unnamed for longer than the gap, with its last time, and keeps the rest', () => {
+    const open: OpenVisits = new Map();
+    sortIntoVisits(open, [at('cat', 0), at('dog', 0)]);
+    sortIntoVisits(open, [at('cat', 14_000)]);
+    sortIntoVisits(open, [at('dog', 30_000)]);
+    expect(takeExpired(open, 14_000 + VISIT_GAP_MS)).toEqual([]);
+    expect(takeExpired(open, 14_000 + VISIT_GAP_MS + 1)).toEqual([{ id: 'cat-0', at: 14_000 }]);
+    expect(Array.from(open.keys())).toEqual(['dog']);
+    // The kind seen again after that starts a new visit, and names no ended one.
+    expect(sortIntoVisits(open, [at('cat', 80_000)]).ended).toEqual([]);
   });
 });
 

@@ -15,7 +15,7 @@
 import { animalAtTime, timeWords } from '@/lib/alert-pictures/words';
 import { showBrowserNotification } from '@/lib/browser-notification';
 import { useState, useEffect, useCallback, useRef, type MouseEvent } from 'react';
-import { sortIntoVisits, visitLength, type OpenVisits } from '@/lib/animal-visits';
+import { sortIntoVisits, takeExpired, visitLength, type OpenVisits } from '@/lib/animal-visits';
 import Link from 'next/link';
 import { DashboardBackLink } from '@/components/app/DashboardBackLink';
 import { ModelDownloadProgress } from '@/components/ModelDownloadProgress';
@@ -346,6 +346,10 @@ export default function WildlifePage() {
 
     const id = window.setInterval(async () => {
       if (cancelled) return;
+      // A visit whose kind has gone unnamed for longer than the gap ends now, whether or not this
+      // check finds an animal, and keeps its latest time.
+      const expired = takeExpired(openVisits.current, Date.now());
+      if (expired.length > 0) useAnimalAlertStore.getState().extendVisits(expired, { force: true });
       if (detectionLoopBusyRef.current) return;
       const video = videoRef.current;
       if (!video) return;

@@ -65,6 +65,21 @@ export function sortIntoVisits(open: OpenVisits, sightings: readonly AnimalDetec
 }
 
 /**
+ * Ends the visits whose kind the check has not named for longer than the gap
+ * by `now`, found or not: takes them out of `open` and answers each with its
+ * last time, so the page writes it even while the watch goes on.
+ */
+export function takeExpired(open: OpenVisits, now: number, gapMs = VISIT_GAP_MS): { id: string; at: number }[] {
+  const ended: { id: string; at: number }[] = [];
+  open.forEach((visit, type) => {
+    if (now - visit.lastSeen <= gapMs) return;
+    ended.push({ id: visit.id, at: visit.lastSeen });
+    open.delete(type);
+  });
+  return ended;
+}
+
+/**
  * How long a visit lasted, in words: null under a minute, else "About 1
  * minute", "About 4 minutes", rounded to the nearest minute.
  */

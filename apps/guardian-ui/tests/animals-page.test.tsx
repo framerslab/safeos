@@ -131,6 +131,18 @@ describe('one entry a visit', () => {
     expect(visit.lastSeen! - visit.timestamp).toBe(14_000);
   });
 
+  it('saves a visit\'s latest time once its kind has gone unnamed for a minute, while the watch goes on', async () => {
+    let inView = true;
+    check().mockImplementation(async () => (inView ? answer([cat()]) : null));
+    await watching();
+    await seconds(15);
+    inView = false;
+    await seconds(62);
+    expect(useAnimalAlertStore.getState().isMonitoring).toBe(true);
+    const [visit] = useAnimalAlertStore.getState().detectionHistory;
+    expect(visit.lastSeen! - visit.timestamp).toBe(14_000);
+  });
+
   it('saves an ended visit\'s latest time when the kind comes back and starts a new visit', async () => {
     let inView = true;
     check().mockImplementation(async () => (inView ? answer([cat()]) : null));
