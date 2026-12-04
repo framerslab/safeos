@@ -1559,6 +1559,12 @@ html[data-app-started='true'] .needs-script {
   .dash > .since {
     grid-column: 1 / -1;
   }
+
+  /* The team's address takes a row of its own under them, across all 12;
+     the line keeps its own measure. */
+  .dash > .dash-contact {
+    grid-column: 1 / -1;
+  }
 }
 
 /* Wide: the header row's 1320 px with its two 64 px gutters. The three parts
