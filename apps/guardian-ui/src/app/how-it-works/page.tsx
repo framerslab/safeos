@@ -7,7 +7,7 @@
  * offline and where things are kept, what the optional server adds, and how
  * the code is built and tested. Each section opens with a short answer, then
  * its diagram and the list that says the diagram in words, then the details,
- * the code at one commit and its limits. Every number is read from the app's
+ * the code at pinned commits and its limits. Every number is read from the app's
  * own constants or the facts file (./numbers), never typed here.
  *
  * @module app/how-it-works/page
@@ -61,6 +61,7 @@ const dayLine = (day: string) =>
 
 const doc = (name: string) => codeUrl(`docs/${name}`);
 const blog = (slug: string) => `/blog/${slug}/`;
+const WORKFLOW_COMMIT = '729dcb9bd2de6e0a3da12fa96b6ec85073644b41';
 const measureRun = N.measure.run;
 const timingCaveat = 'On one server computer with no graphics card, its processor slowed to stand in for a phone. No real phone was measured.';
 
@@ -707,10 +708,10 @@ export default function HowItWorksPage() {
 
           <h3>The workflows</h3>
           <p>
-            <Out href={`${REPOSITORY}/blob/master/.github/workflows/ci.yml`}>CI</Out> runs the server type check, lint,
+            <Out href={`${REPOSITORY}/blob/${WORKFLOW_COMMIT}/.github/workflows/ci.yml`}>CI</Out> runs the server type check, lint,
             tests and build, plus the web app’s type check, lint and tests, on pull requests and master. Browser
-            walks and <Out href={`${REPOSITORY}/blob/master/.github/workflows/pictures.yml`}>Pictures</Out> also run
-            every Monday and by hand. <Out href={`${REPOSITORY}/blob/master/.github/workflows/measure.yml`}>Measure</Out>{' '}
+            walks and <Out href={`${REPOSITORY}/blob/${WORKFLOW_COMMIT}/.github/workflows/pictures.yml`}>Pictures</Out> also run
+            every Monday and by hand. <Out href={`${REPOSITORY}/blob/${WORKFLOW_COMMIT}/.github/workflows/measure.yml`}>Measure</Out>{' '}
             records timings on slowed processors every Monday and by hand. Deploy builds on pull requests and
             deploys from master (<Code file=".github/workflows/deploy-pages.yml" from={17} to={22} />,{' '}
             <Code file=".github/workflows/deploy-pages.yml" from={120} to={136} />).
@@ -781,7 +782,7 @@ export default function HowItWorksPage() {
           </p>
           <p>
             SafeOS is open source under the <Out href={codeUrl('LICENSE')}>MIT License</Out>; the built site also
-            ships packages and fonts under their own licences. This page describes the code at commit{' '}
+            ships packages and fonts under their own licences. The code examples use commit{' '}
             <Out href={`${REPOSITORY}/tree/${CODE_COMMIT}`}>
               <code>{CODE_COMMIT.slice(0, 7)}</code>
             </Out>
