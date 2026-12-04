@@ -4,10 +4,9 @@
 
 The Measure workflow (`.github/workflows/measure.yml`) records how fast the
 web app's watch, its detection model and Lost & Found matching run in
-Chromium with the CPU slowed. It runs on each push to `master` and when it is
-started by hand (Actions, Measure, Run workflow). It does not run on pull
-requests. It records and does not judge: a slow number never fails the run,
-and a part that could not be measured is written down with the reason.
+Chromium with the CPU slowed. It runs every Monday on `master` and on manual
+dispatch (Actions, Measure, Run workflow). The report records slow results and
+gives the reason for any measurement it could not take.
 The Wildlife watch below also checks that the page can run the model on the clip.
 
 Each run shows a table in its summary and keeps the `measurements` artifact:

@@ -1,15 +1,15 @@
 # SafeOS Guardian - measurements on slowed devices
 #
 # Records how the watch, the COCO-SSD model and Lost & Found matching run in
-# Chromium at two device classes with the CPU slowed. It runs on each push to
-# master and on a manual run, never on a pull request push. It records: a slow
+# Chromium at two device classes with the CPU slowed. It runs weekly on master
+# and on manual dispatch. It records: a slow
 # number never fails the run. See docs/PERFORMANCE.md.
 
 name: Measure
 
 on:
-  push:
-    branches: [master]
+  schedule:
+    - cron: '53 8 * * 1'
   workflow_dispatch:
 
 permissions:
