@@ -36,6 +36,7 @@ import {
 import { countOwnSoundPasses, enrolPet, ownSoundCounts, saveOwnSound } from './helpers/own-sound';
 import { HEIGHT, PERIOD, WIDTH, stripedPhoto } from './helpers/striped-subject';
 import { NOTIFICATION_QUALITY, NOTIFICATION_WAIT_MS } from '../src/lib/alert-pictures/rules';
+import { LOST_FOUND_RUN_ENDS_MS } from '../src/lib/watch-numbers';
 
 declare global {
   interface Window {
@@ -565,14 +566,15 @@ for (const look of ['light', 'dark'] as const) {
       await expect(sightings(page)).toHaveCount(1);
     });
 
-    test('the stripes gone for 40 seconds make the next sighting a new entry', async ({ page, context }) => {
+    test('the next sighting gets a new entry after the stripes are gone past the quiet window', async ({ page, context }) => {
       test.setTimeout(300_000);
       await setUp(context);
       await stripedCamera(page);
       await watchForStripes(page);
       await expect(sightings(page)).toHaveCount(1, { timeout: 90_000 });
       await page.evaluate(() => { window.__stripes!.hidden = true; });
-      await page.waitForTimeout(40_000);
+      // Give the grey frame time to reach the watch before the quiet window elapses.
+      await page.waitForTimeout(LOST_FOUND_RUN_ENDS_MS + 5_000);
       await expect(sightings(page)).toHaveCount(1);
       await page.evaluate(() => { window.__stripes!.hidden = false; });
       await expect(sightings(page)).toHaveCount(2, { timeout: 60_000 });

@@ -133,20 +133,24 @@ async function settle() {
 async function twoChecks(high: string, low: string) {
   // The watch compares while it runs with Lost and Found chosen on Watch for
   // and Mittens saved on this device.
+  mockResults.push(result(high, 75), result(low, 55));
+  await watchForPet();
+  await act(async () => {
+    jest.advanceTimersByTime(500);
+  });
+  await act(async () => {
+    jest.advanceTimersByTime(500);
+  });
+}
+
+async function watchForPet() {
   await saveSubjectProfile(pet());
   useOnboardingStore.setState({ lostFoundChosen: true });
   useLostFoundStore.setState({ chosenPetId: 'pet-1' });
-  mockResults.push(result(high, 75), result(low, 55));
   render(<MonitorPage />);
   await act(async () => {});
   await startMonitoring();
   await waitFor(() => expect(useLostFoundStore.getState().isWatching).toBe(true));
-  await act(async () => {
-    jest.advanceTimersByTime(500);
-  });
-  await act(async () => {
-    jest.advanceTimersByTime(500);
-  });
 }
 
 let originalImage: typeof window.Image;
@@ -192,6 +196,54 @@ it('a check over the alert line raises one sighting for its pet, and neither che
   await settle();
   expect(await getAllMatchFrames()).toEqual([]);
   expect(useLostFoundStore.getState().matchFrames).toEqual([]);
+});
+
+it.each([2, 3])('keeps one sighting when only every %i crossings reach the alert line', async (every) => {
+  await watchForPet();
+
+  mockResults.push(result('first-crossing', 75));
+  await act(async () => { jest.advanceTimersByTime(500); });
+  expect(sightings()).toHaveLength(1);
+
+  for (let crossing = 1; crossing <= every * 2; crossing += 1) {
+    await act(async () => { jest.advanceTimersByTime(11_500); });
+    mockResults.push(result(`crossing-${crossing}`, crossing % every === 0 ? 75 : 55));
+    await act(async () => { jest.advanceTimersByTime(500); });
+    expect(sightings()).toHaveLength(1);
+  }
+
+  const alert = useMonitoringStore.getState().alerts.find((entry) => kindOfAlert(entry) === 'sighting');
+  expect(alert?.repeats).toBeGreaterThan(0);
+});
+
+it('starts a second sighting on the first check over the alert line after an absence', async () => {
+  await watchForPet();
+
+  mockResults.push(result('first-visit', 75));
+  await act(async () => { jest.advanceTimersByTime(500); });
+  expect(sightings()).toHaveLength(1);
+
+  await act(async () => { jest.advanceTimersByTime(61_000); });
+  expect(sightings()).toHaveLength(1);
+
+  mockResults.push(result('second-visit', 75));
+  await act(async () => { jest.advanceTimersByTime(500); });
+  expect(sightings()).toHaveLength(2);
+});
+
+it('keeps one sighting when camera checks pause after a check below the alert line', async () => {
+  await watchForPet();
+
+  mockResults.push(result('before-pause', 75), result('below-line', 55));
+  await act(async () => { jest.advanceTimersByTime(1000); });
+  expect(sightings()).toHaveLength(1);
+
+  // Move the clock while the watch receives no camera checks.
+  jest.setSystemTime(Date.now() + 61_000);
+
+  mockResults.push(result('after-pause', 75));
+  await act(async () => { jest.advanceTimersByTime(500); });
+  expect(sightings()).toHaveLength(1);
 });
 
 it('a threshold changed later changes nothing already raised', async () => {
