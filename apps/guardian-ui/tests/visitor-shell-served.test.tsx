@@ -32,7 +32,7 @@ const header = (pathname = '/') => {
 };
 
 describe('visitor header, before script runs', () => {
-  it('is a navigation named "Site" whose controls are the brand, five links, both forms of GitHub, the start key and Menu, in that order', () => {
+  it('is a navigation named "Site" whose controls are the brand, seven links, both forms of GitHub, the start key and Menu, in that order', () => {
     const page = header();
     const nav = page.querySelector('nav');
     expect(nav?.getAttribute('aria-label')).toBe('Site');
@@ -41,16 +41,18 @@ describe('visitor header, before script runs', () => {
       'SafeOS Guardian, home /',
       'How it works /how-it-works',
       'Uses /uses',
-      'Guides /tutorials',
+      'Guides /guides',
       'FAQ /faq',
       'Privacy /privacy',
+      'About /about',
+      'Contact /contact',
       'SafeOS on GitHub https://github.com/framerslab/safeos',
       'SafeOS on GitHub https://github.com/framerslab/safeos',
       'Start setup /setup',
       'Menu #site-links',
     ]);
-    expect(bar[6].classList.contains('site-header__github-icon')).toBe(true);
-    expect(bar[7].classList.contains('site-header__github')).toBe(true);
+    expect(bar[8].classList.contains('site-header__github-icon')).toBe(true);
+    expect(bar[9].classList.contains('site-header__github')).toBe(true);
     // Every item is a working link before script.
     expect(page.querySelectorAll('.site-header__bar button')).toHaveLength(0);
   });
@@ -147,9 +149,10 @@ describe('footer', () => {
       'A lost pet near home /uses/lost-pet',
       'Backyard wildlife /uses/wildlife',
     ]);
-    expect(links(groups[2])).toEqual(['How it works /how-it-works', 'Guides /tutorials', 'FAQ /faq', 'Help /help', 'Blog /blog']);
+    expect(links(groups[2])).toEqual(['How it works /how-it-works', 'Guides /guides', 'FAQ /faq', 'Help /help', 'Blog /blog']);
     expect(links(groups[3])).toEqual([
       'About SafeOS /about',
+      'Contact /contact',
       'SafeOS on GitHub https://github.com/framerslab/safeos',
       'Discord https://wilds.ai/discord',
       'team@frame.dev mailto:team@frame.dev',
@@ -165,7 +168,7 @@ describe('footer', () => {
 
   it('links only files and pages that exist, and opens every link in the same tab', () => {
     for (const target of ['LICENSE', 'SECURITY.md']) expect(fs.existsSync(path.join(REPO_ROOT, target))).toBe(true);
-    for (const route of ['tutorials', 'faq', 'help', 'blog', 'about', 'privacy', 'terms', 'setup']) {
+    for (const route of ['guides', 'contact', 'faq', 'help', 'blog', 'about', 'privacy', 'terms', 'setup']) {
       expect(fs.existsSync(path.join(REPO_ROOT, 'apps', 'guardian-ui', 'src', 'app', route, 'page.tsx'))).toBe(true);
     }
     expect(page.querySelectorAll('a[target]')).toHaveLength(0);
@@ -204,7 +207,7 @@ describe('footer', () => {
 
 describe('the pages that carry the visitor header and footer', () => {
   it('are the home page, the reading pages and any address the site does not have; app pages keep their own header', () => {
-    for (const pathname of ['/', '/about/', '/faq', '/tutorials/', '/blog/how-safeos-guardian-works/', '/privacy/', '/terms/', '/donate/', '/tutorialsx', '/no-such-page/']) {
+    for (const pathname of ['/', '/about/', '/contact/', '/faq', '/guides/', '/guides/low-cost-phone/', '/tutorials/', '/blog/how-safeos-guardian-works/', '/privacy/', '/terms/', '/donate/', '/tutorialsx', '/no-such-page/']) {
       expect(isVisitorRoute(pathname)).toBe(true);
     }
     for (const pathname of ['/dashboard/', '/monitor', '/history/', '/settings/notifications/', '/setup/', '/security/', '/wildlife/', '/lost-found/', '/nap/', '/help/', '/help/integrations/telegram/', '/tutorial']) {

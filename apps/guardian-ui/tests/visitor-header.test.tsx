@@ -45,7 +45,7 @@ function finishSetup() {
 }
 
 describe('the Menu', () => {
-  it('opens a panel that lists the start link, the row\'s five links, About SafeOS, Blog and GitHub, and shows "Close" named "Close menu"', () => {
+  it('opens a panel that lists the start link, the row\'s seven links, Blog and GitHub, and shows "Close" named "Close menu"', () => {
     const { container } = render(<VisitorHeader />);
     const key = screen.getByRole('button', { name: 'Menu' });
     const menu = container.querySelector('#site-menu') as HTMLElement;
@@ -65,10 +65,11 @@ describe('the Menu', () => {
       'Start setup /setup',
       'How it works /how-it-works',
       'Uses /uses',
-      'Guides /tutorials',
+      'Guides /guides',
       'FAQ /faq',
       'Privacy /privacy',
-      'About SafeOS /about',
+      'About /about',
+      'Contact /contact',
       'Blog /blog',
       'GitHub https://github.com/framerslab/safeos',
     ]);
@@ -350,13 +351,14 @@ describe('the start links once setup is done on this device', () => {
 describe('a row that runs short', () => {
   // jsdom lays nothing out, so the row's widths are given here: the row is
   // 1000 px wide, and its contents need 1100 px with every link, 1050 px
-  // without GitHub and 990 px without GitHub and Privacy. Before the window
-  // narrows, everything fits in 900 px.
-  function giveWidths(narrow: () => boolean) {
+  // without GitHub's count, 1020 px without About and Contact as well, and
+  // 990 px without Privacy too. Before the window narrows, everything fits in
+  // 900 px.
+  function giveWidths(narrow: () => boolean, widths = { github: 1050, about: 1020, privacy: 990 }) {
     const scroll = jest.spyOn(Element.prototype, 'scrollWidth', 'get').mockImplementation(function (this: Element) {
       if (!narrow()) return 900;
       const short = this.closest('.site-header')?.getAttribute('data-short');
-      return short === 'privacy' ? 990 : short === 'github' ? 1050 : 1100;
+      return short === 'privacy' ? widths.privacy : short === 'about' ? widths.about : short === 'github' ? widths.github : 1100;
     });
     const client = jest.spyOn(Element.prototype, 'clientWidth', 'get').mockReturnValue(1000);
     return () => {
@@ -388,6 +390,32 @@ describe('a row that runs short', () => {
     }
   });
 
+  it('gives up About and Contact before Privacy, and keeps focus in the row when they leave', () => {
+    let narrow = false;
+    // Without GitHub's count the row needs 1050 px of its 1000; without About
+    // and Contact as well, 980 px: Privacy stays.
+    const restore = giveWidths(() => narrow, { github: 1050, about: 980, privacy: 940 });
+    try {
+      const { container } = render(<VisitorHeader />);
+      const wider = Array.from(container.querySelectorAll('.site-header__link--wider'));
+      expect(wider.map((link) => link.textContent)).toEqual(['About', 'Contact']);
+      expect(Array.from(container.querySelectorAll('.site-header__link--wide')).map((link) => link.textContent)).toEqual(['Privacy']);
+      const contact = wider[1] as HTMLElement;
+      contact.focus();
+      expect(document.activeElement).toBe(contact);
+
+      narrow = true;
+      act(() => {
+        window.dispatchEvent(new Event('resize'));
+      });
+      expect(container.querySelector('.site-header')?.getAttribute('data-short')).toBe('about');
+      expect(container.querySelector('.site-header')?.hasAttribute('data-collapsed')).toBe(false);
+      expect(document.activeElement).toBe(container.querySelector('.site-header__start'));
+    } finally {
+      restore();
+    }
+  });
+
   it('moves focus from the start key to the Menu key when the row collapses', () => {
     let narrow = false;
     // Even without GitHub and Privacy the row needs 1020 px of its 1000; collapsed, 800 px.
@@ -396,7 +424,7 @@ describe('a row that runs short', () => {
       const nav = this.closest('.site-header');
       if (nav?.getAttribute('data-collapsed') === 'true') return 800;
       const short = nav?.getAttribute('data-short');
-      return short === 'privacy' ? 1020 : short === 'github' ? 1050 : 1100;
+      return short === 'privacy' ? 1020 : short === 'about' ? 1035 : short === 'github' ? 1050 : 1100;
     });
     const client = jest.spyOn(Element.prototype, 'clientWidth', 'get').mockReturnValue(1000);
     try {

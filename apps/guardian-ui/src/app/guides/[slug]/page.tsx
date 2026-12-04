@@ -186,11 +186,11 @@ export default function GuidePage({ params }: Params) {
               <li key={link.href}>
                 {link.href.startsWith('/') ? (
                   <Link className="link-row" href={link.href}>
-                    {link.text}
+                    <Named text={link.text} />
                   </Link>
                 ) : (
                   <a className="link-row" href={link.href}>
-                    {link.text}
+                    <Named text={link.text} />
                   </a>
                 )}
               </li>

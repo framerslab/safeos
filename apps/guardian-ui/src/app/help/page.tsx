@@ -451,7 +451,10 @@ export default function HelpPage() {
 
                 <div className="bg-amber-500/10 border border-amber-500/30 rounded-xl p-6">
                   <h3 className="text-amber-400 type-entry mb-2">Still having issues?</h3>
-                  <ContactLine className="text-slate-300" ask="Still stuck? Tell us your device, your browser and what you saw." />
+                  <p className="text-slate-300 type-body">
+                    If you&apos;re still experiencing problems, please reach out to our support team with
+                    details about your browser, device, and the specific issue you&apos;re facing.
+                  </p>
                 </div>
               </div>
             )}
@@ -462,8 +465,6 @@ export default function HelpPage() {
                 <p className="text-slate-300 mb-6">
                   Need help? Reach out through any of these channels:
                 </p>
-
-                <ContactLine className="text-slate-100 mb-6" />
 
                 <div className="grid sm:grid-cols-2 gap-4">
                   <a
@@ -498,6 +499,11 @@ export default function HelpPage() {
                   </a>
                 </div>
               </div>
+            )}
+
+            {/* The contact line closes every part of Help but Contact Support, whose cards say the same. */}
+            {activeSection !== 'contact' && (
+              <ContactLine className="mt-6 text-slate-100" ask="Still stuck? Tell us your device, your browser and what you saw." />
             )}
           </main>
         </div>

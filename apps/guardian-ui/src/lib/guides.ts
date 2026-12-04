@@ -237,6 +237,14 @@ export const GUIDES: readonly Guide[] = [
         answer: ['Any browser that gives a page its camera on a secure address. ', NO_PHONE_TRIED, ' ', { text: 'The FAQ says what each browser keeps', href: '/faq/' }, '.'],
       },
       {
+        question: 'Which way to watch should I choose?',
+        answer: [
+          'Motion and sound for a room: ', to(GUIDE_PAGE.napMode, 'Nap Mode for a nap'), ' or ', to(GUIDE_PAGE.petAlerts, 'alerts for a pet at home'),
+          '. ', to(GUIDE_PAGE.peopleInView, 'People'), ' to count the people in view, ', to(GUIDE_PAGE.lostAndFoundPhotos, 'Lost and Found'),
+          ' to watch for your pet’s colours, and ', to(GUIDE_PAGE.wildlifeAlerts, 'Wildlife'), ' for ', N.animals, ' kinds of animal.',
+        ],
+      },
+      {
         question: 'Which device should I use?',
         answer: ['One you can leave plugged in. ', to(GUIDE_PAGE.lowCostPhone, 'What an old or low-cost phone needs to run SafeOS'), ' lists the least a device needs.'],
       },

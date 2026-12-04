@@ -2,7 +2,9 @@
  * The public pages say what the software does
  *
  * Reads the source of every page a visitor can open before using the app (the
- * home page, About, FAQ, Help and its guides, Tutorials, Tutorial, the blog,
+ * home page, About, Contact, FAQ, Help and its guides, the guides' index and
+ * each guide's page with the registry that holds their words, the old
+ * Tutorials and Tutorial addresses, the blog,
  * the old support address, Privacy, Terms, Security, Lost & Found and its
  * match gallery, Setup, the dashboard, Nap Mode and Settings, Sounds, where
  * the pet and elderly use pages send readers), every component those
@@ -89,6 +91,8 @@ const PUBLIC_ROUTES = [
   'about',
   'faq',
   'help',
+  'guides',
+  'contact',
   'tutorials',
   'tutorial',
   'analytics',
@@ -118,6 +122,10 @@ const PUBLIC_FILES = [
   component('home', 'UseStartLink.tsx'), // home, the use pages
   app('src', 'lib', 'uses.ts'), // the footer, home, the use pages: each use's name and setup key
   app('src', 'lib', 'use-words.ts'), // home, the use pages: each use's words
+  app('src', 'lib', 'guides.ts'), // /guides/ and each guide's page: every guide's words
+  app('src', 'lib', 'guide-structured-data.ts'), // each guide's page: its structured data
+  app('src', 'lib', 'contact.ts'), // the contact line, the contact page: the address and what happens to a message
+  component('visitor', 'ContactLine.tsx'), // home, the guides, the FAQ, Help: the contact line
   component('home', 'HomeStart.tsx'), // home
   component('visitor', 'VisitorHeader.tsx'), // home and the other public pages
   component('visitor', 'VisitorFooter.tsx'), // home and the other public pages
@@ -696,7 +704,10 @@ const METADATA_ROUTES: { route: string; index: boolean }[] = [
   { route: 'help/integrations/resend', index: true },
   { route: 'help/integrations/telegram', index: true },
   { route: 'help/integrations/twilio', index: true },
-  { route: 'tutorials', index: true },
+  { route: 'guides', index: true },
+  { route: 'guides/[slug]', index: true },
+  { route: 'contact', index: true },
+  { route: 'tutorials', index: false },
   { route: 'tutorial', index: false },
   { route: 'blog', index: true },
   { route: 'blog/[slug]', index: true },

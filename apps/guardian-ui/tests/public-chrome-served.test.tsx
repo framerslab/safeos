@@ -116,22 +116,31 @@ afterAll(() => {
 describe('with 58 stars counted on 18 November 2026', () => {
   beforeEach(() => handed('58', '2026-11-18'));
 
-  it('lists the row\'s links in order: How it works, Uses, Guides, FAQ, Privacy', () => {
+  it('lists the row\'s links in order: How it works, Uses, Guides, FAQ, Privacy, About, Contact', () => {
     const links = Array.from(header().querySelectorAll('.site-header__links a'));
     expect(links.map((link) => `${words(link)} ${bare(link.getAttribute('href'))}`)).toEqual([
       'How it works /how-it-works',
       'Uses /uses',
-      'Guides /tutorials',
+      'Guides /guides',
       'FAQ /faq',
       'Privacy /privacy',
+      'About /about',
+      'Contact /contact',
     ]);
+    // Privacy joins the row from 1024 px, About and Contact from 1280 px.
+    expect(links.filter((link) => link.classList.contains('site-header__link--wide')).map(words)).toEqual(['Privacy']);
+    expect(links.filter((link) => link.classList.contains('site-header__link--wider')).map(words)).toEqual(['About', 'Contact']);
   });
 
-  it('marks How it works, Uses, Guides, FAQ and Privacy as the page being read on their own pages, and Uses on each use\'s page', () => {
+  it('marks each link as the page being read on its own page, Uses on each use\'s page and Guides on each guide\'s page', () => {
     const current = (pathname: string) =>
       Array.from(header(pathname).querySelectorAll('.site-header__links [aria-current="page"]')).map(words);
     expect(current('/how-it-works/')).toEqual(['How it works']);
-    expect(current('/tutorials/')).toEqual(['Guides']);
+    expect(current('/guides/')).toEqual(['Guides']);
+    expect(current('/guides/low-cost-phone/')).toEqual(['Guides']);
+    expect(current('/about/')).toEqual(['About']);
+    expect(current('/contact/')).toEqual(['Contact']);
+    expect(current('/tutorials/')).toEqual([]);
     expect(current('/faq/')).toEqual(['FAQ']);
     expect(current('/privacy/')).toEqual(['Privacy']);
     expect(current('/uses/')).toEqual(['Uses']);
@@ -170,18 +179,19 @@ describe('with 58 stars counted on 18 November 2026', () => {
     expect(descriptionOf(link)).toBe('Counted 18 November 2026.');
   });
 
-  it('lists the Menu\'s nine rows, the start key first and GitHub with its count last', () => {
+  it('lists the Menu\'s ten rows, the start key first and GitHub with its count last', () => {
     const page = header();
     const rows = Array.from(page.querySelectorAll('#site-menu a'));
-    expect(rows.map(shown)).toEqual(['Start setup', 'How it works', 'Uses', 'Guides', 'FAQ', 'Privacy', 'About SafeOS', 'Blog', 'GitHub 58']);
+    expect(rows.map(shown)).toEqual(['Start setup', 'How it works', 'Uses', 'Guides', 'FAQ', 'Privacy', 'About', 'Contact', 'Blog', 'GitHub 58']);
     expect(rows.map((row) => bare(row.getAttribute('href')))).toEqual([
       '/setup',
       '/how-it-works',
       '/uses',
-      '/tutorials',
+      '/guides',
       '/faq',
       '/privacy',
       '/about',
+      '/contact',
       '/blog',
       REPOSITORY,
     ]);

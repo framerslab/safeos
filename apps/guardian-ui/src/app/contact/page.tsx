@@ -154,7 +154,10 @@ export default function ContactPage() {
             <ul>
               <li>
                 Frame (Framers Lab, Inc.) builds <span translate="no">SafeOS</span>, and its team reads this address.{' '}
-                <Link href="/about/">About SafeOS</Link> says who we are.
+                <Link href="/about/">
+                  About <span translate="no">SafeOS</span>
+                </Link>{' '}
+                says who we are.
               </li>
               <li>safeos.sh runs no server of ours, so we cannot look at your camera, your alerts or your pictures. Tell us what you saw.</li>
               <li>This address is not for emergencies. In an emergency, call your local emergency number.</li>
