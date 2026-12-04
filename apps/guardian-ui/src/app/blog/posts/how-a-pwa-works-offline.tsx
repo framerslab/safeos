@@ -24,7 +24,7 @@ const SLUG = 'how-a-pwa-works-offline';
 const TITLE = 'How a PWA works offline: precaching and browser storage';
 
 const NEXT_STATIC_EXPORT =
-  'https://github.com/vercel/next.js/blob/v14.2.35/docs/02-app/01-building-your-application/10-deploying/02-static-exports.mdx';
+  'https://github.com/vercel/next.js/blob/v15.5.29/docs/01-app/02-guides/static-exports.mdx';
 const MDN_ADD_ALL = 'https://developer.mozilla.org/en-US/docs/Web/API/Cache/addAll';
 const SW_SPEC_ADD_ALL = 'https://w3c.github.io/ServiceWorker/#cache-addAll';
 const MDN_WAIT_UNTIL = 'https://developer.mozilla.org/en-US/docs/Web/API/ExtendableEvent/waitUntil';
@@ -70,11 +70,11 @@ export const post: PostEntry = {
       <h2>Every page is a file</h2>
 
       <p>
-        The web app is a Next.js 14 project set to <code>output: &apos;export&apos;</code>, with{' '}
+        The web app is a Next.js 15 project set to <code>output: &apos;export&apos;</code>, with{' '}
         <code>trailingSlash: true</code> and unoptimised images, which a static export needs (
         <Code file="~/next.config.js" from={5} to={9} />). After <code>next build</code>, Next.js writes an{' '}
         <code>out</code> folder of HTML, CSS and JavaScript (
-        <Out href={NEXT_STATIC_EXPORT}>the Next.js 14 guide to static exports</Out>). With the trailing slash, each
+        <Out href={NEXT_STATIC_EXPORT}>the Next.js 15 guide to static exports</Out>). With the trailing slash, each
         route is a folder holding an <code>index.html</code>, so <code>/wildlife/</code> is{' '}
         <code>out/wildlife/index.html</code>. The deploy workflow uploads that folder and GitHub Pages serves it (
         <Code file=".github/workflows/deploy-pages.yml" from={115} to={135} />). No code of the app runs on a server at

@@ -719,7 +719,8 @@ function metadataProblems(): string[] {
       .filter((f) => fs.existsSync(f))
       .map((f) => stripComments(f, fs.readFileSync(f, 'utf8')))
       .join('\n');
-    if (!/export (const metadata|function generateMetadata)/.test(source)) {
+    // A generateMetadata that reads its params awaits them on Next.js 15, so it may be async.
+    if (!/export (const metadata|(?:async )?function generateMetadata)/.test(source)) {
       problems.push(`/${route}: no metadata of its own (it shows the home page's title and card)`);
       continue;
     }

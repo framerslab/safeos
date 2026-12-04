@@ -23,7 +23,7 @@ export const PAGE_LAST_CHANGED: Record<string, string> = {
   ...Object.fromEntries([USES_PATH, ...USES.map(({ path }) => path)].map((path) => [path.replace(/\/$/, ''), USES_LAST_CHANGED])),
   '/': '2026-12-03',
   '/how-it-works': '2026-12-02',
-  '/about': '2026-11-28',
+  '/about': '2026-12-02',
   '/faq': '2026-12-03',
   '/help': '2026-12-03',
   '/tutorials': '2026-12-03',

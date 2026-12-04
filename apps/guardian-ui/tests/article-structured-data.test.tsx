@@ -99,10 +99,14 @@ describe('How it works', () => {
 });
 
 describe.each(POSTS)('the post %s', (slug) => {
-  const html = renderToStaticMarkup(<BlogArticlePage params={{ slug }} />);
+  // The page awaits its params, as Next.js 15 hands them (a Promise), so its markup is read in beforeAll.
+  let html = '';
+  beforeAll(async () => {
+    html = renderToStaticMarkup(await BlogArticlePage({ params: Promise.resolve({ slug }) }));
+  });
 
-  it('sets its canonical address', () => {
-    expect(postMetadata({ params: { slug } }).alternates?.canonical).toBe(`/blog/${slug}/`);
+  it('sets its canonical address', async () => {
+    expect((await postMetadata({ params: Promise.resolve({ slug }) })).alternates?.canonical).toBe(`/blog/${slug}/`);
   });
 
   it('prints a BlogPosting that is a TechArticle, with its trail, its maker and its last change', () => {

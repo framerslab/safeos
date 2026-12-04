@@ -1,12 +1,16 @@
 /** @type {import('next').NextConfig} */
 const nextConfig = {
   reactStrictMode: true,
-  swcMinify: true,
   output: 'export', // Enable static exports for GitHub Pages
   trailingSlash: true,
   images: {
     unoptimized: true, // Required for static export
   },
+  // The web app is a project of its own. The repository's root holds the
+  // server's package-lock.json, and Next.js 15 warns that it may have picked the
+  // wrong root when it finds two lockfiles; this names the app's folder
+  // (https://nextjs.org/docs/app/api-reference/config/next-config-js/output).
+  outputFileTracingRoot: __dirname,
   // Environment variables for client-side
   // Empty strings for API/WS indicate local-only mode (no backend)
   // Set NEXT_PUBLIC_STATIC_MODE=true for GitHub Pages deployment

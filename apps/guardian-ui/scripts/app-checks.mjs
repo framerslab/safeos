@@ -4417,6 +4417,14 @@ export async function checkApp(browser, baseUrl, outDir) {
           square: !!rows[0]?.querySelector('.way__name .way__square'),
         };
       });
+      // The rows take this device's places once the page's script has read its
+      // setup record, which the static HTML cannot hold. On Next.js 15 and
+      // React 19 that script can run after the load event, so the read waits for
+      // it, for a second at most: well inside the three seconds the stores are
+      // held, which the reads below check.
+      // The places at load, before that script runs, so a row it moves is caught too.
+      const atLoad = await read();
+      await page.waitForFunction(() => document.querySelector('section.ways li.way a')?.getAttribute('href') === '/monitor/', null, { timeout: 1_000 }).catch(() => {});
       const early = await read();
       check(early.read === 'no', `${said}at once the watching state has data-read "${early.read}", not "no"`);
       check(early.loading === 'Loading the dashboard…', `${said}at once p.dash-loading reads "${early.loading}"`);
@@ -4439,6 +4447,11 @@ export async function checkApp(browser, baseUrl, outDir) {
       early.rows.forEach((row, i) => {
         const now = late.rows[i];
         if (now) check(Math.abs(now.top - row.top) <= 0.5, `${said}the ${WAY_ROWS[i]} row moved from ${row.top} to ${now.top} px`);
+      });
+      if (atLoad.place && late.place) check(Math.abs(late.place.top - atLoad.place.top) <= 0.5, `${said}the key's place moved from ${atLoad.place.top} px at load to ${late.place.top} px`);
+      atLoad.rows.forEach((row, i) => {
+        const now = late.rows[i];
+        if (now && row.shown) check(Math.abs(now.top - row.top) <= 0.5, `${said}the ${WAY_ROWS[i]} row moved from ${row.top} px at load to ${now.top} px`);
       });
     });
   }
@@ -5395,13 +5408,19 @@ export async function checkApp(browser, baseUrl, outDir) {
     const dropped = await page.waitForFunction(() => window.location.search === '', null, { timeout: 5_000 }).then(() => true, () => false);
     check(dropped, `after "${words}" the address keeps ${new URL(page.url()).search}`);
   };
+  const checkCallLine = async (page, check, wanted, when) => {
+    // Removing the call query can render the dashboard again. Read the
+    // expected line from a dashboard that has finished reading the device.
+    if (await waitWords(page, 'section.dash-state[data-read="yes"] #dash-line', wanted)) return;
+    const line = await wordsAt(page, '#dash-line');
+    check(false, `${when} the line reads "${line}", not "${wanted}"`);
+  };
   for (const [words, way, said, to] of CALL_WAYS) {
     for (const width of [390, 1280]) {
       for (const look of LOOKS) {
         await open({ name: `a start call, "${words}"`, width, look, reducedMotion: 'reduce' }, async (page, context, check) => {
           await fromCall(page, check, words, way);
-          const line = await lineOf(page);
-          check(line === said, `on a new device the line reads "${line}", not "${said}"`);
+          await checkCallLine(page, check, said, 'on a new device');
           check((await setupKey(page).count()) === 1, "on a new device the footer does not read Start setup");
           const key = firstKey(page);
           check((await key.count()) === 1, 'on a new device the key is not Start watching');
@@ -5425,8 +5444,7 @@ export async function checkApp(browser, baseUrl, outDir) {
       for (const look of LOOKS) {
         await open({ name: `a start call, setup done, "${words}"`, width, look, reducedMotion: 'reduce' }, async (page, context, check) => {
           await fromCall(page, check, words, way);
-          const line = await lineOf(page);
-          check(line === said, `on a set-up device the line reads "${line}", not "${said}"`);
+          await checkCallLine(page, check, said, 'on a set-up device');
           const key = await page.locator('.dash-key-place .dash-key').innerText().then(plain).catch(() => 'nothing');
           check(key === 'Start watching', `on a set-up device the key reads "${key}"`);
           await page.evaluate(() => document.fonts.ready);
@@ -5467,12 +5485,7 @@ export async function checkApp(browser, baseUrl, outDir) {
           await dashRead(page);
           const dropped = await page.waitForFunction(() => window.location.search === '', null, { timeout: 5_000 }).then(() => true, () => false);
           check(dropped, `after "${words}" the address keeps ${new URL(page.url()).search}`);
-          // The line renders again once the call's query leaves the address; it is
-          // read once it holds words, for 5 seconds at most, so a line that stays
-          // empty still fails.
-          await page.waitForFunction(() => (document.getElementById('dash-line')?.textContent || '').trim() !== '', null, { timeout: 5_000 }).catch(() => {});
-          const line = await lineOf(page);
-          check(line === said, `after "${words}" on a set-up device the line reads "${line}", not "${said}"`);
+          await checkCallLine(page, check, said, `after "${words}" on a set-up device`);
           const key = await page.locator('.dash-key-place .dash-key').innerText().then(plain).catch(() => 'nothing');
           check(key === 'Start watching', `after "${words}" on a set-up device the key reads "${key}"`);
           const notices = await page.locator('.dash-use-notice').count();
@@ -8858,14 +8871,20 @@ export async function checkApp(browser, baseUrl, outDir) {
   // counted as pictures; and five colours.
   const LIST_FIRST_CONTROLS = [(name) => name === 'SafeOS Guardian, home', (name) => name === 'Website', (name) => name === githubName, /^Switch to the light look$/, /^Help$/, /^Detection/, /^Alert sounds/, /^Quiet hours/, /^Unanswered alerts/, /^Notifications/,
     (name) => name === 'Dashboard', (name) => name === 'History', (name) => name === 'Settings'];
+  // A style reads "<family> <weight> <size> <colour>". next/font named the family
+  // __Space_Grotesk_<hash> before Next.js 15 and names it "Space Grotesk" from 15
+  // ("next/font: Removed font-family hashing", https://nextjs.org/blog/next-15), so
+  // the family is read with its quotes dropped and an underscore taken for a space.
   const styleOf = (face, weight, size, colour) => (style) => {
-    const [family, ...rest] = style.split(' ');
-    return family.replace(/["']/g, '').includes(face) && rest.join(' ') === `${weight} ${size} ${colour}`;
+    const match = /^("[^"]*"|'[^']*'|\S+) (.*)$/.exec(style);
+    if (!match) return false;
+    const family = match[1].replace(/["']/g, '').replace(/_/g, ' ');
+    return family.includes(face) && match[2] === `${weight} ${size} ${colour}`;
   };
   const LIST_FIRST_STYLES = [
-    styleOf('Space_Grotesk', '700', '16px', INK.dark), styleOf('Space_Grotesk', '400', '16px', QUIET.dark),
-    styleOf('Space_Grotesk', '700', '30px', INK.dark), styleOf('Inter', '400', '18px', INK.dark),
-    styleOf('Inter', '400', '16px', QUIET.dark), styleOf('Space_Grotesk', '700', '16px', QUIET.dark),
+    styleOf('Space Grotesk', '700', '16px', INK.dark), styleOf('Space Grotesk', '400', '16px', QUIET.dark),
+    styleOf('Space Grotesk', '700', '30px', INK.dark), styleOf('Inter', '400', '18px', INK.dark),
+    styleOf('Inter', '400', '16px', QUIET.dark), styleOf('Space Grotesk', '700', '16px', QUIET.dark),
     styleOf('Inter', '700', '16px', INK.dark),
   ];
   const LIST_FIRST_BOXES = [/^button\.settings-row$/, /^a\.settings-row$/, /^section\.set-group\..*set-group--headed/,

@@ -27,8 +27,10 @@ WORKDIR /app
 # would have no runtime.
 # -----------------------------------------------------------------------------
 FROM base AS deps
-COPY package.json package-lock.json* ./
-RUN npm install --legacy-peer-deps
+# npm ci installs exactly the committed lockfile, the one the Dependencies
+# workflow audits; a missing lockfile fails the COPY.
+COPY package.json package-lock.json ./
+RUN npm ci --legacy-peer-deps
 
 # -----------------------------------------------------------------------------
 # backend: runtime image - runs src/ via tsx
@@ -62,8 +64,10 @@ CMD ["npx", "tsx", "src/api/server.ts"]
 FROM --platform=$BUILDPLATFORM node:20-alpine AS builder-frontend
 RUN apk add --no-cache python3 make g++
 WORKDIR /app/apps/guardian-ui
-COPY apps/guardian-ui/package.json apps/guardian-ui/package-lock.json* ./
-RUN npm install --legacy-peer-deps
+# The web app's committed lockfile, as audited, resolved without
+# --legacy-peer-deps as CI installs it.
+COPY apps/guardian-ui/package.json apps/guardian-ui/package-lock.json ./
+RUN npm ci
 # NEXT_PUBLIC_* are inlined at build time, so the API/WS URLs the browser uses
 # must be passed as build args (not runtime env).
 ARG NEXT_PUBLIC_API_URL=http://localhost:3001
@@ -91,10 +95,11 @@ HEALTHCHECK --interval=30s --timeout=10s --start-period=10s --retries=3 \
 # -----------------------------------------------------------------------------
 FROM base AS development
 WORKDIR /app
-COPY package.json package-lock.json* ./
-RUN npm install --legacy-peer-deps
-COPY apps/guardian-ui/package.json ./apps/guardian-ui/
-RUN cd apps/guardian-ui && npm install --legacy-peer-deps
+# The committed lockfiles, as the backend and web app images install them.
+COPY package.json package-lock.json ./
+RUN npm ci --legacy-peer-deps
+COPY apps/guardian-ui/package.json apps/guardian-ui/package-lock.json ./apps/guardian-ui/
+RUN cd apps/guardian-ui && npm ci
 COPY . .
 ENV NODE_ENV=development \
     SAFEOS_PORT=3001
