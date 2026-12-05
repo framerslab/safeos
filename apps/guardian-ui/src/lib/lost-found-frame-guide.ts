@@ -103,6 +103,17 @@ export function growBox(box: FrameBox, width: number, height: number, share = PE
   return { x: left, y: top, width: Math.max(0, right - left), height: Math.max(0, bottom - top) };
 }
 
+/** Every whole pixel that the box touches. */
+function pixelBounds(box: FrameBox): FrameBox {
+  const x = Math.floor(box.x);
+  const y = Math.floor(box.y);
+  return {
+    x, y,
+    width: Math.ceil(box.x + box.width) - x,
+    height: Math.ceil(box.y + box.height) - y,
+  };
+}
+
 /** The parts of `box` outside `hole`: up to four boxes, none when the hole covers it. */
 function outside(box: FrameBox, hole: FrameBox): FrameBox[] {
   if (!boxesOverlap(box, hole)) return [box];
@@ -189,7 +200,7 @@ export function photoPlan(
     : null;
   const crop = pet ? growBox(boxOf(pet), width, height) : null;
   const kept = crop ?? { x: 0, y: 0, width, height };
-  const own = pet ? insideOf(boxOf(pet), kept) : null;
+  const own = pet ? insideOf(pixelBounds(boxOf(pet)), kept) : null;
   const mask = persons
     .map((person) => insideOf(person, kept))
     .filter((part): part is FrameBox => part !== null)
@@ -209,7 +220,8 @@ export function applyPhotoPlan(pixels: ImageData, plan: { crop: FrameBox | null;
     const from = ((crop.y + y) * pixels.width + crop.x) * 4;
     data.set(pixels.data.subarray(from, from + crop.width * 4), y * crop.width * 4);
   }
-  for (const part of plan.mask) {
+  for (const box of plan.mask) {
+    const part = pixelBounds(box);
     for (let y = Math.max(0, part.y); y < Math.min(crop.height, part.y + part.height); y++) {
       for (let x = Math.max(0, part.x); x < Math.min(crop.width, part.x + part.width); x++) {
         data[(y * crop.width + x) * 4 + 3] = 0;

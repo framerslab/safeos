@@ -95,7 +95,7 @@ export const FAQ_GROUPS: FaqGroup[] = [
       {
         question: 'What is the cheapest device that runs SafeOS?',
         answer: [
-          'An older or low-cost Android phone with a camera and a browser that gives a page its camera. Motion and sound alerts and Lost and Found run with no model, so the page is all it downloads; People and Animals add one model of ',
+          'An older or low-cost Android phone with a camera and a browser that gives a page its camera. Motion and sound alerts and the default Lost and Found watch run with no model, so the page is all it downloads; People and Animals add one model of ',
           `${MODEL_SIZE_MB} MB. No phone was tried in our tests, so try yours before you rely on it: `,
           { href: GUIDE_PAGE.lowCostPhone, text: 'what an old or low-cost phone needs to run SafeOS' },
           ' lists the least a device needs, its power and its placement.',

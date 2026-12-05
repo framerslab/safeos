@@ -238,7 +238,7 @@ export const GUIDES: readonly Guide[] = [
       'What an old or low-cost Android phone needs to run SafeOS Guardian: a camera, a browser, power and a place to stand. Motion and sound alerts download no model.',
     h1: 'The lowest-cost setup that works: what a phone needs to run SafeOS',
     lead: [
-      'The least SafeOS needs is a phone, tablet or laptop with a camera and a browser that gives a page its camera on a secure address. An older or low-cost Android phone does the job: motion and sound alerts and Lost and Found run in the browser with no model, so there is nothing to download but the page.',
+      'The least SafeOS needs is a phone, tablet or laptop with a camera and a browser that gives a page its camera on a secure address. An older or low-cost Android phone does the job: motion and sound alerts and the default Lost and Found watch run in the browser with no model, so there is nothing to download but the page.',
     ],
     summary: 'The least a device needs, which ways download a model, what runs with no connection, and where to stand the phone.',
     parts: [
@@ -270,7 +270,7 @@ export const GUIDES: readonly Guide[] = [
         id: 'with-no-connection',
         title: 'What runs with no connection, and what needs Wi-Fi',
         paragraphs: [
-          ['Open safeos.sh once online, and a service worker stores the app’s pages and their scripts. After that the pages, motion and sound alerts and Lost and Found open and run with no connection; People and Animals do once their model is saved. Browsers may delete what a site keeps.'],
+          ['Open safeos.sh once online, and a service worker stores the app’s pages and their scripts. After that the pages, motion and sound alerts and the default Lost and Found watch open and run with no connection. People and Animals do once their model is saved. Browsers may delete what a site keeps.'],
         ],
         list: [
           ['Wi-Fi for the first visit to safeos.sh.'],
@@ -420,9 +420,9 @@ export const GUIDES: readonly Guide[] = [
       'SafeOS Guardian compares the colours and outline of the camera’s picture with your pet’s photos. Lost and Found downloads no model by default.',
     h1: 'Lost and Found with no AI model: colours and outline, on any device',
     lead: [
-      'Lost and Found needs no AI model. It compares the colours and outline of the camera’s picture with the photos you add, using arithmetic in the browser, so it runs on any device that runs the page, an older or low-cost Android phone among them.',
+      'With its comparison switch off, Lost and Found needs no AI model. It compares the colours and outline of the camera’s picture with the photos you add, using arithmetic in the browser, so it runs on any device that runs the page, an older or low-cost Android phone among them.',
     ],
-    summary: 'The colour and outline comparison, why it downloads nothing, and how it differs from the model the Animals page runs.',
+    summary: 'How the default colour and outline comparison works and when the watch uses the model shared with Animals.',
     still: LOST_FOUND_STILL,
     socialCard: { src: LOST_FOUND_STILL.src, alt: LOST_FOUND_STILL.alt },
     parts: [
@@ -439,18 +439,18 @@ export const GUIDES: readonly Guide[] = [
       },
       {
         id: 'why-no-model',
-        title: 'Why it downloads nothing',
+        title: 'Why the default watch downloads no model',
         paragraphs: [
-          ['A photo’s colours and outline are numbers the browser works out and compares with arithmetic. Nothing is trained, and nothing is downloaded beyond the page, so the first watch can start as soon as your photos are added.'],
+          ['A photo’s colours and outline are numbers the browser works out and compares with arithmetic. With the comparison switch off, you can start watching as soon as your photos are added.'],
           ['On our Measure run, on a server computer with its processor slowed ', mostSlowed, ' times, it still made ', N.phoneSlowestLostFound, ' comparisons a second. No phone was measured, so try yours.'],
         ],
       },
       {
         id: 'the-animal-model-is-separate',
-        title: 'The animal model is a separate way to watch',
+        title: 'The optional model on the watch',
         paragraphs: [
           ['Animals is another way to watch, with its own page. It runs a deep-learning model of ', N.modelMb, ' MB that names ', N.animals, ' kinds of animal, and that download is optional.'],
-          ['What is live today: the colour and outline comparison runs by itself, with no model. Each way to watch has its own page, and a phone runs one at a time.'],
+          ['Turn on Compare only cats, Compare only dogs or Leave people out on the Lost and Found watch to use the shared model. The switch starts off.'],
         ],
       },
     ],
@@ -464,7 +464,7 @@ export const GUIDES: readonly Guide[] = [
     questions: [
       {
         question: 'Does it use AI?',
-        answer: ['It runs no AI model. It reads colours and outline and compares them with arithmetic, in the browser.'],
+        answer: ['The default watch compares colours and outline in the browser. The optional comparison switch uses the shared model.'],
       },
       {
         question: 'Will it tell me it is my pet?',
@@ -748,7 +748,7 @@ export const GUIDES: readonly Guide[] = [
       },
       {
         question: 'Does it download a model?',
-        answer: ['No. ', to(GUIDE_PAGE.lostAndFoundNoModel, 'Lost and Found runs with no AI model'), ', on colours and outline alone.'],
+        answer: ['By default, ', to(GUIDE_PAGE.lostAndFoundNoModel, 'Lost and Found compares with no model'), '. Turn on its comparison switch to use the shared model.'],
       },
       {
         question: 'Why did it alert on something else?',
@@ -821,7 +821,7 @@ export const GUIDES: readonly Guide[] = [
       },
       {
         question: 'Can it look for my own pet?',
-        answer: ['No. It names kinds of animal. ', to(GUIDE_PAGE.lostAndFoundNoModel, 'Lost and Found compares the picture with your pet’s photos'), ', with no model.'],
+        answer: ['Animals names kinds of animal. ', to(GUIDE_PAGE.lostAndFoundNoModel, 'Lost and Found compares the picture with your pet’s photos'), ' by colour and outline at its default setting.'],
       },
     ],
     more: [

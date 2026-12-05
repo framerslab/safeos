@@ -269,7 +269,11 @@ export default function MonitorPage() {
   const comparisonReady = detectionModel.status === 'ready'
     && (comparisonFingerprint !== null || comparisonPet?.referenceImages.length === 0);
   const [boxesFailing, setBoxesFailing] = useState(false);
-  useEffect(() => setBoxesFailing(false), [comparisonPet]);
+  const boxesFailingRef = useRef(false);
+  useEffect(() => {
+    boxesFailingRef.current = false;
+    setBoxesFailing(false);
+  }, [comparisonPet]);
   const comparisonStatus: ComparisonStatus = boxesFailing || (preparedForPet && !comparisonFingerprint)
     ? 'failing' : comparisonReady ? 'ready' : 'loading';
 
@@ -353,15 +357,29 @@ export default function MonitorPage() {
       const canvas = matcher.captureFrame(video);
       if (!canvas) return;
       const check = lostFoundNowRef.current;
+      const cameraAtRead = useCameraStore.getState().deviceId;
+      const streamAtRead = useMonitoringStore.getState().streamId;
+      const sourceAtRead = video.srcObject;
+      const isCurrentRead = () => captureRequestedRef.current
+        && lostFoundNowRef.current === check
+        && videoRef.current === video
+        && video.srcObject === sourceAtRead
+        && useCameraStore.getState().deviceId === cameraAtRead
+        && useMonitoringStore.getState().streamId === streamAtRead;
       let guide: FrameGuide;
       readingBoxesRef.current = true;
       const readStarted = performance.now();
       try {
         guide = frameGuide(await readBoxes(canvas), comparisonPet.petKind, canvas.width, canvas.height);
-        if (lostFoundNowRef.current !== check) return;
+        if (!isCurrentRead()) return;
+        boxesFailingRef.current = false;
         setBoxesFailing(false);
       } catch {
-        if (lostFoundNowRef.current === check) setBoxesFailing(true);
+        if (isCurrentRead() && !boxesFailingRef.current) {
+          boxesFailingRef.current = true;
+          console.warn('[Lost and Found] Comparison paused after a model read failed.');
+          setBoxesFailing(true);
+        }
         return;
       } finally {
         readingBoxesRef.current = false;
@@ -849,6 +867,7 @@ export default function MonitorPage() {
     useMonitoringStore.getState().setStreaming(false);
     useMonitoringStore.getState().setStreamId(null);
     useLostFoundStore.getState().stopWatching();
+    matcherRef.current.setActive(false);
     stopOwnLostFoundSounds(true);
     getSoundManager().stopTriggers(WATCH_TRIGGERS);
   }, [stopOwnLostFoundSounds]);

@@ -24,6 +24,7 @@ on:
         type: string
   pull_request:
     branches: [master]
+    types: [opened, synchronize, reopened, labeled]
     paths:
       - apps/guardian-ui/src/lib/subject-matcher.ts
       - apps/guardian-ui/src/lib/lost-found-frame-guide.ts
@@ -81,7 +82,7 @@ permissions:
 # A newer push to a pull request cancels that pull request's older run; every
 # other run has a group of its own.
 concurrency:
-  group: lookalikes-${{ github.event_name == 'pull_request' && format('pr-{0}', github.event.pull_request.number) || github.run_id }}
+  group: lookalikes-${{ github.event_name == 'pull_request' && format('pr-{0}{1}', github.event.pull_request.number, github.event.action == 'labeled' && '-pictures' || '') || github.run_id }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
@@ -89,6 +90,7 @@ jobs:
   # where the Playwright this app uses does not install its browsers.
   lookalikes:
     name: Compare Lost and Found with look-alikes
+    if: github.event.action != 'labeled'
     runs-on: ubuntu-24.04
     timeout-minutes: 75
     defaults:
@@ -184,7 +186,7 @@ jobs:
 
   comparison-pictures:
     name: Capture the Lost and Found setting
-    if: github.event_name == 'pull_request' && contains(github.event.pull_request.labels.*.name, 'pictures')
+    if: github.event_name == 'pull_request' && contains(github.event.pull_request.labels.*.name, 'pictures') && (github.event.action != 'labeled' || github.event.label.name == 'pictures')
     runs-on: ubuntu-24.04
     timeout-minutes: 25
     defaults:

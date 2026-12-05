@@ -1,6 +1,6 @@
 'use client';
 
-import { useId, useState } from 'react';
+import { useId, useRef, useState } from 'react';
 import { ModelDownloadProgress } from '../ModelDownloadProgress';
 import { setPetComparison, type SubjectProfileDB } from '../../lib/client-db';
 import { readAccountClearMarker } from '../../lib/local-data-generation';
@@ -17,6 +17,7 @@ export function LostFoundComparison({
   status: ComparisonStatus;
 }) {
   const descriptionId = useId();
+  const toggleRef = useRef<HTMLButtonElement>(null);
   const [asking, setAsking] = useState(false);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState(false);
@@ -36,6 +37,7 @@ export function LostFoundComparison({
       }
       setAsking(false);
       onSaved(updated);
+      if (kind) toggleRef.current?.focus();
     } catch {
       setError(true);
     } finally {
@@ -53,6 +55,7 @@ export function LostFoundComparison({
     <div className="watch-comparison" data-lost-found-model={enabled ? status : 'off'}>
       <button
         type="button"
+        ref={toggleRef}
         className="watch-comparison__switch"
         role="switch"
         aria-checked={enabled}
