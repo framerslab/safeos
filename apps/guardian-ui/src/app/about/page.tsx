@@ -311,7 +311,7 @@ export default function AboutPage() {
                 step={2}
                 icon={<IconCpu size={16} />}
                 title="Local Processing"
-                description="Your browser compares frames for motion and pixel change and measures sound levels. In People and Animals, TensorFlow.js runs COCO-SSD to find people and animals."
+                description="Your browser compares frames for motion and pixel change and measures sound levels. In People and Animals, TensorFlow.js runs COCO-SSD to draw a box around people and animals."
               />
               <ArchitectureStep
                 step={3}
