@@ -24,7 +24,7 @@ export const PAGE_LAST_CHANGED: Record<string, string> = {
   ...Object.fromEntries([USES_PATH, ...USES.map(({ path }) => path)].map((path) => [path.replace(/\/$/, ''), USES_LAST_CHANGED])),
   // /guides/ and each guide's page, from the guides registry: one day for them all.
   ...Object.fromEntries([GUIDES_PATH, ...GUIDES.map(({ path }) => path)].map((path) => [path.replace(/\/$/, ''), GUIDES_LAST_CHANGED])),
-  '/': '2026-12-04',
+  '/': '2026-12-05',
   '/how-it-works': '2026-12-04',
   '/about': '2026-12-04',
   '/contact': '2026-12-04',
