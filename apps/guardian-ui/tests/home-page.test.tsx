@@ -70,7 +70,7 @@ const HOME_IDS = ['lost-found', 'animals', 'watching'];
 const HOME_KEYS = ['Lost and Found', 'Animals', 'Watching'];
 const CAPTIONS: Record<string, string> = {
   'lost-found': 'The kitten clip compared with a photo from another day, and a possible sighting.',
-  animals: 'A cat and a dog at their bowls, birds at a feeder: each kind named, one entry a visit.',
+  animals: 'A cat and two chicks at a food bowl: each kind named, one entry a visit.',
   watching: 'On a kitten clip, the kitten walks past, Motion crosses its line and the alert arrives.',
 };
 const homeRuns = HOME_IDS.map((id) => recorded.runs.find((run) => run.id === id)!);
@@ -474,12 +474,12 @@ describe('recorded app runs', () => {
     const animals = homeRuns[1];
     expect(animals.clip).toBe('home/animals-clip.mp4');
     expect(animals.route).toBe('/wildlife/');
-    // The kinds the page named on its live picture: a cat, a dog and a bird, with no number on any plate.
-    expect([...(animals.named ?? [])].sort()).toEqual(['Bird', 'Cat', 'Dog']);
+    // The kinds the page named on its live picture: the cat and the chicks, Cat and Bird, with no number on any plate.
+    expect([...(animals.named ?? [])].sort()).toEqual(['Bird', 'Cat']);
     for (const size of ['square', 'wide'] as const) {
       for (const variant of Object.values(animals.variants[size])) {
-        expect(variant.named?.map(({ kind }) => kind).sort()).toEqual(['Bird', 'Cat', 'Dog']);
-        expect([...new Set(variant.visits)].sort()).toEqual(['Bird', 'Cat', 'Dog']);
+        expect(variant.named?.map(({ kind }) => kind).sort()).toEqual(['Bird', 'Cat']);
+        expect([...new Set(variant.visits)].sort()).toEqual(['Bird', 'Cat']);
         expect(animals.seconds - variant.pictureAt!).toBeGreaterThanOrEqual(2.5);
         const text = variant.words.map(({ word }) => word).join(' ');
         expect(text).toMatch(/\bCat\b/);
@@ -489,14 +489,12 @@ describe('recorded app runs', () => {
     expect([animals.description, ...animals.longDescription].join(' ')).not.toMatch(barredWording);
   });
 
-  it('credits the Animals clip under its caption, with its authors\' pages and its licence linked', () => {
+  it('credits the Animals clip under its caption, with its author\'s page and its licence linked', () => {
     const credit = one('[data-player="animals"] [data-run-credit]');
-    expect(words(credit)).toBe('Clip: cats by Joaquim Baeta (CC BY 4.0), a dog by Priwo and birds by the U.S. Fish and Wildlife Service (public domain), from Wikimedia Commons; cut, scaled and joined.');
+    expect(words(credit)).toBe('Clip: a cat and chicks by Salman Adeeb VLOGS (CC BY), from YouTube; cut and scaled.');
     expect(Array.from(credit?.querySelectorAll('a') ?? [], (link) => `${words(link)} ${link.getAttribute('href')}`)).toEqual([
-      'Joaquim Baeta https://commons.wikimedia.org/wiki/File:Rury_Feeds_the_Faculty_of_Biology_Cats.webm',
-      'CC BY 4.0 https://creativecommons.org/licenses/by/4.0/',
-      'Priwo https://commons.wikimedia.org/wiki/File:Gisi-essen.webm',
-      'U.S. Fish and Wildlife Service https://commons.wikimedia.org/wiki/File:Busy_Bird_Feeder_(31524812531).webm',
+      'Salman Adeeb VLOGS https://www.youtube.com/watch?v=CSfvQ3Zuk1M',
+      'CC BY https://creativecommons.org/licenses/by/4.0/',
     ]);
     // The kitten clip is CC0 1.0 and carries none.
     expect(one('[data-player="lost-found"] [data-run-credit]')).toBeNull();

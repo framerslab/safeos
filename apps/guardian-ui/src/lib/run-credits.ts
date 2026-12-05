@@ -1,9 +1,10 @@
 /**
  * The credit a recorded run's clip carries, where its licence asks for one
  *
- * The Animals runs record the app watching clips cut from Wikimedia Commons
- * files, one of them under CC BY 4.0, which asks for the author, the licence
- * and a note of the changes wherever the work is shown. Each clip's record
+ * The Animals runs record the app watching clips cut from a YouTube video its
+ * uploader marks CC BY and a Wikimedia Commons file under CC BY 4.0; CC BY
+ * asks for the author, the licence and a note of the changes wherever the
+ * work is shown. Each clip's record
  * beside it (`public/home/<clip>.json`) holds its sources, licences and
  * credit; the players print the short credit under the run's caption, with
  * links to the source's page and the licence. The kitten clip is CC0 1.0 and

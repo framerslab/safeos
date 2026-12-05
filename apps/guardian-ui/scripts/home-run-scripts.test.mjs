@@ -222,7 +222,7 @@ test('the Lost and Found run enrols photo 1 alone, plays the sample clip and com
 test('the Animals runs watch clips of their own on the Animals page, each clip with its sources and licences', () => {
   const publicDir = path.join(scripts, '..', 'public');
   for (const [id, clip, kinds] of [
-    ['animals', 'home/animals-clip.mp4', ['Cat', 'Dog', 'Bird']],
+    ['animals', 'home/animals-clip.mp4', ['Cat', 'Bird']],
     ['feeding-station', 'home/feeding-station-clip.mp4', ['Cat']],
   ]) {
     const run = recipes.find((recipe) => recipe.id === id);
@@ -238,10 +238,12 @@ test('the Animals runs watch clips of their own on the Animals page, each clip w
     assert.equal(record.bytes, bytes.length, clip + ': its record’s byte count');
     assert.equal(record.sha256, createHash('sha256').update(bytes).digest('hex'), clip + ': its record’s SHA-256');
     assert.equal(record.sound, 'none');
-    assert.ok(record.sources.length >= 1 && record.sources.every((source) => ['CC BY 4.0', 'Public domain'].includes(source.licence)
-      && source.author && /^https:\/\/commons\.wikimedia\.org\/wiki\/File:/.test(source.page) && /^[a-f0-9]{40}$/.test(source.original.sha1)),
+    // Each source is a page on Wikimedia Commons or a YouTube video its uploader marks CC BY.
+    assert.ok(record.sources.length >= 1 && record.sources.every((source) => ['CC BY 4.0', 'CC BY', 'Public domain'].includes(source.licence)
+      && source.author && /^https:\/\/(?:commons\.wikimedia\.org\/wiki\/File:|www\.youtube\.com\/watch\?v=[\w-]{11}$)/.test(source.page)
+      && /^[a-f0-9]{40}$/.test(source.original.sha1)),
     clip + ': each source names its author, its page and a licence a public repository may carry');
-    assert.ok(record.credit.long.includes('CC BY 4.0') && record.credit.short.startsWith('Clip: '), clip + ': its credit');
+    assert.ok(/\bCC BY\b/.test(record.credit.long) && record.credit.short.startsWith('Clip: '), clip + ': its credit');
   }
 });
 
