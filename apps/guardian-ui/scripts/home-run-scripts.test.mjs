@@ -239,7 +239,7 @@ test('the Animals runs watch clips of their own on the Animals page, each clip w
     assert.equal(record.sha256, createHash('sha256').update(bytes).digest('hex'), clip + ': its record’s SHA-256');
     assert.equal(record.sound, 'none');
     // Each source is a page on Wikimedia Commons or a YouTube video its uploader marks CC BY.
-    assert.ok(record.sources.length >= 1 && record.sources.every((source) => ['CC BY 4.0', 'CC BY', 'Public domain'].includes(source.licence)
+    assert.ok(record.sources.length >= 1 && record.sources.every((source) => ['CC BY 4.0', 'CC BY 3.0', 'CC BY', 'Public domain'].includes(source.licence)
       && source.author && /^https:\/\/(?:commons\.wikimedia\.org\/wiki\/File:|www\.youtube\.com\/watch\?v=[\w-]{11}$)/.test(source.page)
       && /^[a-f0-9]{40}$/.test(source.original.sha1)),
     clip + ': each source names its author, its page and a licence a public repository may carry');

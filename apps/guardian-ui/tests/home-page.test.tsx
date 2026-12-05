@@ -62,7 +62,7 @@ const animalList = new Intl.ListFormat('en-GB', { type: 'conjunction' }).format(
 // What each run's poster shows. The caption under the player says what the run does.
 const ALTS: Record<string, string> = {
   'lost-found': 'A possible sighting in SafeOS Lost and Found: a close-up from the camera beside Toffee’s saved photo of a kitten, over the words Could this be Toffee?',
-  animals: 'The SafeOS Animals page’s camera picture of an orange cat eating from a plate, a box around it with the word Cat on its plate.',
+  animals: 'The SafeOS Animals page shows a white and grey cat at a food bowl beside a tan dog with a box labelled Dog.',
   watching: 'SafeOS watching a kitten that sits on a grey carpet and faces the camera, with the Motion and Sound meters under the picture both reading Quiet.',
 };
 // The home page's runs, in its order, and the captions they carry.
@@ -70,7 +70,7 @@ const HOME_IDS = ['lost-found', 'animals', 'watching'];
 const HOME_KEYS = ['Lost and Found', 'Animals', 'Watching'];
 const CAPTIONS: Record<string, string> = {
   'lost-found': 'The kitten clip compared with a photo from another day, and a possible sighting.',
-  animals: 'Cats and a dog eating food on the ground: each kind named, one entry a visit.',
+  animals: 'A cat and a dog at a food bowl: the Animals check names each kind and keeps one entry a visit.',
   watching: 'On a kitten clip, the kitten walks past, Motion crosses its line and the alert arrives.',
 };
 const homeRuns = HOME_IDS.map((id) => recorded.runs.find((run) => run.id === id)!);
@@ -491,10 +491,10 @@ describe('recorded app runs', () => {
 
   it('credits the Animals clip under its caption, with its author\'s page and its licence linked', () => {
     const credit = one('[data-player="animals"] [data-run-credit]');
-    expect(words(credit)).toBe('Clip: cats and a dog by Cat Manya and friends (CC BY), from YouTube; cut and scaled.');
+    expect(words(credit)).toBe('Clip: a cat and a dog by Japan Nippon (CC BY 3.0), from YouTube. Trimmed, cropped and scaled.');
     expect(Array.from(credit?.querySelectorAll('a') ?? [], (link) => `${words(link)} ${link.getAttribute('href')}`)).toEqual([
-      'Cat Manya and friends https://www.youtube.com/watch?v=Q712CiS1wc8',
-      'CC BY https://creativecommons.org/licenses/by/4.0/',
+      'Japan Nippon https://www.youtube.com/watch?v=-jDRmHOp1_o',
+      'CC BY 3.0 https://creativecommons.org/licenses/by/3.0/',
     ]);
     // The kitten clip is CC0 1.0 and carries none.
     expect(one('[data-player="lost-found"] [data-run-credit]')).toBeNull();

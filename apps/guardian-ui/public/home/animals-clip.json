@@ -1,8 +1,8 @@
 {
   "file": "animals-clip.mp4",
-  "bytes": 2104643,
-  "sha256": "ebcebaf065436949b4359a172420b8b42431b0b07acd4dbc210b33163e36eae2",
-  "seconds": 8.6,
+  "bytes": 646069,
+  "sha256": "fcc6486086ccf91fb5ac401b77e395367d33d172453dd5b01366f610fbd08dc2",
+  "seconds": 10.533333,
   "width": 640,
   "height": 360,
   "framesPerSecond": 15,
@@ -11,64 +11,58 @@
   "made": "2026-12-05",
   "shows": [
     {
-      "start": 0.0,
-      "end": 8.6,
-      "what": "Outside on a grey day, a pale dog eats food from the ground behind a group of cats, from a camera set low on the ground; the cats eat close to the camera and walk across it. One shot."
+      "start": 0,
+      "end": 10.533333,
+      "what": "One daylight shot of a white and grey cat and a tan dog beside a food bowl."
     }
   ],
   "licence": {
-    "name": "Creative Commons Attribution (CC BY), as YouTube marks a video \"Creative Commons Attribution license (reuse allowed)\"",
-    "shortName": "CC BY",
-    "address": "https://creativecommons.org/licenses/by/4.0/",
-    "legalCode": "https://creativecommons.org/licenses/by/4.0/legalcode.en",
-    "terms": "https://support.google.com/youtube/answer/2797468",
+    "name": "Creative Commons Attribution 3.0 Unported",
+    "shortName": "CC BY 3.0",
+    "address": "https://creativecommons.org/licenses/by/3.0/",
+    "legalCode": "https://creativecommons.org/licenses/by/3.0/legalcode",
     "readOn": "2026-12-05"
   },
   "sources": [
     {
       "role": "picture",
-      "title": "Dog cats eat | Cat Manya",
-      "author": "Cat Manya and friends",
-      "page": "https://www.youtube.com/watch?v=Q712CiS1wc8",
-      "channel": "https://www.youtube.com/@CatManyaandfriends",
-      "date": "2019-03-16",
-      "licence": "CC BY",
-      "licenceAddress": "https://creativecommons.org/licenses/by/4.0/",
-      "statement": "The uploader marks the video \"Creative Commons Attribution license (reuse allowed)\" on its YouTube page. YouTube's help page on that licence says other creators can reuse the work subject to the terms of the CC BY license, and links CC BY 4.0 (https://support.google.com/youtube/answer/2797468, read 2026-12-05).",
+      "title": "「犬と猫」ごはん　動画　Cat and dog meal",
+      "author": "Japan Nippon",
+      "page": "https://www.youtube.com/watch?v=-jDRmHOp1_o",
+      "channel": "https://www.youtube.com/channel/UC3xAvRC7o6pGEUCjrcR_rsA",
+      "date": "2018-06-05",
+      "licence": "CC BY 3.0",
+      "licenceAddress": "https://creativecommons.org/licenses/by/3.0/",
+      "statement": "YouTube marks the source Creative Commons Attribution (reuse allowed). The Creative Commons Attribution option for uploads from this period used version 3.0 (https://commons.wikimedia.org/wiki/Template:YouTube_CC-BY).",
       "original": {
-        "format": "YouTube format 137: H.264 High profile 1920x1072 at 30 frames a second, no sound, 58.63 s",
-        "bytes": 32430909,
-        "sha256": "967716484040383f7e79fdd9f815231710da6607e1d156752302ea3a902977b3",
-        "sha1": "c10a24db2c2feaa5a173a842d25c70b2ad5d317a"
+        "format": "YouTube format 134, H.264 at 480 by 360 and 30 frames a second, without sound",
+        "bytes": 8359607,
+        "sha256": "de3c46f60b213584fd38302687e98f0419b088724d849fddff64111968bf16bd",
+        "sha1": "f48219766cd6162831f2559c9f4408c38929bcce"
       },
-      "used": "50.0 to 58.6 s of the original (8.6 s), one shot"
+      "used": "5.5 to 16.0 s, one continuous shot"
     }
   ],
   "changes": [
-    "Cut 8.6 s from the original, 50.0 to 58.6 s.",
-    "Cut to 15 frames a second and scaled to 640 by 360.",
-    "Re-encoded as H.264 High profile at CRF 21; the source has no sound.",
-    "MP4 with the faststart flag; no metadata or chapters copied from the source."
+    "Cut one continuous shot from 5.5 to 16.0 seconds.",
+    "Cropped to the bowl and both animals and scaled to 640 by 360 at 15 frames a second.",
+    "Re-encoded as H.264 High profile with no sound."
   ],
   "command": [
-    "#!/bin/zsh",
-    "# ffmpeg 8.1.1, from a folder holding the original as original-cats-and-dog.mp4 (YouTube format 137 of the page above).",
-    "set -eu",
-    "X264=(-c:v libx264 -preset slow -profile:v high -crf 21 -g 30 -pix_fmt yuv420p -threads 1)",
-    "OUT=(-an -movflags +faststart -map_metadata -1 -map_chapters -1)",
-    "ffmpeg -nostdin -v error -y -ss 50.0 -t 8.6 -i original-cats-and-dog.mp4 -vf \"fps=15,scale=640:360:flags=area,setsar=1,format=yuv420p\" \"${X264[@]}\" \"${OUT[@]}\" animals-clip.mp4"
+    "# From a folder holding the original YouTube format 134 as original.mp4.",
+    "ffmpeg -nostdin -v error -threads 1 -filter_threads 1 -y -ss 5.5 -t 10.5 -i original.mp4 -vf 'crop=320:180:110:112,fps=15,scale=640:360:flags=lanczos,setsar=1,format=yuv420p' -c:v libx264 -preset fast -profile:v high -crf 21 -g 30 -threads 1 -an -movflags +faststart -map_metadata -1 -map_chapters -1 animals-clip.mp4"
   ],
   "credit": {
-    "long": "Animals clip: \"Dog cats eat | Cat Manya\" by Cat Manya and friends (https://www.youtube.com/watch?v=Q712CiS1wc8), CC BY (https://creativecommons.org/licenses/by/4.0/), as YouTube marks it. Changed: 8.6 seconds cut, scaled to 640 by 360 at 15 frames a second and re-encoded.",
-    "short": "Clip: cats and a dog by Cat Manya and friends (CC BY), from YouTube; cut and scaled.",
+    "long": "Animals clip: “「犬と猫」ごはん　動画　Cat and dog meal” by Japan Nippon (https://www.youtube.com/watch?v=-jDRmHOp1_o), CC BY 3.0 (https://creativecommons.org/licenses/by/3.0/). Trimmed, cropped, scaled and re-encoded.",
+    "short": "Clip: a cat and a dog by Japan Nippon (CC BY 3.0), from YouTube. Trimmed, cropped and scaled.",
     "links": [
       {
-        "words": "Cat Manya and friends",
-        "href": "https://www.youtube.com/watch?v=Q712CiS1wc8"
+        "words": "Japan Nippon",
+        "href": "https://www.youtube.com/watch?v=-jDRmHOp1_o"
       },
       {
-        "words": "CC BY",
-        "href": "https://creativecommons.org/licenses/by/4.0/"
+        "words": "CC BY 3.0",
+        "href": "https://creativecommons.org/licenses/by/3.0/"
       }
     ]
   }
