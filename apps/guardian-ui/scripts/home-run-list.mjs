@@ -991,12 +991,12 @@ function readAnimals(page) {
 }
 
 // The words in the crop with the plates among them. A plate takes no press (pointer-events: none), so
-// the word reader's hit test passes over its words; while they are read the plates take part in it,
-// which changes nothing on the screen. One call reads them: on a busy runner each call to the page
+// the word reader's hit test passes over its words; while they are read the plates alone take part in
+// it, not the layers over the whole picture that hold them, which changes nothing on the screen. One call reads them: on a busy runner each call to the page
 // waits behind the model's check, and a plate can go between two calls.
 async function plateWords(page, crop) {
   const read = await page.evaluate(`(() => {
-    const layers = [...document.querySelectorAll('.alert-live')];
+    const layers = [...document.querySelectorAll('.alert-live__plate')];
     for (const layer of layers) layer.style.pointerEvents = 'auto';
     try {
       return (${cropWords.toString()})(${JSON.stringify(crop)});
