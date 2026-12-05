@@ -14,7 +14,7 @@ export type RunId = 'lost-found' | 'animals' | 'watching' | UseRunId | 'alert';
 
 /**
  * The runs the home page plays, in its order: Lost and Found's possible
- * sighting, the Animals check naming a cat, a dog and birds, then Watching's
+ * sighting, the Animals check naming cats and a dog, then Watching's
  * motion alert. The feeding station's run plays on its use page alone.
  */
 export const HOME_RUN_IDS: readonly RunId[] = ['lost-found', 'animals', 'watching'];
@@ -123,7 +123,7 @@ export const mediaPath = (file: RunFile) => '/' + file.path;
  */
 export const HOME_RUN_ALT: Partial<Record<RunId, string>> = {
   'lost-found': 'A possible sighting in SafeOS Lost and Found: a close-up from the camera beside Toffee’s saved photo of a kitten, over the words Could this be Toffee?',
-  animals: 'The SafeOS Animals page’s camera picture of an orange cat eating from a plate, a box around it with the word Cat on its plate.',
+  animals: 'The SafeOS Animals page’s camera picture of a pale dog eating behind a group of cats, a box around the dog with the word Dog on its plate.',
   watching: 'SafeOS watching a kitten that sits on a grey carpet and faces the camera, with the Motion and Sound meters under the picture both reading Quiet.',
 };
 

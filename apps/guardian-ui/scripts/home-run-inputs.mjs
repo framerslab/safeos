@@ -140,7 +140,7 @@ export function recordingInputs(ids) {
 const ordered = ['lost-found', 'animals', 'watching', 'feeding-station', 'alert'];
 const launch = ['lost-found', 'animals', 'watching', 'feeding-station'];
 // The kinds each Animals run must name, each on its plate, and list in its visits: no other.
-const animalKinds = { animals: ['Bird', 'Cat', 'Dog'], 'feeding-station': ['Cat'] };
+const animalKinds = { animals: ['Cat', 'Dog'], 'feeding-station': ['Cat'] };
 const sizes = ['square', 'wide'];
 const looks = ['dark', 'light'];
 const mediaPrefix = 'home/runs/';

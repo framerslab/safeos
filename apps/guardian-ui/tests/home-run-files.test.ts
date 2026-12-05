@@ -45,7 +45,7 @@ it('records each Animals run from its own clip, held to the clip\'s record with 
   const manifest: Omit<FileManifest, 'clips'> & { clips: ClipRecord[] }
     = JSON.parse(fs.readFileSync(path.join(publicDir, record), 'utf8'));
   for (const [id, clip, kinds] of [
-    ['animals', 'home/animals-clip.mp4', ['Bird', 'Cat', 'Dog']],
+    ['animals', 'home/animals-clip.mp4', ['Cat', 'Dog']],
     ['feeding-station', 'home/feeding-station-clip.mp4', ['Cat']],
   ] as const) {
     const run = manifest.runs.find((entry) => entry.id === id)!;
@@ -56,8 +56,9 @@ it('records each Animals run from its own clip, held to the clip\'s record with 
     const own = JSON.parse(fs.readFileSync(path.join(publicDir, clip.replace(/\.mp4$/, '.json')), 'utf8'));
     expect(entry.sha256).toBe(own.sha256);
     expect(entry.credit).toBe(own.credit.long);
-    expect(entry.sources.map(({ licence }) => licence).every((licence) => ['CC BY 4.0', 'Public domain'].includes(licence))).toBe(true);
-    expect(entry.sources.every(({ author, page }) => author && page.startsWith('https://commons.wikimedia.org/wiki/File:'))).toBe(true);
+    expect(entry.sources.map(({ licence }) => licence).every((licence) => ['CC BY 4.0', 'CC BY', 'Public domain'].includes(licence))).toBe(true);
+    expect(entry.sources.every(({ author, page }) => author
+      && /^https:\/\/(?:commons\.wikimedia\.org\/wiki\/File:|www\.youtube\.com\/watch\?v=)/.test(page))).toBe(true);
   }
 });
 

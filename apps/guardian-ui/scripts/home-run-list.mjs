@@ -1113,14 +1113,14 @@ export const recipes = [
     model: true,
     seconds: 14,
     anchor: ANIMALS_CAMERA,
-    description: 'A cat and a dog at their bowls, birds at a feeder: each kind named, one entry a visit.',
+    description: 'Cats and a dog eating food on the ground: each kind named, one entry a visit.',
     longDescription: [
-      'The Animals page watches a clip of an orange cat eating from a plate, a small dog at its bowl, then a cardinal and a woodpecker at a feeder.',
-      'As each comes into view, the camera picture shows a box on it with the kind’s name: Cat, Dog, Bird. No box carries a number.',
+      'The Animals page watches a clip from a camera set low on the ground: cats eat close to it while a pale dog eats behind them.',
+      'The camera picture shows a box on each animal the model names, with the kind’s name on its plate: Cat, Dog. No box carries a number.',
       'The page scrolls to Recent visits: one entry for each kind, with the time it came into view.',
     ],
     prepare: prepareAnimals,
-    record: animalsRun({ kinds: ['Cat', 'Dog', 'Bird'], posterKind: 'Cat', clipSeconds: 10.6 }),
+    record: animalsRun({ kinds: ['Cat', 'Dog'], posterKind: 'Dog', clipSeconds: 8.6 }),
   },
   {
     id: 'watching',
