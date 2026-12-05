@@ -961,6 +961,8 @@ html[data-app-started='true'] .dash-state[data-read='no'] .dash-heading {
 .dash-new,
 .dash-line,
 .dash-statement,
+.dash-picture-line,
+.dash-use-line,
 .dash-loading,
 .dash-problem {
   margin: 0;
@@ -992,15 +994,26 @@ html[data-app-started='true'] .dash-state[data-read='no'] .dash-heading {
   flex: none;
 }
 
-.dash-statement {
+.dash-statement,
+.dash-picture-line,
+.dash-use-line {
   margin-top: 12px;
   text-wrap: pretty;
+}
+
+/* Setup's notice for a baby or an elderly relative, before a new device's first watch. */
+.dash-use-notice {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
 }
 
 @media (min-width: 48em) {
   .dash-line,
   .dash-problem,
   .dash-statement,
+  .dash-picture-line,
+  .dash-use-notice,
   .dash-new {
     max-width: 40rem;
   }
@@ -1509,6 +1522,11 @@ html[data-app-started='true'] .needs-script {
   padding: 0 max(16px, env(safe-area-inset-right, 0px)) 32px max(16px, env(safe-area-inset-left, 0px));
 }
 
+/* The team's address closes the page, set apart from the alerts. */
+.dash-contact {
+  margin-top: 32px;
+}
+
 /* Tablet: one column of 704 px at most. */
 @media (min-width: 48em) {
   .dash {
@@ -1539,6 +1557,12 @@ html[data-app-started='true'] .needs-script {
   }
 
   .dash > .since {
+    grid-column: 1 / -1;
+  }
+
+  /* The team's address takes a row of its own under them, across all 12;
+     the line keeps its own measure. */
+  .dash > .dash-contact {
     grid-column: 1 / -1;
   }
 }

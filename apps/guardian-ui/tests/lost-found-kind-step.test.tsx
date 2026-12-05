@@ -19,6 +19,7 @@ it('asks a pet’s kind, with none picked, before the photos', () => {
   render(<LostFoundSetup />);
   const kinds = screen.getByRole('group', { name: 'What kind of animal?' });
   expect(kinds).toBeTruthy();
+  expect(screen.getByText('On the watch you can compare only dogs or only cats.')).toBeTruthy();
   const choices = ['Dog', 'Cat', 'Another animal'].map((name) => screen.getByRole('radio', { name }) as HTMLInputElement);
   expect(choices.map((choice) => choice.checked)).toEqual([false, false, false]);
   expect((continueKey() as HTMLButtonElement).disabled).toBe(true);

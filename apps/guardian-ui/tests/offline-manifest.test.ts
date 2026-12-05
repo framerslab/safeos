@@ -41,6 +41,20 @@ it('installs the images the exported pages and notifications show', () => {
   expect(urls).not.toContain('/sw.js');
 });
 
+it('leaves the brand files out, since no page shows them', () => {
+  const { urls } = generate({
+    'out/index.html': '<img src="/logo.svg">',
+    'out/_next/static/chunks/main.js': '',
+    'out/logo.svg': '<svg/>',
+    'out/favicon.ico': 'ico',
+    'out/icons/icon-192.png': 'png',
+    'out/sw.js': '',
+    'out/brand/safeos-mark-1024.png': 'png',
+  });
+  expect(urls).toEqual(expect.arrayContaining(['/logo.svg', '/favicon.ico', '/icons/icon-192.png']));
+  expect(urls).not.toContain('/brand/safeos-mark-1024.png');
+});
+
 it('leaves the Lost and Found example out until a page shows it', () => {
   const { urls } = generate({
     'out/index.html': '<img src="/logo.svg"><img src="/diagrams/how-it-works.svg">',
@@ -67,7 +81,7 @@ it('assigns different cache versions to distinct exported file contents', () => 
 });
 
 
-it('keeps both square WebP looks as optional offline pictures and excludes other home media', () => {
+it('keeps both square WebP looks and Watching\'s square alert stills as optional offline pictures and excludes other home media', () => {
   const files: Record<string, string> = {
     'out/index.html': '<main></main>',
     'out/_next/static/chunks/main.js': '',
@@ -88,6 +102,11 @@ it('keeps both square WebP looks as optional offline pictures and excludes other
         }
       }
     }
+  }
+  // The use pages show Watching's alert still first, so offline they need it as the home needs its posters.
+  for (const look of ['dark', 'light']) {
+    square.push('/home/runs/watching-square-' + look + '-alert.webp');
+    for (const size of ['square', 'wide']) files['out/home/runs/watching-' + size + '-' + look + '-alert.webp'] = 'still';
   }
   const { urls, posters } = generate(files);
   expect(posters).toEqual(square.sort());

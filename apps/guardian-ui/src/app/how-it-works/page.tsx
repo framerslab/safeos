@@ -7,7 +7,7 @@
  * offline and where things are kept, what the optional server adds, and how
  * the code is built and tested. Each section opens with a short answer, then
  * its diagram and the list that says the diagram in words, then the details,
- * the code at one commit and its limits. Every number is read from the app's
+ * the code at pinned commits and its limits. Every number is read from the app's
  * own constants or the facts file (./numbers), never typed here.
  *
  * @module app/how-it-works/page
@@ -21,6 +21,7 @@ import { DeviceConnections } from '@/components/DeviceConnections';
 import { articleGraph, jsonLd } from '@/lib/article-structured-data';
 import { PAGE_LAST_CHANGED } from '@/lib/page-last-changed';
 import { pageMetadata } from '@/lib/page-metadata';
+import { USE_PAGE } from '@/lib/uses';
 import { Code, CODE_COMMIT, Out, REPOSITORY, codeUrl } from './code';
 import { D0, D1, D2B, D3A, D3B, D4A, D5, D6, Flow, TwoFrames } from './diagrams';
 import { N, listOf } from './numbers';
@@ -29,7 +30,7 @@ import { StorageTable } from './StorageTable';
 const PATH = '/how-it-works/';
 const TITLE = 'How it works: a camera monitor that runs in your browser';
 const HEADLINE = 'How SafeOS watches a room in your browser';
-const DESCRIPTION = `SafeOS compares camera frames, reads the microphone’s level and runs an ${N.modelMb} MB object-detection model in your browser. Every step, with its code and its limits.`;
+const DESCRIPTION = `SafeOS compares camera frames, reads the microphone’s level and runs an ${N.modelMb} MB object-detection model in your browser. Each step, with its code and limits.`;
 
 /** The day the page was first published. */
 const PUBLISHED = '2026-11-28';
@@ -60,6 +61,7 @@ const dayLine = (day: string) =>
 
 const doc = (name: string) => codeUrl(`docs/${name}`);
 const blog = (slug: string) => `/blog/${slug}/`;
+const WORKFLOW_COMMIT = '729dcb9bd2de6e0a3da12fa96b6ec85073644b41';
 const measureRun = N.measure.run;
 const timingCaveat = 'On one server computer with no graphics card, its processor slowed to stand in for a phone. No real phone was measured.';
 
@@ -107,7 +109,7 @@ export default function HowItWorksPage() {
           <>
             <p className="type-body text-slate-200 mb-4">
               SafeOS turns the camera and microphone of a phone, tablet or laptop into alerts, and the browser on that
-              device does the watching: it compares frames, reads the sound level and, on the People and Wildlife
+              device does the watching: it compares frames, reads the sound level and, on the People and Animals
               pages, runs an object-detection model. A server is your own choice: run one, and the Motion and sound
               page sends it frames.
             </p>
@@ -136,9 +138,14 @@ export default function HowItWorksPage() {
         {/* ------------------------------------------------------------------ */}
         <Section id="models" title={SECTIONS[0].title}>
           <p className="lead">
-            People and Wildlife run one pretrained object-detection model, COCO-SSD (SSDLite on MobileNetV2), through
+            People and Animals run one pretrained object-detection model, COCO-SSD (SSDLite on MobileNetV2), through
             TensorFlow.js in the page. It downloads only after you agree to {N.modelMb} MB from Google’s storage, and
             it runs only when part of the picture changes enough.
+          </p>
+          <p>
+            To point the Animals page at a feeder or a path, read how to{' '}
+            <Link href={USE_PAGE.wildlife}>set up an old phone as a backyard wildlife camera</Link>, and for stray
+            cats at a bowl, how to <Link href={USE_PAGE.feedingStation}>set up an old phone at a feeding station</Link>.
           </p>
 
           <Flow spec={D1} />
@@ -146,8 +153,7 @@ export default function HowItWorksPage() {
           <h3>The file and where it comes from</h3>
           <p>
             Both pages load the model through one loader, <Code file="~/src/lib/detection-model.ts" from={76} to={106} />,
-            and share it once it is loaded. Lost and Found loads it through the same loader once you have agreed, and
-            works without it. The Motion and sound checks load no model. The download
+            and share it once it is loaded. The Motion and sound page and Lost and Found load no model. The download
             is a manifest of {N.manifestBytes} bytes and weight files of {N.weightsBytes} bytes, together{' '}
             {N.modelMb} MB (<Code file="~/src/lib/detection-model-facts.ts" from={13} to={28} />).
           </p>
@@ -205,7 +211,7 @@ export default function HowItWorksPage() {
             runs when the largest cell reaches {N.gateLine} (
             <Code file="~/src/lib/subject-motion-gate.ts" from={1} to={36} />,{' '}
             <Code file="~/src/lib/person-detection.ts" from={230} to={240} />). So People finds people, and
-            Wildlife {N.animals} kinds of animal, only after a part of the picture changes that much: something small
+            the Animals page names {N.animals} kinds of animal, only after a part of the picture changes that much: something small
             or far away changes a cell less and does not start the model. While a People alert is on, the model also
             runs every five seconds, whatever moved (
             <Code file="~/src/app/security/page.tsx" from={426} to={432} />).
@@ -213,12 +219,12 @@ export default function HowItWorksPage() {
           <p>
             The arithmetic, as an example: a cell whose pixels change by {N.exampleLevels} of 255 levels in each colour
             over half its area reads {N.exampleHalf} and opens the gate; over a third of its area it reads{' '}
-            {N.exampleThird} and stays shut. Both pages start the line at {N.gateLine}. Wildlife lets you move it from{' '}
+            {N.exampleThird} and stays shut. Both pages start the line at {N.gateLine}. The Animals page lets you move it from{' '}
             {N.wildlifeMovementMin} to {N.wildlifeMovementMax} with Movement to start the check (
             <Code file="~/src/app/wildlife/page.tsx" from={683} to={702} />); People shows no control for it and keeps{' '}
             {N.gateLine} (<Code file="~/src/stores/security-store.ts" from={83} to={88} />). People checks every{' '}
             {N.peopleIntervalMs} ms by default, and never more often than every {N.shortestIntervalMs} ms (
-            <Code file="~/src/app/security/page.tsx" from={410} to={416} />); Wildlife checks every{' '}
+            <Code file="~/src/app/security/page.tsx" from={410} to={416} />); the Animals page checks every{' '}
             {N.wildlifeIntervalS} s (<Code file="~/src/app/wildlife/page.tsx" from={320} to={327} />).
           </p>
 
@@ -228,7 +234,7 @@ export default function HowItWorksPage() {
             one box where several overlap, by a single suppression for all classes (
             <Out href="https://unpkg.com/@tensorflow-models/coco-ssd@2.2.3/dist/index.js">coco-ssd 2.2.3</Out>), and
             SafeOS keeps boxes that score {N.scoreLine} or more (
-            <Code file="~/src/lib/person-detection.ts" from={252} to={265} />). Wildlife’s Alert line moves that score
+            <Code file="~/src/lib/person-detection.ts" from={252} to={265} />). The Animals page’s Alert line moves that score
             line from {N.wildlifeScoreMin} to {N.wildlifeScoreMax} hundredths (
             <Code file="~/src/app/wildlife/page.tsx" from={665} to={682} />). People counts the shapes the model calls a
             person and raises the alert when there are more than the number you allow. It does not know who anyone is:
@@ -247,7 +253,7 @@ export default function HowItWorksPage() {
           </p>
 
           <h3>Limits</h3>
-          <p>Nothing measures how often People, Wildlife or Lost and Found is right or wrong.</p>
+          <p>Nothing measures how often People, Animals or Lost and Found is right or wrong.</p>
           <p>
             TensorFlow publishes a score for the original network in its{' '}
             <Out href="https://github.com/tensorflow/models/blob/master/research/object_detection/g3doc/tf1_detection_zoo.md">
@@ -265,6 +271,11 @@ export default function HowItWorksPage() {
             The Motion and sound page compares camera frames {N.checksPerSecond} times a second and reads the
             microphone’s level {N.readsPerSecond} times a second, with arithmetic and no model. An alert starts when a
             reading stays over the line you set.
+          </p>
+          <p>
+            Three uses run on these checks alone: <Link href={USE_PAGE.babyNap}>an old phone as a nap monitor</Link>,{' '}
+            <Link href={USE_PAGE.petOut}>an old phone as a pet camera while you are out</Link> and{' '}
+            <Link href={USE_PAGE.elderlyParent}>an old phone as a camera for an elderly parent</Link>.
           </p>
 
           <TwoFrames />
@@ -382,10 +393,11 @@ export default function HowItWorksPage() {
             Lost and Found turns each photo of your pet into a summary: its colours, an {N.edgeGrid} by {N.edgeGrid}{' '}
             grid of edges and a size share. The site calls this summary a visual fingerprint: a summary of colours, an
             edge grid and a size, not a mark that identifies one animal. The browser compares parts of the camera’s
-            picture with it, up to twice a second, and a part that comes close enough raises a possible sighting for
-            you to check. Once you agree to the object-detection model’s download, Lost and Found runs it on each
-            picture it compares and on each photo: every part where it boxes a person is left out, and for a dog or a
-            cat only the dogs or cats it boxes are compared, each photo cut to its own box.
+            picture with it, up to twice a second, with no model, and a part that comes close enough raises a possible
+            sighting for you to check.
+          </p>
+          <p>
+            At home, <Link href={USE_PAGE.lostPet}>watch the door for a lost cat or dog</Link> with an old phone.
           </p>
 
           <Flow spec={D3A} />
@@ -461,24 +473,6 @@ export default function HowItWorksPage() {
             <Code file="~/src/lib/client-db.ts" from={1864} to={1872} />).
           </p>
 
-          <h3>People left out, and a dog or a cat by its own box</h3>
-          <p>
-            Once you agree to the model’s {N.modelMb} MB download, Lost and Found runs it too, after the same
-            agreement as People and Wildlife. On each picture it compares, the model first reads its boxes on that very
-            picture, and every region that overlaps a box it draws round a person is skipped. After each read the
-            model rests as long as the read took, so a slow device compares fewer pictures a second. For a pet saved as a dog
-            or a cat, the regions give way to the model’s own dog or cat boxes, each grown by a tenth on every side,
-            and only those are compared: the quick check of the whole picture is skipped, and a picture with no such
-            box raises nothing. Each photo goes through the model when you add it. A photo is not kept when its only
-            boxes are people, or when a person’s box covers half of it or more and the model boxes no animal; a dog’s
-            or a cat’s photo is cut to the box of its kind the model is surest of; and every person box in what is
-            kept is made see-through, so its colours, outline and size are not read, except the pet’s own box, so a
-            cat in its owner’s arms keeps its own pixels. Another animal and a thing
-            keep the regions, with people left out. Until the model is ready, or when it cannot load, every region
-            that moved is compared, people included, photos are kept as they are, and the watch says so. The boxes
-            are read in memory and never kept.
-          </p>
-
           <ReadMore href={blog('image-similarity-by-colour-and-edges')} title="Image similarity by colour histogram, k-means and edges" />
           <p>
             Code: <Code file="~/src/lib/visual-fingerprint.ts" />, <Code file="~/src/lib/subject-matcher.ts" />,{' '}
@@ -487,9 +481,8 @@ export default function HowItWorksPage() {
 
           <h3>Limits</h3>
           <p>
-            Another animal, or without the model a cushion or a bag in similar colours, can raise a possible sighting.
-            A part where the model misses a person is compared like the rest, and a dog or a cat the model does not
-            box, far away, at night or half hidden, is missed. The background in a photo counts. Lost and Found is for pets only. Nothing measures how often it is right. Up to twice a second
+            Another animal, or a cushion or a bag in similar colours, can raise a possible sighting. The background in a
+            photo counts. Lost and Found is for pets only. Nothing measures how often it is right. Up to twice a second
             holds on a fast device: on the Measure run, Lost and Found compared {N.laptopLostFound} pictures a second at
             the processor’s own speed and {N.phoneSlowestLostFound} a second slowed six times (
             <Out href={measureRun}>the run</Out>). {timingCaveat}
@@ -501,7 +494,7 @@ export default function HowItWorksPage() {
           <p className="lead">
             safeos.sh is a set of static files, and a service worker stores its pages, scripts, styles and everyday images on your first visit.
             After that the pages, the motion and sound checks and Lost and Found open with no connection, and People
-            and Wildlife do once their model is saved. What the app keeps stays in this browser’s storage until you
+            and Animals do once their model is saved. What the app keeps stays in this browser’s storage until you
             clear it or the browser deletes it.
           </p>
 
@@ -528,7 +521,7 @@ export default function HowItWorksPage() {
             an error (<Code file="~/public/sw.js" from={142} to={183} />). Every page registers the worker when it loads
             (<Code file="~/src/app/layout.tsx" from={206} to={214} />), this one included, so in a browser that runs
             service workers this visit has started storing the app’s files. Before each deploy, a check in Chromium opens only the home page, goes offline and
-            opens the Wildlife page it never visited (
+            opens the Animals page, which it never visited (
             <Code file="~/scripts/check-offline-start.mjs" from={46} to={51} />); it runs no watch, and no phone was
             tried.
           </p>
@@ -644,7 +637,7 @@ export default function HowItWorksPage() {
             <Code file="~/src/stores/settings-store.ts" from={342} to={359} />). A frame is a JPEG at quality{' '}
             {N.serverFrameQuality}, sent at most once each analysis interval, {N.analysisIntervalS} s under{' '}
             {N.defaultPresetName} (<Code file="~/src/components/CameraFeed.tsx" from={555} to={592} />). People and
-            Wildlife send nothing to it.
+            Animals send nothing to it.
           </p>
           <p>
             The page’s message carries no <code>streamId</code> and puts its picture under <code>frame</code>, where the
@@ -707,23 +700,20 @@ export default function HowItWorksPage() {
         {/* ------------------------------------------------------------------ */}
         <Section id="built-and-tested" title={SECTIONS[5].title}>
           <p className="lead">
-            Every pull request runs the server and web checks, browser walks that feed Chromium’s fake camera a clip
-            in the public domain, and screenshots of the public pages in both looks. Every push to master is then
-            measured on slowed processors, deploys only after an offline start check passes, and the live home page is
-            compared with the build.
+            Every pull request runs the server and web checks and builds the site. The pictures label starts the
+            browser walks and captures before and after screenshots in both looks. On master, the offline start
+            check must pass before the site deploys, and the live home page is compared with the build.
           </p>
 
           <Flow spec={D6} />
 
           <h3>The workflows</h3>
           <p>
-            Every workflow runs on GitHub’s <code>ubuntu-24.04</code> runners. CI runs on pull requests and master (
-            <Code file=".github/workflows/ci.yml" from={12} to={16} />) with these jobs: server type check and lint,
-            server tests, server build, web app type check and lint, web app tests, the alert walk, the Lost and Found
-            walks, compose ports and account form pictures (
-            <Code file=".github/workflows/ci.yml" from={34} to={450} />). Pictures runs on pull requests (
-            <Code file=".github/workflows/pictures.yml" from={39} to={52} />); Measure runs on master (
-            <Code file=".github/workflows/measure.yml" from={10} to={13} />); Deploy builds on pull requests and
+            <Out href={`${REPOSITORY}/blob/${WORKFLOW_COMMIT}/.github/workflows/ci.yml`}>CI</Out> runs the server type check, lint,
+            tests and build, plus the web app’s type check, lint and tests, on pull requests and master. Browser
+            walks and <Out href={`${REPOSITORY}/blob/${WORKFLOW_COMMIT}/.github/workflows/pictures.yml`}>Pictures</Out> also run
+            every Monday and by hand. <Out href={`${REPOSITORY}/blob/${WORKFLOW_COMMIT}/.github/workflows/measure.yml`}>Measure</Out>{' '}
+            records timings on slowed processors every Monday and by hand. Deploy builds on pull requests and
             deploys from master (<Code file=".github/workflows/deploy-pages.yml" from={17} to={22} />,{' '}
             <Code file=".github/workflows/deploy-pages.yml" from={120} to={136} />).
           </p>
@@ -748,7 +738,7 @@ export default function HowItWorksPage() {
             judging them (<Out href={doc('PERFORMANCE.md')}>
               <code>docs/PERFORMANCE.md</code>
             </Out>
-            ). Its Wildlife probe watches the sample clip with Wildlife’s own timer, gate and model (
+            ). Its probe of the Animals page watches the sample clip with that page’s own timer, gate and model (
             <Code file="~/scripts/wildlife-probe.mjs" from={1} to={2} />). A test reads the source of the public pages,
             this one included, and fails on claims the code does not back, each listed with what the code does instead (
             <Code file="~/tests/public-pages-say-what-is-true.test.ts" from={73} to={90} />,{' '}
@@ -774,8 +764,8 @@ export default function HowItWorksPage() {
 
           <h3>Limits</h3>
           <p>
-            No test runs People’s watch with the real model at its real line; Measure’s probe runs Wildlife’s real
-            gate and model. Unit tests fix the model’s answers instead of running it. No real phone is measured, and nothing measures how often People, Wildlife or
+            No test runs People’s watch with the real model at its real line; Measure’s probe runs the Animals page’s real
+            gate and model. Unit tests fix the model’s answers instead of running it. No real phone is measured, and nothing measures how often People, Animals or
             Lost and Found is right or wrong.
           </p>
         </Section>
@@ -793,7 +783,7 @@ export default function HowItWorksPage() {
           </p>
           <p>
             SafeOS is open source under the <Out href={codeUrl('LICENSE')}>MIT License</Out>; the built site also
-            ships packages and fonts under their own licences. This page describes the code at commit{' '}
+            ships packages and fonts under their own licences. The code examples use commit{' '}
             <Out href={`${REPOSITORY}/tree/${CODE_COMMIT}`}>
               <code>{CODE_COMMIT.slice(0, 7)}</code>
             </Out>

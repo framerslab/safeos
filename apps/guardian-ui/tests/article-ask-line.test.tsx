@@ -37,10 +37,10 @@ describe.each([
   ['/how-it-works/', () => renderToStaticMarkup(<HowItWorksPage />)],
   [
     '/blog/webcam-motion-detection-javascript/',
-    () => renderToStaticMarkup(<BlogArticlePage params={{ slug: 'webcam-motion-detection-javascript' }} />),
+    async () => renderToStaticMarkup(await BlogArticlePage({ params: Promise.resolve({ slug: 'webcam-motion-detection-javascript' }) })),
   ],
 ])('%s', (_name, render) => {
-  it("quotes the app's line on watching and listening to another adult", () => {
-    expect(words(render())).toContain(QUOTED);
+  it("quotes the app's line on watching and listening to another adult", async () => {
+    expect(words(await render())).toContain(QUOTED);
   });
 });

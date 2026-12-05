@@ -67,7 +67,7 @@ it('sends a device whose setup is done on to the dashboard, in place of setup', 
   finishedSetup('pet');
   openSetup('/setup/');
   await act(async () => {});
-  expect(mockRouter.replace).toHaveBeenCalledWith('/dashboard');
+  expect(mockRouter.replace).toHaveBeenCalledWith('/dashboard/');
   expect(mockRouter.push).not.toHaveBeenCalled();
 });
 
@@ -109,7 +109,7 @@ it('saves the new answers with the last key', async () => {
   expect(saved.microphonePermissionGranted).toBe(false);
   expect(useSettingsStore.getState().activePresetId).toBe('infant_sleep');
   expect(mockRouter.replace).toHaveBeenCalledTimes(1);
-  expect(mockRouter.replace).toHaveBeenCalledWith('/dashboard');
+  expect(mockRouter.replace).toHaveBeenCalledWith('/dashboard/');
 });
 
 it('a camera allowed after Continue without the camera keeps nothing', async () => {
@@ -140,7 +140,7 @@ it('shows the saved use chosen and finishes with no other press', async () => {
   expect(baby.checked).toBe(true);
   expect(words(document.getElementById('setup-use-words'))).toContain('For a nap while you stay close enough to hear this device.');
   await pressLastKey();
-  expect(mockRouter.replace).toHaveBeenCalledWith('/dashboard');
+  expect(mockRouter.replace).toHaveBeenCalledWith('/dashboard/');
   expect(useOnboardingStore.getState().selectedScenario).toBe('baby');
 });
 

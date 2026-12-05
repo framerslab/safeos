@@ -1,20 +1,18 @@
-'use client';
-
 /**
- * A use's way into setup
+ * A use's start call
  *
- * Opens setup with the use's way chosen, in the setup key's words the uses
- * registry gives it. Once setup is done on this device it opens the way's
- * own page and reads "Open" and the way's name. The served HTML holds the
- * first-visit words and address, so it works with scripts off.
+ * Opens the dashboard with the use's way named (/dashboard/?way=<way>, with
+ * the use's answer for Motion and sound), in the words the uses registry
+ * gives it, on every device. The dashboard's line then names the way and its
+ * Start watching starts it; on a device whose setup is not done it asks for
+ * the camera there first. The served HTML holds the same words and address,
+ * so it works with scripts off.
  *
  * @module components/home/UseStartLink
  */
 
 import Link from 'next/link';
-import { WAYS } from '@/lib/app-routes';
 import type { Use } from '@/lib/uses';
-import { useSetupDone } from '@/lib/use-setup-done';
 import { StartArrow } from '@/components/visitor/StartLink';
 
 interface UseStartLinkProps {
@@ -24,21 +22,29 @@ interface UseStartLinkProps {
   arrow?: boolean;
 }
 
-export function UseStartLink({ use, className = 'home-use__key', arrow = false }: UseStartLinkProps) {
-  const setupDone = useSetupDone();
-  const way = WAYS.find(({ id }) => id === use.way);
-  if (!way) return null;
-  const words = setupDone ? `Open ${way.name}` : use.setupLabel;
+/** The words every use's key starts with: under 480 px a use page's key shows these alone. */
+const SHORT_LABEL = 'Set it up';
 
+export function UseStartLink({ use, className = 'home-use__key', arrow = false }: UseStartLinkProps) {
+  // On a use page the key shares its row with How it works: under 480 px it shows "Set it up" and
+  // keeps the rest of its words for a screen reader, so its name is still the whole label.
+  const rest = arrow && use.setupLabel.startsWith(`${SHORT_LABEL} `) ? use.setupLabel.slice(SHORT_LABEL.length) : null;
   return (
-    <Link className={className} href={setupDone ? way.href : use.setupHref}>
+    <Link className={className} href={use.startHref}>
       {arrow ? (
         <>
-          <span>{words}</span>
+          {rest ? (
+            <span>
+              {SHORT_LABEL}
+              <span className="use-key__rest">{rest}</span>
+            </span>
+          ) : (
+            <span>{use.setupLabel}</span>
+          )}
           <StartArrow />
         </>
       ) : (
-        words
+        use.setupLabel
       )}
     </Link>
   );

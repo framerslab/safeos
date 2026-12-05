@@ -185,3 +185,20 @@ it("turns the browser's own controls light on a page whose whole body is built i
   const tokens = deviceRules(app).find((rule) => selectorsOf(rule).includes('html:not(.dark):not(.light) .look-part'));
   expect(tokens ? selectorsOf(tokens) : []).toContain('html:not(.dark):not(.light):has(.app-shell--look) body');
 });
+
+describe("the dashboard's grid", () => {
+  // From 1024 px (64em) the dashboard is a 12-column grid. A part with no
+  // column of its own is auto-placed into one track, one twelfth wide, and its
+  // words are squeezed; so every part the dashboard puts in its main is placed.
+  it('gives every part of the dashboard a column from 1024 px', () => {
+    const css = withoutComments(read('styles/app.css'));
+    // The 64em block that turns the dashboard into its grid.
+    const desktop = css
+      .split('@media')
+      .find((block) => block.trimStart().startsWith('(min-width: 64em)') && /\.dash\s*\{[^}]*display:\s*grid/.test(block));
+    expect(desktop).toBeDefined();
+    for (const part of ['dash-state', 'ways', 'since', 'dash-contact']) {
+      expect(desktop ?? '').toMatch(new RegExp(`\\.dash > \\.${part}\\s*\\{[^}]*grid-column:`));
+    }
+  });
+});

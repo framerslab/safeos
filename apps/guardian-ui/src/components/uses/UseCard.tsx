@@ -4,7 +4,7 @@
  * On the home page's "What people set it up for" and on /uses/: the use's
  * name as the link to its page, with its line drawing before it, the card's
  * sentences, the not-medical line on the nap's card, and the outlined key
- * into setup with the use's way chosen. Every word but the key's comes from
+ * that opens the dashboard with the use's way. Every word but the key's comes from
  * the uses registry and lib/use-words.
  *
  * @module components/uses/UseCard

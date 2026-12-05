@@ -17,11 +17,26 @@ store and every open tab at once.
 | One alert with its picture | History, **Delete alert** on its row | Every other alert |
 | Several alerts with their pictures | History, **Select**, tick the rows or **Select all**, then **Delete {n} alerts** | The rows not ticked |
 | Alerts older than a day or a week, the rows Show or the search lists, or everything | History, **Clear history** | Settings, pets, sounds and setup |
-| Every alert picture | History's line above the list, Settings → Detection and the watch's settings, **Delete all {n} alert pictures** | The alerts' words |
+| Every alert picture, People's and Wildlife's among them | History's line above the list, Settings → Detection and the watch's settings, **Delete all {n} alert pictures** | The alerts' words |
 | One picture | The opened picture's **Delete picture** (an alert's, People's or Lost and Found's) | An alert's words |
 | People's or Lost and Found's saved pictures | The gallery's **Delete all {n} pictures**, or its ticked pictures | A Lost and Found sighting's words in History |
 | A pet with its saved pictures | Lost and Found, the pet's delete | The sightings' words |
 | Everything on this device | Settings → Data on this device, **Clear all data on this device** | Nothing; setup starts again |
+
+**Keep alert pictures** and **Delete pictures after** hold for every way to watch.
+A People alert keeps its picture in its record in `intrusion_frame`, and a Wildlife
+sighting in its entry in `safeos-animal-alerts`; with the switch off, each is saved
+with its time and words and no picture. **Delete pictures after**, **Delete all
+{n} alert pictures** and the count of kept pictures reach them as they reach
+`alert_picture`, and a deleted picture leaves the record's frame and thumbnail
+empty. People's copy of its alerts in local storage, `safeos-security`, keeps no
+picture: version 1 of that key drops the pictures an earlier version wrote there
+the first time the app reads it. The count reads People's pictures apart from the
+others, so one that cannot be read leaves the rest counted, and it is read again
+whenever an alert is saved, trimmed or deleted in any tab. Wildlife's pictures are
+chosen from the list as the browser holds it for every tab, and a delete the
+browser refuses to write keeps them and says the delete failed. Turning the
+switch off deletes no picture already kept.
 
 History's deletes take the watch's alerts (each with its picture), the Lost and Found
 and People frames in `match_frame` and `intrusion_frame` in one transaction of the

@@ -1,4 +1,4 @@
-import { cloneElement } from 'react';
+import { cloneElement, type JSX } from 'react';
 import type { WayId } from '@/lib/app-routes';
 import { IconActivity, IconPaw, IconPerson, IconWildlife } from './index';
 

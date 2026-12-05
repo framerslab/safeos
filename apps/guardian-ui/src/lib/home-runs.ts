@@ -29,12 +29,27 @@ export interface RunWord {
   height: number;
 }
 
+/**
+ * The still the recorder saves at a run's alert, from a short take of its own:
+ * for Watching, the Motion meter past its line with the new alert and its
+ * picture under it. The use pages show it before the run plays; the home page
+ * shows the run's poster.
+ */
+export interface RunAlertStill {
+  webp: RunFile & { kind: 'alert'; format: 'webp' };
+  /** The clip's time and the Motion reading at the moment it shows. */
+  clipAt: number;
+  motion: number;
+  words: RunWord[];
+}
+
 export interface RunVariant {
   video: RunFile & { kind: 'video'; format: 'mp4'; codec: 'h264'; seconds: number };
   poster: {
     webp: RunFile & { kind: 'poster'; format: 'webp' };
     avif?: RunFile & { kind: 'poster'; format: 'avif' };
   };
+  alert?: RunAlertStill;
   crop: { x: number; y: number; width: number; height: number };
   viewport: { width: number; height: number };
   scale: number;
@@ -62,6 +77,8 @@ export interface HomeRun {
   eventAt: number;
   description: string;
   longDescription: string[];
+  /** What the alert still shows, its text equivalent; with the alert stills only. */
+  alertDescription?: string;
   visibleWords: string[];
   variants: Record<RunSize, Record<RunLook, RunVariant>>;
 }
@@ -76,3 +93,18 @@ export interface HomeRunManifest {
 }
 
 export const mediaPath = (file: RunFile) => '/' + file.path;
+
+/**
+ * What each run's poster shows, for its picture's text and its video's name.
+ * The caption under the player (the record's `description`) says what the run
+ * does; a screen reader that met the caption twice would learn nothing of the
+ * picture. Written from the committed square posters: Lost and Found's holds
+ * its possible sighting, Watching's the kitten before it moves.
+ */
+export const HOME_RUN_ALT: Partial<Record<RunId, string>> = {
+  'lost-found': 'A possible sighting in SafeOS Lost and Found: a close-up from the camera beside Toffee’s saved photo of a kitten, over the words Could this be Toffee?',
+  watching: 'SafeOS watching a kitten that sits on a grey carpet and faces the camera, with the Motion and Sound meters under the picture both reading Quiet.',
+};
+
+/** A run's poster text: its own, or the caption for a run that has none. */
+export const runAlt = (run: Pick<HomeRun, 'id' | 'description'>) => HOME_RUN_ALT[run.id] ?? run.description;

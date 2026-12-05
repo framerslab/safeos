@@ -36,16 +36,17 @@ const POSTS = [
   'playwright-fake-camera-ci',
 ] as const;
 
-const PAGES: Array<{ name: string; html: () => string; excerpts: boolean }> = [
+// A post's page awaits its params, as Next.js 15 hands them (a Promise), so its markup is read in beforeAll.
+const PAGES: Array<{ name: string; html: () => string | Promise<string>; excerpts: boolean }> = [
   { name: '/how-it-works/', html: () => renderToStaticMarkup(<HowItWorksPage />), excerpts: false },
   ...POSTS.map((slug) => ({
     name: `/blog/${slug}/`,
-    html: () => renderToStaticMarkup(<BlogArticlePage params={{ slug }} />),
+    html: async () => renderToStaticMarkup(await BlogArticlePage({ params: Promise.resolve({ slug }) })),
     excerpts: true,
   })),
   {
     name: '/blog/how-safeos-guardian-works/',
-    html: () => renderToStaticMarkup(<BlogArticlePage params={{ slug: 'how-safeos-guardian-works' }} />),
+    html: async () => renderToStaticMarkup(await BlogArticlePage({ params: Promise.resolve({ slug: 'how-safeos-guardian-works' }) })),
     excerpts: false,
   },
 ];
@@ -78,7 +79,10 @@ function excerpts(html: string): Array<{ text: string; href: string }> {
 }
 
 describe.each(PAGES)('$name', ({ html: render, excerpts: quotes }) => {
-  const html = render();
+  let html = '';
+  beforeAll(async () => {
+    html = await render();
+  });
 
   it('links the code only at a commit, never at a branch', () => {
     const links = codeLinks(html).filter((href) => /\/(blob|tree)\//.test(href));

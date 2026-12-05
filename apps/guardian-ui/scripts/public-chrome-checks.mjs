@@ -6,14 +6,15 @@
 // scripts/home-checks.mjs runs it at the end of its own walk, for the pull
 // request's own build. It walks:
 // - the row at 820, 1024, 1280, 1440 and 1920 pixels in both looks: four
-//   links at a tablet, Privacy as the fifth from 1024 pixels, GitHub with its
-//   count between the links and the look switch; a hovered link beside the
-//   page being read;
+//   links at a tablet, Privacy as the fifth from 1024 pixels, About and
+//   Contact after it from 1280 pixels, GitHub with its count between the
+//   links and the look switch; a hovered link beside the page being read;
 // - the start key at 820 and 1280 pixels: one width for "Start setup" and
 //   "Open dashboard", so nothing beside it moves once setup is done;
 // - a row that runs short, text growing step by step at 1100 pixels: GitHub
 //   folds to its mark, then Privacy leaves and the links move into the Menu. The
-//   row never runs off the screen;
+//   row never runs off the screen; the same at 1300 pixels, where About and
+//   Contact leave after GitHub folds and before Privacy does;
 // - the Menu's start row and its GitHub row at 390 pixels;
 // - every request each public page and each app page makes while it loads
 //   and for ten seconds after: none goes to a host but the site's own;
@@ -51,10 +52,10 @@ export const TONES = {
   },
 };
 
-const PUBLIC_PAGES = ['/', '/about/', '/faq/', '/tutorials/', '/blog/', '/blog/how-safeos-guardian-works/', '/privacy/', '/terms/', '/help/', '/help/integrations/telegram/', '/404.html'];
+const PUBLIC_PAGES = ['/', '/about/', '/contact/', '/faq/', '/guides/', '/guides/low-cost-phone/', '/blog/', '/blog/how-safeos-guardian-works/', '/privacy/', '/terms/', '/help/', '/help/integrations/telegram/', '/404.html'];
 const APP_PAGES = ['/dashboard/', '/monitor/', '/history/', '/settings/', '/setup/', '/security/', '/wildlife/', '/lost-found/'];
 // The pages whose keys are read one by one.
-const KEY_PAGES = ['/', '/about/', '/faq/', '/tutorials/', '/blog/', '/privacy/', '/terms/', '/404.html'];
+const KEY_PAGES = ['/', '/about/', '/contact/', '/faq/', '/guides/', '/guides/low-cost-phone/', '/blog/', '/privacy/', '/terms/', '/404.html'];
 
 /**
  * The star count the build was handed, with the words the pages make of it;
@@ -388,7 +389,9 @@ export async function checkPublicChrome(browser, baseUrl, outDir) {
         const tone = TONES[look];
         const at = `row at ${width} px, ${look}`;
         const row = await page.evaluate(readRow);
-        const wanted = width < 1024 ? 'How it works, Uses, Guides, FAQ' : 'How it works, Uses, Guides, FAQ, Privacy';
+        const wanted = width < 1024 ? 'How it works, Uses, Guides, FAQ'
+          : width < 1280 ? 'How it works, Uses, Guides, FAQ, Privacy'
+            : 'How it works, Uses, Guides, FAQ, Privacy, About, Contact';
         expect(row.links.map((link) => link.words).join(', ') === wanted, `${at}: the links are ${row.links.map((link) => link.words).join(', ')}`);
         expect(!row.menuKey && !row.over, `${at}: the row shows a Menu key or runs off the screen`);
         for (const link of row.links) {
@@ -509,6 +512,38 @@ export async function checkPublicChrome(browser, baseUrl, outDir) {
     expect(stages[0] === 0, `row running short: at the usual text size the row is at stage ${stages[0]}`);
     expect(stages.every((stage, index) => index === 0 || stage >= stages[index - 1]), `row running short: the stages went ${stages.join('')}`);
     expect([0, 1, 2, 3].every((stage) => stages.includes(stage)), `row running short: not every stage was seen (GitHub mark, then Privacy out, then the Menu): ${stages.join('')}`);
+  });
+
+  // The same from 1300 px, where the row holds About and Contact: GitHub
+  // folds to its mark, then About and Contact leave together, then Privacy,
+  // then the links and the start key move into the Menu. The row never runs
+  // off the screen, never wraps, and no word in it is set under 13 px.
+  await open({ name: 'row with About and Contact, running short', width: 1300 }, async (page) => {
+    await visit(page);
+    const stages = [];
+    for (let size = 100; size <= 220; size += 2) {
+      await page.evaluate((value) => {
+        document.documentElement.style.setProperty('font-size', `${value}%`, 'important');
+        window.dispatchEvent(new Event('resize'));
+      }, size);
+      await page.waitForTimeout(200);
+      const row = await page.evaluate(readRow);
+      const names = row.links.map((link) => link.words);
+      const stage = row.menuKey ? 4 : !names.includes('Privacy') ? 3 : !names.includes('Contact') ? 2 : !row.github ? 1 : 0;
+      stages.push(stage);
+      const at = `row with About and Contact running short, text at ${size} per cent`;
+      expect(!row.over, `${at}: the row runs off the screen`);
+      expect(new Set(row.links.map((link) => Math.round(link.top))).size <= 1, `${at}: the links stand on more than one row`);
+      expect(row.links.every((link) => parseFloat(link.size) >= 13 && link.height >= 43.5), `${at}: a link is set under 13 px or is under 44 px tall`);
+      expect(names.includes('About') === names.includes('Contact'), `${at}: About and Contact did not leave together (${names.join(', ')})`);
+      if (stage === 0) expect(names.join(', ') === 'How it works, Uses, Guides, FAQ, Privacy, About, Contact', `${at}: the whole row holds ${names.join(', ')}`);
+      if (stage === 2) expect(!row.github && row.githubMark && names.join(', ') === 'How it works, Uses, Guides, FAQ, Privacy', `${at}: with About and Contact out the row holds ${names.join(', ')}${row.github ? ' and GitHub' : ''}`);
+      if (stage === 3) expect(names.join(', ') === 'How it works, Uses, Guides, FAQ', `${at}: with Privacy out the row holds ${names.join(', ')}`);
+      if (stage === 4) expect(names.length === 0 && !row.github, `${at}: the Menu key shows beside ${names.join(', ')}`);
+    }
+    expect(stages[0] === 0, `row with About and Contact running short: at the usual text size the row is at stage ${stages[0]}`);
+    expect(stages.every((stage, index) => index === 0 || stage >= stages[index - 1]), `row with About and Contact running short: the stages went ${stages.join('')}`);
+    expect(stages.includes(2) && stages.includes(4), `row with About and Contact running short: About and Contact never left before Privacy, or the Menu never came: ${stages.join('')}`);
   });
 
   // ---------------------------------------------------------------------------

@@ -116,7 +116,7 @@ export function zonesValue(zones: DetectionZone[]): string {
 /** Detection model's value; null while this device has not answered. */
 export function modelValue(onDevice: boolean | null, sizeMb: string): string | null {
   if (onDevice === null) return null;
-  return onDevice ? `On this device, ${sizeMb} MB` : 'For People and Wildlife: not on this device';
+  return onDevice ? `On this device, ${sizeMb} MB` : 'For People and Animals: not on this device';
 }
 
 const LOOK_WORDS: Record<ThemeMode, string> = {

@@ -29,9 +29,17 @@ async function waitForPoster(page, id, look, format = 'webp') {
   }, { selector: PLAYER(id), id, look, format }, { timeout: 15000 });
 }
 
+// The key's words and its name: the name holds the words "Play example" whole,
+// then the example it plays ("Play example: Watching"), so a person who says
+// the words on the key reaches it; "Pause" names the run ("Pause Watching").
+const playName = (title) => 'Play example: ' + title;
+const keyFor = (name, title) => name === 'Play'
+  ? { label: playName(title), text: 'Play example' }
+  : { label: name + ' ' + title, text: name };
+
 async function toggleReads(page, id, title, name, reason) {
   const key = await toggle(page, id).evaluate((element) => ({ label: element.getAttribute('aria-label'), text: element.textContent }));
-  assert.deepEqual(key, { label: name + ' ' + title, text: name }, reason);
+  assert.deepEqual(key, keyFor(name, title), reason);
 }
 
 async function timeStaysPut(page, id, reason) {
@@ -97,7 +105,7 @@ export async function checkHomeRuns(browser, baseUrl, runs) {
     const held = await timeStaysPut(page, first.id, 'Pause must keep ' + first.key + "'s frame");
     const other = await player(page, second.id).locator('video').evaluate((movie) => movie.currentTime);
     await waitForPlaying(page, second.id, other).catch(() => { throw Error(first.key + "'s Pause must leave " + second.key + ' playing'); });
-    await player(page, first.id).getByRole('button', { name: 'Play ' + first.key, exact: true }).click();
+    await player(page, first.id).getByRole('button', { name: playName(first.key), exact: true }).click();
     await waitForPlaying(page, first.id, held).catch(() => { throw Error('Play must continue ' + first.key); });
 
     console.log('The exported home plays both muted recordings at once, each with its own key');
@@ -116,7 +124,9 @@ export async function checkRunPolicies(browser, baseUrl, runs) {
   const ids = runs.map((run) => run.id);
   const [opening, following] = runs;
   const file = (id, look, format = 'webp') => '/home/runs/' + id + '-square-' + look + '.' + format;
-  const paths = runs.flatMap(({ variants }) => ['dark', 'light'].map((look) => '/' + variants.square[look].poster.webp.path));
+  // The saved pictures: each run's square posters, and Watching's square alert stills.
+  const paths = runs.flatMap(({ variants }) => ['dark', 'light'].flatMap((look) => [variants.square[look].poster.webp, variants.square[look].alert?.webp]
+    .filter(Boolean).map((file) => '/' + file.path)));
   const inContext = async (name, options, check) => {
     const context = await browser.newContext({
       viewport: { width: 1440, height: 900 }, colorScheme: 'dark', reducedMotion: 'no-preference', ...options,
@@ -173,13 +183,16 @@ export async function checkRunPolicies(browser, baseUrl, runs) {
       await open(page);
       await page.waitForFunction(() => Boolean(navigator.serviceWorker.controller), null, { timeout: 45000 });
       for (const id of ids) await waitForPoster(page, id, 'dark');
-      for (const run of runs) await player(page, run.id).getByRole('button', { name: 'Play ' + run.key, exact: true }).waitFor();
+      for (const run of runs) await player(page, run.id).getByRole('button', { name: playName(run.key), exact: true }).waitFor();
       if (restriction !== 'reduce') {
-        for (const id of ids) await player(page, id).getByText('Press Play to load this recording.', { exact: true }).waitFor();
+        for (const id of ids) await player(page, id).getByText('Press Play example to load this recording.', { exact: true }).waitFor();
       }
       assert.deepEqual(sorted(log.document), sorted(ids.map((id) => file(id, 'dark'))));
       assert.deepEqual(log.worker, []);
-      await player(page, opening.id).getByRole('button', { name: 'Play ' + opening.key, exact: true }).click();
+      // On a phone the four jobs stand above the runs, so the first run is brought into view, where
+      // a run plays, before its key is pressed.
+      await player(page, opening.id).evaluate((element) => element.scrollIntoView({ block: 'center' }));
+      await player(page, opening.id).getByRole('button', { name: playName(opening.key), exact: true }).click();
       await waitForPlaying(page, opening.id, 0, 15000);
       assert.deepEqual(sorted(log.document), sorted([...ids.map((id) => file(id, 'dark')), file(opening.id, 'dark', 'mp4')]),
         'Play must load its own recording alone');
@@ -335,6 +348,8 @@ export async function checkRunPolicies(browser, baseUrl, runs) {
   }, async (page) => {
     const { id, key: title } = opening;
     await open(page);
+    // On a phone the four jobs stand above the runs: the run plays once it is in view.
+    await player(page, id).evaluate((element) => element.scrollIntoView({ block: 'center' }));
     await waitForPlaying(page, id, 0, 15000);
     await toggleReads(page, id, title, 'Pause', 'A playing recording offers Pause to a tap');
     await toggle(page, id).tap();
@@ -439,11 +454,23 @@ export async function checkRunPolicies(browser, baseUrl, runs) {
     assert.equal(await player(page, id).locator('[data-run-caption]').textContent(), following.description);
   });
 
-  // At every width each player's title and call share one row under its
-  // frame, the key in each frame is 44 px or more, nothing is under 14 px and
-  // the page does not scroll sideways. From 768 px the players stand side by
-  // side; under it they stack, Lost and Found first.
-  for (const width of [320, 360, 390, 430, 480, 768, 1024, 1280, 1440, 1920]) {
+  // At every width each player's call stands on its title's row, or whole on
+  // the line under it when the row is too short for both, at its frame's
+  // right edge; the key in each frame is 44 px or more and covers no part of the
+  // recording, nothing is under 14 px and the page does not scroll sideways.
+  // From 768 px the players stand side by side, their titles level and their
+  // captions level; under it they stack, Lost and Found first. Every corner of both recordings holds words in some frame
+  // (Lost and Found's "Watch for" and "Mute alerts" in its first two seconds,
+  // Watching's "Alerts" from its alert on, words at both feet), and the
+  // recorder keeps the words of the held moment alone, so the key is read
+  // against the recording's whole box: a key outside it covers no word of any
+  // frame. Each title and each call stands on one line: its words are at most
+  // 1.6 times its line-height tall. The words are measured, not the box, as
+  // the call's box is 44 px tall at any line count. Every check at a width is
+  // read before the width fails, and the failure names each one that did not
+  // hold, so a wrapped call still reads as a wrap when it also unlevels the
+  // titles.
+  for (const width of [320, 360, 390, 430, 480, 768, 820, 1024, 1280, 1440, 1920]) {
     await inContext('both players at ' + width + ' px', {
       viewport: { width, height: width < 768 ? 844 : 900 }, isMobile: width < 768, hasTouch: width < 768,
       reducedMotion: 'reduce', serviceWorkers: 'block',
@@ -454,6 +481,12 @@ export async function checkRunPolicies(browser, baseUrl, runs) {
         const box = (element) => {
           const rect = element.getBoundingClientRect();
           return { left: rect.left, right: rect.right, top: rect.top, bottom: rect.bottom, width: rect.width, height: rect.height };
+        };
+        const words = (element) => {
+          const range = document.createRange();
+          range.selectNodeContents(element);
+          const { height } = range.getBoundingClientRect();
+          return { words: element.textContent.trim(), height, line: parseFloat(getComputedStyle(element).lineHeight) };
         };
         const small = [];
         const walker = document.createTreeWalker(section, NodeFilter.SHOW_TEXT);
@@ -467,40 +500,60 @@ export async function checkRunPolicies(browser, baseUrl, runs) {
           players: [...section.querySelectorAll('[data-player]')].map((player) => ({
             id: player.dataset.player,
             frame: box(player.querySelector('.home-run__frame')),
+            recording: box(player.querySelector('.home-run__screen') ?? player.querySelector('.home-run__frame')),
             key: box(player.querySelector('.home-run__toggle')),
             title: box(player.querySelector('.home-run__title')),
             call: box(player.querySelector('.home-run__call')),
+            caption: box(player.querySelector('[data-run-caption]')),
+            lines: [words(player.querySelector('.home-run__title')), words(player.querySelector('.home-run__call'))],
           })),
           small,
           page: document.documentElement.scrollWidth,
         };
       });
       assert.deepEqual(seen.players.map(({ id }) => id), ids, 'The players at ' + width + ' px');
+      const failed = [];
+      const check = (ok, message) => { if (!ok) failed.push(message); };
       const [left, right] = seen.players;
       if (width >= 768) {
-        assert.ok(left.frame.right <= right.frame.left && Math.abs(left.frame.top - right.frame.top) < 1
+        check(left.frame.right <= right.frame.left && Math.abs(left.frame.top - right.frame.top) < 1
           && Math.abs(left.frame.width - right.frame.width) < 1,
         'The players are not side by side at ' + width + ' px: ' + JSON.stringify([left.frame, right.frame]));
+        check(Math.abs(left.title.top - right.title.top) < 1 && Math.abs(left.caption.top - right.caption.top) < 1,
+          'The titles or the captions of the two players are not level at ' + width + ' px: '
+          + JSON.stringify({ titles: [left.title, right.title], captions: [left.caption, right.caption] }));
       } else {
-        assert.ok(left.frame.bottom <= right.frame.top && Math.abs(left.frame.left - right.frame.left) < 1,
+        check(left.frame.bottom <= right.frame.top && Math.abs(left.frame.left - right.frame.left) < 1,
           'The players are not stacked at ' + width + ' px: ' + JSON.stringify([left.frame, right.frame]));
       }
-      for (const { id, frame, key, title, call } of seen.players) {
-        assert.ok(key.left >= frame.left && key.right <= frame.right && key.top >= frame.top && key.bottom <= frame.bottom
+      for (const { id, frame, recording, key, title, call, lines } of seen.players) {
+        for (const line of lines) {
+          check(line.line > 0 && line.height > 0 && line.height <= line.line * 1.6,
+            id + ': "' + line.words + '" is not one line at ' + width + ' px: ' + JSON.stringify(line));
+        }
+        check(key.left >= frame.left && key.right <= frame.right && key.top >= frame.top && key.bottom <= frame.bottom
           && key.width >= 43.5 && key.height >= 43.5, id + "'s key is not a 44 px key inside its frame at " + width + ' px: ' + JSON.stringify(key));
-        assert.ok(call.top < title.bottom && title.top < call.bottom && title.right <= call.left + 0.5,
-          id + "'s call does not share its title's row at " + width + ' px: ' + JSON.stringify([title, call]));
-        assert.ok(title.top >= frame.bottom - 0.5, id + "'s title is not under its frame at " + width + ' px');
-        assert.ok(call.height >= 43.5 && call.left >= 0 && call.right <= width, id + "'s call is cut or under 44 px at " + width + ' px');
+        check(key.bottom <= recording.top + 0.5 || key.top >= recording.bottom - 0.5
+          || key.right <= recording.left + 0.5 || key.left >= recording.right - 0.5,
+        id + "'s key covers its recording at " + width + ' px: ' + JSON.stringify({ key, recording }));
+        check(Math.abs(recording.width - recording.height) < 1 && Math.abs(recording.width - frame.width) < 1,
+          id + "'s recording is not a square as wide as its frame at " + width + ' px: ' + JSON.stringify({ recording, frame }));
+        const beside = call.top < title.bottom && title.top < call.bottom && title.right <= call.left + 0.5;
+        const under = call.top >= title.bottom - 0.5 && call.top <= title.bottom + 0.5;
+        check((beside || under) && Math.abs(call.right - frame.right) < 1,
+          id + "'s call is neither on its title's row nor on the line under it, at its frame's right edge, at " + width + ' px: ' + JSON.stringify([title, call, frame]));
+        check(title.top >= frame.bottom - 0.5, id + "'s title is not under its frame at " + width + ' px');
+        check(call.height >= 43.5 && call.left >= 0 && call.right <= width, id + "'s call is cut or under 44 px at " + width + ' px');
       }
-      assert.deepEqual(seen.small, [], 'Words under 14 px at ' + width + ' px');
-      assert.equal(seen.page, width, 'The page scrolls sideways at ' + width + ' px');
+      check(seen.small.length === 0, 'Words under 14 px at ' + width + ' px: ' + JSON.stringify(seen.small));
+      check(seen.page === width, 'The page scrolls sideways at ' + width + ' px: ' + seen.page);
+      assert.ok(failed.length === 0, failed.length + ' checks failed at ' + width + ' px:\n' + failed.join('\n'));
     });
   }
 
-  // Larger text: each title and its call still share their row, and nothing
-  // scrolls sideways.
-  await inContext('larger text keeps each title and call on one row', {
+  // Larger text: each call stands on its title's row or on the line under
+  // it, and nothing scrolls sideways.
+  await inContext('larger text keeps each call on its title row or under it', {
     viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, reducedMotion: 'reduce', serviceWorkers: 'block',
   }, async (page) => {
     await open(page);
@@ -508,14 +561,14 @@ export async function checkRunPolicies(browser, baseUrl, runs) {
     await page.waitForTimeout(300);
     const rows = await region(page).evaluate((section) => [...section.querySelectorAll('.home-run__head')].map((row) => {
       const [title, call] = [row.querySelector('.home-run__title'), row.querySelector('.home-run__call')].map((element) => element.getBoundingClientRect());
-      return { shared: call.top < title.bottom && title.top < call.bottom, right: call.right };
+      return { shared: call.top < title.bottom && title.top < call.bottom, under: call.top >= title.bottom - 0.5, right: call.right };
     }));
-    assert.ok(rows.length === 2 && rows.every(({ shared, right }) => shared && right <= 390.5), 'At 200 per cent: ' + JSON.stringify(rows));
+    assert.ok(rows.length === 2 && rows.every(({ shared, under, right }) => (shared || under) && right <= 390.5), 'At 200 per cent: ' + JSON.stringify(rows));
     assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), 390, 'The page scrolls sideways at larger text');
   });
 
-  // Tab goes through each player in turn: its key, then its call; then the
-  // line on People. Each stop shows whole with its ring.
+  // Tab goes through each player in turn: its key, then its call; then it
+  // leaves the runs. Each stop in the runs shows whole with its ring.
   await inContext('each 320 px Tab stop shows whole, a player at a time', {
     viewport: { width: 320, height: 844 }, isMobile: true, hasTouch: true, reducedMotion: 'reduce', serviceWorkers: 'block',
   }, async (page) => {
@@ -535,11 +588,12 @@ export async function checkRunPolicies(browser, baseUrl, runs) {
         };
       }));
     }
-    assert.deepEqual(stops.map(({ words, player }) => words + ' ' + player), [
-      'Play ' + opening.id, 'Find your lost pet ' + opening.id, 'Play ' + following.id, 'Start watching ' + following.id, 'set up People null',
+    assert.deepEqual(stops.slice(0, 4).map(({ words, player }) => words + ' ' + player), [
+      'Play example ' + opening.id, 'Watch for your lost pet ' + opening.id, 'Play example ' + following.id, 'Start watching ' + following.id,
     ], 'The Tab stops: ' + JSON.stringify(stops));
+    assert.ok(!stops[4].inRegion && stops[4].player === null, 'Tab leaves the runs after the second call: ' + JSON.stringify(stops[4]));
     // The first stop takes focus from the script; the ring is read on the stops Tab reaches.
-    for (const [index, stop] of stops.entries()) {
+    for (const [index, stop] of stops.slice(0, 4).entries()) {
       assert.ok(stop.inRegion && (index === 0 || stop.ring === 'solid') && stop.left >= 0 && stop.right <= 320,
         stop.words + ' on focus: ' + JSON.stringify(stop));
     }

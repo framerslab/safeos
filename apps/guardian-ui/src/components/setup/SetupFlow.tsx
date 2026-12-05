@@ -2,8 +2,9 @@
  * Setup's two steps on one address. Step 1 turns on the camera after saying
  * what SafeOS does on this device; step 2 shows the place live with two bars
  * to test it, asks what the device is watching (one of four uses, or a lost
- * pet) and ends on the key that opens the dashboard, the way whose row opened
- * setup or, for a lost pet, Lost and Found. A first setup writes each answer
+ * pet) and ends on the key that opens the dashboard, the app's hub, whatever
+ * row opened setup; the dashboard's Start watching then uses the way that
+ * row named or, for a lost pet, Lost and Found. A first setup writes each answer
  * at its press; a run again (?again=1) keeps every answer on the page until
  * the last key.
  *
@@ -12,21 +13,22 @@
 
 'use client';
 
-import { useCallback, useEffect, useRef, useState, type MouseEvent } from 'react';
+import { useCallback, useEffect, useRef, useState, type JSX, type MouseEvent } from 'react';
 import { useRouter } from 'next/navigation';
 import { useBackendStatus } from '@/contexts/BackendStatusContext';
 import { alertLines } from '@/lib/alert-lines';
 import { wayFromParam, type Way } from '@/lib/app-routes';
 import { useStorageEnds } from '@/lib/short-lived-storage';
-import { answerFor, chosenOf, initialChoice, NO_ANSWERS, writeNow, type SetupAnswers, type SetupRun } from '@/lib/setup-answers';
+import { answerFor, chosenOf, initialChoice, NO_ANSWERS, rememberStart, writeNow, type SetupAnswers, type SetupRun } from '@/lib/setup-answers';
 import { useSetupStep } from '@/lib/setup-history';
 import { SETUP_STEPS, type SetupChoice, type SetupUse } from '@/lib/setup-steps';
 import { useCameraRequest } from '@/lib/use-camera-request';
-import { finishHref, finishWay, useFinish } from '@/lib/use-finish';
+import { FINISH_HREF, useFinish } from '@/lib/use-finish';
 import { useSavedLostFound, useSavedUse, useSetupState } from '@/lib/use-setup-done';
 import { pathBefore } from '@/lib/visit-trail';
+import { sendsToServer } from '@/lib/picture-line';
 import { useCameraStore } from '@/stores/camera-store';
-import { useSettingsStore, type ProcessingMode } from '@/stores/settings-store';
+import { useSettingsStore } from '@/stores/settings-store';
 import { useWatchSettings } from '@/stores/watch-settings';
 import { CameraStep } from './CameraStep';
 import { LastKey } from './LastKey';
@@ -34,10 +36,7 @@ import { PlaceCheck } from './PlaceCheck';
 import { StepFrame, StepHeading } from './StepFrame';
 import { UseChoice } from './UseChoice';
 
-/** A device sends the picture to its own server while it watches only with a server saved and a setting that processes there. */
-export function sendsToServer(apiUrl: string, processingMode: ProcessingMode): boolean {
-  return apiUrl.trim() !== '' && processingMode !== 'local';
-}
+export { sendsToServer };
 
 interface Address {
   again: boolean;
@@ -57,11 +56,19 @@ export function SetupFlow(): JSX.Element {
     setAddress({ again: params.get('again') === '1', way: wayFromParam(params.get('next')) });
   }, []);
 
-  // A device whose setup is done is sent on, in place of setup in the history.
+  // A device whose setup is done is sent on to the dashboard, in place of
+  // setup in the history; the way the address names becomes the way its
+  // Start watching uses (Lost and Found's row keeps the pet it watched). The
+  // address wins over a saved answer of A lost pet: the person came for the
+  // way the row names (lib/setup-answers, rememberStart). A refused write
+  // throws nothing and is held for the visit (lib/visit-store).
   const setUp = useSetupState();
   const finished = useRef(false);
   useEffect(() => {
-    if (address && setUp === true && !address.again && !finished.current) router.replace(finishHref(address.way));
+    if (!address || setUp !== true || address.again || finished.current) return;
+    finished.current = true;
+    if (address.way) rememberStart(address.way.id === 'lost-found', address.way.id);
+    router.replace(FINISH_HREF);
   }, [address, setUp, router]);
 
   const run: SetupRun = address?.again ? 'again' : 'first';
@@ -185,12 +192,11 @@ export function SetupFlow(): JSX.Element {
     answer(answerFor(choice));
   };
 
-  const way = finishWay(answers.lostFound, address?.way ?? null);
   const finish = useFinish({
     answers,
     run,
     usedBefore: usedBeforeNow,
-    way,
+    way: address?.way ?? null,
     closeCamera: endCamera,
     onMissingUse: () => {
       setMissing(true);
@@ -245,7 +251,7 @@ export function SetupFlow(): JSX.Element {
           </div>
           <div className="setup-answer">
             <UseChoice chosen={chosenOf(answers)} missing={missing} focusFirst={focusFirst} onChoose={choose} />
-            <LastKey way={way} state={finish.state} onPress={finish.press} />
+            <LastKey state={finish.state} onPress={finish.press} />
           </div>
         </div>
       )}

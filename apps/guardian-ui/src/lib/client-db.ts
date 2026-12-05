@@ -2307,6 +2307,62 @@ export async function saveIntrusionFrame(frame: IntrusionFrameDB): Promise<void>
   }
 }
 
+/** Whether a People frame keeps a picture. */
+const keepsIntrusionPicture = (frame: IntrusionFrameDB) => Boolean(frame.frameData || frame.thumbnailData);
+
+/**
+ * Deletes People alerts' pictures: each frame taken at or before `olderThan` (every frame when it is
+ * null) loses its frame and thumbnail, in one transaction, and each alert stays with its time and
+ * count. Only the frames that old are read. `stillChosen` is asked inside the transaction once
+ * they are read and again once they are written, before it commits: false deletes nothing. Answers the ids whose picture went, or `failed`, which
+ * deleted none.
+ */
+export async function dropIntrusionPictures(
+  olderThan: number | null,
+  stillChosen: () => boolean = () => true,
+): Promise<string[] | 'failed'> {
+  let tx: IDBPTransaction<SafeOSDB, ['intrusion_frame'], 'readwrite'> | undefined;
+  try {
+    const db = await getDB();
+    tx = db.transaction('intrusion_frame', 'readwrite');
+    const kept: IntrusionFrameDB[] = [];
+    let cursor = await tx.store.index('by-timestamp').openCursor(olderThan === null ? undefined : IDBKeyRange.upperBound(olderThan));
+    while (cursor) {
+      if (keepsIntrusionPicture(cursor.value)) kept.push(cursor.value);
+      cursor = await cursor.continue();
+    }
+    if (kept.length === 0 || !stillChosen()) {
+      await abandonTransaction(tx);
+      return [];
+    }
+    for (const frame of kept) await tx.store.put({ ...frame, frameData: '', thumbnailData: '' });
+    // A longer age chosen while they were written undoes them.
+    if (!stillChosen()) {
+      await abandonTransaction(tx);
+      return [];
+    }
+    await tx.done;
+    alertsChanged();
+    return kept.map((frame) => frame.id);
+  } catch (error) {
+    await abandonTransaction(tx);
+    console.warn('[ClientDB] Failed to delete People pictures:', error);
+    return 'failed';
+  }
+}
+
+/** How many People frames keep a picture. It throws on a failed read. */
+export async function countIntrusionPictures(): Promise<number> {
+  const db = await getDB();
+  let count = 0;
+  let cursor = await db.transaction('intrusion_frame').store.openCursor();
+  while (cursor) {
+    if (keepsIntrusionPicture(cursor.value)) count += 1;
+    cursor = await cursor.continue();
+  }
+  return count;
+}
+
 export async function getIntrusionFrame(id: string): Promise<IntrusionFrameDB | null> {
   try {
     const db = await getDB();

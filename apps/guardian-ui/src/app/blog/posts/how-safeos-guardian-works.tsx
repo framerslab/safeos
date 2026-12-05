@@ -17,7 +17,7 @@ export const post: PostEntry = {
   slug: 'how-safeos-guardian-works',
   title: 'How SafeOS Guardian checks for motion before it runs a model',
   description:
-    'The browser compares camera frames every 200 ms and runs the detection model when something moves. This post goes through the code: the motion check, the model, the sound check and the Lost & Found matcher.',
+    'The browser compares camera frames every 200 ms and runs the detection model when something moves. This post goes through the code of each check.',
   date: 'January 10, 2026',
   author: 'Frame.dev Team',
   readTime: '8 min read',
@@ -178,10 +178,8 @@ export const post: PostEntry = {
 
       <p>
         It compares colours and a coarse outline, so it cannot tell your dog from another dog of the
-        same colour. It works without a model download, and it costs little enough to run on every
-        sample. Once you agree to the download, it also runs COCO-SSD on each frame it compares, leaves out
-        every region that overlaps a person box and, for a dog or a cat, compares only the model’s boxes of
-        that kind. The Lost &amp; Found loop is in{' '}
+        same colour. It needs no model download, and it costs little enough to run on every
+        sample. The Lost &amp; Found loop is in{' '}
         <a
           href="https://github.com/framerslab/safeos/blob/b53259885dbdb3ccbe955810227400a8071877c0/apps/guardian-ui/src/app/monitor/page.tsx#L279-L337"
           target="_blank"
@@ -206,8 +204,8 @@ export const post: PostEntry = {
           Zustand
         </a>
         : its persist middleware writes settings, and Wildlife&apos;s sightings with their
-        pictures, to localStorage. Alerts, alert pictures and Lost &amp; Found&apos;s sightings go
-        to IndexedDB, and People&apos;s frames and the pets to both. The interface is Next.js 14, React 18 and Tailwind. The files that do the
+        pictures, to localStorage. Alerts, alert pictures, Lost &amp; Found&apos;s sightings and People&apos;s pictures go
+        to IndexedDB, and People&apos;s alerts and the pets to both. The interface is Next.js 15, React 19 and Tailwind. The files that do the
         watching are in <code>src/lib/</code>.
       </p>
 

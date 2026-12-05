@@ -11,13 +11,14 @@
 
 import { test, expect, type Locator, type Page } from '@playwright/test';
 
-// The five uses as a visitor reads them: the name in the footer and on the
+// The six uses as a visitor reads them: the name in the footer and on the
 // home card, the page it opens and that page's h1.
 const USES = [
   { name: 'A baby’s nap', path: '/uses/baby-nap/', h1: 'Use an old phone or laptop as a baby monitor for naps' },
   { name: 'A pet while you are out', path: '/uses/pet-out/', h1: 'Leave an old phone watching your pet while you are out' },
   { name: 'An elderly parent', path: '/uses/elderly-parent/', h1: 'Use an old phone as a camera for an elderly parent' },
   { name: 'A lost pet near home', path: '/uses/lost-pet/', h1: 'Watch the door for your lost cat or dog with an old phone' },
+  { name: 'Strays at a food bowl', path: '/uses/feeding-station/', h1: 'Use an old phone as a feeding station camera for stray cats' },
   { name: 'Backyard wildlife', path: '/uses/wildlife/', h1: 'Use an old phone as a backyard wildlife camera' },
 ];
 
@@ -80,5 +81,22 @@ test('the sitemap lists the uses page and each use page', async ({ request }) =>
   const listed = [...sitemap.matchAll(/<loc>([^<]+)<\/loc>/g)].map((entry) => new URL(entry[1].trim()).pathname);
   for (const wanted of ['/uses/', ...USES.map(({ path }) => path)]) {
     expect({ wanted, listed: listed.includes(wanted) }).toEqual({ wanted, listed: true });
+  }
+});
+
+test('each use page\'s closing heading stands one row gap above its line, at 390 and 1280 px', async ({ page }) => {
+  // The heading carries no margin of its own inside the closing block: the
+  // block's row gap alone parts it from the line under it.
+  for (const width of [390, 1280]) {
+    await page.setViewportSize({ width, height: 900 });
+    for (const use of USES) {
+      await page.goto(use.path, { waitUntil: 'domcontentloaded' });
+      const seen = await page.locator('.home-closing__words').evaluate((words) => {
+        const heading = words.querySelector('h2')!.getBoundingClientRect();
+        const line = words.querySelector('h2 + p')!.getBoundingClientRect();
+        return { gap: Math.round(line.top - heading.bottom), rowGap: Math.round(parseFloat(getComputedStyle(words).rowGap)) };
+      });
+      expect({ path: use.path, width, gap: seen.gap }).toEqual({ path: use.path, width, gap: seen.rowGap });
+    }
   }
 });

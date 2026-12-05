@@ -10,7 +10,10 @@ const customJestConfig = {
   testEnvironment: 'node',  // Use node environment to avoid canvas issues
   roots: ['<rootDir>/tests'],
   testMatch: ['**/*.test.ts', '**/*.test.tsx'],
-  testPathIgnorePatterns: ['/node_modules/', '/e2e/'],
+  // The tests in tests/export read the static export in out/, which only a
+  // build makes: CI runs them after its build with SAFEOS_EXPORT=out, and the
+  // plain run leaves them out.
+  testPathIgnorePatterns: ['/node_modules/', '/e2e/', ...(process.env.SAFEOS_EXPORT ? [] : ['/tests/export/'])],
   moduleFileExtensions: ['ts', 'tsx', 'js', 'jsx', 'json'],
   moduleNameMapper: {
     '^@/(.*)$': '<rootDir>/src/$1',

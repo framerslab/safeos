@@ -221,8 +221,5 @@ export const N = {
   slowdowns: facts.measure.classes.map((c) => c.slowdown),
 } as const;
 
-/** "a, b, c and d", or with "or" for a choice. */
-export function listOf(items: readonly (string | number)[], joiner: 'and' | 'or' = 'and'): string {
-  const words = items.map(String);
-  return words.length < 2 ? words.join('') : `${words.slice(0, -1).join(', ')} ${joiner} ${words[words.length - 1]}`;
-}
+/** "a, b, c and d", or with "or" for a choice (lib/list-words). */
+export { listOf } from '@/lib/list-words';

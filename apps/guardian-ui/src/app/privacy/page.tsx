@@ -34,7 +34,7 @@ const privacyFeatures: PrivacyFeature[] = [
   {
     icon: IconDatabase,
     title: 'Local-First Storage',
-    description: 'On this device, SafeOS keeps what it saves in this browser’s own storage: your settings, and Wildlife’s sightings with their pictures, in its localStorage; alerts, alert pictures and Lost & Found’s sightings in its IndexedDB; People’s saved frames and your pets’ photos in both. Without a configured monitoring server, camera frames stay in your browser. If you save the address of a server you run yourself, the monitor sends camera frames to that server only, while Processing Mode is Hybrid, the default, or AI queue. Alert pictures are not sent to that server.',
+    description: 'On this device, SafeOS keeps what it saves in this browser’s own storage: your settings and the Animals page’s visits, with their pictures, in its localStorage; alerts, alert pictures, Lost & Found’s sightings and People’s pictures in its IndexedDB; People’s alerts and your pets’ photos in both. Without a configured monitoring server, camera frames stay in your browser. If you save the address of a server you run yourself, the monitor sends camera frames to that server only, while Processing Mode is Hybrid, the default, or AI queue. Alert pictures are not sent to that server.',
   },
   {
     icon: IconEye,
@@ -133,17 +133,16 @@ export default function PrivacyPage() {
               <p>
                 <strong className="text-white">Camera Access:</strong> Your camera feed is processed 
                 entirely within your browser using JavaScript. Frames are analyzed locally using 
-                motion detection algorithms and, on the Security and Wildlife pages, the COCO-SSD
-                model. Lost &amp; Found runs the same model once you agree to its download. Without a
-                configured server, no video leaves your device. If you save the address of a server you
+                motion detection algorithms and, on the People and Animals pages, the COCO-SSD
+                model. Without a configured server, no video leaves your device. If you save the address of a server you
                 run yourself, the monitor page sends camera frames to that server while Processing Mode is
                 Hybrid, the default, or AI queue.
               </p>
               <p>
                 <strong className="text-white">Data Storage:</strong> Your preferences are stored in
-                your browser&apos;s localStorage. Wildlife keeps its sightings, with their pictures, in
-                localStorage too. People keeps its saved frames in both localStorage and IndexedDB, and
-                Lost &amp; Found keeps your pets and their photos in both. Lost &amp; Found&apos;s
+                your browser&apos;s localStorage. The Animals page keeps its visits, with their pictures, in
+                localStorage too. People keeps its alerts in both localStorage and IndexedDB and their
+                pictures in IndexedDB, and Lost &amp; Found keeps your pets and their photos in both. Lost &amp; Found&apos;s
                 sightings and the alert pictures are kept in IndexedDB. Alerts on the monitor
                 page are saved in IndexedDB and restored in History after a reload.
                 Alerts saved in this browser are shown to anyone who uses SafeOS in this browser, until
@@ -169,9 +168,11 @@ export default function PrivacyPage() {
                 of the picture has no close-up, and a Picture change over more than half of the picture has
                 no box. A Sound alert keeps the picture with no box, and a
                 Lost &amp; Found alert keeps the camera&apos;s picture with a box round the part like your
-                pet&apos;s photos. For a dog or a cat, with the model on, that box is the one the model drew
-                round the animal, grown a little. They are kept in this browser&apos;s IndexedDB on this device; Frame, which
-                runs safeos.sh, never receives them. They are deleted after the time you choose under Keep
+                pet&apos;s photos. A People alert and an Animals visit keep the camera&apos;s picture of the
+                moment with no box. They are kept in this browser on this device, in its IndexedDB and
+                the Animals page&apos;s in its localStorage; Frame, which runs safeos.sh, never receives them. With
+                Keep alert pictures off, no alert keeps a picture, and pictures already kept stay until they
+                are deleted. They are deleted after the time you choose under Keep
                 alert pictures (3 days unless you choose 1, 7 or 30 days, or until you delete them); the
                 alert&apos;s words stay in History. A picture is also deleted with its alert when the alert
                 leaves under the limits above. You can delete one picture from where it opens, and all of
@@ -198,11 +199,9 @@ export default function PrivacyPage() {
                 tries again.
               </p>
               <p>
-                <strong className="text-white">AI Processing:</strong> Security, Wildlife and Lost &amp; Found
-                run their detection model in your browser (TensorFlow.js) and download it from
-                Google&apos;s servers, which see your IP address. Lost &amp; Found runs it only after you
-                agree, to leave out every part of the picture and of your pet&apos;s photos where it boxes a
-                person and to compare a dog or a cat by its own boxes; it keeps none of the boxes. A server you run yourself analyses
+                <strong className="text-white">AI Processing:</strong> People and Animals run
+                their detection model in your browser (TensorFlow.js) and download it from
+                Google&apos;s servers, which see your IP address. A server you run yourself analyses
                 the frames it receives with Ollama. If you give that server keys for cloud AI
                 providers, then when Ollama is down or its analysis fails it sends the frame to the
                 first of OpenRouter, OpenAI and Anthropic it has a key for and, if that one fails, to
@@ -243,7 +242,7 @@ export default function PrivacyPage() {
             What leaves this device
           </h2>
           <p className="text-slate-400 mb-4">
-            A spoken alert can leave this device too: People, Wildlife and Lost &amp; Found speak their
+            A spoken alert can leave this device too: People, Animals and Lost &amp; Found speak their
             alerts with a voice on this device, and with an online voice only when you choose one. The table lists
             each connection SafeOS makes or leads to, when it happens, who sees what and how to stop it.
           </p>
@@ -313,7 +312,7 @@ export default function PrivacyPage() {
 
         {/* Last Updated */}
         <div className="text-center type-word text-slate-500 border-t border-white/5 pt-8">
-          Last updated: December 1, 2026
+          Last updated: November 26, 2026
         </div>
       </div>
     </main>

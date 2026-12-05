@@ -9,10 +9,11 @@
  * already raised. A frame an earlier version saved keeps no `alerted` field.
  */
 import React from 'react';
-import { act, cleanup, render, screen, waitFor } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import MonitorPage from '@/app/monitor/page';
 import { getAllMatchFrames, getMatchFrame, saveMatchFrame, saveSubjectProfile, type MatchFrameDB } from '@/lib/client-db';
 import { kindOfAlert } from '@/lib/alert-pictures/rules';
+import type { FrameGuide } from '@/lib/lost-found-frame-guide';
 import type { MatchResult } from '@/lib/subject-matcher';
 import {
   calculateAverageColor,
@@ -44,6 +45,16 @@ jest.mock('@/contexts/BackendStatusContext', () => ({
   useBackendStatus: () => ({ config: mockBackendConfig }),
 }));
 
+let mockModelReady = false;
+jest.mock('@/lib/detection-model', () => ({
+  ...jest.requireActual('@/lib/detection-model'),
+  useDetectionModelStatus: () => ({ status: mockModelReady ? 'ready' : 'idle', saved: mockModelReady }),
+}));
+jest.mock('@/lib/lost-found-photo', () => ({
+  ...jest.requireActual('@/lib/lost-found-photo'),
+  readBoxes: async () => [{ class: 'cat', score: 0.9, bbox: [0, 0, 32, 32] }],
+}));
+
 // The check's answers, one per check: a frame is recorded from 50 per cent and
 // raises the alert from the threshold the page gives the matcher.
 const mockResults: MatchResult[] = [];
@@ -57,6 +68,12 @@ const mockMatcher = {
   },
   processFrame() {
     mockMatcher.last = mockResults.shift() ?? null;
+    return mockMatcher.last;
+  },
+  captureFrame: () => ({ width: 64, height: 64 }),
+  processCaptured(guide: FrameGuide | null) {
+    mockMatcher.last = mockResults.shift() ?? null;
+    if (mockMatcher.last && guide?.kind) mockMatcher.last.kind = guide.kind;
     return mockMatcher.last;
   },
   getState: () => ({ consecutiveMatches: mockMatcher.last ? 1 : 0 }),
@@ -86,6 +103,7 @@ function pet(): SubjectProfile {
     id: 'pet-1',
     name: 'Mittens',
     type: 'pet',
+    petKind: 'cat',
     description: '',
     fingerprint: {
       id: 'pet-1',
@@ -133,20 +151,24 @@ async function settle() {
 async function twoChecks(high: string, low: string) {
   // The watch compares while it runs with Lost and Found chosen on Watch for
   // and Mittens saved on this device.
+  mockResults.push(result(high, 75), result(low, 55));
+  await watchForPet();
+  await act(async () => {
+    jest.advanceTimersByTime(500);
+  });
+  await act(async () => {
+    jest.advanceTimersByTime(500);
+  });
+}
+
+async function watchForPet() {
   await saveSubjectProfile(pet());
   useOnboardingStore.setState({ lostFoundChosen: true });
   useLostFoundStore.setState({ chosenPetId: 'pet-1' });
-  mockResults.push(result(high, 75), result(low, 55));
   render(<MonitorPage />);
   await act(async () => {});
   await startMonitoring();
   await waitFor(() => expect(useLostFoundStore.getState().isWatching).toBe(true));
-  await act(async () => {
-    jest.advanceTimersByTime(500);
-  });
-  await act(async () => {
-    jest.advanceTimersByTime(500);
-  });
 }
 
 let originalImage: typeof window.Image;
@@ -159,6 +181,7 @@ beforeEach(() => {
   useSettingsStore.getState().updateGlobalSettings({ processingMode: 'local', analysisInterval: 1 });
   useSettingsStore.setState({ scenarioOverrides: {} });
   useOnboardingStore.setState({ selectedScenario: null, lostFoundChosen: false });
+  mockModelReady = false;
   mockResults.length = 0;
   mockMatcher.last = null;
   useLostFoundStore.setState({
@@ -192,6 +215,54 @@ it('a check over the alert line raises one sighting for its pet, and neither che
   await settle();
   expect(await getAllMatchFrames()).toEqual([]);
   expect(useLostFoundStore.getState().matchFrames).toEqual([]);
+});
+
+it.each([2, 3])('keeps one sighting when only every %i crossings reach the alert line', async (every) => {
+  await watchForPet();
+
+  mockResults.push(result('first-crossing', 75));
+  await act(async () => { jest.advanceTimersByTime(500); });
+  expect(sightings()).toHaveLength(1);
+
+  for (let crossing = 1; crossing <= every * 2; crossing += 1) {
+    await act(async () => { jest.advanceTimersByTime(11_500); });
+    mockResults.push(result(`crossing-${crossing}`, crossing % every === 0 ? 75 : 55));
+    await act(async () => { jest.advanceTimersByTime(500); });
+    expect(sightings()).toHaveLength(1);
+  }
+
+  const alert = useMonitoringStore.getState().alerts.find((entry) => kindOfAlert(entry) === 'sighting');
+  expect(alert?.repeats).toBeGreaterThan(0);
+});
+
+it('starts a second sighting on the first check over the alert line after an absence', async () => {
+  await watchForPet();
+
+  mockResults.push(result('first-visit', 75));
+  await act(async () => { jest.advanceTimersByTime(500); });
+  expect(sightings()).toHaveLength(1);
+
+  await act(async () => { jest.advanceTimersByTime(61_000); });
+  expect(sightings()).toHaveLength(1);
+
+  mockResults.push(result('second-visit', 75));
+  await act(async () => { jest.advanceTimersByTime(500); });
+  expect(sightings()).toHaveLength(2);
+});
+
+it('keeps one sighting when camera checks pause after a check below the alert line', async () => {
+  await watchForPet();
+
+  mockResults.push(result('before-pause', 75), result('below-line', 55));
+  await act(async () => { jest.advanceTimersByTime(1000); });
+  expect(sightings()).toHaveLength(1);
+
+  // Move the clock while the watch receives no camera checks.
+  jest.setSystemTime(Date.now() + 61_000);
+
+  mockResults.push(result('after-pause', 75));
+  await act(async () => { jest.advanceTimersByTime(500); });
+  expect(sightings()).toHaveLength(1);
 });
 
 it('a threshold changed later changes nothing already raised', async () => {
@@ -274,4 +345,28 @@ it("a Lost and Found notification names the pet's colours, with no score and no 
       expect(words).not.toMatch(/detect|match|confidence|%/i);
     }
   }
+});
+
+
+it.each([false, true])('shows the watch words with the cat-only switch on = %s', async (enabled) => {
+  mockModelReady = true;
+  await watchForPet();
+  const toggle = screen.getByRole('switch', { name: 'Compare only cats' });
+  expect(toggle.getAttribute('aria-checked')).toBe('false');
+  toggle.focus();
+  expect(document.activeElement).toBe(toggle);
+  expect(toggle.tabIndex).toBe(0);
+  expect(screen.getByText('Compares only what the model names a cat, and leaves out people and other animals.')).toBeTruthy();
+
+  if (enabled) fireEvent.click(toggle);
+  expect(toggle.getAttribute('aria-checked')).toBe(String(enabled));
+  expect(screen.getByText(/It can alert on an animal that looks alike/)).toBeTruthy();
+  expect(Boolean(screen.queryByText(/A cat the model does not name, as in low light, brings no possible sighting\./))).toBe(enabled);
+
+  mockResults.push(result('cat-in-view', 75));
+  await act(async () => { jest.advanceTimersByTime(500); });
+  const sighting = useMonitoringStore.getState().alerts.find((alert) => kindOfAlert(alert) === 'sighting');
+  expect(sighting?.message).toBe(enabled
+    ? 'A cat came into view. Could this be Mittens?'
+    : 'Could this be Mittens?');
 });

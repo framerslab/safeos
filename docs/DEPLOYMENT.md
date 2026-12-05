@@ -27,7 +27,7 @@ The Guardian UI is a standalone Progressive Web App that requires no server.
 
 ```bash
 cd apps/guardian-ui
-npm install
+npm ci
 npm run build
 ```
 
@@ -370,7 +370,7 @@ Open <http://localhost:3000>. The web app, the API (`localhost:3001`) and Ollama
 ```bash
 git clone https://github.com/framerslab/safeos.git
 cd safeos
-npm install --legacy-peer-deps
+npm ci --legacy-peer-deps
 (cd apps/guardian-ui && npm ci)
 
 # Start API + UI
@@ -392,7 +392,7 @@ sudo useradd --system --home /opt/safeos --shell /usr/sbin/nologin safeos
 sudo git clone https://github.com/framerslab/safeos.git /opt/safeos
 sudo chown -R safeos:safeos /opt/safeos
 cd /opt/safeos
-sudo -u safeos -H npm install --legacy-peer-deps
+sudo -u safeos -H npm ci --legacy-peer-deps
 ```
 
 ```ini

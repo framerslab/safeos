@@ -2,9 +2,12 @@
  * The public pages say what the software does
  *
  * Reads the source of every page a visitor can open before using the app (the
- * home page, About, FAQ, Help and its guides, Tutorials, Tutorial, the blog,
+ * home page, About, Contact, FAQ, Help and its guides, the guides' index and
+ * each guide's page with the registry that holds their words, the old
+ * Tutorials and Tutorial addresses, the blog,
  * the old support address, Privacy, Terms, Security, Lost & Found and its
- * match gallery, Setup, the dashboard and Nap Mode), every component those
+ * match gallery, Setup, the dashboard, Nap Mode and Settings, Sounds, where
+ * the pet and elderly use pages send readers), every component those
  * pages and the root layout render (listed below with the page that renders
  * it; every file of the folders of the components built in the readable
  * look: the home page's, the visitor header's and footer's, and the app
@@ -45,11 +48,23 @@
  *
  * Two sentences are allowed to name breathing and SIDS: the statement that
  * SafeOS is not a medical device, and the newer wording setup shows while A
- * baby is chosen. They are removed before the check.
+ * baby is chosen. Two shorter lines on the nap page are allowed too: the
+ * question people type, "Does it monitor breathing?", whose answer is the
+ * statement, and "Not a medical device." closing its search description,
+ * which has no room for the whole statement. They are removed before the
+ * check.
+ *
+ * The nap's words are read wider: every source file of the web app (its
+ * pages, components, stores and library), with its code comments, is read for
+ * three phrases that promise a parent more than a change in the picture, so
+ * a preset's name, a setting's line or a comment a maintainer copies words
+ * from cannot bring them back.
  */
 
 import fs from 'fs';
 import path from 'path';
+import { FAQ_ITEMS, answerHtml, answerText } from '@/app/faq/questions';
+import { MODEL_URL } from '@/lib/detection-model-facts';
 
 const APP_ROOT = path.resolve(__dirname, '..');
 const REPO_ROOT = path.resolve(APP_ROOT, '..', '..');
@@ -76,6 +91,8 @@ const PUBLIC_ROUTES = [
   'about',
   'faq',
   'help',
+  'guides',
+  'contact',
   'tutorials',
   'tutorial',
   'analytics',
@@ -105,6 +122,11 @@ const PUBLIC_FILES = [
   component('home', 'UseStartLink.tsx'), // home, the use pages
   app('src', 'lib', 'uses.ts'), // the footer, home, the use pages: each use's name and setup key
   app('src', 'lib', 'use-words.ts'), // home, the use pages: each use's words
+  app('src', 'lib', 'guides.ts'), // /guides/ and each guide's page: every guide's words
+  app('src', 'lib', 'guide-paths.ts'), // the header, the footer, Help, the FAQ, the use pages: each guide's address
+  app('src', 'lib', 'guide-structured-data.ts'), // each guide's page: its structured data
+  app('src', 'lib', 'contact.ts'), // the contact line, the contact page: the address and what happens to a message
+  component('visitor', 'ContactLine.tsx'), // home, the guides, the FAQ, Help: the contact line
   component('home', 'HomeStart.tsx'), // home
   component('visitor', 'VisitorHeader.tsx'), // home and the other public pages
   component('visitor', 'VisitorFooter.tsx'), // home and the other public pages
@@ -115,6 +137,7 @@ const PUBLIC_FILES = [
   component('visitor', 'StartLink.tsx'), // visitor header and footer, home
   component('layout', 'SiteShell.tsx'), // root layout: every page
   app('src', 'lib', 'page-metadata.ts'), // every public page's title and cards
+  app('src', 'app', 'settings', 'sounds', 'page.tsx'), // the pet and elderly use pages send readers to Settings, Sounds
   component('NotAMedicalDevice.tsx'), // home, FAQ, Help, Tutorials, blog post, Terms
   component('ModelDownloadProgress.tsx'), // Security
   component('CameraFeed.tsx'), // Security
@@ -184,6 +207,13 @@ const BABY_STATEMENT = 'SafeOS is not a medical device. It does not watch breath
 const ALLOWED_SENTENCES = [
   /SafeOS is not a medical device: it does not monitor breathing and cannot prevent SIDS\./g,
   /SafeOS is not a medical device\. It does not watch breathing or any vital sign and cannot detect or prevent SIDS\. Follow safe-sleep guidance\./g,
+  /'Does it monitor breathing\?'/g,
+  / Not a medical device\.'/g,
+  // The three lines that name animals the model has no class for, each only to say it has none
+  // (the FAQ's NO_OTHER_NAME and the feeding station page's NO_NAME_AT_THE_BOWL and NO_NAME_QUESTION).
+  /It has no name for any other animal, such as a raccoon, a fox or a squirrel\./g,
+  /A raccoon, an opossum or a skunk has no name in the model\./g,
+  /Will it name a raccoon or an opossum that eats the food\?/g,
 ];
 
 type Phrase = { pattern: RegExp; why: string };
@@ -213,6 +243,7 @@ const HEALTH_CLAIMS: Phrase[] = [
 ];
 
 const UNBACKED_CLAIMS: Phrase[] = [
+  { pattern: /30 seconds (?:with none|below the alert line)/i, why: 'a Lost and Found run has a 60-second quiet window' },
   // Lost & Found: src/lib/visual-fingerprint.ts and src/lib/subject-matcher.ts
   { pattern: /cosine/i, why: 'the matcher scores colours and a weighted mix (compareFingerprints); no cosine similarity exists' },
   { pattern: /sobel/i, why: 'the edge grid is a difference between neighbouring pixels; there is no Sobel kernel' },
@@ -299,17 +330,30 @@ const UNBACKED_CLAIMS: Phrase[] = [
   { pattern: /\bViT\b|transformers\.js/i, why: 'the ViT analyzer is not wired into the app' },
   { pattern: /night vision/i, why: 'nothing implements night vision' },
   { pattern: /unusual (activity|stillness)/i, why: 'nothing detects unusual activity' },
-  { pattern: /\bbark(s|ing)?\b|\bmeow/i, why: 'the sound alert is a loudness threshold; it recognises no animal sound' },
+  // The one sentence that names a bark says the alert cannot tell it from another loud sound.
+  { pattern: /(?<!cannot tell a )\bbark(s|ing)?\b|\bmeow/i, why: 'the sound alert is a loudness threshold; it recognises no animal sound' },
   { pattern: /cry (recognition|detection)|distress (detection|calls?)|distinguish between normal sleep sounds/i, why: 'a crying pattern only shows in the overlay; the alert is a loudness threshold' },
   { pattern: /escape attempt|\bescaping\b|\bescaped\b|escape artist/i, why: 'nothing detects an escape; the monitor compares frames' },
   { pattern: /theft prevention|intruder detection/i, why: 'Security counts people in view; it prevents nothing' },
+  // Hosting and models: GitHub Pages serves the site's files; the model's files come from
+  // storage.googleapis.com (detection-model-facts.ts MODEL_URL); only People and Wildlife load
+  // the model (person-detection.ts, animal-detection.ts), and Lost and Found compares colours
+  // and edges with none (subject-matcher.ts, visual-fingerprint.ts).
+  {
+    pattern: /GitHub(?: Pages)? (?:serves|hosts|delivers)[^.]{0,60}\bmodel|\bmodel(?:'s|’s)?(?: files)?[^.]{0,40}(?:from|on|served by|hosted (?:by|on)) GitHub/i,
+    why: 'the model downloads from storage.googleapis.com (detection-model-facts.ts MODEL_URL), not from GitHub',
+  },
+  {
+    pattern: /Lost (?:and|&|&amp;) Found[^.]{0,80}deep[- ]learning|deep[- ]learning[^.]{0,80}Lost (?:and|&|&amp;) Found|deep[- ]learning[^.]{0,40}(?:all|every|each) (?:four )?ways/i,
+    why: 'only People and Wildlife run the deep-learning model; Lost and Found compares colours and edges (subject-matcher.ts)',
+  },
   {
     pattern: /no motion, no inference|only (runs|fires?) when the screening|CV models only fire when/i,
     why: 'while Security is triggered or alerting it runs the model every five seconds without a motion gate (security/page.tsx, forceDetection)',
   },
   { pattern: /motion-triggered recording/i, why: 'Wildlife saves still frames, not recordings' },
   {
-    pattern: /\b(wolf|wolves|coyotes?|foxes|fox|deer|rodents?|rabbits?|raccoons?|squirrels?|mice)\b/i,
+    pattern: /\b(wolf|wolves|coyotes?|foxes|fox|deer|rodents?|rabbits?|raccoons?|squirrels?|mice|opossums?|skunks?)\b/i,
     why: 'COCO-SSD knows ten animals: dog, cat, bird, horse, sheep, cow, elephant, bear, zebra, giraffe',
   },
   { pattern: /(?<![\d.])(19|18\.0|5|45)\s?MB\b/, why: 'the model download is 18.6 MB (manifest and weights)' },
@@ -320,6 +364,18 @@ const UNBACKED_CLAIMS: Phrase[] = [
   },
   ...HEALTH_CLAIMS,
   // What SafeOS is called
+  // Nap Mode: a nap watch is for a parent within earshot. It promises no
+  // catch of a small movement, and its alert is not there to wake a parent
+  // who sleeps.
+  { pattern: /ultra-sensitive/i, why: 'a nap watch is for a parent within earshot and promises no small-movement catch' },
+  { pattern: /rolling over|reaching arms|shifting position/i, why: 'a nap watch is for a parent within earshot and promises no small-movement catch' },
+  { pattern: /\bwake you\b/i, why: 'a nap watch is for a parent within earshot; its alert is not there to wake a parent who sleeps' },
+  { pattern: /\b(while|before) you rest\b/i, why: 'a nap watch is for a parent within earshot, never for a parent who sleeps' },
+  // A stillness alert is never offered, shown or suggested for a baby.
+  {
+    pattern: /\bbab(y|ies)\b[^.!?]{0,200}\bno movement\b|\bno movement\b[^.!?]{0,200}\bbab(y|ies)\b/i,
+    why: 'a no-movement alert is never offered, shown or suggested for a baby',
+  },
   { pattern: /babysit/i, why: 'SafeOS is never called a babysitter, not even in the negative' },
   { pattern: /\bcarers?\b/i, why: 'SafeOS is never called a carer' },
   { pattern: /security systems?/i, why: 'SafeOS is never described as a security system' },
@@ -334,12 +390,21 @@ const UNBACKED_CLAIMS: Phrase[] = [
   // Privacy: GitHub Pages logs each visitor's IP address
   { pattern: /nothing about you is collected|We collect nothing/i, why: 'the host logs each visitor\'s IP address' },
   // Storage: Wildlife keeps its sightings with their pictures in localStorage
-  // (stores/animal-alert-store.ts); People's frames (stores/security-store.ts and
+  // (stores/animal-alert-store.ts); People's alerts (stores/security-store.ts and
   // client-db.ts) and the pets (stores/lost-found-store.ts and client-db.ts) are
-  // in both localStorage and IndexedDB.
+  // in both localStorage and IndexedDB, and People's pictures in IndexedDB only.
   {
     pattern: /saved frames[^.]{0,100}\b(in|to) (its |(your|the) browser(\\?'|&apos;|’)s )?\[?IndexedDB/i,
-    why: 'Wildlife keeps its sightings and their pictures in localStorage; People\'s frames and the pets are in localStorage and IndexedDB',
+    why: 'Wildlife keeps its sightings and their pictures in localStorage; People\'s alerts and the pets are in localStorage and IndexedDB, People\'s pictures in IndexedDB',
+  },
+  // Keep alert pictures: a People alert and a Wildlife sighting keep their
+  // picture only while the switch is on (keptFrame in lib/alert-pictures/keeper.ts,
+  // read by app/security/page.tsx and app/wildlife/page.tsx); People's copy in
+  // localStorage keeps no picture (stores/security-store.ts partialize).
+  {
+    pattern:
+      /\ba picture of each sighting|an alert and a saved picture|Each alert saves a picture|\bsaves? frames\b|People(\\?'|&apos;|’)s frames|People keeps \{[^}]*\} pictures|\} People pictures/i,
+    why: 'a People alert and a Wildlife sighting keep their picture only with Keep alert pictures on (keeper.ts keptFrame), and People keeps its pictures in IndexedDB only: say so',
   },
   // The security policy: src/api/server.ts, src/auth/email-auth.ts,
   // src/api/routes/auth.ts and src/components/BackendSettings.tsx
@@ -371,6 +436,18 @@ const UNBACKED_CLAIMS: Phrase[] = [
   { pattern: /llama3\.2-vision/i, why: 'the server pulls and uses moondream and llava:7b alone (ollama/client.ts)' },
   { pattern: /~\s?4\s?GB\b/, why: 'llava:7b is a 4.7 GB download (https://ollama.com/library/llava)' },
   { pattern: /push works straight from/i, why: 'the web app makes no push subscription; its notifications come from the open page' },
+  // The integration guides: the web app makes no push subscription, and the
+  // server refuses the frames it sends (the FAQ, "Do I need a server").
+  {
+    pattern: /notifications even when SafeOS is closed|wake the OS notification cent(?:er|re) even when|enable browser push manually/i,
+    why: 'the web app makes no push subscription; its notifications come from the open page, so nothing alerts with the browser closed',
+  },
+  { pattern: /the only channel that works without a (monitoring )?server/i, why: 'push needs VAPID keys on a server, and the web app makes no push subscription' },
+  {
+    pattern: /the monitor sends camera frames to your API server, which analyses them/i,
+    why: 'the server refuses the web app\'s frames because their message names no stream, so its models read none of them',
+  },
+  { pattern: /runs offline by default/i, why: 'the app works offline after one online visit has saved it, and People and Wildlife once their model is saved' },
   // Lost and Found: nothing measures a fingerprint's size
   { pattern: /(under|<)\s?1\s?KB/i, why: 'nothing measures the size of a fingerprint' },
   // Detection: lib/detection-model.ts asks for WebGL; TensorFlow.js runs on the processor without it
@@ -400,14 +477,24 @@ const UNBACKED_CLAIMS: Phrase[] = [
     pattern: /(speak (their|its) alerts?|a spoken alert) through one of the browser(&apos;|'|’)s voices|can go through one of the browser(&apos;|'|’)s online voices|some voices are an online service/i,
     why: 'spoken alerts use a voice on this device, and an online voice only once the person chooses one (tts-alerts.ts findSpokenAlertVoice)',
   },
-  { pattern: /\bsix steps\b|Accept the Disclaimer|Choose Your Profile|Grant Permissions|Device Access/i, why: 'setup has two steps: it turns on the camera, then asks what the device is watching' },
+  // People: src/app/security/page.tsx, src/components/IntrusionGallery.tsx and exportIntrusionFrames in src/lib/client-db.ts
   {
-    pattern: /Press Open dashboard, then Start watching/i,
-    why: "setup's last key also reads Open Motion and sound, Open Lost and Found, Open People or Open Wildlife (LastKey.tsx), and Lost and Found starts with Start Monitoring",
+    pattern: /a moment to initiali[sz]e/i,
+    why: 'People cannot start watching until its model has downloaded; the page reads "AI: Ready" then (security/page.tsx armBlockedReason)',
   },
   {
-    pattern: /then the dashboard starts the watch/i,
-    why: "setup's last key opens the dashboard or the page of another way (LastKey.tsx), and the watch starts on the page it opens",
+    pattern: /\bas evidence\b/i,
+    why: 'the JSON and CSV keys download a list with each picture\'s time and its counts, not the pictures (client-db.ts exportIntrusionFrames), and nothing makes a picture evidence',
+  },
+  {
+    pattern: /Add notes to|important detections/i,
+    why: 'no screen adds a note to a saved People picture: the list only shows one that is there (IntrusionGallery.tsx)',
+  },
+  { pattern: /\bsix steps\b|Accept the Disclaimer|Choose Your Profile|Grant Permissions|Device Access/i, why: 'setup has two steps: it turns on the camera, then asks what the device is watching' },
+  {
+    pattern:
+      /\bOpen (Motion and sound|Lost and Found|People|Wildlife)\b|(It|key) reads Open dashboard|names the way you came from|page of the way you came from|last key opens the page where the watch starts|Setup (then )?opens (the watch|Wildlife|People|Lost and Found|Motion and sound)/i,
+    why: "setup's last key reads Open the dashboard and opens the dashboard whatever row opened setup (LastKey.tsx, use-finish.ts FINISH_HREF); the dashboard's Start watching starts the way the person came for",
   },
 ];
 
@@ -429,10 +516,36 @@ const LOST_FOUND_SCREENS = [
 
 const LOST_FOUND_SCORE_WORDS: Phrase[] = [
   {
+    pattern: /\b(?:recognises?|recognizes?|identifies?) (?:your|a particular) (?:pet|cat|dog)\b|\b(?:finds?|identifies?|recognises?|recognizes?) (?:a|the|any) person\b/i,
+    why: 'the optional model names animal kinds and leaves out people during comparison; a sighting never identifies a particular pet',
+  },
+  {
     pattern: /Match Detected|Potential Match|potential matches|matches found|consecutive match|Recent Matches|Match History|View Matches|High(est)? Confidence|Current Match Confidence|>\s*Confidence\s*<|% confidence|Fewer, accurate|likelihood of match|has been detected|when detected|colours match|can match too|better matching|improves matching/,
     why: 'Lost and Found compares colours and coarse shape: a sighting is a question the person checks, with no score, percentage or quality word',
   },
 ];
+
+// The nap's words, read in every source file of the web app with its comments.
+// A picture-change alert goes off on a small change in the picture, and a fan,
+// a curtain or changing light can set it off too: no line names it as a catch
+// of a small movement, sets SafeOS up for a shared bed or says it monitors
+// sleep.
+const NAP_WORDS: Phrase[] = [
+  {
+    pattern: /ultra-sensitive/i,
+    why: 'a small change in the picture sets the alert off, and so can a fan, a curtain or changing light: say that',
+  },
+  { pattern: /co-sleep/i, why: 'SafeOS is never set up for a shared bed: a nap watch is for a parent within earshot' },
+  { pattern: /sleep monitoring/i, why: 'SafeOS compares pictures and measures loudness; it monitors no one\'s sleep' },
+  {
+    pattern: /compares? each picture with the one before/i,
+    why: 'the sleep check compares each picture with one taken two pictures earlier (getPrevious in lib/pixel-detection.ts): say "a moment earlier"',
+  },
+  { pattern: /smallest change in the picture/i, why: 'the most sensitive setting needs 3 changed pixels: say that' },
+  { pattern: /pixels changed position/i, why: 'the check counts pixels whose value changed; no pixel moves' },
+];
+const NAP_WORD_DIRS = ['app', 'components', 'stores', 'lib', 'hooks', 'contexts', 'i18n'].map((dir) => app('src', dir));
+const NAP_WORD_FILES = NAP_WORD_DIRS.flatMap((dir) => listFiles(dir, ['.ts', '.tsx', '.json']));
 
 type Hit = string;
 
@@ -489,10 +602,14 @@ function collapse(source: string): { text: string; lineOf: number[] } {
 
 const rel = (file: string) => path.relative(REPO_ROOT, file);
 
-function findPhrases(phrases: Phrase[], files: string[] = [...SCANNED, README, CHANGELOG, SECURITY, QUICKSTART]): Hit[] {
+function findPhrases(
+  phrases: Phrase[],
+  files: string[] = [...SCANNED, README, CHANGELOG, SECURITY, QUICKSTART],
+  read: (file: string) => string = readable,
+): Hit[] {
   const hits: Hit[] = [];
   for (const file of files) {
-    const { text, lineOf } = collapse(readable(file));
+    const { text, lineOf } = collapse(read(file));
     for (const { pattern, why } of phrases) {
       const global = new RegExp(pattern.source, pattern.flags.includes('g') ? pattern.flags : pattern.flags + 'g');
       for (const match of Array.from(text.matchAll(global))) {
@@ -598,7 +715,10 @@ const METADATA_ROUTES: { route: string; index: boolean }[] = [
   { route: 'help/integrations/resend', index: true },
   { route: 'help/integrations/telegram', index: true },
   { route: 'help/integrations/twilio', index: true },
-  { route: 'tutorials', index: true },
+  { route: 'guides', index: true },
+  { route: 'guides/[slug]', index: true },
+  { route: 'contact', index: true },
+  { route: 'tutorials', index: false },
   { route: 'tutorial', index: false },
   { route: 'blog', index: true },
   { route: 'blog/[slug]', index: true },
@@ -621,7 +741,8 @@ function metadataProblems(): string[] {
       .filter((f) => fs.existsSync(f))
       .map((f) => stripComments(f, fs.readFileSync(f, 'utf8')))
       .join('\n');
-    if (!/export (const metadata|function generateMetadata)/.test(source)) {
+    // A generateMetadata that reads its params awaits them on Next.js 15, so it may be async.
+    if (!/export (const metadata|(?:async )?function generateMetadata)/.test(source)) {
       problems.push(`/${route}: no metadata of its own (it shows the home page's title and card)`);
       continue;
     }
@@ -688,6 +809,16 @@ describe('the public pages say what the software does', () => {
     expect(findPhrases(UNBACKED_CLAIMS)).toEqual([]);
   });
 
+  it('no source file of the web app, comments included, names a nap watch as a catch of small movements, a shared bed or sleep monitoring', () => {
+    // The stores, the components and the library are read whole, beside the pages.
+    for (const dir of ['stores', 'components', 'lib'].map((name) => app('src', name))) {
+      expect([rel(dir), NAP_WORD_FILES.some((f) => f.startsWith(dir + path.sep))]).toEqual([rel(dir), true]);
+    }
+    expect(findPhrases(NAP_WORDS, NAP_WORD_FILES, (file) => fs.readFileSync(file, 'utf8'))).toEqual([]);
+    // The pages' other reading, the guides and the changelog's Unreleased section among it, holds the same three.
+    expect(findPhrases(NAP_WORDS)).toEqual([]);
+  });
+
   it('every page that names babies says SafeOS is not a medical device', () => {
     const home = app('src', 'app', 'page.tsx');
     const pages = [
@@ -737,8 +868,8 @@ describe('the public pages say what the software does', () => {
     expect(missing).toEqual([]);
   });
 
-  it('every paragraph that names the keys that start Wildlife and People names Download detection model', () => {
-    // Start Monitoring on Wildlife is disabled and Start watching on People refuses
+  it('every paragraph that names the keys that start Animals and People names Download detection model', () => {
+    // Start Monitoring on Animals is disabled and Start watching on People refuses
     // until the detection model is ready (wildlife/page.tsx, security/page.tsx),
     // and a device that has not saved it shows Download detection model
     // (ModelDownloadProgress.tsx). Each paragraph here sits on one line.
@@ -748,7 +879,7 @@ describe('the public pages say what the software does', () => {
         .map((line, i) => ({ where: `${rel(f)}:${i + 1}`, text: line.replace(/\*\*/g, '') })));
     // People's key reads Start watching; the old ARM SYSTEM is named nowhere.
     expect(all.filter(({ text }) => /ARM SYSTEM/.test(text)).map(({ where }) => where)).toEqual([]);
-    const lines = all.filter(({ text }) => /Start Monitoring on Wildlife/.test(text));
+    const lines = all.filter(({ text }) => /Start Monitoring on Animals/.test(text));
     expect(lines.length).toBeGreaterThanOrEqual(naming.length);
     const missing = lines.filter(({ text }) => !/Download detection model/.test(text)).map(({ where }) => where);
     expect(missing).toEqual([]);
@@ -801,7 +932,169 @@ describe('the public pages say what the software does', () => {
     expect(Array.from(linked).filter((range) => !named.has(range))).toEqual([]);
   });
 
+  // Why safeos.sh is free, and how to run a copy: each step the README and the FAQ give is
+  // held to the file that makes it so, and both answers reach the FAQPage data.
+  it('says why safeos.sh is free and how to run a copy, from what the code and the deploy hold', () => {
+    const deploy = fs.readFileSync(path.join(REPO_ROOT, '.github', 'workflows', 'deploy-pages.yml'), 'utf8');
+    const nextConfig = fs.readFileSync(app('next.config.js'), 'utf8');
+    const layout = fs.readFileSync(app('src', 'app', 'layout.tsx'), 'utf8');
+    const published = fs.readFileSync(app('scripts', 'check-published-home.mjs'), 'utf8');
+    // A static export, built and deployed to GitHub Pages on a push to master or a manual run.
+    expect(nextConfig).toMatch(/output: 'export'/);
+    expect(deploy).toMatch(/on:\n  push:\n    branches: \[master\]/);
+    expect(deploy).toContain('workflow_dispatch:');
+    expect(deploy).toMatch(/permissions:\n  contents: read\n  pages: write\n  id-token: write/);
+    expect(deploy).toContain('uses: actions/deploy-pages@');
+    expect(deploy).toContain("github.ref == 'refs/heads/master'");
+    // The steps a copy changes, each where the README and the FAQ say it is. A copy that has
+    // followed them holds its own address in both places, so the two are read and held to one
+    // origin; on this repository that origin is safeos.sh. GitHub ignores the CNAME file a
+    // workflow writes, so a copy may leave that line as it is.
+    const siteUrl = deploy.match(/NEXT_PUBLIC_SITE_URL: '([^']+)'/)?.[1] ?? '';
+    const checked = published.match(/const address = '([^']+)';/)?.[1] ?? '';
+    expect(siteUrl).toMatch(/^https:\/\/[^/]+$/);
+    expect(checked).toBe(`${siteUrl}/`);
+    if ((process.env.GITHUB_REPOSITORY ?? 'framerslab/safeos') === 'framerslab/safeos') {
+      expect(siteUrl).toBe('https://safeos.sh');
+      expect(deploy).toContain('echo "safeos.sh" > out/CNAME');
+    }
+    // No base path, and the worker at the root: a copy is served at the root of its address.
+    expect(nextConfig).not.toMatch(/basePath|assetPrefix/);
+    expect(layout).toContain("navigator.serviceWorker.register('/sw.js')");
+    // The model's files come from Google's storage.
+    expect(new URL(MODEL_URL).hostname).toBe('storage.googleapis.com');
+
+    const readme = fs.readFileSync(README, 'utf8');
+    const start = readme.indexOf('\n## Run your own copy\n');
+    expect(start).toBeGreaterThan(-1);
+    const end = readme.indexOf('\n## ', start + 1);
+    const steps = readme.slice(start, end < 0 ? undefined : end);
+    for (const step of [
+      'Settings → Pages',
+      '**GitHub Actions**',
+      'NEXT_PUBLIC_SITE_URL',
+      '.github/workflows/deploy-pages.yml',
+      'apps/guardian-ui/scripts/check-published-home.mjs',
+      '`<owner>.github.io`',
+      'Custom domain',
+      'DNS',
+      'workflow_dispatch',
+    ]) expect([step, steps.includes(step)]).toEqual([step, true]);
+    // GitHub's commercial-use rule for Pages, quoted whole, not only its SaaS clause.
+    expect(steps).toContain('"as a free web-hosting service to run your online business, e-commerce site, or any other website that is primarily directed at either facilitating commercial transactions or providing commercial software as a service (SaaS)"');
+    // A copy publishes the legal pages as they stand, so the steps say to make them its own before it goes live.
+    const yours = steps.indexOf('Make the copy yours.');
+    expect(yours).toBeGreaterThan(-1);
+    expect(yours).toBeLessThan(steps.indexOf('Push to master'));
+    const yoursStep = steps.slice(yours, steps.indexOf('\n', yours));
+    for (const part of ['Privacy, Terms, About and Help', 'operator', 'contact addresses', 'not run by Frame']) {
+      expect([part, yoursStep.includes(part)]).toEqual([part, true]);
+    }
+    expect(steps).not.toMatch(/GitHub Pages (?:serves|hosts)[^.]{0,60}model/i);
+
+    const item = (question: string) => FAQ_ITEMS.find((entry) => entry.question === question);
+    const why = item('Why is SafeOS free?');
+    const copy = item('Can I host my own copy?');
+    expect([why, copy].every(Boolean)).toBe(true);
+    const whyText = answerText(why!);
+    expect(whyText).toMatch(/static site/);
+    expect(whyText).toMatch(/GitHub Pages hosts it at no charge/);
+    expect(whyText).toMatch(/deep-learning model People and Animals use/);
+    expect(whyText).toMatch(/Google’s storage/);
+    expect(whyText).not.toMatch(/Lost and Found/);
+    const copyText = answerText(copy!);
+    for (const step of ['GitHub Actions', 'NEXT_PUBLIC_SITE_URL', 'check-published-home.mjs', 'root of']) {
+      expect([step, copyText.includes(step)]).toEqual([step, true]);
+    }
+    // The FAQPage data carries both, from the same records the page shows.
+    for (const entry of [why!, copy!]) expect(answerHtml(entry, 'https://safeos.sh')).toContain(answerText(entry).slice(0, 40));
+    expect(copy!.answer.some((part) => typeof part !== 'string' && part.href === 'https://github.com/framerslab/safeos#run-your-own-copy')).toBe(true);
+  });
+
   it('every public page has its own title, description, canonical address and social card', () => {
     expect(metadataProblems()).toEqual([]);
+  });
+});
+
+// -----------------------------------------------------------------------------
+// Animals: the kinds the model names, one entry a visit, and no danger rating
+// -----------------------------------------------------------------------------
+
+describe('the pages that name kinds of animal say what the Animals page does', () => {
+  // eslint-disable-next-line @typescript-eslint/no-var-requires
+  const { COCO_ANIMAL_CLASSES } = require('@/lib/animal-kinds') as { COCO_ANIMAL_CLASSES: string[] };
+  const animalsPage = app('src', 'app', 'wildlife', 'page.tsx');
+  const COUNT_WORDS = ['no', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten'];
+
+  it('the home page\'s lead names three kinds and counts the rest from the detector\'s own list', () => {
+    // eslint-disable-next-line @typescript-eslint/no-var-requires
+    const { HOME_LEAD } = require('@/lib/page-metadata') as { HOME_LEAD: string };
+    const named = HOME_LEAD.match(/names cats, dogs, birds and (\w+) other kinds of animal as they come into view\.$/);
+    expect(named).not.toBeNull();
+    for (const kind of ['cat', 'dog', 'bird']) expect([kind, COCO_ANIMAL_CLASSES.includes(kind)]).toEqual([kind, true]);
+    expect(COUNT_WORDS.indexOf(named![1])).toBe(COCO_ANIMAL_CLASSES.length - 3);
+  });
+
+  it('each of the home page\'s four jobs opens a page the uses registry holds, or the list of uses', () => {
+    // eslint-disable-next-line @typescript-eslint/no-var-requires
+    const { HOME_JOBS } = require('@/lib/page-metadata') as { HOME_JOBS: { words: string; href: string }[] };
+    // eslint-disable-next-line @typescript-eslint/no-var-requires
+    const { USES, USES_PATH } = require('@/lib/uses') as { USES: { path: string; way: string }[]; USES_PATH: string };
+    expect(HOME_JOBS.map(({ words }) => words)).toEqual([
+      'A lost cat or dog coming back to the door',
+      'Strays at the food bowl',
+      'Birds at a feeder or in the yard',
+      'People, motion and sound in a room',
+    ]);
+    const pages = [USES_PATH, ...USES.map(({ path: page }) => page)];
+    for (const { href } of HOME_JOBS) expect([href, pages.includes(href)]).toEqual([href, true]);
+    // The strays and the yard open pages whose key starts the Animals page.
+    for (const job of HOME_JOBS.slice(1, 3)) expect(USES.find(({ path: page }) => page === job.href)?.way).toBe('wildlife');
+  });
+
+  it('"one entry a visit" and "sounds once a visit" are what the Animals page does', () => {
+    const page = readable(animalsPage);
+    expect(page).toContain('sortIntoVisits(openVisits.current, alertableDetections)');
+    const start = page.indexOf('if (started.length === 0) return;');
+    expect(start).toBeGreaterThan(-1);
+    // Every alert comes after the line that stops a visit that goes on: the save, the voice, the
+    // tone, the notification and the flash.
+    const after = page.slice(start);
+    for (const alert of ['addDetections(kept)', 'tts.speak(', 'playForSeverity(', 'showBrowserNotification(', 'setIsFlashing(true)']) {
+      expect([alert, after.includes(alert), page.indexOf(alert) > start]).toEqual([alert, true, true]);
+    }
+    // eslint-disable-next-line @typescript-eslint/no-var-requires
+    const { VISIT_GAP_MS } = require('@/lib/animal-visits') as { VISIT_GAP_MS: number };
+    // "within a minute", as the home page's card says.
+    expect(VISIT_GAP_MS).toBe(60_000);
+    expect(readable(component('home', 'HomeDetection.tsx'))).toContain('again within a minute');
+  });
+
+  it('no page and no part of the Animals page rates how dangerous an animal is', () => {
+    const files = [...SCANNED, animalsPage, app('src', 'lib', 'animal-detection.ts'), app('src', 'app', 'history', 'page.tsx')];
+    const DANGER: Phrase[] = [{
+      pattern: /EXTREME DANGER|High Risk|Low Risk|Exercise extreme caution|Please be cautious|Danger Level|Dangerous\b|Wildlife warning/,
+      why: 'nothing rates how dangerous an animal is: COCO-SSD names a kind, and the Animals page keeps a visit',
+    }];
+    expect(findPhrases(DANGER, files)).toEqual([]);
+  });
+
+  it('the Animals page\'s switches name only the kinds the model knows, read from its own list', () => {
+    const page = readable(animalsPage);
+    for (const size of ['large', 'medium', 'small']) expect(page).toContain(`kindsOfSize('${size}')`);
+    expect(findPhrases(UNBACKED_CLAIMS.filter(({ pattern }) => /raccoon/.test(pattern.source)), [animalsPage])).toEqual([]);
+  });
+
+  it('names a raccoon, an opossum, a skunk, a fox or a squirrel only in the lines that say the model has no name for it', () => {
+    // eslint-disable-next-line @typescript-eslint/no-var-requires
+    const { NO_OTHER_NAME } = require('@/app/faq/questions') as { NO_OTHER_NAME: string };
+    // eslint-disable-next-line @typescript-eslint/no-var-requires
+    const { NO_NAME_AT_THE_BOWL, NO_NAME_QUESTION } = require('@/lib/use-words') as { NO_NAME_AT_THE_BOWL: string; NO_NAME_QUESTION: string };
+    expect(NO_OTHER_NAME).toMatch(/^It has no name for any other animal/);
+    expect(NO_NAME_AT_THE_BOWL).toMatch(/has no name in the model\.$/);
+    expect(NO_NAME_QUESTION).toMatch(/^Will it name /);
+    for (const kind of ['raccoon', 'opossum', 'skunk', 'fox', 'squirrel']) expect([kind, COCO_ANIMAL_CLASSES.includes(kind)]).toEqual([kind, false]);
+    // The scan of every page, these lines cut, finds none of them anywhere else.
+    expect(findPhrases(UNBACKED_CLAIMS.filter(({ pattern }) => /raccoon/.test(pattern.source)))).toEqual([]);
   });
 });

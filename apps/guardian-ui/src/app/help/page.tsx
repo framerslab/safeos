@@ -12,6 +12,8 @@ import React, { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { ShortcutList } from '../../hooks/useKeyboardShortcuts';
 import { NotAMedicalDevice } from '../../components/NotAMedicalDevice';
+import { ContactLine } from '../../components/visitor/ContactLine';
+import { GUIDES_PATH, GUIDE_PAGE } from '../../lib/guide-paths';
 
 // =============================================================================
 // Types
@@ -117,7 +119,7 @@ const faqs: FAQItem[] = [
   {
     category: 'privacy',
     question: 'What happens to my video data?',
-    answer: 'Video is processed in your browser. The motion check keeps only the last three frames in memory. Frames that People, Wildlife or Lost and Found save stay in your browser\'s IndexedDB. If you connect a server you run yourself and choose a processing mode that uses it, the monitor sends frames to it.',
+    answer: 'Video is processed in your browser. The motion check keeps only the last three frames in memory. Frames that People, Animals or Lost and Found save stay in your browser\'s IndexedDB. If you connect a server you run yourself and choose a processing mode that uses it, the monitor sends frames to it.',
   },
   {
     category: 'privacy',
@@ -142,12 +144,12 @@ const faqs: FAQItem[] = [
   {
     category: 'technical',
     question: 'Why does it need camera/microphone access?',
-    answer: 'Camera access is needed to monitor visual activity. Microphone access enables sound-level alerts. Setup asks for both together. All processing happens in your browser.',
+    answer: 'Camera access is needed to monitor visual activity. Microphone access enables sound-level alerts. Setup asks for both together, as does Start watching on the dashboard of a device whose setup is not done. All processing happens in your browser.',
   },
   {
     category: 'technical',
     question: 'How does the AI work?',
-    answer: 'On safeos.sh, the monitor compares frames and sound levels in your browser, and People and Wildlife run the COCO-SSD model in your browser. If you run the optional SafeOS server, it can also send frames to a local Ollama model, and to a cloud model you configure when the local one fails.',
+    answer: 'On safeos.sh, the monitor compares frames and sound levels in your browser, and People and Animals run the COCO-SSD model in your browser. If you run the optional SafeOS server, it can also send frames to a local Ollama model, and to a cloud model you configure when the local one fails.',
   },
   {
     category: 'alerts',
@@ -253,7 +255,7 @@ export default function HelpPage() {
                 <div className="bg-slate-800/50 rounded-xl border border-slate-700/50 p-6">
                   <h2 className="type-part text-white mb-4">Getting Started with SafeOS</h2>
                   <p className="type-body text-slate-100 mb-6">
-                    Welcome to SafeOS Guardian! <Link href="/setup/" className="text-emerald-100 underline">Setup</Link> takes you through the first two steps, then its last key opens the page where the watch starts.
+                    Welcome to SafeOS Guardian! The home page&apos;s calls, such as Watch for your lost pet, and each use page&apos;s key open the dashboard with their way. On a new device its Start watching asks for the camera and the microphone, saves setup with the answer that fits the way, then starts it. <Link href="/setup/" className="text-emerald-100 underline">Setup</Link> takes you through the same in two steps, then its last key opens the dashboard, where Start watching starts the watch.
                   </p>
 
                   <div className="space-y-6">
@@ -291,7 +293,7 @@ export default function HelpPage() {
                       <div>
                         <h3 className="type-entry text-white mb-1">Start watching</h3>
                         <p className="type-body text-slate-100">
-                          Setup ends on one key. It reads Open dashboard, or names the way you came from: Open Motion and sound, Open Lost and Found, Open People or Open Wildlife. With A lost pet chosen it reads Open Lost and Found. Press it, then the key that starts the watch there: Start watching on the dashboard, on Motion and sound and on People, and Start Monitoring on Wildlife. Wildlife and People wait for the detection model: on a device that has not saved it, press Download detection model on that page first. On Lost and Found, add your pet&apos;s photos and press Start Monitoring, then Start watching on the page it opens.
+                          Setup ends on one key, Open the dashboard, whatever page you came from. On the dashboard, the line above Start watching names the way it starts: the one the page you came from named, such as Lost and Found after the home page&apos;s Watch for your lost pet, and Lost and Found whenever A lost pet is chosen. Press Start watching. Animals and People wait for the detection model: on a device that has not saved it, Start watching opens that page, where you press Download detection model first, then Start watching on People and Start Monitoring on Animals. With no pet saved, Start watching opens the Lost and Found page: add your pet&apos;s photos and press Start Monitoring, then Start watching on the page it opens.
                         </p>
                       </div>
                     </div>
@@ -321,6 +323,31 @@ export default function HelpPage() {
                     </svg>
                   </div>
                 </Link>
+
+                {/* The guides: each on its own page */}
+                <div className="bg-slate-800/50 rounded-xl border border-slate-700/50 p-6">
+                  <h3 className="type-entry text-white mb-1">Step-by-step guides</h3>
+                  <p className="type-body text-slate-300 mb-3">
+                    Each guide has its own page, with what to press and what the app cannot do.
+                  </p>
+                  <ul className="type-body text-slate-100 space-y-1">
+                    <li>
+                      <Link href={GUIDE_PAGE.firstWatch} className="text-emerald-100 underline">Set up your first watch</Link>
+                    </li>
+                    <li>
+                      <Link href={GUIDE_PAGE.lowCostPhone} className="text-emerald-100 underline">What an old or low-cost phone needs</Link>
+                    </li>
+                    <li>
+                      <Link href={GUIDE_PAGE.severalPhones} className="text-emerald-100 underline">Several phones watching at once</Link>
+                    </li>
+                    <li>
+                      <Link href={GUIDE_PAGE.fewerFalseAlerts} className="text-emerald-100 underline">Fewer false alerts</Link>
+                    </li>
+                    <li>
+                      <Link href={GUIDES_PATH} className="text-emerald-100 underline">All guides</Link>
+                    </li>
+                  </ul>
+                </div>
 
                 <NotAMedicalDevice className="type-word text-slate-400" />
               </div>
@@ -472,6 +499,11 @@ export default function HelpPage() {
                   </a>
                 </div>
               </div>
+            )}
+
+            {/* The contact line closes every part of Help but Contact Support, whose cards say the same. */}
+            {activeSection !== 'contact' && (
+              <ContactLine className="mt-6 text-slate-100" ask="Still stuck? Tell us your device, your browser and what you saw." />
             )}
           </main>
         </div>

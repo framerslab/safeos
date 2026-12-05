@@ -77,7 +77,7 @@ const ALL_LINES = [
   'Alerts on movement or sound.',
   "Watches for your pet's colours.",
   'Alerts when someone is in view.',
-  'Alerts when an animal is in view.',
+  'Names 10 kinds of animal.',
 ];
 
 const NO_FINDING = /identif|recogni[sz]|match|person's|people's colours/i;
@@ -100,7 +100,7 @@ it('names each row by its name and its line', async () => {
     'Motion and sound: Alerts on movement or sound. Start watching uses this way',
     "Lost and Found: Watches for your pet's colours.",
     'People: Alerts when someone is in view.',
-    'Wildlife: Alerts when an animal is in view.',
+    'Animals: Names 10 kinds of animal.',
   ]);
   const lists = section().querySelectorAll('ul');
   expect(lists).toHaveLength(1);
@@ -222,7 +222,7 @@ it('says a way needs a connection the first time, offline', async () => {
   modelHere.mockReturnValue(false);
   await shown();
   expect(lineOf('People')).toBe('Needs a connection the first time.');
-  expect(lineOf('Wildlife')).toBe('Needs a connection the first time.');
+  expect(lineOf('Animals')).toBe('Needs a connection the first time.');
   expect(lineOf('Motion and sound')).toBe('Alerts on movement or sound.');
   expect(lineOf('Lost and Found')).toBe("Watches for your pet's colours.");
 
@@ -231,13 +231,13 @@ it('says a way needs a connection the first time, offline', async () => {
     window.dispatchEvent(new Event('online'));
   });
   expect(lineOf('People')).toBe('Alerts when someone is in view.');
-  expect(lineOf('Wildlife')).toBe('Alerts when an animal is in view.');
+  expect(lineOf('Animals')).toBe('Names 10 kinds of animal.');
 
   online.mockReturnValue(false);
   modelHere.mockReturnValue(true);
   await again();
   expect(lineOf('People')).toBe('Alerts when someone is in view.');
-  expect(lineOf('Wildlife')).toBe('Alerts when an animal is in view.');
+  expect(lineOf('Animals')).toBe('Names 10 kinds of animal.');
 });
 
 it("holds every line at rest to 33 characters without a pet's name", async () => {

@@ -66,6 +66,7 @@ import {
 } from '@/lib/history-delete';
 import { DeleteQuestion } from '@/components/history/DeleteQuestion';
 import { KeptLine } from '@/components/history/KeptLine';
+import { visitLength } from '@/lib/animal-visits';
 
 // =============================================================================
 // Types
@@ -103,12 +104,12 @@ const SHOW_CHOICES = [
   ['picture-change', 'Picture change'],
   ['lost-found', 'Lost and Found'],
   ['people', 'People'],
-  ['wildlife', 'Wildlife'],
+  ['wildlife', 'Animals'],
 ] as const;
 type Show = (typeof SHOW_CHOICES)[number][0];
 const SHOW_NONE: Record<Show, string> = {
   all: '', unacknowledged: 'unacknowledged', motion: 'Motion', sound: 'Sound', 'picture-change': 'Picture change',
-  'lost-found': 'Lost and Found', people: 'People', wildlife: 'Wildlife',
+  'lost-found': 'Lost and Found', people: 'People', wildlife: 'Animals',
 };
 const SERVER_SHOW = [
   ['all', 'All alerts'], ['unacknowledged', 'Unacknowledged'], ['critical', 'Critical'], ['high', 'High'],
@@ -120,7 +121,7 @@ interface LocalEvent extends HistoryEntryRef {
   key: string;
   acknowledged: boolean;
   severity: Severity;
-  /** The row's kind in words: "Motion", "People", "Wildlife", or a sighting's question. */
+  /** The row's kind in words: "Motion", "People", "Animals", or a sighting's question. */
   kind: string;
   /** Lost and Found rows carry no level. */
   level: string;
@@ -468,12 +469,14 @@ export default function HistoryPage() {
     }
     for (const sighting of sightings) {
       const animal = sighting.type === 'unknown_animal' ? 'animal' : sighting.type;
-      const severity: Severity = sighting.dangerLevel === 'extreme' ? 'critical'
-        : sighting.dangerLevel === 'high' ? 'high' : sighting.dangerLevel === 'medium' ? 'medium' : 'low';
+      // Every kind is listed at one level and shows no level word: nothing rates how dangerous an
+      // animal is. A visit of a minute or more says how long it stayed.
+      const severity: Severity = 'low';
+      const stayed = visitLength(sighting.timestamp, sighting.lastSeen);
       events.push({
         source: 'wildlife', id: sighting.id, key: keyOf({ source: 'wildlife', id: sighting.id }), timestamp: sighting.timestamp,
-        acknowledged: sighting.acknowledged, severity, kind: 'Wildlife', level: levelWords(severity),
-        description: `Looks like ${/^[aeiou]/.test(animal) ? 'an' : 'a'} ${animal}`,
+        acknowledged: sighting.acknowledged, severity, kind: 'Animals', level: '',
+        description: `Looks like ${/^[aeiou]/.test(animal) ? 'an' : 'a'} ${animal}${stayed ? `. In view ${stayed.toLowerCase()}` : ''}`,
         show: 'wildlife', hasPicture: Boolean(sighting.frameData), thumbnailData: sighting.frameData,
       });
     }

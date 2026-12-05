@@ -3,8 +3,9 @@
  * A lost pet in setup. The question of what the device is watching offers A
  * lost pet beside the four uses. It watches with Lost and Found, which
  * compares the camera's picture with a pet's photos, so choosing it saves the
- * pet use and Lost and Found as chosen, and the last key reads Open Lost and
- * Found and opens that page, where the photos are added, whatever row opened
+ * pet use and Lost and Found as chosen, and the last key opens the dashboard,
+ * whose Start watching uses Lost and Found (it opens the Lost and Found page,
+ * where the photos are added, while no pet is saved), whatever row opened
  * setup. The watch's Watch for keeps the same choice, so setup shows the one
  * the watch last had, over the use the device holds.
  */
@@ -14,6 +15,7 @@ import { LOST_PET_WORDS } from '@/components/setup/UseChoice';
 import { useStorageEnds } from '@/lib/short-lived-storage';
 import { forgetStorageFull } from '@/lib/storage-full';
 import { forgetVisit } from '@/lib/visit-store';
+import { startAddress, startChoice, startLine } from '@/lib/start-watch';
 import { readLastWay, rememberWay } from '@/lib/watch-session';
 import { useCameraStore } from '@/stores/camera-store';
 import { useOnboardingStore } from '@/stores/onboarding-store';
@@ -93,21 +95,27 @@ it('offers A lost pet as the fifth answer', async () => {
   expect(screen.queryByRole('button', { name: /Lost & Found/ })).toBeNull();
 });
 
-it('saves the pet use and Lost and Found as chosen at the press, and its last key opens the Lost and Found page', async () => {
+it("saves the pet use and Lost and Found as chosen at the press, and its last key opens the dashboard, whose start uses Lost and Found", async () => {
   await opened('/setup/');
   chooseUse('A lost pet');
   expect(words(document.getElementById('setup-use-words'))).toBe(plain(LOST_PET_WORDS));
+  // It says what the dashboard's key does, not a page and a key elsewhere.
+  expect(plain(LOST_PET_WORDS)).toBe(
+    "SafeOS watches for your pet's colours near home and keeps a picture of each possible sighting. On the dashboard, Start watching opens Lost and Found to add your pet's photos. Once they are saved, press Start watching again to watch for your pet."
+  );
   const saved = useOnboardingStore.getState();
   expect(saved.selectedScenario).toBe('pet');
   expect(saved.lostFoundChosen).toBe(true);
   expect(useSettingsStore.getState().activePresetId).toBe('pet_sleep');
   expect(readLastWay()).toBeNull();
-  expect(words(lastKey())).toBe('Open Lost and Found');
+  expect(words(lastKey())).toBe('Open the dashboard');
   await pressLastKey();
   expect(mockRouter.replace).toHaveBeenCalledTimes(1);
-  expect(mockRouter.replace).toHaveBeenCalledWith('/lost-found/');
+  expect(mockRouter.replace).toHaveBeenCalledWith('/dashboard/');
   expect(useOnboardingStore.getState().isComplete).toBe(true);
   expect(readLastWay()).toEqual({ way: 'lost-found' });
+  expect(plain(startLine(startChoice(readLastWay(), [])))).toBe("Start watching uses Lost and Found. Add your pet's photos first.");
+  expect(startAddress(startChoice(readLastWay(), []))).toBe('/lost-found/');
 });
 
 it("draws A pet's lines with A lost pet chosen: no Sound line and No alert", async () => {
@@ -119,12 +127,13 @@ it("draws A pet's lines with A lost pet chosen: no Sound line and No alert", asy
   expect(words(sound.closest('.setup-meter')?.querySelector('.setup-meter__label'))).toContain('No alert');
 });
 
-it('opens the Lost and Found page whatever row opened setup', async () => {
+it("opens the dashboard with its start on Lost and Found whatever row opened setup", async () => {
   await opened('/setup/?next=wildlife');
   chooseUse('A lost pet');
-  expect(words(lastKey())).toBe('Open Lost and Found');
+  expect(words(lastKey())).toBe('Open the dashboard');
   await pressLastKey();
-  expect(mockRouter.replace).toHaveBeenCalledWith('/lost-found/');
+  expect(mockRouter.replace).toHaveBeenCalledWith('/dashboard/');
+  expect(readLastWay()).toEqual({ way: 'lost-found' });
 });
 
 it('another answer sets Lost and Found as not chosen', async () => {
@@ -135,16 +144,16 @@ it('another answer sets Lost and Found as not chosen', async () => {
   expect(saved.selectedScenario).toBe('baby');
   expect(saved.lostFoundChosen).toBe(false);
   expect(useSettingsStore.getState().activePresetId).toBe('infant_sleep');
-  expect(words(lastKey())).toBe('Open dashboard');
+  expect(words(lastKey())).toBe('Open the dashboard');
 });
 
-it('shows A lost pet chosen on a run again whose saved choice is Lost and Found, and ends on its page again', async () => {
+it('shows A lost pet chosen on a run again whose saved choice is Lost and Found, and ends on the dashboard again', async () => {
   finishedSetup('pet', true);
   await opened('/setup/?again=1');
   expect(checked('A lost pet')).toBe(true);
   expect(checked('A pet')).toBe(false);
   await pressLastKey();
-  expect(mockRouter.replace).toHaveBeenCalledWith('/lost-found/');
+  expect(mockRouter.replace).toHaveBeenCalledWith('/dashboard/');
   const saved = useOnboardingStore.getState();
   expect(saved.selectedScenario).toBe('pet');
   expect(saved.lostFoundChosen).toBe(true);
@@ -158,7 +167,7 @@ it("keeps a baby device's use when A lost pet is shown chosen from the watch", a
   expect(checked('A baby')).toBe(false);
   expect(lineAt('Sound')).toBe('5%');
   await pressLastKey();
-  expect(mockRouter.replace).toHaveBeenCalledWith('/lost-found/');
+  expect(mockRouter.replace).toHaveBeenCalledWith('/dashboard/');
   const saved = useOnboardingStore.getState();
   expect(saved.selectedScenario).toBe('baby');
   expect(saved.lostFoundChosen).toBe(true);
@@ -171,7 +180,7 @@ it('shows the use again once the watch chose Motion and sound', async () => {
   await opened('/setup/?again=1');
   expect(checked('A baby')).toBe(true);
   expect(checked('A lost pet')).toBe(false);
-  expect(words(lastKey())).toBe('Open dashboard');
+  expect(words(lastKey())).toBe('Open the dashboard');
 });
 
 it('keeps the saved choice when a run again is left part way', async () => {
@@ -196,7 +205,7 @@ it('a press on A lost pet from another answer on a run again saves the pet use a
   expect(saved.selectedScenario).toBe('pet');
   expect(useSettingsStore.getState().activePresetId).toBe('pet_sleep');
   expect(saved.lostFoundChosen).toBe(true);
-  expect(mockRouter.replace).toHaveBeenCalledWith('/lost-found/');
+  expect(mockRouter.replace).toHaveBeenCalledWith('/dashboard/');
 });
 
 it("takes back the dashboard's Lost and Found start when a later run ends on another answer", async () => {

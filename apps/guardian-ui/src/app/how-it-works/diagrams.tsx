@@ -247,8 +247,8 @@ export const D0: FlowSpec = {
       columns: 1,
       parts: [
         'Motion and sound: motion, picture change, sound level and stillness, with no model.',
-        'Lost and Found, on the Motion and sound page: colours and coarse shape, with the COCO-SSD model once you agree, to leave people out and box a dog or a cat.',
-        'People and Wildlife: the gate, then the COCO-SSD model.',
+        'Lost and Found, on the Motion and sound page: colours and coarse shape, with no model.',
+        'People and Animals: the gate, then the COCO-SSD model.',
       ],
     },
     { text: 'The alert on the device: a sound, a notification if the browser allows it, a History entry and the kept picture.' },
@@ -259,11 +259,11 @@ export const D0: FlowSpec = {
 
 export const D1: FlowSpec = {
   id: 'diagram-people-wildlife',
-  title: 'People and Wildlife, from frame to alert',
+  title: 'People and Animals, from frame to alert',
   summary: `A frame becomes a ${N.canvasWidth} by ${N.canvasHeight} canvas; the gate decides whether the model runs.`,
   steps: [
     { text: 'The camera’s video.' },
-    { text: `A ${N.canvasWidth} by ${N.canvasHeight} canvas, every ${ms(N.peopleIntervalMs)} on People and every ${N.wildlifeIntervalS} s on Wildlife.` },
+    { text: `A ${N.canvasWidth} by ${N.canvasHeight} canvas, every ${ms(N.peopleIntervalMs)} on People and every ${N.wildlifeIntervalS} s on Animals.` },
     {
       text: `The gate: does any one of the ${N.gateColumns} by ${N.gateRows} cells change by ${N.gateLine} or more?`,
       check: true,
@@ -272,7 +272,7 @@ export const D1: FlowSpec = {
     { text: `COCO-SSD: the graph resizes the canvas to ${N.inputSize} by ${N.inputSize} and runs on WebGL where the browser allows it, otherwise on the processor.` },
     { text: `Boxes, each with a class name and a score of ${N.scoreLine} or more.` },
     {
-      text: `People: more people than the allowed number raises the alert. Wildlife: one of the ${N.animals} animal classes is kept as a sighting.`,
+      text: `People: more people than the allowed number raises the alert. Animals: one of the ${N.animals} animal classes is kept as a sighting.`,
       note: `While a People alert is on, the model also runs every ${N.peopleRecheckS} seconds, whatever moved.`,
     },
   ],
@@ -321,7 +321,6 @@ export const D3B: FlowSpec = {
     { text: `The quick check of the whole picture.`, check: true, note: `Under ${N.quickStop}: stop until the next picture.` },
     { text: `${N.scanGrid} by ${N.scanGrid} cells give ${N.regions} overlapping regions of 2 by 2 cells.` },
     { text: `Only regions that touch a cell that moved go on.` },
-    { text: 'With the model: regions over a person box are skipped, and for a dog or a cat only its own boxes are scored.' },
     {
       text: `Each region’s score: ${N.weights.color} colours + ${N.weights.dominant} main colours + ${N.weights.edge} edges + ${N.weights.size} size.`,
     },
@@ -365,12 +364,12 @@ export const D5: FlowSpec = {
 export const D6: FlowSpec = {
   id: 'diagram-ci',
   title: 'From pull request to safeos.sh',
-  summary: 'A pull request runs the checks, the walks and the pictures; master is measured, checked offline and deployed.',
+  summary: 'Pull requests run checks and build the site. Master deploys after the offline start check.',
   steps: [
-    { text: 'A pull request starts CI, Pictures and the Deploy workflow’s build.' },
-    { text: 'CI runs the server and web checks and the browser walks. Pictures takes screenshots in both looks and reads contrast from the pixels.' },
+    { text: 'A pull request starts the server and web checks and the Pages build.' },
+    { text: 'The pictures label adds browser walks, screenshots in both looks and contrast checks.' },
     { text: 'The merge to master.' },
-    { text: 'On master, Measure runs on slowed processors. Deploy builds the export and the offline file list, and the offline start check runs.', check: true },
+    { text: 'On master, Deploy builds the export and the offline file list, and checks that the site starts offline.', check: true },
     { text: 'GitHub Pages serves the build, and the live home is compared with it.' },
     { text: 'safeos.sh.' },
   ],

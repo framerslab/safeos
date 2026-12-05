@@ -12,7 +12,7 @@
 
 'use client';
 
-import { useEffect, useRef, useState } from 'react';
+import { useState } from 'react';
 import { ProblemMark } from '../dashboard/Drawn';
 
 /** "History, 3 new alerts"; "History, 1 new alert". */
@@ -32,13 +32,15 @@ export function newAlertsWords(count: number): string {
  */
 export function NewAlertsSaid({ count, ready }: { count: number; ready: boolean }) {
   const [said, setSaid] = useState('');
-  const last = useRef<number | null>(null);
-  useEffect(() => {
-    if (!ready) return;
-    if (last.current !== null && count > last.current) setSaid(newAlertsWords(count));
-    else if (last.current !== null && count < last.current) setSaid('');
-    last.current = count;
-  }, [count, ready]);
+  // The count last read. It is state and the words change while this renders,
+  // so they reach the region in the same commit as the count the links show
+  // (https://react.dev/learn/you-might-not-need-an-effect#adjusting-some-state-when-a-prop-changes);
+  // set from an effect, they came in a commit of their own, which React 19 can leave until after the count shows.
+  const [last, setLast] = useState<number | null>(null);
+  if (ready && count !== last) {
+    if (last !== null) setSaid(count > last ? newAlertsWords(count) : '');
+    setLast(count);
+  }
   return (
     <span className="sr-only" role="status" aria-live="polite">
       {said}

@@ -27,7 +27,7 @@ Setup's **Turn on the camera** also goes on with the camera alone.
 
 The GitHub mark in the app's header, on a phone too, opens GitHub in a new tab,
 and its name says so ("SafeOS on GitHub (opens in a new tab)"), so a watch
-running on Monitor, People or Wildlife goes on while GitHub is open. The footer
+running on Monitor, People or Animals goes on while GitHub is open. The footer
 under an app page opens each of its links to another site in a new tab too,
 its name ending "(opens in a new tab)". The public pages' header and footer
 open them in the same tab.
@@ -69,7 +69,7 @@ them in place and the key reads **Hide settings**. The choice is kept on this
 device (`safeos-watch-view`, cleared by **Clear all data on this device**). Open, they hold the
 link **Nap Mode**, the preset card (its name, description, Pixel Threshold, Motion
 and Audio, **Calibrate Baseline**, Fine-Tune) and the detection settings, whose mode keys
-include **Deep sleep** (Deep Sleep Ultra-Sensitive). The preset card's **Interval**
+include **Deep sleep** (Deep Sleep Most Sensitive). The preset card's **Interval**
 and the **Analysis Interval** sliders (Fine-Tune and Sensitivity) show only while
 this device's own server is connected: they set how often frames go to that server.
 
@@ -275,7 +275,7 @@ Emergency mode and the Emergency trigger always play.
 
 ## Spoken alerts
 
-People, Wildlife and Lost and Found’s custom spoken messages use a voice on
+People, Animals and Lost and Found’s custom spoken messages use a voice on
 this device by default. SafeOS’s own alert words are English and take an
 English voice when the device has one; a device with no English voice reads
 them with a voice it has, so the alert is heard. A message you write takes a
@@ -489,7 +489,7 @@ the switch usable with no reload. Turning the switch in one tab holds in every o
 next notification. Turned off while a notification's picture is drawn, or while the notification
 waits its turn behind an earlier one of its event, it sends that notification with its words alone.
 
-## People and Wildlife alerts
+## People and Animals alerts
 
 People shows the camera's live picture as soon as the page opens after setup,
 before the watch starts, with a box on each person once the person model is
@@ -517,16 +517,18 @@ until the watch stops, also once the people have left. It gives the count and
 time of the alert the watch saved. While the count stays above the allowed
 count, a check inside the cooldown saves nothing and leaves the alert as it is.
 When the count falls to or below the allowed count and then rises above it, the
-watch saves a new picture and the alert takes its count and time. Saved pictures
-keep the count and the time. The **History** key shows them. Voice warnings play
+watch saves a new alert, with its picture while **Keep alert pictures** is on,
+and the alert takes its count and time. Saved alerts keep the count and the time. The **History** key shows them. Voice warnings play
 on the watching device.
 
-Wildlife shows an animal's name and the time of the sighting. The browser
-notification gives the same information. Each sighting that alerts stays under
-**Sightings to clear** until **Clear All** or the end of the watch, also once the
-animal has left. The **Alert line** in Wildlife Settings
-shows a number. Raising it makes the watch more selective about which sightings
-it shows.
+Animals (the page at `/wildlife/`) keeps one entry a visit: the animal's name,
+the time it came into view and, past a minute, how long it stayed. A kind the
+check names again within a minute goes on the same visit, and the alert and its
+browser notification come once, at the visit's start. Each visit that alerts
+stays under **Sightings to clear** until **Clear All** or the end of the watch,
+also once the animal has left. The **Alert line** in Animals settings shows a
+number. Raising it makes the watch more selective about which sightings it
+shows.
 
 ## Processing and connection
 
@@ -541,13 +543,15 @@ and reconnect timer.
 
 ## Alert history
 
-People keeps up to 100 saved pictures on this device. When it saves a picture
+With **Keep alert pictures** on, People keeps up to 100 saved pictures on this
+device. When it saves a picture
 or opens an older library over the limit, it removes the oldest seen pictures
 first, then the oldest unseen pictures. An alert stays seen if its only marked picture makes room and it still has
 other pictures.
-The People picture library, Wildlife sightings and pictures kept by an
-earlier version of Lost and Found have no automatic deletion by age. The
-**Delete pictures after** choice applies to the alert pictures described above.
+People's and the Animals page's pictures follow **Keep alert pictures**, **Delete
+pictures after** and **Delete all pictures**, as the alert pictures described
+above do; with the switch off they keep no picture. Pictures kept by an earlier
+version of Lost and Found have no automatic deletion by age.
 
 History lists the alerts this device keeps, newest first, on its first tab, **On this device**
 (the tabs show only with a server of your own: **Server alerts** and **Server analysis**; on
@@ -559,7 +563,7 @@ a full read of the device's stores each time it opens (a read the browser refuse
 and offers **Try again**). Above
 the list one line counts the alerts and the alert pictures, beside **Delete all {n} alert
 pictures**. **Show** narrows the list to unacknowledged alerts or one kind (Motion, Sound,
-Picture change, Lost and Found, People, Wildlife) and keeps its choice in the address
+Picture change, Lost and Found, People, Animals) and keeps its choice in the address
 (`?show=people`); the search field looks through the alerts' words and notes and stays out of
 the address. Each row carries **Delete alert**; **Select** ticks rows (a press on a row ticks it,
 and **Select all {n}** ticks every row the list shows) for one **Delete {n} alerts** in the bar at

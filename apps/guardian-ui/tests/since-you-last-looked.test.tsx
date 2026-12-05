@@ -29,6 +29,8 @@ const words = (element: Element | null | undefined) =>
 const bare = (address: string | null | undefined) => (address || '').replace(/(?<=[^/])\/(?=$|[?#])/, '');
 
 jest.mock('@/lib/device-alerts', () => ({
+  // The keeper hears of changed alerts through it; nothing here changes them.
+  onAlertsChanged: () => () => undefined,
   useDeviceAlerts: jest.fn(),
 }));
 
@@ -146,12 +148,12 @@ it('lists the newest alerts on a phone, each a link to History named by its word
   expect(items()).toHaveLength(3);
   for (const link of rowLinks()) expect(bare(link.getAttribute('href'))).toBe('/history');
   expect(rowLinks().map(named)).toEqual([
-    `Looks like a bird at ${time(bird.at)}, from Wildlife`,
+    `Looks like a bird at ${time(bird.at)}, from Animals`,
     `1 person in view at ${time(person.at)}, from People`,
     `Colours like Mittens's at ${time(mittens.at)}, from Lost and Found`,
   ]);
   const shownRows = [
-    [bird, 'Looks like a bird', 'Wildlife'],
+    [bird, 'Looks like a bird', 'Animals'],
     [person, '1 person in view', 'People'],
     [mittens, "Colours like Mittens's", 'Lost and Found'],
   ] as const;

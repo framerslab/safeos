@@ -1,8 +1,8 @@
 /**
  * Setup's last key
  *
- * The key names the page it opens and, while that page opens, says so and
- * waits. A refused write is said above it from its status region. On a phone
+ * The key reads Open the dashboard whatever row opened setup and, while the
+ * dashboard opens, says so and waits. A refused write is said above it from its status region. On a phone
  * the key stands in a bar fixed to the foot of the screen, and the page's
  * foot is kept clear of the bar; from 48em the key stands in the flow.
  *
@@ -13,22 +13,19 @@
 
 import { useEffect, useRef } from 'react';
 import { ProblemMark } from '@/components/dashboard/Drawn';
-import type { Way } from '@/lib/app-routes';
 import type { LastKeyState } from '@/lib/use-finish';
 
 export interface LastKeyProps {
-  way: Way | null;
   state: LastKeyState;
   onPress: () => void;
 }
 
-/** "Open dashboard" or "Open {way}"; while the destination opens, "Opening the dashboard…" or "Opening {way}…". */
-export function lastKeyWords(way: Way | null, opening: boolean): string {
-  if (opening) return way ? `Opening ${way.name}…` : 'Opening the dashboard…';
-  return way ? `Open ${way.name}` : 'Open dashboard';
+/** "Open the dashboard"; while the dashboard opens, "Opening the dashboard…". */
+export function lastKeyWords(opening: boolean): string {
+  return opening ? 'Opening the dashboard…' : 'Open the dashboard';
 }
 
-export function LastKey({ way, state, onPress }: LastKeyProps) {
+export function LastKey({ state, onPress }: LastKeyProps) {
   const bar = useRef<HTMLDivElement>(null);
   const opening = state === 'opening';
 
@@ -100,7 +97,7 @@ export function LastKey({ way, state, onPress }: LastKeyProps) {
           if (!opening) onPress();
         }}
       >
-        {lastKeyWords(way, opening)}
+        {lastKeyWords(opening)}
       </button>
     </div>
   );

@@ -14,15 +14,17 @@ async function walk(directory) {
 }
 
 const relativePath = (file) => path.relative(root, file).split(path.sep).join('/');
-const posterPattern = /^home\/runs\/[a-z]+(?:-[a-z]+)*-square-(?:dark|light)\.webp$/;
+// The square WebP posters, and Watching's square alert stills, which the use pages show first.
+const posterPattern = /^home\/runs\/[a-z]+(?:-[a-z]+)*-square-(?:dark|light)(?:-alert)?\.webp$/;
 const exported = (await walk(root)).sort();
 const posters = exported.filter((file) => posterPattern.test(relativePath(file)));
 const files = exported.filter((file) => {
   const relative = relativePath(file);
   // Install the shell, route data, lazy scripts and its everyday images.
-  // Home recordings and their posters are transferred separately.
+  // Home recordings and their posters are transferred separately. The brand
+  // files are for listings and press, and no page shows them.
   if (/^home\/(?:runs\/|lost-found\/|capture-|card\.jpg$)/.test(relative)
-    || relative.startsWith('screenshots/') || relative.endsWith('.mp4')) return false;
+    || relative.startsWith('screenshots/') || relative.startsWith('brand/') || relative.endsWith('.mp4')) return false;
   return relative.startsWith('_next/static/') || relative.startsWith('icons/') ||
     /\.(html|txt|css|js|woff2?|svg|png|ico|webp|jpe?g|gif)$/.test(relative) && relative !== 'sw.js' || relative === 'manifest.json';
 });

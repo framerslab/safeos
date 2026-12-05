@@ -95,7 +95,7 @@ it('names Motion and sound before any watch on this device', () => {
 
 it('uses the way last watched', () => {
   expect(startLine(startChoice({ way: 'security' }, [mittens]))).toBe('Start watching uses People.');
-  expect(startLine(startChoice({ way: 'wildlife' }, [mittens]))).toBe('Start watching uses Wildlife.');
+  expect(startLine(startChoice({ way: 'wildlife' }, [mittens]))).toBe('Start watching uses Animals.');
   const lostFound = startChoice({ way: 'lost-found', pet: 'pet-1' }, [sam, mittens]);
   expect(lostFound).toEqual({ way: 'lost-found', pet: mittens });
   expect(startLine(lostFound)).toBe('Start watching uses Lost and Found, for Mittens.');

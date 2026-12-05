@@ -5,6 +5,10 @@ import { readFile, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { barredWording } from './home-wording.cjs';
 
+// The Watching run's alert still is read in this stretch of its clip: after the walk, while Motion is
+// over its line. The recorder takes a reading outside it again, and the bundle check holds to it.
+export const ALERT_STILL_CLIP = { from: 25.2, to: 27.8 };
+
 export const limits = {
   square: { video: 400_000, poster: 60_000, first: 460_000, all: 2_300_000 },
   wide: { video: 1_200_000, poster: 120_000, first: 1_300_000, all: 6_600_000 },
@@ -545,4 +549,22 @@ export async function encodeVariant({ frames, cut, view, crop, directory, outDir
   assert.ok(movieRecord.bytes + Math.max(...Object.values(posters).map(({ bytes }) => bytes)) <= budget.first,
     `${id} ${view.size}-${view.look} exceeds its combined first download budget`);
   return { video: movieRecord, poster: posters };
+}
+
+// The still the recorder saves at a run's alert, cut from a screenshot of the whole view as a
+// poster is cut from its frame: the crop at the view's scale, in WebP, within a poster's budget.
+export async function encodeAlertStill({ screenshot, view, crop, outDir, id }) {
+  const width = Math.round(crop.width * view.scale);
+  const height = Math.round(crop.height * view.scale);
+  const y = Math.round(crop.y * view.scale);
+  const file = path.join(outDir, `${id}-${view.size}-${view.look}-alert.webp`);
+  const budget = limits[view.size];
+  for (const quality of ['86', '76']) {
+    ffmpeg(['-i', screenshot, '-vf', `crop=${width}:${height}:0:${y}`, '-frames:v', '1', '-map_metadata', '-1',
+      '-c:v', 'libwebp', '-quality', quality, '-compression_level', '6', file]);
+    if ((await readFile(file)).length <= budget.poster) break;
+  }
+  const [picture] = probe(file).streams;
+  assert.deepEqual([picture.width, picture.height], [width, height], 'The alert still differs from the crop');
+  return fileRecord(file, { kind: 'alert', format: 'webp', width, height }, budget.poster);
 }

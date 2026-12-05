@@ -186,7 +186,7 @@ export const BLOCKED_LINE = 'To allow them, open the site settings from the addr
 
 export const GROUP_NAME = 'Alert pictures';
 export const KEEP_SWITCH = 'Keep alert pictures';
-export const KEEP_OFF_LINE = 'Off. Each alert’s picture shows on the watch until you reload, and nothing is saved.';
+export const KEEP_OFF_LINE = 'Off. Nothing is saved, and an alert’s picture on the monitor shows until you reload.';
 export const DELETE_AFTER = 'Delete pictures after';
 export const DELETE_AFTER_LINE = 'The alert’s words stay in History after its picture is deleted.';
 export const UNTIL_I_DELETE = 'Until I delete them';

@@ -20,6 +20,24 @@ export const IdParamsSchema = z.object({
 });
 
 /**
+ * A UTC date and time, to the second with any fraction
+ * (2026-01-01T08:30:00Z, 2026-01-01T08:30:00.123Z) or to the minute
+ * (2026-01-01T08:30Z), always ending in Z.
+ *
+ * Zod 3's datetime() took a time with or without its seconds; Zod 4.6's takes
+ * it with them only (zod 4.6.7, v4/core/regexes.js, datetime()), so the minute
+ * is a case of its own here and the date filters take what they took before.
+ * The route is handed the text as it was sent. A refusal reads as
+ * z.iso.datetime()'s: code invalid_format, "Invalid ISO datetime".
+ */
+const toTheSecond = z.iso.datetime();
+const toTheMinute = z.iso.datetime({ precision: z.TimePrecision.Minute });
+const UtcDateTimeSchema = z.stringFormat(
+  'datetime',
+  (value) => toTheSecond.safeParse(value).success || toTheMinute.safeParse(value).success,
+);
+
+/**
  * Pagination query schema
  */
 export const PaginationSchema = z.object({
@@ -65,7 +83,7 @@ export const AcknowledgeAllAlertsSchema = z.object({
 
 export const AlertSummaryQuerySchema = z.object({
   streamId: z.string().optional(),
-  since: z.string().datetime().optional(),
+  since: UtcDateTimeSchema.optional(),
 });
 
 // =============================================================================
@@ -75,14 +93,14 @@ export const AlertSummaryQuerySchema = z.object({
 export const CreateProfileSchema = z.object({
   name: z.string().min(1).max(100),
   scenario: ScenarioEnum,
-  settings: z.record(z.any()).optional(),
+  settings: z.record(z.string(), z.any()).optional(),
 });
 
 export const UpdateProfileSchema = z.object({
   isActive: z.boolean().optional(),
   name: z.string().min(1).max(100).optional(),
   scenario: ScenarioEnum.optional(),
-  settings: z.record(z.any()).optional(),
+  settings: z.record(z.string(), z.any()).optional(),
 });
 
 export const ListProfilesQuerySchema = z.object({
@@ -116,8 +134,8 @@ export const UpdateUserProfileSchema = z.object({
       telegram: z.boolean().optional(),
       emailDigest: z.boolean().optional(),
       email: z.boolean().optional(),
-      emailRecipient: z.string().email().optional(),
-      emailOverride: z.object({ hasApiKey: z.boolean().optional(), apiKey: z.string().max(4096).optional(), replyTo: z.string().email().optional() }).optional(),
+      emailRecipient: z.email().optional(),
+      emailOverride: z.object({ hasApiKey: z.boolean().optional(), apiKey: z.string().max(4096).optional(), replyTo: z.email().optional() }).optional(),
       emailFromOverride: z.string().max(320).optional(),
       smsOverride: z.object({
         hasAuthToken: z.boolean().optional(),
@@ -133,7 +151,7 @@ export const UpdateUserProfileSchema = z.object({
         try { new Intl.DateTimeFormat('en-US', { timeZone: value }); return true; }
         catch { return false; }
       }, 'Expected an IANA time zone').nullable().optional(),
-      quietHoursDays: z.array(z.number().int().min(0).max(6)).max(7).optional(),
+      quietHoursDays: z.array(z.int().min(0).max(6)).max(7).optional(),
     })
     .optional(),
 });
@@ -153,14 +171,14 @@ export const WebhookEventEnum = z.enum([
 
 export const CreateWebhookSchema = z.object({
   name: z.string().min(1).max(100),
-  url: z.string().url(),
+  url: z.url(),
   events: z.array(WebhookEventEnum).min(1),
   secret: z.string().min(16).optional(),
 });
 
 export const UpdateWebhookSchema = z.object({
   name: z.string().min(1).max(100).optional(),
-  url: z.string().url().optional(),
+  url: z.url().optional(),
   events: z.array(WebhookEventEnum).min(1).optional(),
   enabled: z.boolean().optional(),
 });
@@ -171,7 +189,7 @@ export const UpdateWebhookSchema = z.object({
 
 export const PushSubscriptionSchema = z.object({
   subscription: z.object({
-    endpoint: z.string().url().max(2048),
+    endpoint: z.url().max(2048),
     keys: z.object({
       p256dh: z.string().min(1).max(256),
       auth: z.string().min(1).max(128),
@@ -189,7 +207,7 @@ export const SmsConfigSchema = z.object({
 });
 
 export const UnsubscribeSchema = z.object({
-  endpoint: z.string().url().max(2048).optional(),
+  endpoint: z.url().max(2048).optional(),
   userId: z.string().min(1).optional(),
 });
 
@@ -235,7 +253,7 @@ export const ListAnalysisQuerySchema = PaginationSchema.extend({
 
 export const AnalysisStatsQuerySchema = z.object({
   streamId: z.string().optional(),
-  since: z.string().datetime().optional(),
+  since: UtcDateTimeSchema.optional(),
 });
 
 // =============================================================================
@@ -244,8 +262,8 @@ export const AnalysisStatsQuerySchema = z.object({
 
 export const ExportQuerySchema = z.object({
   format: z.enum(['json', 'csv']).optional().default('json'),
-  startDate: z.string().datetime().optional(),
-  endDate: z.string().datetime().optional(),
+  startDate: UtcDateTimeSchema.optional(),
+  endDate: UtcDateTimeSchema.optional(),
   streamId: z.string().optional(),
 });
 

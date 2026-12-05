@@ -104,7 +104,7 @@ it('says the other rows', () => {
   expect(zonesValue(DEFAULT_DETECTION_ZONES.map((z) => ({ ...z, enabled: z.id !== 'full' })))).toBe('3 zones on');
   expect(zonesValue(DEFAULT_DETECTION_ZONES.map((z) => ({ ...z, enabled: true })))).toBe('3 zones on');
   expect(modelValue(null, '18.6')).toBeNull();
-  expect(modelValue(false, '18.6')).toBe('For People and Wildlife: not on this device');
+  expect(modelValue(false, '18.6')).toBe('For People and Animals: not on this device');
   expect(modelValue(true, '18.6')).toBe('On this device, 18.6 MB');
   expect(lookValue('light', false)).toBe('Light look');
   expect(lookValue('dark', true)).toBe('Dark look, larger text');

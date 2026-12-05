@@ -90,13 +90,14 @@ const DEFAULT_OPTIONS: PixelDetectionOptions = {
 };
 
 // =============================================================================
-// Sleep Mode Presets (for ultra-sensitive detection)
+// Sleep Mode Presets: a small change in the picture sets them off, and so
+// can a fan, a curtain or changing light
 // =============================================================================
 
 export const SLEEP_DETECTION_PRESETS = {
   /** 
-   * Infant Sleep: 5 pixels of movement = alert
-   * Ultra-sensitive for co-sleeping or nearby infant monitoring
+   * Infant Sleep: a change of 5 pixels sets the alert off
+   * For a nap while a parent stays within earshot of the device
    */
   infant: {
     threshold: 2,
@@ -123,7 +124,7 @@ export const SLEEP_DETECTION_PRESETS = {
   } as Partial<PixelDetectionOptions>,
   
   /**
-   * Deep Sleep Ultra: 3 pixels of movement = alert
+   * Deep Sleep: a change of 3 pixels sets the alert off
    * Maximum sensitivity for critical monitoring
    */
   deepSleep: {
@@ -606,7 +607,7 @@ export class PixelDetectionEngine {
   
   /**
    * Quick check if absolute threshold is exceeded
-   * Optimized for sleep monitoring - minimal processing
+   * Kept light for the sleep presets: minimal processing
    */
   quickAbsoluteCheck(video: HTMLVideoElement): { exceeded: boolean; pixelCount: number; timeMs: number } {
     const startTime = performance.now();
@@ -691,7 +692,7 @@ export function resetPixelDetectionEngine(): void {
 
 /**
  * Create a sleep mode optimized detector
- * Returns a detector configured for ultra-sensitive, instant local detection
+ * Returns a detector set to the sleep presets' smallest change, checked at once in the browser
  */
 export function createSleepModeDetector(
   mode: 'infant' | 'pet' | 'deepSleep' = 'infant'

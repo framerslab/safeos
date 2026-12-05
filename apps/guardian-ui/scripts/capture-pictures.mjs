@@ -5,7 +5,7 @@
 // Each route is captured at 390, 820, 1280 and 1920 pixels wide, in the light
 // and the dark look (the browser's prefers-color-scheme, which the app follows
 // when no theme is saved), as a full-page PNG named <route>-<width>-<look>.png.
-// The pictures workflow (.github/workflows/pictures.yml) runs it in CI.
+// CI runs this for pull requests labeled pictures, weekly and on manual dispatch.
 //
 // When the home page is captured for the pull request's own build
 // (PICTURE_VERSION=after), it also checks a first visit in a real browser:
@@ -28,6 +28,11 @@
 // Menu at 390 pixels (site-menu-390-<look>.png) and, with /about/, About's
 // part on who builds SafeOS (about-builders-<width>-<look>.png). The
 // dashboard's link to the Security page is checked with the dashboard, below.
+//
+// When /setup/ is captured, both versions also capture the page setup's last
+// key opens after "Watch for your lost pet" and after "Start watching"
+// (setup-end-<way>-<width>-<look>.png, at 390 and 1280 px), and step 2 with
+// that key before it is pressed (setup-key-<way>-<width>-<look>.png).
 //
 // When /dashboard/ is captured, both versions also capture the dashboard as a
 // person who has finished setup sees it (dashboard-setup-<width>-<look>.png).
@@ -55,6 +60,7 @@ import { mkdir } from 'node:fs/promises';
 import path from 'node:path';
 import { chromium } from '@playwright/test';
 import { skipsInBase } from './base-routes.mjs';
+import { waitForPaintedRuns } from './painted-runs.mjs';
 import { captureWatchPages } from './watch-page-captures.mjs';
 
 const [baseUrl, outDir, ...routes] = process.argv.slice(2);
@@ -198,6 +204,8 @@ try {
             await page.locator('#main-content').screenshot({ path: file, style: 'nav { visibility: hidden !important; }' });
           } else {
             const shot = { path: file, fullPage: true };
+            // A use page's run is captured once it shows a painted picture, never an empty frame.
+            await waitForPaintedRuns(page);
             if (route === '/' && homeChecks) {
               await homeChecks.loadHomeQr(page);
               await homeChecks.screenshotWithHomeQr(page, shot);
@@ -235,6 +243,24 @@ try {
               .filter((image) => getComputedStyle(image).display !== 'none').every((image) => image.complete), await builders.elementHandle(), { timeout: 15_000 });
             await builders.screenshot({ path: path.join(outDir, `about-builders-${size.width}-${look}.png`), style: noBars });
           }
+          // A use page's first screen before anything plays (reduced motion), down to its run's
+          // caption: the run's first picture, which on the nap, pet and elderly parent pages is
+          // Watching's alert still (uses-<use>-still-<width>-<look>.png).
+          if (/^\/uses\/[a-z-]+\/$/.test(route) && await page.locator('section[data-run]').count()) {
+            await page.emulateMedia({ reducedMotion: 'reduce' });
+            await page.reload({ waitUntil: 'networkidle', timeout: 60_000 });
+            const shown = await waitForPaintedRuns(page);
+            for (const { run, shows, src } of shown) {
+              if (shows !== 'still') throw new Error(`${route}: the run ${run} played under reduced motion`);
+              if (process.env.PICTURE_VERSION === 'after' && run === 'watching' && !/-alert\.webp$/.test(src)) {
+                throw new Error(`${route}: the Watching run's first picture is ${src}, not its alert still`);
+              }
+            }
+            const bottom = await page.locator('section[data-run]').first().evaluate((section) => Math.ceil(section.getBoundingClientRect().bottom + scrollY) + 16);
+            const still = path.join(outDir, `${slug(route)}-still-${size.width}-${look}.png`);
+            await page.screenshot({ path: still, fullPage: true, clip: { x: 0, y: 0, width: size.width, height: bottom } });
+            console.log(`captured ${still}`);
+          }
         } catch (err) {
           failures += 1;
           console.error(`failed ${url} at ${size.width} ${look}: ${err.message}`);
@@ -264,6 +290,7 @@ try {
   // Setup with the camera refused, in both versions; the pull request's own build walks setup in scripts/app-checks.mjs.
   if (routes.includes('/setup/')) {
     failures += await captureCameraStepRefused(browser, baseUrl, outDir);
+    failures += await captureSetupEnd(browser, baseUrl, outDir);
   }
   // Exercise the real database lifecycle in fresh contexts. The base build has
   // no notice, so its pictures show the same screen while the upgrade waits.
@@ -727,7 +754,7 @@ async function checkFirstVisit(browser, baseUrl, outDir) {
       await page.goto(home, { waitUntil: 'networkidle', timeout: 60_000 });
 
       // The headline: body text and headings read at 12 to 1 or more.
-      const headline = page.getByRole('heading', { level: 1, name: 'Free motion and sound alerts from an old phone or laptop', exact: true });
+      const headline = page.getByRole('heading', { level: 1, name: 'Open a web page on an old phone and it watches for your lost pet', exact: true });
       const headlineRatio = await contrastOf(headline);
       if (headlineRatio < 12) problems.push(`${look}: the headline's contrast ${headlineRatio.toFixed(2)} is below 12`);
 
@@ -1369,7 +1396,7 @@ async function checkModeLinks(browser, baseUrl, outDir) {
     { name: 'Motion and sound', path: '/monitor' },
     { name: 'Lost and Found', path: '/lost-found' },
     { name: 'People', path: '/security' },
-    { name: 'Wildlife', path: '/wildlife' },
+    { name: 'Animals', path: '/wildlife' },
   ];
   const problems = [];
   const bare = (href) => (href || '').replace(/\/$/, '');
@@ -1462,12 +1489,15 @@ async function reachCameraStep(page) {
 
 async function checkHomeUseSetup(browser, baseUrl) {
   let failures = 0;
-  // From each use's key on the home page, through setup's two steps with the
-  // camera left off, to the page the last key names. Lost and Found's row
-  // shows A lost pet chosen with no press; wildlife's shows none.
-  for (const [start, finish, way, choose] of [
-    ['Set it up for a lost pet', 'Open Lost and Found', 'lost-found', null],
-    ['Set it up for wildlife', 'Open Wildlife', 'wildlife', 'A pet'],
+  // From each use's key on the home page to the dashboard, whose start line
+  // names the use's way. On this new device with no camera, its Start
+  // watching says what setup says and offers Open setup with the way named;
+  // setup's two steps with the camera left off end on the dashboard, and its
+  // Start watching opens that way's page. Lost and Found's setup shows A lost
+  // pet chosen with no press; wildlife's is answered A pet.
+  for (const [start, line, way, choose] of [
+    ['Set it up for a lost pet', 'Start watching uses Lost and Found. Add your pet’s photos first.', 'lost-found', null],
+    ['Set it up for wildlife', 'Start watching uses Animals.', 'wildlife', 'A pet'],
   ]) {
     const context = await cameraContext(browser, {
       viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, colorScheme: 'light',
@@ -1478,8 +1508,19 @@ async function checkHomeUseSetup(browser, baseUrl) {
       const key = page.locator('#uses').getByRole('link', { name: start, exact: true });
       if (!(await key.isVisible())) throw new Error(`${start} missing`);
       await Promise.all([
-        page.waitForURL((url) => url.pathname === '/setup/' && url.searchParams.get('next') === way, { timeout: 10_000 }),
+        page.waitForURL((url) => url.pathname === '/dashboard/', { timeout: 10_000 }),
         key.click(),
+      ]);
+      const first = page.locator('#dash-line');
+      await first.filter({ hasText: line }).waitFor({ timeout: 10_000 });
+      await page.locator('.dash-key-place').getByRole('button', { name: 'Start watching', exact: true }).click({ timeout: 10_000 });
+      await page.getByText('No camera was found on this device. Connect one, then press Try again.', { exact: true }).waitFor({ timeout: 10_000 });
+      const open = page.locator('main.dash').getByRole('link', { name: 'Open setup', exact: true });
+      const href = await open.getAttribute('href', { timeout: 5_000 });
+      if (href !== `/setup/?next=${way}`) throw new Error(`Open setup leads to ${href}, not /setup/?next=${way}`);
+      await Promise.all([
+        page.waitForURL((url) => url.pathname === '/setup/' && url.searchParams.get('next') === way, { timeout: 10_000 }),
+        open.click(),
       ]);
       const step = page.locator('#main-content main');
       await step.getByRole('heading', { level: 1, name: 'Use this device to watch a place', exact: true }).waitFor({ timeout: 20_000 });
@@ -1491,10 +1532,16 @@ async function checkHomeUseSetup(browser, baseUrl) {
         throw new Error(`${start} opened setup with A lost pet not chosen`);
       }
       await Promise.all([
-        page.waitForURL((url) => url.pathname === `/${way}/`, { timeout: 20_000 }),
-        step.getByRole('button', { name: finish, exact: true }).click({ timeout: 10_000 }),
+        page.waitForURL((url) => url.pathname === '/dashboard/', { timeout: 20_000 }),
+        step.getByRole('button', { name: 'Open the dashboard', exact: true }).click({ timeout: 10_000 }),
       ]);
-      console.log(`checked home setup: ${start} led to ${finish} at /${way}/`);
+      const said = page.locator('#dash-line');
+      await said.filter({ hasText: line }).waitFor({ timeout: 10_000 });
+      await Promise.all([
+        page.waitForURL((url) => url.pathname === `/${way}/`, { timeout: 20_000 }),
+        page.locator('.dash-key-place').getByRole('button', { name: 'Start watching', exact: true }).click({ timeout: 10_000 }),
+      ]);
+      console.log(`checked home start: ${start} led to the dashboard ("${line}"), with no camera to Open setup, and from setup's end its Start watching to /${way}/`);
     } catch (err) {
       failures += 1;
       console.error(`failed home setup: ${err.message}`);
@@ -1503,6 +1550,60 @@ async function checkHomeUseSetup(browser, baseUrl) {
     }
   }
   return failures;
+}
+
+// Both versions: the page setup's last key opens after the home page's "Watch
+// for your lost pet" (/setup/?next=lost-found, A lost pet chosen with no press)
+// and "Start watching" (/setup/?next=monitor, A pet chosen), at 390 and 1280
+// px in both looks, as setup-end-<way>-<width>-<look>.png. The two-step setup
+// is walked with the camera left off; step 2 is captured with its answer and
+// its last key (setup-key-<way>-<width>-<look>.png), and the key is pressed,
+// whatever it reads; the picture is the page it opens, once that page's first
+// heading shows, and on the dashboard once its start line is read.
+async function captureSetupEnd(browser, baseUrl, outDir) {
+  let failed = 0;
+  for (const [way, choose] of [['lost-found', null], ['monitor', 'A pet']]) {
+    for (const size of WIDTHS.filter((one) => one.width === 390 || one.width === 1280)) {
+      for (const look of LOOKS) {
+        const context = await cameraContext(browser, {
+          viewport: { width: size.width, height: size.height },
+          isMobile: size.isMobile, hasTouch: size.isMobile, colorScheme: look, deviceScaleFactor: 1,
+        }, 'NotFoundError');
+        try {
+          const page = await context.newPage();
+          await page.goto(new URL(`/setup/?next=${way}`, baseUrl).toString(), { waitUntil: 'networkidle', timeout: 60_000 });
+          const step = page.locator('#main-content main');
+          await step.getByRole('heading', { level: 1, name: 'Use this device to watch a place', exact: true }).waitFor({ timeout: 20_000 });
+          await step.getByRole('button', { name: 'Continue without the camera', exact: true }).click();
+          await step.getByRole('heading', { level: 1, name: 'What is it watching?', exact: true }).waitFor({ timeout: 10_000 });
+          if (choose) await step.getByRole('radio', { name: choose, exact: true }).check();
+          await settleForPicture(page);
+          const keyFile = path.join(outDir, `setup-key-${way}-${size.width}-${look}.png`);
+          await page.screenshot({ path: keyFile, fullPage: true });
+          console.log(`captured ${keyFile}: the last key reads "${(await step.locator('.setup-last-key').innerText()).trim()}"`);
+          await Promise.all([
+            page.waitForURL((url) => url.pathname !== '/setup/', { timeout: 20_000 }),
+            step.locator('.setup-last-key').click({ timeout: 10_000 }),
+          ]);
+          await page.getByRole('heading', { level: 1 }).first().waitFor({ timeout: 20_000 });
+          if (new URL(page.url()).pathname === '/dashboard/') {
+            await page.locator('#dash-line').filter({ hasText: 'Start watching uses' }).waitFor({ timeout: 10_000 });
+          }
+          await page.waitForLoadState('networkidle', { timeout: 20_000 }).catch(() => {});
+          await settleForPicture(page);
+          const file = path.join(outDir, `setup-end-${way}-${size.width}-${look}.png`);
+          await page.screenshot({ path: file, fullPage: true });
+          console.log(`captured ${file} at ${new URL(page.url()).pathname}`);
+        } catch (err) {
+          failed += 1;
+          console.error(`failed setup's end from ${way} at ${size.width} ${look}: ${err.message}`);
+        } finally {
+          await context.close();
+        }
+      }
+    }
+  }
+  return failed;
 }
 
 // A full-page picture is taken from the top of the page (the fixed header is

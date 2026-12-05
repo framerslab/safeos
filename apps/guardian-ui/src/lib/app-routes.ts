@@ -9,6 +9,8 @@
  * @module lib/app-routes
  */
 
+import { COCO_ANIMAL_CLASSES } from './animal-kinds';
+
 export type WayId = 'monitor' | 'lost-found' | 'security' | 'wildlife';
 
 export interface Way {
@@ -25,7 +27,9 @@ export const WAYS: readonly Way[] = [
   { id: 'monitor', href: '/monitor/', name: 'Motion and sound', line: 'Alerts on movement or sound.' },
   { id: 'lost-found', href: '/lost-found/', name: 'Lost and Found', line: 'Watches for your pet’s colours.' },
   { id: 'security', href: '/security/', name: 'People', line: 'Alerts when someone is in view.' },
-  { id: 'wildlife', href: '/wildlife/', name: 'Wildlife', line: 'Alerts when an animal is in view.' },
+  // Animals: six of the ten kinds the model names are pets and farm animals, so the way is named for
+  // all of them; its address stays /wildlife/.
+  { id: 'wildlife', href: '/wildlife/', name: 'Animals', line: `Names ${COCO_ANIMAL_CLASSES.length} kinds of animal.` },
 ];
 
 export interface Destination {
@@ -96,7 +100,19 @@ export function destinationOf(pathname: string | null | undefined): string | nul
   return DESTINATIONS.find((d) => under(path, [d.section]))?.section ?? null;
 }
 
-/** The way an address names (`?next=monitor`); any other value names none. */
+/** The way an address names (`?next=monitor`, `?way=monitor`); any other value names none. */
 export function wayFromParam(value: string | null | undefined): Way | null {
   return WAYS.find((way) => way.id === value) ?? null;
+}
+
+/**
+ * Where a start call on a public page goes: the dashboard, the app's hub,
+ * with the way named. The dashboard remembers the way for its Start watching
+ * and takes the query out of the address; on a device whose setup is not
+ * done its Start watching asks for the camera there. A use page for Motion
+ * and sound also names its use (`baby`, `pet`, `elderly`), the answer that
+ * Start watching records there, as setup's answer to What is it watching?
+ */
+export function startHref(way: WayId, use?: string | null): string {
+  return use ? `/dashboard/?way=${way}&use=${use}` : `/dashboard/?way=${way}`;
 }

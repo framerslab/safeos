@@ -25,6 +25,8 @@ import { GitHubLink, GITHUB_URL, NewTabWords } from './GitHubLink';
 import { MakerMark, type Maker } from './MakerMark';
 import { FrameProfiles } from './FrameProfiles';
 import { starCount, starsSentence } from '@/lib/github-stars';
+import { CONTACT_PATH, CONTACT_TITLE } from '@/lib/contact';
+import { GUIDES_PATH, GUIDES_TITLE } from '@/lib/guide-paths';
 import { USES, USES_TITLE } from '@/lib/uses';
 import { barePath } from '@/lib/app-routes';
 
@@ -52,7 +54,7 @@ export const FOOTER_GROUPS: FooterGroup[] = [
     title: 'Learn',
     links: [
       { href: '/how-it-works/', label: 'How it works' },
-      { href: '/tutorials/', label: 'Guides' },
+      { href: GUIDES_PATH, label: GUIDES_TITLE },
       { href: '/faq/', label: 'FAQ' },
       { href: '/help/', label: 'Help' },
       { href: '/blog/', label: 'Blog' },
@@ -62,6 +64,7 @@ export const FOOTER_GROUPS: FooterGroup[] = [
     title: 'About',
     links: [
       { href: '/about/', label: 'About SafeOS' },
+      { href: CONTACT_PATH, label: CONTACT_TITLE },
       { href: GITHUB_URL, label: 'SafeOS on GitHub', outside: true },
       { href: 'https://wilds.ai/discord', label: 'Discord', outside: true, name: true },
       { href: 'mailto:team@frame.dev', label: 'team@frame.dev', outside: true, name: true },
@@ -138,7 +141,7 @@ export function VisitorFooter({ newTab = false, current }: { newTab?: boolean; c
           <p className="site-footer__name" translate="no">
             SafeOS Guardian
           </p>
-          <p className="site-footer__line">Motion and sound alerts that run in your browser.</p>
+          <p className="site-footer__line">Motion, sound, people, animal and lost-pet alerts that run in your browser.</p>
           <FrameProfiles newTab={newTab} />
         </div>
 

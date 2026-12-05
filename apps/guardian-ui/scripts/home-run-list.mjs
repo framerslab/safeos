@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { checkCropWords, cropWords, greyPicture, pictureDifference, SAME_PICTURE } from './home-run-frames.mjs';
+import { ALERT_STILL_CLIP, checkCropWords, cropWords, greyPicture, pictureDifference, SAME_PICTURE } from './home-run-frames.mjs';
 import { recordingSettings as settings } from './home-run-seed.mjs';
 import { enrol } from './lost-found-walk.mjs';
 
@@ -482,6 +482,120 @@ async function watching({ page, crop, view, sample, whole, nextFrameAfter, captu
   };
 }
 
+// The alert still, the first picture of the Watching run on the use pages: the Motion meter past
+// its line with the new movement alert and its picture under it, in one picture of the run's crop.
+// The run's own hold brings Alerts to the crop's top, so the meter and the alert never share one
+// of its frames. The still comes from a short take of its own, after the run's variants, in a new
+// context with no screencast: the run, its hold and their checks are left as they are. In the
+// take the alert list stands straight under the camera and its meters, and Stop watching and the
+// camera menu after it.
+const ALERT_STILL_STYLE = `
+  .watch-grid.watch-grid {
+    grid-template-areas: "bar" "nap" "frame" "side" "wait" "controls" "camera" "statement" "settings";
+  }
+`;
+// The fewest CSS pixels of camera picture over the meters for the still to show the whole alert
+// entry, keys and all, rather than ending under its picture.
+const ALERT_STILL_STRIP = 40;
+
+// A take that missed the alert's moment: the recorder takes the still again.
+const missedMoment = (message, details) => Object.assign(Error(`${message}: ${JSON.stringify(details)}`), { again: true });
+
+// In the page, from Start watching to the moment the motion alert from the walk shows its picture
+// while Motion is over its line. Then, in one task, the page brings the meters and the alert into
+// the crop, settles it and reads its words and the meter, so the next frame drawn shows what was
+// read. The page notes each change of the Motion meter's state, so the recorder can tell Motion
+// stayed over its line while it took the screenshot. Times are seconds on the page's clock.
+async function holdAlertStill({ crop, latest, camera, offset, walk, strip }) {
+  const now = () => (performance.timeOrigin + performance.now()) / 1000;
+  const meter = () => document.querySelector('[role="meter"][aria-label="Motion level"]');
+  const over = () => meter()?.closest('.watch-meter')?.dataset.state === 'over';
+  window.homeStillMeter = [];
+  new MutationObserver(() => window.homeStillMeter.push({ over: over(), at: now() }))
+    .observe(document.body, { subtree: true, childList: true, attributes: true, attributeFilter: ['data-state'] });
+  const moment = () => {
+    if (!over()) return null;
+    const arrival = window.homeWatchEvents.find(({ kind, clipAt }) => kind === 'motion' && clipAt >= walk.from && clipAt <= walk.to);
+    if (!arrival) return null;
+    const card = `.watch-list__body [data-alert-card][data-kind="motion"][data-alert-at="${arrival.at}"]`;
+    const image = document.querySelector(`${card} .alert-picture__frame img`);
+    const shown = image?.getBoundingClientRect();
+    if (!image?.getAttribute('src')?.startsWith('blob:') || !image.complete || !image.naturalWidth || !shown?.width) return null;
+    return { arrival, card, image };
+  };
+  // Looked for at each frame the page draws, until the latest moment it may come.
+  const found = await new Promise((resolve) => {
+    const look = () => {
+      const value = moment();
+      if (value || now() > latest) resolve(value);
+      else requestAnimationFrame(look);
+    };
+    look();
+  });
+  if (!found) return { missing: 'no motion alert with its picture while Motion was over its line', events: window.homeWatchEvents, over: over() };
+  await found.image.decode();
+  if (!over()) return { missing: 'Motion fell under its line as the alert’s picture was decoded', events: window.homeWatchEvents };
+
+  // The whole entry when it fits under the meters with a strip of the camera over them; else the
+  // entry down to its picture, the crop's foot just under it.
+  const box = (selector) => document.querySelector(selector).getBoundingClientRect();
+  const meters = box('.watch-meters');
+  const entry = box(found.card);
+  const picture = found.image.getBoundingClientRect();
+  const foot = entry.bottom - meters.top + strip + 8 <= crop.height ? entry.bottom + 8 : picture.bottom + 6;
+  window.scrollTo({ top: Math.max(0, scrollY + foot - (crop.y + crop.height)), behavior: 'instant' });
+  const keep = ['.watch-meters', '.watch-list__head', `${found.card} .alert-picture__frame img`];
+  const settled = window.homeRunPage.settle({ crop, keep });
+  const boxes = keep.map((selector) => {
+    const part = box(selector);
+    return { x: part.x, y: part.y, width: part.width, height: part.height };
+  });
+  const read = window.homeRunPage.words(crop);
+  const reading = {
+    clipAt: document.querySelector(camera).currentTime + offset,
+    motion: Number(meter().getAttribute('aria-valuenow')),
+    over: over(),
+  };
+  const shownStrip = box('.watch-frame__screen').bottom - crop.y;
+  const from = now();
+  // By the third frame after this task, the page has drawn it (holdSighting says why).
+  await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(() => requestAnimationFrame(resolve))));
+  return { card: found.card, arrival: found.arrival, keep, settled, boxes, read, reading, strip: shownStrip, from };
+}
+
+// A reading the alert still may be taken on: Motion over its line, inside the stretch of the clip the
+// bundle check accepts. A reading that fails is a missed moment, and the take runs again, so a take
+// is never saved that the bundle check then refuses.
+export function checkAlertReading(reading, line) {
+  if (!reading.over || !(reading.motion > line)) throw missedMoment('Motion was under its line when the alert still was read', { reading, line });
+  if (!(reading.clipAt >= ALERT_STILL_CLIP.from && reading.clipAt <= ALERT_STILL_CLIP.to)) {
+    throw missedMoment('The alert still was read outside its stretch of the clip', { clipAt: reading.clipAt, stretch: ALERT_STILL_CLIP });
+  }
+}
+
+async function watchingAlertStill({ page, crop, capture }) {
+  await page.addStyleTag({ content: ALERT_STILL_STYLE });
+  await page.evaluate(`void (window.homeRunPage = { settle: ${settlePage}, words: ${cropWords} })`);
+  const line = 100 - settings.globalSettings.motionSensitivity;
+  const held = await page.evaluate(holdAlertStill, {
+    crop, latest: await browserTime(page) + 15, camera: CAMERA, offset: WATCH_CLIP_START, walk: MOTION_WALK, strip: ALERT_STILL_STRIP,
+  });
+  if (held.missing) throw missedMoment(`The alert still missed its moment: ${held.missing}`, held);
+  checkAlertReading(held.reading, line);
+  checkSettled(held.settled, held.keep);
+  assert.ok(held.boxes.every((part) => fits(part, crop)), 'The meters and the alert left the alert still: ' + JSON.stringify({ boxes: held.boxes, crop }));
+  const words = checkCropWords(held.read, { poster: true, controls: true, moment: 'The alert still' });
+  const shown = words.map(({ word }) => word).join(' ');
+  assert.ok(/\bMotion\b/.test(shown) && /\bAlerts\b/.test(shown), 'The alert still shows no Motion meter or no Alerts: ' + shown);
+  const png = await capture();
+  const after = await page.evaluate(() => window.homeStillMeter);
+  const fell = after.find(({ over, at }) => !over && at >= held.from);
+  if (fell) throw missedMoment('Motion fell under its line while the alert still was taken', { from: held.from, fell });
+  console.log(`Watching alert still: clip ${held.reading.clipAt.toFixed(3)} s, Motion ${held.reading.motion} over its line ${line},`
+    + ` alert at clip ${held.arrival.clipAt.toFixed(3)} s, ${Math.round(held.strip)} px of camera picture over the meters`);
+  return { png, clipAt: held.reading.clipAt, motion: held.reading.motion, words };
+}
+
 // The possible sighting's entry gets its pictures when the page's two JPEGs of the camera's frame
 // are encoded. On the page's main thread Chromium encodes a canvas's JPEG a few rows at a time in
 // the thread's idle time, and starts it at once only when no idle time has come in one second
@@ -843,5 +957,10 @@ export const recipes = [
     ],
     prepare: prepareWatching,
     record: watching,
+    // The use pages show this still before the run plays; the home page shows the run's poster.
+    alertStill: {
+      description: 'The kitten clip on the watch, with the Motion meter past its line and the new movement alert under it with its picture.',
+      take: watchingAlertStill,
+    },
   },
 ];

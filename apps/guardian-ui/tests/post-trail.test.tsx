@@ -26,8 +26,8 @@ function text(html: string): string {
     .trim();
 }
 
-it.each(POSTS.map((post) => [post.slug, post.title]))('%s ends its trail at its title, the current page', (slug, title) => {
-  const html = renderToStaticMarkup(<BlogArticlePage params={{ slug }} />);
+it.each(POSTS.map((post) => [post.slug, post.title]))('%s ends its trail at its title, the current page', async (slug, title) => {
+  const html = renderToStaticMarkup(await BlogArticlePage({ params: Promise.resolve({ slug }) }));
   const trail = /<nav aria-label="Breadcrumb"[^>]*>([\s\S]*?)<\/nav>/.exec(html)?.[1] ?? '';
   const crumbs = Array.from(trail.matchAll(/<li[^>]*>([\s\S]*?)<\/li>/g), (m) => text(m[1]));
   expect(crumbs).toEqual(['Home', 'Blog', title]);

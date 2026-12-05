@@ -2,7 +2,8 @@
 #
 # The only workflow that deploys GitHub Pages. It builds the Guardian UI as a
 # static export on every pull request (a build check, no deploy) and builds and
-# deploys it on every push to master and on a manual run.
+# deploys it on every push to master and on a manual run. After a deploy and
+# the published home's check, it tells IndexNow which pages changed.
 #
 # The deployed app runs in local-only mode with:
 # - TensorFlow.js for person/animal detection
@@ -44,6 +45,7 @@ jobs:
     runs-on: ubuntu-24.04
     outputs:
       home-sha256: ${{ steps.home.outputs.sha256 }}
+      indexnow-urls: ${{ steps.indexnow.outputs.urls }}
     # The build reads the repository and nothing more; publishing is the
     # deploy job's. The run's token, which the star count read is given, can
     # therefore only read.
@@ -112,6 +114,14 @@ jobs:
       - name: Verify the recorded runs in the export
         run: node scripts/home-run-inputs.mjs --verify-files out
 
+      # The addresses whose <lastmod> this build changes, read before the
+      # deploy replaces the live sitemap, for the IndexNow job below. A pull
+      # request deploys nothing, so it lists nothing.
+      - name: List the addresses this deploy changes
+        id: indexnow
+        if: github.event_name != 'pull_request'
+        run: node scripts/indexnow-urls.mjs out/sitemap.xml
+
       - name: Upload artifact
         uses: actions/upload-pages-artifact@v3
         with:
@@ -163,6 +173,44 @@ jobs:
         env:
           EXPECTED_HOME_SHA256: ${{ needs.build.outputs.home-sha256 }}
         run: node scripts/check-published-home.mjs "$EXPECTED_HOME_SHA256"
+
+  # Tells IndexNow (Bing, Yandex, Naver, Seznam, Yep and the other engines
+  # that take it) which pages this deploy changed, once the published home is
+  # checked. The protocol: https://www.indexnow.org/documentation and
+  # https://www.indexnow.org/faq (read 1 Dec 2026): a key file {key}.txt at
+  # the site's root, one POST of up to 10,000 addresses to
+  # https://api.indexnow.org/indexnow, and every address counts toward the
+  # site's crawl quota, so only changed ones are sent. The key file is
+  # committed under apps/guardian-ui/public/. Master only; a pull request never
+  # pings. A refusal warns and the job never fails the deploy. Google is not
+  # on IndexNow's list of engines (https://www.indexnow.org/searchengines.json);
+  # it finds the sitemap through robots.txt and Search Console
+  # (https://developers.google.com/search/blog/2023/06/sitemaps-lastmod-ping).
+  indexnow:
+    name: Tell IndexNow what changed
+    if: (github.event_name == 'push' || github.event_name == 'workflow_dispatch') && github.ref == 'refs/heads/master' && needs.build.outputs.indexnow-urls != '' && needs.build.outputs.indexnow-urls != '[]'
+    needs: [build, deploy, published-home]
+    runs-on: ubuntu-24.04
+    continue-on-error: true
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    defaults:
+      run:
+        working-directory: apps/guardian-ui
+    steps:
+      - name: Checkout deployed source
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+      - name: Send the changed addresses
+        env:
+          INDEXNOW_URLS: ${{ needs.build.outputs.indexnow-urls }}
+        run: node scripts/indexnow-ping.mjs
 
   # PR preview comment (for pull requests)
   preview-comment:

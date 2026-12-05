@@ -821,7 +821,7 @@ const ASK_LINE = 'Ask before you watch or listen to another adult or the people 
 const STREET_LINE = 'If the camera sees a street, a shared path or a neighbour’s home, the law where you live may treat its pictures as more than a private matter. Point it at your own property where you can, put up a sign, keep pictures only as long as you need them, and give someone their picture or delete it if they ask.';
 const ICO_LINK = 'Home CCTV guidance from the ICO, the UK’s regulator';
 const PRIVATE_WINDOW_LINE = 'In a private window the browser usually deletes kept pictures when the window closes.';
-const OFF_LINE = 'Off. Each alert’s picture shows on the watch until you reload, and nothing is saved.';
+const OFF_LINE = 'Off. Nothing is saved, and an alert’s picture on the monitor shows until you reload.';
 const SELECT_LINE = 'The alert’s words stay in History after its picture is deleted.';
 const LIMIT_LINE = 'The watch keeps its newest 100 alerts. A picture is deleted with its alert.';
 const NOT_KEPT_LINE = 'This picture is not kept. It goes when you reload or close the page.';
@@ -992,7 +992,7 @@ for (const look of ['dark', 'light'] as const) {
       await expect(page.getByRole('heading', { level: 1, name: 'What is it watching?' })).toBeVisible({ timeout: 30_000 });
       await expect(keepsGroup(page)).toHaveCount(0);
       await page.getByRole('radio', { name: 'A pet', exact: true }).check();
-      await page.getByRole('button', { name: 'Open dashboard', exact: true }).click();
+      await page.getByRole('button', { name: 'Open the dashboard', exact: true }).click();
       await expect(page).toHaveURL(/\/dashboard\/?$/);
       expect((await storedPictures(page)).noticeAnswered ?? false).toBe(false);
 
@@ -3916,13 +3916,13 @@ describeInBothLooks('The privacy page and the notices, 1280 px', () => {
     await page.goto('/privacy/', { waitUntil: 'networkidle' });
     const words = (await page.locator('main').innerText()).replace(/\s+/g, ' ');
     for (const sentence of [
-      'alerts, alert pictures and Lost & Found’s sightings in its IndexedDB; People’s saved frames and your pets’ photos in both.',
+      'alerts, alert pictures, Lost & Found’s sightings and People’s pictures in its IndexedDB; People’s alerts and your pets’ photos in both.',
       'Alert pictures are not sent to that server.',
       'For each Motion and Picture change alert on the monitor page, SafeOS keeps the camera\'s picture of the moment and, where it can mark what changed, a box round it and a close-up of that box.',
       'A box over more than half of the picture has no close-up, and a Picture change over more than half of the picture has no box.',
       'A Sound alert keeps the picture with no box, and a Lost & Found alert keeps the camera\'s picture with a box round the part like your pet\'s photos.',
-      'For a dog or a cat, with the model on, that box is the one the model drew round the animal, grown a little.',
-      'They are kept in this browser\'s IndexedDB on this device; Frame, which runs safeos.sh, never receives them.',
+      'A People alert and an Animals visit keep the camera\'s picture of the moment with no box.',
+      'They are kept in this browser on this device, in its IndexedDB and the Animals page\'s in its localStorage; Frame, which runs safeos.sh, never receives them.',
       'They are deleted after the time you choose under Keep alert pictures (3 days unless you choose 1, 7 or 30 days, or until you delete them); the alert\'s words stay in History.',
       'A picture is also deleted with its alert when the alert leaves under the limits above.',
       'You can delete one picture from where it opens, and all of them with Delete all alert pictures in History, Settings, Detection and the watch\'s settings.',
@@ -3934,7 +3934,7 @@ describeInBothLooks('The privacy page and the notices, 1280 px', () => {
       'Clear all data on this device, on Settings, Data on this device, also removes recorded sounds, alert pictures and the offline cache.',
       'clears the alerts and their pictures, frames, recordings and personal settings saved in this browser',
       'If you turn on Show the picture in alert notifications, the picture shows in the notification, and on some phones on the lock screen, to anyone who can see this device.',
-      'Last updated: December 1, 2026',
+      'Last updated: November 26, 2026',
     ]) {
       expect(words, `the privacy page says: ${sentence}`).toContain(sentence);
     }

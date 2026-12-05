@@ -197,7 +197,7 @@ export default function DetectionSettingsPage() {
             <div className="flex items-center justify-between p-4 bg-slate-900/50 rounded-lg">
               <div className="flex-1 min-w-0 pr-4">
                 <div className="type-label text-white">Pixel Detection</div>
-                <div className="type-word text-slate-400">Ultra-sensitive for sleep monitoring</div>
+                <div className="type-word text-slate-400">A small change in the picture sets it off, and so can a fan, a curtain or changing light</div>
               </div>
               <button
                 role="switch"

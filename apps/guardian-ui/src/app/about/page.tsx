@@ -241,12 +241,12 @@ export default function AboutPage() {
           </p>
           <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-4">
             <TechStackItem
-              name="Next.js 14"
+              name="Next.js 15"
               description="React framework"
               logo="nextjs.svg"
             />
             <TechStackItem
-              name="React 18"
+              name="React 19"
               description="UI library"
               logo="react.svg"
             />
@@ -284,7 +284,7 @@ export default function AboutPage() {
           <div className="mt-6 p-4 bg-slate-800/30 border border-slate-700/50 rounded-xl">
             <p className="type-word text-slate-400">
               <span className="text-emerald-400 type-label">Browser-based:</span>{' '}
-              Security and Wildlife run COCO-SSD with TensorFlow.js in your browser. Nothing is
+              People and Animals run COCO-SSD with TensorFlow.js in your browser. Nothing is
               uploaded unless you connect a server you run yourself.
             </p>
           </div>
@@ -311,7 +311,7 @@ export default function AboutPage() {
                 step={2}
                 icon={<IconCpu size={16} />}
                 title="Local Processing"
-                description="Your browser compares frames for motion and pixel change and measures sound levels. In Security and Wildlife, TensorFlow.js runs COCO-SSD to find people and animals."
+                description="Your browser compares frames for motion and pixel change and measures sound levels. In People and Animals, TensorFlow.js runs COCO-SSD to draw a box around people and animals."
               />
               <ArchitectureStep
                 step={3}
@@ -493,9 +493,12 @@ export default function AboutPage() {
         </section>
 
         {/* Links */}
-        <div className="mt-12 flex justify-center">
-          <Link href="/tutorials/" className="link-row">
+        <div className="mt-12 flex flex-wrap justify-center gap-x-8 gap-y-2">
+          <Link href="/guides/" className="link-row">
             Guides
+          </Link>
+          <Link href="/contact/" className="link-row">
+            Contact the team
           </Link>
         </div>
       </main>

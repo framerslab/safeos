@@ -6,6 +6,12 @@
 
 import { MetadataRoute } from 'next';
 
+// A static export builds this file once. On Next.js 15 a route handler, as this
+// file is, is built static only when it says so, and with output 'export' the
+// build stops without it
+// (https://nextjs.org/docs/app/guides/upgrading/version-15#route-handlers-1).
+export const dynamic = 'force-static';
+
 export default function robots(): MetadataRoute.Robots {
   const baseUrl = (process.env.NEXT_PUBLIC_SITE_URL || 'https://safeos.sh').replace(/\/+$/, '');
 

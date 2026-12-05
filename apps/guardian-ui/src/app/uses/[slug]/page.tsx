@@ -3,10 +3,13 @@
  *
  * One page for each use in the uses registry (lib/uses), built when the site
  * is built: what SafeOS does for that person and where the alert sounds,
- * with its main limit beside it; the app's own screen at work (a recorded run,
- * or a capture of the page); how to set it up; what it cannot do; that use's
- * questions; links to read more; and the use's way into setup. The words are
- * lib/use-words'; the pages are in the home page's look.
+ * first under the h1, with its main limit under it; the app's own screen at
+ * work (a recorded run, or a capture of the page); how to set it up, under a
+ * heading in the words people search; what it cannot do; that use's
+ * questions; links to read more; and the use's start call, which opens the dashboard with its way, with How
+ * it works beside it on one row at its top and in its closing band. A shared link
+ * shows the use's own card. The words are lib/use-words'; the pages are in
+ * the home page's look.
  *
  * @module app/uses/[slug]/page
  */
@@ -29,8 +32,12 @@ import recording from '../../../../public/home/runs/runs.json';
 
 const RECORD = recording as unknown as HomeRunManifest;
 
+/**
+ * The route's params. Next.js 15 hands a page and its generateMetadata the
+ * params as a Promise (https://nextjs.org/docs/app/guides/upgrading/version-15#params--searchparams).
+ */
 interface Params {
-  params: { slug: string };
+  params: Promise<{ slug: string }>;
 }
 
 export const dynamicParams = false;
@@ -39,15 +46,20 @@ export function generateStaticParams() {
   return USES.map(({ slug }) => ({ slug }));
 }
 
-export function generateMetadata({ params }: Params): Metadata {
-  const use = findUse(params.slug);
+export async function generateMetadata({ params }: Params): Promise<Metadata> {
+  const use = findUse((await params).slug);
   if (!use) return {};
   const words = USE_WORDS[use.slug];
-  return pageMetadata({ title: words.title, description: words.description, path: use.path });
+  return pageMetadata({
+    title: words.title,
+    description: words.description,
+    path: use.path,
+    image: { url: words.socialCard.src, alt: words.socialCard.alt },
+  });
 }
 
-export default function UsePage({ params }: Params) {
-  const use = findUse(params.slug);
+export default async function UsePage({ params }: Params) {
+  const use = findUse((await params).slug);
   if (!use) notFound();
   const words = USE_WORDS[use.slug];
   const run = use.run ? RECORD.runs.find(({ id }) => id === use.run) : undefined;
@@ -76,7 +88,10 @@ export default function UsePage({ params }: Params) {
           <h1 id="use-title" className={`home-headline ${styles.h1}`}>
             {words.h1}
           </h1>
-          {words.limitFirst && limit}
+          <p className={`home-p ${styles.lead}`}>
+            <Say words={words.lead} />
+          </p>
+          {limit}
           <div className={styles.picture} data-wide={(run && wide) || (!run && words.still) ? true : undefined}>
             {run ? (
               <UseRun run={run} wide={wide} />
@@ -94,12 +109,11 @@ export default function UsePage({ params }: Params) {
               )
             )}
           </div>
-          <p className={`home-p ${styles.lead}`}>
-            <Say words={words.lead} />
-          </p>
-          {!words.limitFirst && limit}
-          <div className={styles.key}>
+          <div className={`key-pair ${styles.key}`}>
             <UseStartLink use={use} className="key key--solid key--start" arrow />
+            <Link href="/how-it-works/" className="key key--outline key-pair__second">
+              How it works
+            </Link>
           </div>
         </div>
       </section>
@@ -112,7 +126,7 @@ export default function UsePage({ params }: Params) {
         <div className={`home-wrap ${styles.howGrid}`}>
           <div className={styles.steps}>
             <h2 id="how-title" className="home-h2">
-              How to set it up
+              {words.stepsTitle}
             </h2>
             <ol className="home-steps" role="list">
               {words.steps.map((step, index) => (
@@ -190,11 +204,16 @@ export default function UsePage({ params }: Params) {
               <li key={link.href}>
                 {link.href.startsWith('/') ? (
                   <Link className="link-row" href={link.href}>
-                    {link.text}
+                    {/* One span, so the flex row keeps the spaces around a kept name. */}
+                    <span>
+                      <Named text={link.text} />
+                    </span>
                   </Link>
                 ) : (
                   <a className="link-row" href={link.href}>
-                    {link.text}
+                    <span>
+                      <Named text={link.text} />
+                    </span>
                   </a>
                 )}
               </li>
@@ -213,7 +232,12 @@ export default function UsePage({ params }: Params) {
               <Say words={CLOSING_LINE} />
             </p>
           </div>
-          <UseStartLink use={use} className="key key--solid key--start" arrow />
+          <div className="key-pair">
+            <UseStartLink use={use} className="key key--solid key--start" arrow />
+            <Link href="/how-it-works/" className="key key--outline key-pair__second">
+              How it works
+            </Link>
+          </div>
         </div>
       </section>
     </main>

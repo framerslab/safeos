@@ -2,8 +2,8 @@
  * Integrations Help Index
  *
  * Lists every optional integration with a one-line description and a link
- * to its dedicated setup guide. The PWA itself requires zero integrations
- * — everything here is opt-in and runs through the optional API server.
+ * to its dedicated setup guide. Each one belongs to the optional server a
+ * person runs; the web app on safeos.sh needs none of them.
  *
  * @module app/help/integrations/page
  */
@@ -24,7 +24,7 @@ import {
 export const metadata: Metadata = pageMetadata({
   title: 'Integrations',
   description:
-    'Setup guides for Resend email, Twilio SMS, Telegram, browser push, and Ollama in SafeOS Guardian.',
+    'Setup guides for the optional SafeOS server: Resend email, Twilio SMS, Telegram and push for its alerts, and Ollama for its frame descriptions.',
   path: '/help/integrations/',
 });
 
@@ -61,14 +61,14 @@ const INTEGRATIONS: Integration[] = [
   {
     href: '/help/integrations/push',
     title: 'Browser push (VAPID)',
-    one_liner: 'OS-level notifications even when SafeOS is closed. Self-host with VAPID keys.',
+    one_liner: 'Push sent by your server, with VAPID keys, to a browser that subscribes through its API. The web app makes no push subscription.',
     icon: <IconBell size={20} />,
     status: 'free',
   },
   {
     href: '/help/integrations/ollama',
     title: 'Ollama local LLM',
-    one_liner: 'Run a local vision model (moondream, llava) for richer scene reasoning. Free, runs on your hardware.',
+    one_liner: 'Local vision models (Moondream, llava:7b) that describe the frames a client streams to your server. Free, on your own hardware.',
     icon: <IconCpu size={20} />,
     status: 'free',
   },
@@ -97,10 +97,11 @@ export default function IntegrationsIndexPage() {
         <header className="mb-8">
           <h1 className="type-headline text-white mb-2">Integrations</h1>
           <p className="type-body text-slate-300">
-            SafeOS Guardian runs offline by default. Every integration on this page is{' '}
-            <strong className="text-emerald-300">optional</strong> and adds either better delivery
-            (SMS, email, Telegram) or smarter scene understanding (Ollama). Browser push is the only
-            channel that works without a monitoring server.
+            Every integration on this page is{' '}
+            <strong className="text-emerald-300">optional</strong> and belongs to a server you run
+            yourself with Docker. The server has its own channels, email, SMS, Telegram and push, for
+            the alerts its analysis raises, and Ollama for that analysis. The web app on safeos.sh
+            needs none of them: its alerts come from the open page.
           </p>
         </header>
 
@@ -157,12 +158,12 @@ export default function IntegrationsIndexPage() {
 
         <div className="mt-8 p-4 bg-slate-800/30 border border-slate-700/40 rounded-xl type-body text-slate-300">
           <p>
-            Most of what SafeOS Guardian does — object detection, audio analysis, lost &amp; found
-            matching — runs in your browser with no integration at all. See the{' '}
-            <Link href="/" className="text-emerald-300 underline-offset-2 hover:underline">
-              landing page
+            The motion and sound checks, Lost and Found&apos;s comparison and, on People and
+            Animals, the object-detection model run in your browser with no integration at all.{' '}
+            <Link href="/how-it-works/" className="text-emerald-300 underline-offset-2 hover:underline">
+              How it works
             </Link>{' '}
-            for the on-device pipeline overview.
+            shows each step.
           </p>
         </div>
       </div>

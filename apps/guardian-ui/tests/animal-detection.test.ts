@@ -29,9 +29,8 @@ import {
   getAnimalDetector,
   resetAnimalDetector,
   getAnimalInfo,
-  getDangerColor,
-  getDangerLabel,
   getSizeIcon,
+  kindsOfSize,
   createAnimalAnnouncement,
   sortByDanger,
   filterBySize,
@@ -169,29 +168,15 @@ describe('Animal Classification', () => {
   });
 });
 
-describe('Danger Level Functions', () => {
-  describe('getDangerColor', () => {
-    it('should return correct colors', () => {
-      expect(getDangerColor('extreme')).toBe('#ff0000');
-      expect(getDangerColor('high')).toBe('#ff6600');
-      expect(getDangerColor('medium')).toBe('#ffcc00');
-      expect(getDangerColor('low')).toBe('#00cc00');
-      expect(getDangerColor('none')).toBe('#888888');
-    });
-  });
-
-  describe('getDangerLabel', () => {
-    it('should return correct labels', () => {
-      expect(getDangerLabel('extreme')).toBe('EXTREME DANGER');
-      expect(getDangerLabel('high')).toBe('High Risk');
-      expect(getDangerLabel('medium')).toBe('Caution');
-      expect(getDangerLabel('low')).toBe('Low Risk');
-      expect(getDangerLabel('none')).toBe('Safe');
-    });
-  });
-});
-
 describe('Size Functions', () => {
+  describe('kindsOfSize', () => {
+    it('names only the kinds the model knows, by size, in the model\'s order', () => {
+      expect(kindsOfSize('small')).toEqual(['Cat', 'Bird']);
+      expect(kindsOfSize('medium')).toEqual(['Dog', 'Sheep']);
+      expect(kindsOfSize('large')).toEqual(['Horse', 'Cow', 'Elephant', 'Bear', 'Zebra', 'Giraffe']);
+    });
+  });
+
   describe('getSizeIcon', () => {
     it('should return the size as a word', () => {
       expect(getSizeIcon('large')).toBe('large');
@@ -203,7 +188,7 @@ describe('Size Functions', () => {
 
 describe('Announcement Functions', () => {
   describe('createAnimalAnnouncement', () => {
-    it('should create urgent announcement for dangerous animals', () => {
+    it('says a bear as it says a cat: the animal and the time, with no warning', () => {
       const detection: AnimalDetection = {
         id: '1',
         type: 'bear',
@@ -216,8 +201,8 @@ describe('Announcement Functions', () => {
       };
 
       const announcement = createAnimalAnnouncement(detection);
-      expect(announcement).toContain('Warning');
-      expect(announcement).toContain(`Bear in view at ${timeWords(detection.timestamp)}`);
+      expect(announcement).toBe(`Bear in view at ${timeWords(detection.timestamp)}.`);
+      expect(announcement).not.toMatch(/warning|caution/i);
       expect(announcement).not.toMatch(barredWording);
     });
 

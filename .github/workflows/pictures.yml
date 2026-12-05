@@ -23,8 +23,8 @@
 # walks setup's two steps on the pull request's own build
 # (scripts/setup-checks.mjs runs the setup walks of scripts/app-checks.mjs).
 #
-# Opening or updating a pull request captures both versions automatically so changed screens
-# have before and after pictures. Workflow dispatch remains available for other refs.
+# Pull requests labeled pictures capture both versions for comparison. Weekly
+# runs capture master, and workflow dispatch can capture another ref.
 #
 # A third job, "Capture the home page pictures", makes the pictures the home
 # page itself shows. It builds the same commit, feeds Chromium's fake camera
@@ -36,6 +36,10 @@
 # shared-link card and provenance.json. They are uploaded as the run's
 # "home-pictures" artifact and committed under apps/guardian-ui/public/ from
 # there; a pull request that changes what the monitor draws commits them again.
+#
+# A fourth job, "Crop the use pages' cards", crops each use page's shared-link
+# card, and /uses/'s card of the three side by side, from committed pictures (scripts/use-cards.mjs) into the "use-cards"
+# artifact, committed under apps/guardian-ui/public/uses/ from there.
 #
 # The demos the home page plays (Lost and Found and Watching, under
 # apps/guardian-ui/public/home/runs/) are recorded once and committed. The job
@@ -66,6 +70,8 @@ on:
   pull_request:
     types: [opened, labeled, synchronize, reopened]
     branches: [master]
+  schedule:
+    - cron: '41 8 * * 1'
 
 permissions:
   contents: read
@@ -75,7 +81,7 @@ concurrency:
   cancel-in-progress: true
 
 env:
-  DEFAULT_ROUTES: / /how-it-works/ /uses/ /uses/baby-nap/ /uses/pet-out/ /uses/elderly-parent/ /uses/lost-pet/ /uses/wildlife/ /monitor/ /setup/ /dashboard/ /history/ /settings/ /settings/data/ /settings/sounds/ /settings/notifications/ /settings/models/ /nap/ /admin/ /privacy/ /faq/ /help/ /help/integrations/telegram/ /security/ /wildlife/ /export/ /about/ /blog/ /blog/how-safeos-guardian-works/ /blog/object-detection-in-the-browser/ /blog/webcam-motion-detection-javascript/ /blog/image-similarity-by-colour-and-edges/ /blog/how-a-pwa-works-offline/ /blog/self-hosted-camera-ai-ollama/ /blog/playwright-fake-camera-ci/ /tutorials/ /tutorial/ /donate/ /terms/ /lost-found/ /lost-found/gallery/ /404.html
+  DEFAULT_ROUTES: / /how-it-works/ /uses/ /uses/baby-nap/ /uses/pet-out/ /uses/elderly-parent/ /uses/lost-pet/ /uses/feeding-station/ /uses/wildlife/ /guides/ /guides/low-cost-phone/ /contact/ /monitor/ /setup/ /dashboard/ /history/ /settings/ /settings/data/ /settings/sounds/ /settings/notifications/ /settings/models/ /nap/ /admin/ /privacy/ /faq/ /help/ /help/integrations/telegram/ /security/ /wildlife/ /export/ /about/ /blog/ /blog/how-safeos-guardian-works/ /blog/object-detection-in-the-browser/ /blog/webcam-motion-detection-javascript/ /blog/image-similarity-by-colour-and-edges/ /blog/how-a-pwa-works-offline/ /blog/self-hosted-camera-ai-ollama/ /blog/playwright-fake-camera-ci/ /tutorials/ /tutorial/ /donate/ /terms/ /lost-found/ /lost-found/gallery/ /404.html
 
 jobs:
   # Every job runs on ubuntu-24.04: ubuntu-latest moved to Ubuntu 26.04, where the
@@ -83,7 +89,7 @@ jobs:
   pictures:
     name: ${{ matrix.version == 'before' && 'Capture before pictures' || 'Capture pictures' }}
     # A manual run that records the demos does nothing else.
-    if: ${{ !inputs.record }}
+    if: ${{ !inputs.record && (github.event_name != 'pull_request' || contains(github.event.pull_request.labels.*.name, 'pictures')) }}
     strategy:
       fail-fast: false
       matrix:
@@ -112,6 +118,7 @@ jobs:
           git show "$CAPTURE_REF:apps/guardian-ui/scripts/base-routes.mjs" > scripts/base-routes.mjs
           git show "$CAPTURE_REF:apps/guardian-ui/scripts/capture-monitoring-changes.mjs" > scripts/capture-monitoring-changes.mjs
           git show "$CAPTURE_REF:apps/guardian-ui/scripts/watch-page-captures.mjs" > scripts/watch-page-captures.mjs
+          git show "$CAPTURE_REF:apps/guardian-ui/scripts/painted-runs.mjs" > scripts/painted-runs.mjs
 
       - name: Setup Node.js
         uses: actions/setup-node@v4
@@ -273,6 +280,7 @@ jobs:
             ${{ runner.temp }}/pictures/wildlife-sighting-*.png
             ${{ runner.temp }}/pictures/wildlife-kept-*.png
             ${{ runner.temp }}/pictures/wildlife-notification-*.png
+            ${{ runner.temp }}/pictures/wildlife-visit-*.png
             ${{ runner.temp }}/pictures/wildlife-caution-*.png
             ${{ runner.temp }}/pictures/*-keys-320-light.png
             ${{ runner.temp }}/pictures/site-header-1024-*.png
@@ -283,7 +291,7 @@ jobs:
   setup-walks:
     name: Walk setup
     # A manual run that records the demos does nothing else.
-    if: ${{ !inputs.record }}
+    if: ${{ !inputs.record && (github.event_name != 'pull_request' || contains(github.event.pull_request.labels.*.name, 'pictures')) }}
     runs-on: ubuntu-24.04
     # Setup's two steps, walked on the pull request's own build in a job of
     # their own, so the capture of the other pages keeps inside its time.
@@ -346,7 +354,7 @@ jobs:
   home-captures:
     name: Capture the home page pictures
     # A manual run that records the demos does nothing else.
-    if: ${{ !inputs.record }}
+    if: ${{ !inputs.record && (github.event_name != 'pull_request' || contains(github.event.pull_request.labels.*.name, 'pictures')) }}
     runs-on: ubuntu-24.04
     # The home captures, the alert pictures in each state, width and look, then the probe.
     timeout-minutes: 45
@@ -490,6 +498,51 @@ jobs:
           if-no-files-found: error
           retention-days: 14
 
+  # Each use page's shared-link card: a 1200 by 630 JPEG crop, with no words
+  # in it, of the camera picture in its run's committed poster or the Wildlife
+  # capture, and /uses/'s card of the three side by side
+  # (scripts/use-cards.mjs). It records nothing: it crops committed
+  # files. The "use-cards" artifact is committed under
+  # apps/guardian-ui/public/uses/.
+  use-cards:
+    name: Crop the use pages' cards
+    if: ${{ !inputs.record && (github.event_name != 'pull_request' || contains(github.event.pull_request.labels.*.name, 'pictures')) }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    defaults:
+      run:
+        working-directory: apps/guardian-ui
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event_name == 'pull_request' && github.event.pull_request.head.sha || (github.event_name == 'workflow_dispatch' && inputs.ref || '') }}
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+          cache: 'npm'
+          cache-dependency-path: apps/guardian-ui/package-lock.json
+
+      - name: Install dependencies and Chromium
+        run: |
+          npm ci
+          npx playwright install chromium
+
+      - name: Crop the cards
+        run: node scripts/use-cards.mjs "$RUNNER_TEMP/use-cards"
+
+      - name: Upload the cards
+        uses: actions/upload-artifact@v4
+        with:
+          name: use-cards
+          path: ${{ runner.temp }}/use-cards
+          if-no-files-found: error
+          retention-days: 14
+
   # The demos are recorded once, by hand, and committed. This job runs only on
   # a manual run with record set to true; a pull request or a push never
   # records them. See docs/DEVELOPMENT.md, "Recordings on the home page".
@@ -580,7 +633,7 @@ jobs:
   check-home-runs:
     name: Check the committed home runs
     # A manual run that records the demos does nothing else.
-    if: ${{ !inputs.record }}
+    if: ${{ !inputs.record && (github.event_name != 'pull_request' || contains(github.event.pull_request.labels.*.name, 'pictures')) }}
     runs-on: ubuntu-24.04
     permissions:
       contents: read

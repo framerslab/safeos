@@ -17,6 +17,8 @@ import { Code, Out } from '@/app/how-it-works/code';
 import { D3A, D3B, Flow } from '@/app/how-it-works/diagrams';
 import { N } from '@/app/how-it-works/numbers';
 import { DEFAULT_SIZE_TOLERANCE, FULL_EDGE_STRENGTH } from '@/lib/visual-fingerprint';
+import { USE_PAGE } from '@/lib/uses';
+import { LOST_FOUND_RUN_ENDS_MS } from '@/lib/watch-numbers';
 import { Excerpt, type PostEntry } from './parts';
 
 const SLUG = 'image-similarity-by-colour-and-edges';
@@ -32,7 +34,7 @@ const MS = (ms: number) => `${ms} ms`;
 export const post: PostEntry = {
   slug: SLUG,
   title: TITLE,
-  description: `How SafeOS’s Lost and Found compares a camera picture with a pet’s photos with no trained model: a colour histogram, k-means main colours, an ${N.edgeGrid} by ${N.edgeGrid} edge grid and a size share.`,
+  description: `How Lost and Found compares a camera picture with a pet’s photos, with no trained model: a colour histogram, k-means main colours, an ${N.edgeGrid} by ${N.edgeGrid} edge grid and size.`,
   date: 'November 28, 2026',
   author: 'Frame.dev Team',
   readTime: '10 min read',
@@ -43,7 +45,8 @@ export const post: PostEntry = {
         SafeOS’s Lost and Found compares what the camera sees with photos of a lost pet, in the browser and
         with no trained model. This post takes that image similarity apart: what each photo becomes, the four
         parts of the summary, how several photos combine, how a camera picture is cut into regions and
-        scored, and what the score cannot tell apart. Each part is a few loops over pixels.
+        scored, and what the score cannot tell apart. Each part is a few loops over pixels. To use it at home,{' '}
+        <Link href={USE_PAGE.lostPet}>watch the door for a lost cat or dog</Link> with an old phone.
       </p>
 
       <p>
@@ -406,12 +409,11 @@ const percentSimilarity = 1 - Math.abs(bucket1.percentage - bucket2.percentage) 
 
       <h2>What a possible sighting keeps</h2>
 
-      <p>A comparison at or over the line starts a run of alerts:</p>
-
-      <Excerpt file="~/src/app/monitor/page.tsx" from={270} to={273}>{`// A sighting's run: a check at or over the alert line starts it, it alerts
-// again after the Cooldown Period while such checks go on, and it ends after
-// 30 seconds with none. One entry a run.
-const sightingEventRef = useRef<DetectorEvent>(newDetectorEvent());`}</Excerpt>
+      <p>
+        The first check at or over the alert line raises a possible sighting. Later alerts after the Cooldown
+        Period update the same entry until the watch sees {LOST_FOUND_RUN_ENDS_MS / 1000} seconds of checks below the
+        alert line. If checking pauses, the watch starts timing that quiet window again when checks resume.
+      </p>
 
       <p>
         Each of the run’s alerts asks the question “Could this be” and the pet’s name, keeps the camera’s

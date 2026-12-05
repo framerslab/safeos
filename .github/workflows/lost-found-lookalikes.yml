@@ -8,19 +8,9 @@
 # (apps/guardian-ui/scripts/lost-found-lookalikes.mjs). Stills cross the frame,
 # since the watch compares only the parts of the picture that moved. Each
 # clip is watched once with photo 1 alone (set B) and once with the three
-# photos (set A). Each device has agreed to the detection model's download,
-# and the kitten is saved as a cat, so the watch reads the model's boxes. The
-# numbers go to the job summary and the lost-found-lookalikes artifact; no
-# picture of a clip is kept. The clips, their sources and licences are in
-# apps/guardian-ui/e2e/fixtures/lookalikes/.
-#
-# A second job, "Pictures of Lost and Found by kind", saves setup's first
-# step and the card of a possible sighting of the kitten from the sample
-# clip, at 390 and 1280 px in both looks, with the model agreed to
-# (apps/guardian-ui/scripts/lost-found-kind-pictures.mjs). On a pull request
-# it runs on the pull request's build and on its base's, with the pull
-# request's script on both; the pictures are the lost-found-kind-pictures
-# artifacts. It records no video.
+# photos (set A). The numbers go to the job summary and the
+# lost-found-lookalikes artifact; no picture is kept. The clips, their sources
+# and licences are in apps/guardian-ui/e2e/fixtures/lookalikes/.
 #
 # It runs only when a file of Lost and Found's comparison, of how its alerts
 # are kept, or of this job changes, on a pull request and on master, and by
@@ -45,8 +35,6 @@ on:
     branches: [master]
     paths:
       - apps/guardian-ui/src/lib/subject-matcher.ts
-      - apps/guardian-ui/src/lib/lost-found-frame-guide.ts
-      - apps/guardian-ui/src/lib/lost-found-photo.ts
       - apps/guardian-ui/src/lib/visual-fingerprint.ts
       - apps/guardian-ui/src/lib/pet-photo-limits.ts
       - apps/guardian-ui/src/lib/detection-model.ts
@@ -58,7 +46,6 @@ on:
       - apps/guardian-ui/src/lib/client-db.ts
       - apps/guardian-ui/src/stores/monitoring-store.ts
       - apps/guardian-ui/scripts/lost-found-lookalikes*.mjs
-      - apps/guardian-ui/scripts/lost-found-kind-pictures.mjs
       - apps/guardian-ui/scripts/lost-found-walk.mjs
       - apps/guardian-ui/scripts/home-capture-settings.json
       - apps/guardian-ui/scripts/lost-found-verdict.mjs
@@ -70,8 +57,6 @@ on:
     branches: [master]
     paths:
       - apps/guardian-ui/src/lib/subject-matcher.ts
-      - apps/guardian-ui/src/lib/lost-found-frame-guide.ts
-      - apps/guardian-ui/src/lib/lost-found-photo.ts
       - apps/guardian-ui/src/lib/visual-fingerprint.ts
       - apps/guardian-ui/src/lib/pet-photo-limits.ts
       - apps/guardian-ui/src/lib/detection-model.ts
@@ -83,7 +68,6 @@ on:
       - apps/guardian-ui/src/lib/client-db.ts
       - apps/guardian-ui/src/stores/monitoring-store.ts
       - apps/guardian-ui/scripts/lost-found-lookalikes*.mjs
-      - apps/guardian-ui/scripts/lost-found-kind-pictures.mjs
       - apps/guardian-ui/scripts/lost-found-walk.mjs
       - apps/guardian-ui/scripts/home-capture-settings.json
       - apps/guardian-ui/scripts/lost-found-verdict.mjs
@@ -108,9 +92,8 @@ jobs:
     name: Compare Lost and Found with look-alikes
     runs-on: ubuntu-24.04
     # Seven clips, each watched 85 s with each of two sets of photos: about
-    # 22 minutes of watching after the build, and for each watch the model's
-    # download and start on the processor.
-    timeout-minutes: 90
+    # 22 minutes of watching after the build.
+    timeout-minutes: 45
     defaults:
       run:
         working-directory: apps/guardian-ui
@@ -186,81 +169,4 @@ jobs:
           name: lost-found-lookalikes
           path: ${{ runner.temp }}/lost-found-lookalikes
           if-no-files-found: error
-          retention-days: 30
-
-  pictures:
-    name: Pictures of Lost and Found by kind (${{ matrix.version }})
-    strategy:
-      fail-fast: false
-      matrix:
-        version: ${{ fromJSON(github.event_name == 'pull_request' && '["after","before"]' || '["after"]') }}
-    runs-on: ubuntu-24.04
-    # Four walks, each with the model's download and a watch until the first possible sighting.
-    timeout-minutes: 45
-    defaults:
-      run:
-        working-directory: apps/guardian-ui
-    steps:
-      - name: Checkout
-        uses: actions/checkout@v4
-        with:
-          ref: ${{ matrix.version == 'before' && github.event.pull_request.base.sha || (github.event_name == 'pull_request' && github.event.pull_request.head.sha || (github.event_name == 'workflow_dispatch' && inputs.ref || '')) }}
-          persist-credentials: false
-
-      # Both versions are walked by the pull request's own script.
-      - name: Use the pull request's picture script
-        if: github.event_name == 'pull_request'
-        env:
-          CAPTURE_REF: ${{ github.event.pull_request.head.sha }}
-        run: |
-          git fetch --depth=1 origin "$CAPTURE_REF"
-          git show "$CAPTURE_REF:apps/guardian-ui/scripts/lost-found-kind-pictures.mjs" > scripts/lost-found-kind-pictures.mjs
-
-      - name: Setup Node.js
-        uses: actions/setup-node@v4
-        with:
-          node-version: '20'
-          cache: 'npm'
-          cache-dependency-path: apps/guardian-ui/package-lock.json
-
-      - name: Install dependencies
-        run: npm ci
-
-      - name: Build static site
-        run: npm run build
-        env:
-          NEXT_PUBLIC_STATIC_MODE: 'true'
-          NEXT_PUBLIC_API_URL: ''
-          NEXT_PUBLIC_WS_URL: ''
-
-      - name: Install Chromium for Playwright
-        run: npx playwright install chromium
-
-      - name: Install ffmpeg
-        run: command -v ffmpeg || (sudo apt-get update || true; sudo apt-get install -y --no-install-recommends ffmpeg)
-
-      - name: Make the fake camera's files from the sample clip
-        run: |
-          ffmpeg -nostdin -v error -y -i public/home/sample-clip.mp4 -an -pix_fmt yuv420p "$RUNNER_TEMP/sample-clip.y4m"
-          ffmpeg -nostdin -v error -y -i public/home/sample-clip.mp4 -vn -ac 1 -ar 48000 -c:a pcm_s16le "$RUNNER_TEMP/sample-clip.wav"
-
-      - name: Serve the site and save the pictures
-        env:
-          CAPTURE_RUN: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
-        run: |
-          export CAPTURE_COMMIT="$(git rev-parse HEAD)"
-          python3 -m http.server 4173 --bind 127.0.0.1 --directory out >/tmp/http.log 2>&1 &
-          for i in $(seq 1 30); do
-            curl -sf http://127.0.0.1:4173/ >/dev/null && break
-            sleep 1
-          done
-          node scripts/lost-found-kind-pictures.mjs http://127.0.0.1:4173 "$RUNNER_TEMP/lost-found-kind-pictures" "$RUNNER_TEMP/sample-clip.y4m" "$RUNNER_TEMP/sample-clip.wav"
-
-      - name: Upload the pictures
-        if: ${{ !cancelled() }}
-        uses: actions/upload-artifact@v4
-        with:
-          name: lost-found-kind-pictures-${{ matrix.version }}
-          path: ${{ runner.temp }}/lost-found-kind-pictures
-          if-no-files-found: warn
           retention-days: 30

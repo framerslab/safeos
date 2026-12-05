@@ -31,7 +31,7 @@ const PAGES: [string, string, string, Metadata][] = [
   ['/monitor/', 'Motion and sound', 'Alerts on movement or sound.', monitorMetadata],
   ['/lost-found/', 'Lost and Found', 'Watches for your pet’s colours.', lostFoundMetadata],
   ['/security/', 'People', 'Alerts when someone is in view.', securityMetadata],
-  ['/wildlife/', 'Wildlife', 'Alerts when an animal is in view.', wildlifeMetadata],
+  ['/wildlife/', 'Animals', 'Names 10 kinds of animal.', wildlifeMetadata],
   ['/history/', 'History', 'Motion and sound alerts that run in your browser.', historyMetadata],
   ['/settings/', 'Settings', 'Motion and sound alerts that run in your browser.', settingsMetadata],
   [
@@ -40,7 +40,7 @@ const PAGES: [string, string, string, Metadata][] = [
     'Set up SafeOS on this device in two steps: turn on the camera, then say what it is watching.',
     setupMetadata,
   ],
-  ['/nap/', 'Nap Mode', 'A watch while you rest, with a reminder when your planned time is up.', napMetadata],
+  ['/nap/', 'Nap Mode', 'A nap watch on this device, with a reminder when the planned time is up.', napMetadata],
 ];
 
 const WAY_PAGES: Record<WayId, Metadata> = {

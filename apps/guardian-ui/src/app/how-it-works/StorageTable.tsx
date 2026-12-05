@@ -31,19 +31,19 @@ const ROWS: Kept[] = [
     howLong: 'Kept through app updates',
   },
   {
-    what: 'Alerts and their pictures, Lost and Found’s sightings',
+    what: 'Alerts and their pictures, Lost and Found’s sightings, People’s pictures',
     where: `IndexedDB, the database ${N.dbName}`,
     howLong: `Pictures ${N.keepDays} days unless you choose ${listOf(N.keepChoices, 'or')} days or to keep them`,
   },
   {
-    what: 'People’s saved pictures; your pets and their photos',
+    what: 'People’s alerts; your pets and their photos',
     where: 'IndexedDB and localStorage',
-    howLong: `People keeps ${N.maxPeoplePictures} pictures; pets until you remove them`,
+    howLong: `People keeps ${N.maxPeoplePictures} alerts; pets until you remove them`,
   },
   {
-    what: 'Your settings, Wildlife’s sightings with their pictures, your yes to the model download',
+    what: 'Your settings, the Animals page’s visits with their pictures, your yes to the model download',
     where: 'localStorage',
-    howLong: `Wildlife keeps ${N.maxWildlife} sightings; the rest until you change them`,
+    howLong: `The Animals page keeps ${N.maxWildlife} visits, their pictures as long as alert pictures; the rest until you change them`,
   },
   {
     what: 'An alert sound you added',

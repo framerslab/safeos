@@ -35,15 +35,15 @@ export const CONNECTIONS: Connection[] = [
   },
   {
     name: 'The detection model',
-    when: 'Only after you agree to it, on People, Wildlife, Lost & Found’s setup or Settings, Models; again if the browser’s storage is cleared.',
+    when: 'Only after you agree to it, on People, Animals or Settings, Models; again if the browser’s storage is cleared.',
     sees: 'Google’s storage (storage.googleapis.com) sees your IP address when the browser downloads the model.',
-    stop: 'Do not agree to the download. Motion and sound need no model, and Lost & Found compares without it, people included.',
+    stop: 'Do not agree to the download. Motion and sound, and Lost & Found, need no model.',
   },
   {
     name: 'A spoken alert',
-    when: 'Only after you choose an online voice under Spoken alert voice, on Settings, Alert sounds; then each time People, Wildlife or Lost & Found speaks an alert with it.',
-    sees: 'People, Wildlife and Lost & Found speak their alerts with a voice on this device. An online voice is a service run by the browser’s maker, which receives the words to speak. Alert sounds names each online voice with “(online)”.',
-    stop: 'Choose Use a voice on this device under Spoken alert voice. To stop spoken alerts as well: on People, turn off Voice Warnings; on Wildlife, choose Sound or Silent under Alert Mode; on Lost & Found, turn off Speak alert message under Image Flash Overlay.',
+    when: 'Only after you choose an online voice under Spoken alert voice, on Settings, Alert sounds; then each time People, Animals or Lost & Found speaks an alert with it.',
+    sees: 'People, Animals and Lost & Found speak their alerts with a voice on this device. An online voice is a service run by the browser’s maker, which receives the words to speak. Alert sounds names each online voice with “(online)”.',
+    stop: 'Choose Use a voice on this device under Spoken alert voice. To stop spoken alerts as well: on People, turn off Voice Warnings; on Animals, choose Sound or Silent under Alert Mode; on Lost & Found, turn off Speak alert message under Image Flash Overlay.',
   },
   {
     name: 'A server you connect',
