@@ -271,6 +271,10 @@ it('offers ten kinds with named switches and keeps visits for kinds that are sil
   await startMonitoring();
   await seconds(2);
   expect(screen.getByRole('article', { name: /^Cat,/ })).toBeTruthy();
+  fireEvent.click(screen.getByRole('button', { name: 'Mark all as seen' }));
+  expect(screen.queryByRole('article', { name: /^Cat,/ })).toBeNull();
+  fireEvent.click(screen.getByRole('button', { name: 'Seen (1)' }));
+  expect(screen.getByRole('article', { name: /^Cat,/ })).toBeTruthy();
   expect(notifications()).toHaveLength(0);
 });
 

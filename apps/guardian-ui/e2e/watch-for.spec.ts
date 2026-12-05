@@ -875,6 +875,15 @@ for (const look of ['light', 'dark'] as const) {
       await expect(page.getByRole('button', { name: 'Not now', exact: true })).toBeVisible();
       await page.screenshot({ path: testInfo.outputPath(`one-watch-model-${width}-${look}.png`), fullPage: true });
 
+      const changeKinds = page.getByRole('button', { name: 'Change', exact: true });
+      await changeKinds.press('Space');
+      const kinds = page.getByRole('group', { name: 'Kinds that sound an alert' });
+      await expect(kinds.getByRole('button', { name: 'All on', exact: true })).toBeFocused();
+      await expect(kinds.getByRole('switch')).toHaveCount(11);
+      await page.screenshot({ path: testInfo.outputPath(`one-watch-kinds-${width}-${look}.png`), fullPage: true });
+      await page.getByRole('button', { name: 'Close', exact: true }).press('Space');
+      await expect(changeKinds).toBeFocused();
+
       await motion.click();
       const grow = page.getByRole('switch', { name: 'Grow louder until seen' });
       await expect(grow).toBeChecked();

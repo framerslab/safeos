@@ -26,7 +26,7 @@ import { ProblemMark } from './dashboard/Drawn';
 import { Num } from './visitor/Num';
 import { BellGlyph } from './watch/Glyphs';
 import { AnimalVisitCard } from './watch/AnimalVisitCard';
-import { useAnimalAlertStore, type DetectionHistoryEntry } from '../stores/animal-alert-store';
+import { animalVisitsReadFailed, useAnimalAlertStore, type DetectionHistoryEntry } from '../stores/animal-alert-store';
 import { MAX_WILDLIFE_SIGHTINGS } from '../lib/storage-limits';
 import Link from 'next/link';
 import {
@@ -288,11 +288,12 @@ export function AlertPanel({ alerts: propAlerts, onAcknowledge, showMute = true,
   const counts = new Map<string, number>();
   for (const visit of visits ?? []) counts.set(visit.displayName, 1 + (counts.get(visit.displayName) ?? 0));
   const filter = visits && visits.length >= 10 && kindFilter && counts.has(kindFilter) ? kindFilter : null;
-  const entries = [
-    ...(filter ? [] : unacknowledgedAlerts.map((alert) => ({ at: Date.parse(cardTime(alert) ?? '') || 0, alert }))),
-    ...(visits ?? []).filter((visit) => !filter || visit.displayName === filter)
-      .map((visit) => ({ at: visit.timestamp, visit })),
-  ].sort((a, b) => b.at - a.at);
+  const inFilter = (visit: DetectionHistoryEntry) => !filter || visit.displayName === filter;
+  const entries = watchEntries(filter ? [] : unacknowledgedAlerts, newVisits.filter(inFilter));
+  const seenVisits = (visits ?? []).filter((visit) => visit.acknowledged && inFilter(visit));
+  const seenAlerts = filter ? [] : acknowledgedAlerts;
+  const seenCount = seenVisits.length + seenAlerts.length;
+  const notificationsDenied = animals && typeof Notification !== 'undefined' && Notification.permission === 'denied';
 
   // Get the most recent unacknowledged alert for screen reader announcement
   const latestAlert = unacknowledgedAlerts[0];
@@ -374,21 +375,36 @@ export function AlertPanel({ alerts: propAlerts, onAcknowledge, showMute = true,
         </p>
       )}
 
+      {animals && animalVisitsReadFailed() && (
+        <p className="watch-list__problem" role="status">
+          <ProblemMark />
+          <span>The list could not be read on this device. Reload the page to try again.</span>
+        </p>
+      )}
+      {notificationsDenied && (
+        <p className="watch-list__problem">
+          {globalMute ? 'Notifications are off in this browser.' : 'Notifications are off in this browser. The alert sounds on this device.'}{' '}
+          <Link href="/settings/notifications/" className="link-row">Notification settings</Link>
+        </p>
+      )}
+
       {/* Content */}
       <div className="watch-list__body">
         {(visits?.length ?? 0) >= MAX_WILDLIFE_SIGHTINGS && (
           <p>The last 100 visits are kept on this device. The oldest goes first. <Link href="/history/?view=local">Open History</Link></p>
         )}
         {(visits?.length ?? 0) >= 10 && (
-          <KeyRow className="watch-visit-filters">
-            <button type="button" className="key key--outline" aria-pressed={filter === null} onClick={() => setKindFilter(null)}>All</button>
-            {[...counts].map(([kind, count]) => (
-              <button key={kind} type="button" className="key key--outline" aria-pressed={filter === kind}
-                onClick={() => setKindFilter(kind)}>{kind} {count}</button>
-            ))}
-          </KeyRow>
+          <div role="group" aria-label="Filter visits">
+            <KeyRow className="watch-visit-filters">
+              <button type="button" className="key key--outline" aria-pressed={filter === null} onClick={() => setKindFilter(null)}>All</button>
+              {[...counts].map(([kind, count]) => (
+                <button key={kind} type="button" className="key key--outline" aria-pressed={filter === kind}
+                  onClick={() => setKindFilter(kind)}>{kind} {count}</button>
+              ))}
+            </KeyRow>
+          </div>
         )}
-        {entries.length === 0 && acknowledgedAlerts.length === 0 ? (
+        {entries.length === 0 && seenCount === 0 ? (
           alertsRead ? <EmptyState animals={animals} /> : <ListWaits />
         ) : (
           <div className="alert-card-list" role="list" aria-label="Watch entries">
@@ -402,8 +418,8 @@ export function AlertPanel({ alerts: propAlerts, onAcknowledge, showMute = true,
             ))}
 
             {/* Acknowledged alerts (collapsed) */}
-            {acknowledgedAlerts.length > 0 && (
-              <AcknowledgedSection alerts={acknowledgedAlerts} />
+            {seenCount > 0 && (
+              <AcknowledgedSection alerts={seenAlerts} visits={visits ? seenVisits : undefined} inView={inView} />
             )}
           </div>
         )}
@@ -492,23 +508,36 @@ function AlertCard({ alert, form, escalationLevel, onAcknowledge }: AlertCardPro
   );
 }
 
-interface AcknowledgedSectionProps {
-  alerts: Alert[];
+function watchEntries(alerts: readonly Alert[], visits: readonly DetectionHistoryEntry[]) {
+  return [
+    ...alerts.map((alert) => ({ at: Date.parse(cardTime(alert) ?? '') || 0, alert })),
+    ...visits.map((visit) => ({ at: visit.timestamp, visit })),
+  ].sort((a, b) => b.at - a.at);
 }
 
-function AcknowledgedSection({ alerts }: AcknowledgedSectionProps) {
+interface AcknowledgedSectionProps {
+  alerts: Alert[];
+  visits?: readonly DetectionHistoryEntry[];
+  inView?: ReadonlySet<string>;
+}
+
+function AcknowledgedSection({ alerts, visits, inView }: AcknowledgedSectionProps) {
   const [expanded, setExpanded] = useState(false);
+  const entries = watchEntries(alerts, visits ?? []);
+  const count = entries.length;
+  const shown = visits ? entries : entries.slice(0, 5);
+  const words = visits ? `Seen (${count})` : `${count} acknowledged alert${count !== 1 ? 's' : ''}`;
 
   return (
     <div className="bg-slate-700/20">
       <button
         onClick={() => setExpanded(!expanded)}
         aria-expanded={expanded}
-        aria-label={`${expanded ? 'Collapse' : 'Expand'} ${alerts.length} acknowledged alert${alerts.length !== 1 ? 's' : ''}`}
+        aria-label={visits ? undefined : `${expanded ? 'Collapse' : 'Expand'} ${words}`}
         className="w-full p-4 min-h-[52px] flex items-center justify-between text-slate-400 hover:text-white transition-colors"
       >
         <span className="type-word">
-          {alerts.length} acknowledged alert{alerts.length !== 1 ? 's' : ''}
+          {words}
         </span>
         {expanded ? (
           <IconChevronUp size={16} aria-hidden="true" />
@@ -520,33 +549,39 @@ function AcknowledgedSection({ alerts }: AcknowledgedSectionProps) {
       {expanded && (
         <div className="divide-y divide-slate-700/30">
           {/* An acknowledged card of a kind that keeps a picture shows it, at full strength */}
-          {alerts.slice(0, 5).map((alert) => kindOfAlert(alert) ? (
-            <div key={alert.id} className="alert-card" data-alert-card="" data-acknowledged="" data-form="small">
-              <CardHead alert={alert} />
-              <PictureBlock alert={alert} form="small" />
-              <div className="alert-card__foot">
-                <KeyRow className="alert-card__keys">
-                  <OpenPictureKey alert={alert} />
-                </KeyRow>
+          {shown.map((entry) => {
+            if ('visit' in entry) {
+              return <AnimalVisitCard key={entry.visit.id} visit={entry.visit} active={inView?.has(entry.visit.id) ?? false} />;
+            }
+            const { alert } = entry;
+            return kindOfAlert(alert) ? (
+              <div key={alert.id} className="alert-card" data-alert-card="" data-acknowledged="" data-form="small">
+                <CardHead alert={alert} />
+                <PictureBlock alert={alert} form="small" />
+                <div className="alert-card__foot">
+                  <KeyRow className="alert-card__keys">
+                    <OpenPictureKey alert={alert} />
+                  </KeyRow>
+                </div>
               </div>
-            </div>
-          ) : (
-            <div key={alert.id} className="p-3 opacity-60" data-alert-card="" data-acknowledged="">
-              <div className="flex items-center gap-2 type-word">
-                {(() => {
-                  const Icon = SEVERITY_ICONS[alert.severity];
-                  return <Icon size={14} className="text-slate-400 flex-shrink-0" aria-hidden="true" />;
-                })()}
-                <span className="text-slate-300 truncate">{alert.message}</span>
-                <span className="type-word text-slate-500 ml-auto">
-                  {getTimeAgo(cardTime(alert) || new Date().toISOString())}
-                </span>
+            ) : (
+              <div key={alert.id} className="p-3 opacity-60" data-alert-card="" data-acknowledged="">
+                <div className="flex items-center gap-2 type-word">
+                  {(() => {
+                    const Icon = SEVERITY_ICONS[alert.severity];
+                    return <Icon size={14} className="text-slate-400 flex-shrink-0" aria-hidden="true" />;
+                  })()}
+                  <span className="text-slate-300 truncate">{alert.message}</span>
+                  <span className="type-word text-slate-500 ml-auto">
+                    {getTimeAgo(cardTime(alert) || new Date().toISOString())}
+                  </span>
+                </div>
               </div>
-            </div>
-          ))}
-          {alerts.length > 5 && (
+            );
+          })}
+          {count > shown.length && (
             <div className="p-3 text-center type-word text-slate-500">
-              + {alerts.length - 5} more
+              + {count - shown.length} more
             </div>
           )}
         </div>

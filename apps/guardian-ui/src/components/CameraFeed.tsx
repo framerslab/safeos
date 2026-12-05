@@ -70,6 +70,7 @@ interface CameraFeedProps {
   onMicrophone?: (problem: 'missing' | 'blocked' | null) => void;
   /** Draws its video only: no badge, indicators, zones, loading or error panel. */
   bare?: boolean;
+  pictureName?: string;
   scenario?: 'pet' | 'baby' | 'elderly' | 'security';
   enabled?: boolean;
   deviceId?: string;
@@ -123,6 +124,7 @@ export function CameraFeed({
   onError,
   onMicrophone,
   bare = false,
+  pictureName,
   scenario = 'baby',
   enabled = true,
   deviceId = '',
@@ -675,7 +677,7 @@ export function CameraFeed({
         autoPlay
         playsInline
         muted
-        aria-label={bare ? "Live picture from this device's camera" : undefined}
+        aria-label={pictureName ?? (bare ? "Live picture from this device's camera" : undefined)}
         className="w-full h-full object-cover"
       />
 

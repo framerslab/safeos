@@ -11,7 +11,7 @@ import { create } from 'zustand';
 import { createJSONStorage, persist } from 'zustand/middleware';
 import { mergeFrameSettings } from './merge-frame-settings';
 import type { AnimalDetection, AnimalType, SizeCategory, DangerLevel } from '../lib/animal-detection';
-import { guardedStorage, lastWriteRefused } from '../lib/storage-full';
+import { guardedStorage, lastReadRefused, lastWriteRefused } from '../lib/storage-full';
 import { alertsChanged } from '../lib/tab-channel';
 import { MAX_WILDLIFE_SIGHTINGS } from '../lib/storage-limits';
 import { VISIT_SAVE_STEP_MS } from '../lib/animal-visits';
@@ -592,3 +592,5 @@ export function sortByPriority(detections: AnimalDetection[]): AnimalDetection[]
 
 export default useAnimalAlertStore;
 
+
+export const animalVisitsReadFailed = () => lastReadRefused(STORE_NAME);

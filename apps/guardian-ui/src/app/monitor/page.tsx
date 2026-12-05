@@ -1794,6 +1794,7 @@ export default function MonitorPage() {
         >
           <CameraFeed
             bare
+            pictureName="Camera picture"
             deviceId={deviceId}
             enabled={captureRequested}
             audioEnabled={watchFor.motion}
