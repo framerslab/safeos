@@ -299,8 +299,22 @@ function settlePage({ crop, keep, whole = true }) {
       if (!crossing()) return { from, to };
     }
   }
+  // No position held: say what stood at the edges at each reachable position,
+  // and where the held parts and the crop were, so the failure can be read.
+  const blocks = [];
+  for (let to = Math.max(0, from - 160); to <= Math.min(max, from + 160); to += 4) {
+    box.scrollTo({ top: to, behavior: 'instant' });
+    blocks.push(`${to}:${crossing()}`);
+  }
   box.scrollTo({ top: from, behavior: 'instant' });
-  return { from, to: null, word: crossing() };
+  const rect = (element) => {
+    const { y, height } = element.getBoundingClientRect();
+    return [Math.round(y), Math.round(y + height)];
+  };
+  return {
+    from, to: null, word: crossing(), max, crop: [top, bottom],
+    parts: parts.map(rect), blocks: blocks.join(' '),
+  };
 }
 
 function checkSettled(settled, keep) {

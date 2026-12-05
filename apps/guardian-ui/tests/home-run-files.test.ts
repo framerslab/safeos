@@ -41,7 +41,8 @@ it('holds the home page\'s three runs in its order, then the feeding station\'s,
 });
 
 it('records each Animals run from its own clip, held to the clip\'s record with its sources and licences', () => {
-  const manifest: FileManifest & { clips: Array<{ path: string; sha256: string; credit: string; sources: Array<{ licence: string; author: string; page: string }> }> }
+  type ClipRecord = { path: string; sha256: string; credit: string; sources: Array<{ licence: string; author: string; page: string }> };
+  const manifest: Omit<FileManifest, 'clips'> & { clips: ClipRecord[] }
     = JSON.parse(fs.readFileSync(path.join(publicDir, record), 'utf8'));
   for (const [id, clip, kinds] of [
     ['animals', 'home/animals-clip.mp4', ['Bird', 'Cat', 'Dog']],

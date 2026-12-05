@@ -44,7 +44,7 @@ const GITHUB = 'https://github.com/framerslab/safeos';
  * then Start setup and View on GitHub on one row. Under 768 px it is one
  * column, the QR code centred under the price line.
  */
-export function HomeClosing({ siteAddress }: { siteAddress: string }) {
+export function HomeClosing({ siteAddress = 'https://safeos.sh/' }: { siteAddress?: string }) {
   return (
     <section id="start" className="home-part home-band" aria-labelledby="closing-title">
       <div className="home-wrap home-closing home-closing--home">
@@ -68,7 +68,7 @@ export function HomeClosing({ siteAddress }: { siteAddress: string }) {
           <p className="home-p">
             <Brand>SafeOS</Brand> is experimental software, provided as is.
           </p>
-          <ul className="home-links home-closing__links">
+          <ul className="home-links home-closing__links" role="list">
             <li>
               <a className="link-row" href={`${GITHUB}/blob/master/LICENSE`}>
                 The MIT License

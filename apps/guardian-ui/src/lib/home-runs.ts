@@ -1,3 +1,5 @@
+import type { UseRunId } from './uses';
+
 /**
  * The recording size the home page plays. Its two players stand side by side
  * from 768 px, where a player is at most about 470 px wide; the wide
@@ -7,7 +9,8 @@
  */
 export const HOME_RUN_SIZE = 'square' as const;
 
-export type RunId = 'lost-found' | 'animals' | 'watching' | 'feeding-station' | 'alert';
+/** A recorded run: the home page's three, the use pages' own (keyed by the use's slug) and the alert still's. */
+export type RunId = 'lost-found' | 'animals' | 'watching' | UseRunId | 'alert';
 
 /**
  * The runs the home page plays, in its order: Lost and Found's possible

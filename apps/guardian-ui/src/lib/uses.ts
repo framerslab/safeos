@@ -18,6 +18,9 @@ import type { RunId } from './home-runs';
 
 export type UseSlug = 'baby-nap' | 'pet-out' | 'elderly-parent' | 'lost-pet' | 'feeding-station' | 'wildlife';
 
+/** The runs recorded for a use's page alone, each keyed by its use's slug. */
+export type UseRunId = Extract<UseSlug, 'feeding-station'>;
+
 /** The line drawing beside a use's name. */
 export type UseGlyphKind = 'crib' | 'paw' | 'armchair' | 'pin' | 'bowl' | 'bird';
 
