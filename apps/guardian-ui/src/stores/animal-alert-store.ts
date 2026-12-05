@@ -14,6 +14,7 @@ import type { AnimalDetection, SizeCategory, DangerLevel } from '../lib/animal-d
 import { guardedStorage, lastWriteRefused } from '../lib/storage-full';
 import { alertsChanged } from '../lib/tab-channel';
 import { MAX_WILDLIFE_SIGHTINGS } from '../lib/storage-limits';
+import { VISIT_SAVE_STEP_MS } from '../lib/animal-visits';
 
 // =============================================================================
 // Types
@@ -68,6 +69,12 @@ export interface DetectionHistoryEntry extends AnimalDetection {
   acknowledged: boolean;
   notes: string;
   exported: boolean;
+  /**
+   * The last time, in ms, the check named this kind during the visit the
+   * entry stands for; absent until it names it again. One entry stands for
+   * one visit (lib/animal-visits), and its timestamp is the visit's start.
+   */
+  lastSeen?: number;
 }
 
 export interface AnimalAlertState {
@@ -97,6 +104,14 @@ export interface AnimalAlertState {
   addDetection: (detection: AnimalDetection) => void;
   addDetections: (detections: AnimalDetection[]) => void;
   clearCurrentDetections: () => void;
+  /**
+   * Moves each named visit's last time on to the time given, in every tab; an earlier time changes
+   * nothing. A visit is written only once its saved time is VISIT_SAVE_STEP_MS
+   * behind, or at once with `force` (a visit that ended, or the watch's end). Answers the ids of
+   * the visits whose entry the list no longer holds (trimmed to the list's limit, or deleted or
+   * cleared while the animal stays), so the page can keep a new one.
+   */
+  extendVisits: (updates: { id: string; at: number }[], options?: { force?: boolean }) => string[];
   
   acknowledgeDetection: (id: string) => void;
   acknowledgeDetections: (ids: string[]) => void;
@@ -123,6 +138,7 @@ export interface AnimalAlertState {
   
   getFilteredHistory: () => DetectionHistoryEntry[];
   getLargeAnimalCount: () => number;
+  getMediumAnimalCount: () => number;
   getSmallAnimalCount: () => number;
   getDangerousCount: () => number;
   
@@ -184,8 +200,8 @@ function noteStored(added: string[] = []): void {
 }
 
 /**
- * Every open tab writes the one stored list: the watching tab saves a
- * sighting each second an animal stays in view, and any tab marks sightings
+ * Every open tab writes the one stored list: the watching tab saves a visit
+ * and moves its last time on while the animal stays, and any tab marks sightings
  * seen or deletes them. A tab's copy can be seconds old, so each write starts
  * from the list as stored, joined by id with the tab's own copy: a sighting
  * is seen when either side has seen it, and a sighting the stored list lacks
@@ -200,7 +216,18 @@ function withStored(own: DetectionHistoryEntry[]): DetectionHistoryEntry[] {
   const byId = new Map<string, DetectionHistoryEntry>();
   for (const entry of stored) {
     const kept = mine.get(entry.id);
-    byId.set(entry.id, kept ? { ...entry, acknowledged: entry.acknowledged === true || kept.acknowledged } : entry);
+    if (!kept) {
+      byId.set(entry.id, entry);
+      continue;
+    }
+    // A visit's last time only moves on, so the later of the two stands: a write storage refused
+    // never takes it back.
+    const lastSeen = Math.max(entry.lastSeen ?? entry.timestamp, kept.lastSeen ?? kept.timestamp);
+    byId.set(entry.id, {
+      ...entry,
+      acknowledged: entry.acknowledged === true || kept.acknowledged,
+      ...(lastSeen > entry.timestamp ? { lastSeen } : {}),
+    });
   }
   const cleared = storedClearedAt();
   for (const entry of own) {
@@ -297,6 +324,34 @@ export const useAnimalAlertStore = create<AnimalAlertState>()<[['zustand/persist
       },
 
       clearCurrentDetections: () => set({ currentDetections: [] }),
+
+      extendVisits: (updates, options) => {
+        if (updates.length === 0) return [];
+        const own = get().detectionHistory;
+        const mine = new Map(own.map((d) => [d.id, d]));
+        // A visit is written once its saved last time is a step behind, or when this tab no longer
+        // holds its entry; the stored list is read only then.
+        const due = options?.force ? updates : updates.filter(({ id, at }) => {
+          const d = mine.get(id);
+          return !d || at - (d.lastSeen ?? d.timestamp) >= VISIT_SAVE_STEP_MS;
+        });
+        if (due.length === 0) return [];
+        const until = new Map(due.map(({ id, at }) => [id, at]));
+        let moved = false;
+        const list = withStored(own).map((d) => {
+          const at = until.get(d.id);
+          if (at === undefined || at <= (d.lastSeen ?? d.timestamp)) return d;
+          moved = true;
+          return { ...d, lastSeen: at };
+        });
+        const held = new Set(list.map((d) => d.id));
+        const gone = due.filter(({ id }) => !held.has(id)).map(({ id }) => id);
+        if (moved) {
+          set({ detectionHistory: list });
+          alertsChanged();
+        }
+        return gone;
+      },
 
       // History actions
       acknowledgeDetection: (id) => {
@@ -403,6 +458,11 @@ export const useAnimalAlertStore = create<AnimalAlertState>()<[['zustand/persist
         return detectionHistory.filter((d) => d.sizeCategory === 'large').length;
       },
 
+      getMediumAnimalCount: () => {
+        const { detectionHistory } = get();
+        return detectionHistory.filter((d) => d.sizeCategory === 'medium').length;
+      },
+
       getSmallAnimalCount: () => {
         const { detectionHistory } = get();
         return detectionHistory.filter((d) => d.sizeCategory === 'small').length;
@@ -494,17 +554,9 @@ export function shouldAlert(
     return false;
   }
   
-  // Check danger-based settings
-  const isDangerous = detection.dangerLevel === 'high' || detection.dangerLevel === 'extreme';
-  const isCaution = detection.dangerLevel === 'medium';
-  
-  if (isDangerous && !settings.dangerAlertEnabled) {
-    return false;
-  }
-  if (isCaution && !settings.cautionAlertEnabled) {
-    return false;
-  }
-  
+  // No setting reads a danger level: nothing rates how dangerous an animal
+  // is, and a danger switch an earlier version saved has no control left to
+  // turn it back on.
   return true;
 }
 

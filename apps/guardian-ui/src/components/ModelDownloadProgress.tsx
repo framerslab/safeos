@@ -24,7 +24,7 @@ export function ModelDownloadProgress({ onReady, onError, compact, className = '
     <section aria-label="Detection model" className={`rounded-xl border border-slate-700 bg-slate-800/50 ${compact ? 'p-3' : 'p-6'} ${className}`}>
       <h3 className="type-entry text-white">Person and animal detection</h3>
       <p className="mt-2 type-word text-slate-400">
-        Security and Wildlife share COCO-SSD. Download {MODEL_SIZE_MB} MB from Google model storage.
+        People and Animals share COCO-SSD. Download {MODEL_SIZE_MB} MB from Google model storage.
         Detection runs on this device; camera frames are not part of the download.
       </p>
       {!setupComplete ? (

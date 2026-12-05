@@ -22,12 +22,25 @@ interface UseStartLinkProps {
   arrow?: boolean;
 }
 
+/** The words every use's key starts with: under 480 px a use page's key shows these alone. */
+const SHORT_LABEL = 'Set it up';
+
 export function UseStartLink({ use, className = 'home-use__key', arrow = false }: UseStartLinkProps) {
+  // On a use page the key shares its row with How it works: under 480 px it shows "Set it up" and
+  // keeps the rest of its words for a screen reader, so its name is still the whole label.
+  const rest = arrow && use.setupLabel.startsWith(`${SHORT_LABEL} `) ? use.setupLabel.slice(SHORT_LABEL.length) : null;
   return (
     <Link className={className} href={use.startHref}>
       {arrow ? (
         <>
-          <span>{use.setupLabel}</span>
+          {rest ? (
+            <span>
+              {SHORT_LABEL}
+              <span className="use-key__rest">{rest}</span>
+            </span>
+          ) : (
+            <span>{use.setupLabel}</span>
+          )}
           <StartArrow />
         </>
       ) : (

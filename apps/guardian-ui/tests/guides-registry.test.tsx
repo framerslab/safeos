@@ -171,7 +171,7 @@ describe('the three guides on low-cost devices say what is live and no more', ()
     const text = allWords(findGuide('low-cost-phone')!);
     expect(text).toMatch(/An older or low-cost Android phone/);
     expect(text).toMatch(/Motion and sound and Lost and Found download none\./);
-    expect(text).toMatch(/People and Wildlife download one object-detection model of [\d.]+ MB/);
+    expect(text).toMatch(/People and Animals download one object-detection model of [\d.]+ MB/);
     expect(text).toMatch(/No phone was measured\./);
     expect(text).toMatch(/SafeOS keeps no screen awake/);
   });
@@ -194,7 +194,7 @@ describe('the three guides on low-cost devices say what is live and no more', ()
     const text = allWords(guide);
     expect(plainGuideWords(guide.lead)).toMatch(/^Lost and Found needs no AI model\./);
     expect(text).toMatch(/What is live today: the colour and outline comparison runs by itself, with no model\./);
-    expect(text).toMatch(/Can it run together with Wildlife\?\nNot as one watch\./);
+    expect(text).toMatch(/Can it run together with Animals\?\nNot as one watch\./);
     // No guide says the two are combined.
     for (const each of GUIDES) expect({ guide: each.slug, combined: /\bcombin/i.test(allWords(each)) }).toEqual({ guide: each.slug, combined: false });
   });

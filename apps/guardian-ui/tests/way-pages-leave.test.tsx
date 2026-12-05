@@ -272,7 +272,7 @@ it('names each page as the dashboard names its way', async () => {
     [MonitorPage, 'Motion and sound'],
     [LostFoundPage, 'Lost and Found'],
     [SecurityPage, 'People'],
-    [WildlifePage, 'Wildlife'],
+    [WildlifePage, 'Animals'],
   ];
   for (const [Page, name] of pages) {
     render(<Page />);

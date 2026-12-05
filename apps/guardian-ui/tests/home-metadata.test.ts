@@ -44,8 +44,8 @@ const blocks = Array.from(page.querySelectorAll('script[type="application/ld+jso
 const TITLE = 'Free motion, people and animal detection camera from an old phone or webcam | SafeOS Guardian';
 const HEADLINE = 'Open a web page on an old phone and it watches for your lost pet';
 const DESCRIPTION =
-  'Turn an old phone, laptop or webcam into a free camera that compares what it sees with photos of your lost pet and shows a possible sighting. '
-  + 'SafeOS Guardian also alerts you to motion, loud sound, people and 10 kinds of animal, and its open-source computer vision runs in your browser.';
+  'Turn an old phone or webcam into a free camera that shows a possible sighting of your lost pet and names 10 kinds of animal, from cats at a food bowl to birds. '
+  + 'SafeOS Guardian also alerts you to motion, loud sound and people, and its open-source computer vision runs in your browser.';
 
 describe('the search result', () => {
   it('titles the page with what it detects and where, then the site\'s name after a pipe', () => {
@@ -70,11 +70,13 @@ describe('the search result', () => {
     expect(page.querySelectorAll('h1')).toHaveLength(1);
   });
 
-  it('describes the page in two sentences of 285 characters, the first whole in 141', () => {
+  it('describes the page in two sentences of 283 characters, the first whole in 159', () => {
     expect(metadata.description).toBe(DESCRIPTION);
-    expect(HOME_DESCRIPTION).toHaveLength(285);
+    expect(HOME_DESCRIPTION).toHaveLength(283);
     const [first] = HOME_DESCRIPTION.split(/(?<=\.) /);
-    expect(first).toHaveLength(141);
+    expect(first).toHaveLength(159);
+    // The jobs a visitor searches for: a possible sighting, the kinds of animal and the food bowl.
+    for (const words of ['possible sighting', 'kinds of animal', 'food bowl']) expect([words, HOME_DESCRIPTION.includes(words)]).toEqual([words, true]);
     // The count of animals is the detector's own.
     expect(HOME_DESCRIPTION).toContain(`${COCO_ANIMAL_CLASSES.length} kinds of animal`);
   });
@@ -184,9 +186,9 @@ describe('structured data', () => {
       'Motion and loud-sound alerts from the camera and microphone of a phone, tablet or laptop, or a USB webcam',
       `Stillness alerts after a time you set, from ${STILLNESS_ALERT_MIN_MINUTES} to ${STILLNESS_ALERT_MAX_MINUTES} minutes`,
       'People: an alert when someone comes into view, from an object-detection model that runs in the browser',
-      `Wildlife: an alert for ${COCO_ANIMAL_CLASSES.length} kinds of animal: ${animals}`,
+      `Animals: names ${COCO_ANIMAL_CLASSES.length} kinds of animal (${animals}) and keeps one entry a visit`,
       'An alert sound, a notification if the browser allows it and a History entry on the device that watches',
-      'Motion and sound and Lost and Found with no connection once the browser has saved the app; People and Wildlife once their model is saved',
+      'Motion and sound and Lost and Found with no connection once the browser has saved the app; People and Animals once their model is saved',
     ]);
     for (const line of application.featureList as string[]) {
       expect(line).not.toMatch(/identif|recogni|\bfinds\b|\bmatch|security|any object/i);

@@ -209,9 +209,25 @@ it('lists a Wildlife sighting with its picture and its time', async () => {
   m.openHistory();
 
   const entry = await waitFor(() => entryOf('Looks like a bird'), SLOW);
-  expect(within(entry).getByText('Wildlife')).toBeTruthy();
+  expect(within(entry).getByText('Animals')).toBeTruthy();
   expect(entry.querySelector('img')?.getAttribute('src')).toBe(PICTURE);
   expect(timeOf(entry)).not.toBe('');
+});
+
+it('lists an Animals visit with no level word beside its kind, and how long a visit of four minutes stayed', async () => {
+  const m = await app();
+  await act(() => m.save.sighting('animal-1'));
+  const [visit] = m.animals.getState().detectionHistory;
+  await act(async () => {
+    m.animals.getState().extendVisits([{ id: visit.id, at: visit.timestamp + 4 * 60_000 }]);
+  });
+
+  m.openHistory();
+
+  const entry = await waitFor(() => entryOf('Looks like a bird. In view about 4 minutes'), SLOW);
+  expect(within(entry).getByText('Animals')).toBeTruthy();
+  expect(entry.querySelector('.history-row__level')).toBeNull();
+  expect(entry.textContent).not.toMatch(/\bLow\b/);
 });
 
 it('opens on "On this device" when the device holds new alerts, and marks them seen there', async () => {
@@ -223,7 +239,7 @@ it('opens on "On this device" when the device holds new alerts, and marks them s
   m.openHistory({ press: false });
 
   const entry = await waitFor(() => entryOf('Looks like a bird'), SLOW);
-  expect(within(entry).getByText('Wildlife')).toBeTruthy();
+  expect(within(entry).getByText('Animals')).toBeTruthy();
   await waitFor(() => expect(m.animals.getState().detectionHistory.map((e) => e.acknowledged)).toEqual([true]), SLOW);
   // The server's alerts stay one press away.
   expect(screen.getByRole('tab', { name: 'Server alerts' })).toBeTruthy();
@@ -248,7 +264,7 @@ it("lists only Wildlife's sightings under Show's Wildlife", async () => {
   m.openHistory();
   await waitFor(() => entryOf('Looks like a bird'), SLOW);
   const type = screen.getAllByRole('combobox')[0];
-  expect(within(type).getByRole('option', { name: 'Wildlife' })).toBeTruthy();
+  expect(within(type).getByRole('option', { name: 'Animals' })).toBeTruthy();
 
   fireEvent.change(type, { target: { value: 'wildlife' } });
 

@@ -22,6 +22,7 @@ import fs from 'fs';
 import path from 'path';
 import type { Metadata } from 'next';
 import { COCO_ANIMAL_CLASSES } from './animal-kinds';
+import { USES_PATH, USE_PAGE } from './uses';
 
 export const SITE_NAME = 'SafeOS Guardian';
 
@@ -69,14 +70,36 @@ export const HOME_FULL_TITLE = `${HOME_TITLE} | ${SITE_NAME}`;
 /** The home page's H1, in words a person would say: open a web page on an old phone, and the phone does the watching. */
 export const HOME_HEADLINE = 'Open a web page on an old phone and it watches for your lost pet';
 
-/** The first paragraph under the H1: the camera, the browser, the limit beside the claim and the other jobs. */
+/** A count as a word, for the lead: "seven". */
+const COUNT_WORDS = ['no', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten'];
+
+/**
+ * The first paragraph under the H1: the camera, the browser, the possible
+ * sighting, and the kinds of animal the model names, three of them by name and
+ * the rest as a count read from the detector's own list.
+ */
 export const HOME_LEAD =
-  'The phone becomes a free camera in your browser and sounds its alert on a possible sighting. It also watches for people, animals, motion and loud sound.';
+  'The phone becomes a free camera in your browser. It sounds its alert on a possible sighting of your pet, and names cats, dogs, birds and '
+  + `${COUNT_WORDS[COCO_ANIMAL_CLASSES.length - 3] ?? String(COCO_ANIMAL_CLASSES.length - 3)} other kinds of animal as they come into view.`;
+
+/**
+ * The jobs the first screen lists under the lead, each a link to its use's
+ * page, in the words people use for them. The fourth goes to the list of
+ * uses, where the room's uses (a nap, a pet while you are out, an elderly
+ * parent) stand.
+ */
+export const HOME_JOBS: readonly { words: string; href: string; job: string }[] = [
+  { words: 'A lost cat or dog coming back to the door', href: USE_PAGE.lostPet, job: 'lost_pet' },
+  { words: 'Strays at the food bowl', href: USE_PAGE.feedingStation, job: 'strays' },
+  { words: 'Birds at a feeder or in the yard', href: USE_PAGE.wildlife, job: 'yard' },
+  { words: 'People, motion and sound in a room', href: USES_PATH, job: 'room' },
+];
 
 /** The meta description, and the structured data's description, byte for byte. */
 export const HOME_DESCRIPTION =
-  'Turn an old phone, laptop or webcam into a free camera that compares what it sees with photos of your lost pet and shows a possible sighting. '
-  + `SafeOS Guardian also alerts you to motion, loud sound, people and ${COCO_ANIMAL_CLASSES.length} kinds of animal, and its open-source computer vision runs in your browser.`;
+  'Turn an old phone or webcam into a free camera that shows a possible sighting of your lost pet and names '
+  + `${COCO_ANIMAL_CLASSES.length} kinds of animal, from cats at a food bowl to birds. `
+  + 'SafeOS Guardian also alerts you to motion, loud sound and people, and its open-source computer vision runs in your browser.';
 
 export const CARD_PATH = '/home/card.jpg';
 /** The card draws the H1, so its text equivalent quotes it. */

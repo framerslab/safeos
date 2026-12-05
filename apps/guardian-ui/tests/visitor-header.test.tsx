@@ -328,11 +328,12 @@ describe('the start links once setup is done on this device', () => {
 
   it('show "Open dashboard", "Run setup again" to /setup/?again=1 and the line that setup is done in the first screen', () => {
     const { container } = render(<HomeStart />);
-    expect(Array.from(container.querySelectorAll('a')).map((link) => `${link.textContent} ${path(link)}`)).toEqual(['Start setup /setup']);
+    expect(Array.from(container.querySelectorAll('a')).map((link) => `${link.textContent} ${path(link)}`)).toEqual(['Start setup /setup', 'How it works /how-it-works']);
     expect(screen.queryByText('Setup is done on this device.')).toBeNull();
     finishSetup();
     expect(Array.from(container.querySelectorAll('a')).map((link) => `${link.textContent} ${path(link)}`)).toEqual([
       'Open dashboard /dashboard',
+      'How it works /how-it-works',
       'Run setup again /setup?again=1',
     ]);
     expect(screen.getByText('Setup is done on this device.')).toBeTruthy();
@@ -344,7 +345,7 @@ describe('the start links once setup is done on this device', () => {
     act(() => {
       useOnboardingStore.setState({ isComplete: true, selectedScenario: 'pet', acceptedDisclaimers: undefined as never });
     });
-    expect(Array.from(container.querySelectorAll('a')).map((link) => link.textContent)).toEqual(['Start setup']);
+    expect(Array.from(container.querySelectorAll('a')).map((link) => link.textContent)).toEqual(['Start setup', 'How it works']);
   });
 });
 

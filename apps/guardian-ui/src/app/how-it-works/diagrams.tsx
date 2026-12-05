@@ -248,7 +248,7 @@ export const D0: FlowSpec = {
       parts: [
         'Motion and sound: motion, picture change, sound level and stillness, with no model.',
         'Lost and Found, on the Motion and sound page: colours and coarse shape, with no model.',
-        'People and Wildlife: the gate, then the COCO-SSD model.',
+        'People and Animals: the gate, then the COCO-SSD model.',
       ],
     },
     { text: 'The alert on the device: a sound, a notification if the browser allows it, a History entry and the kept picture.' },
@@ -259,11 +259,11 @@ export const D0: FlowSpec = {
 
 export const D1: FlowSpec = {
   id: 'diagram-people-wildlife',
-  title: 'People and Wildlife, from frame to alert',
+  title: 'People and Animals, from frame to alert',
   summary: `A frame becomes a ${N.canvasWidth} by ${N.canvasHeight} canvas; the gate decides whether the model runs.`,
   steps: [
     { text: 'The camera’s video.' },
-    { text: `A ${N.canvasWidth} by ${N.canvasHeight} canvas, every ${ms(N.peopleIntervalMs)} on People and every ${N.wildlifeIntervalS} s on Wildlife.` },
+    { text: `A ${N.canvasWidth} by ${N.canvasHeight} canvas, every ${ms(N.peopleIntervalMs)} on People and every ${N.wildlifeIntervalS} s on Animals.` },
     {
       text: `The gate: does any one of the ${N.gateColumns} by ${N.gateRows} cells change by ${N.gateLine} or more?`,
       check: true,
@@ -272,7 +272,7 @@ export const D1: FlowSpec = {
     { text: `COCO-SSD: the graph resizes the canvas to ${N.inputSize} by ${N.inputSize} and runs on WebGL where the browser allows it, otherwise on the processor.` },
     { text: `Boxes, each with a class name and a score of ${N.scoreLine} or more.` },
     {
-      text: `People: more people than the allowed number raises the alert. Wildlife: one of the ${N.animals} animal classes is kept as a sighting.`,
+      text: `People: more people than the allowed number raises the alert. Animals: one of the ${N.animals} animal classes is kept as a sighting.`,
       note: `While a People alert is on, the model also runs every ${N.peopleRecheckS} seconds, whatever moved.`,
     },
   ],

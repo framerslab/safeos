@@ -215,7 +215,8 @@ try {
     await capture('wildlife-motion', view, scheme, async (page) => {
       await open(page, '/wildlife/');
       await page.getByRole('button', { name: 'Settings', exact: true }).click();
-      await page.getByRole('heading', { name: 'Wildlife Settings' }).waitFor();
+      // The settings sheet's heading: Animals settings, Wildlife Settings on a build before the rename.
+      await page.getByRole('heading', { name: /^(Animals settings|Wildlife Settings)$/ }).waitFor();
       return page.locator('input[type="range"][min="5"][max="50"]').locator('..');
     });
 

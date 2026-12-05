@@ -113,7 +113,7 @@ it('lists the four ways in one order, each with a line of 33 characters or fewer
     ['monitor', '/monitor/', 'Motion and sound', 'Alerts on movement or sound.'],
     ['lost-found', '/lost-found/', 'Lost and Found', 'Watches for your pet’s colours.'],
     ['security', '/security/', 'People', 'Alerts when someone is in view.'],
-    ['wildlife', '/wildlife/', 'Wildlife', 'Alerts when an animal is in view.'],
+    ['wildlife', '/wildlife/', 'Animals', 'Names 10 kinds of animal.'],
   ]);
   for (const way of WAYS) expect([way.id, way.line.length <= 33]).toEqual([way.id, true]);
   expect(DESTINATIONS.map((d) => [d.label, d.href])).toEqual([
@@ -128,7 +128,7 @@ it('reads the way an address names and takes any other value as none', () => {
   expect(wayFromParam('monitor')?.name).toBe('Motion and sound');
   expect(wayFromParam('lost-found')?.name).toBe('Lost and Found');
   expect(wayFromParam('security')?.name).toBe('People');
-  expect(wayFromParam('wildlife')?.name).toBe('Wildlife');
+  expect(wayFromParam('wildlife')?.name).toBe('Animals');
   for (const value of ['nap', 'Monitor', '/monitor', '', null]) {
     expect([value, wayFromParam(value)]).toEqual([value, null]);
   }

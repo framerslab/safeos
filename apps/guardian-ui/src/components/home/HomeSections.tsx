@@ -14,7 +14,7 @@ import { Num } from '@/components/visitor/Num';
 // What people set it up for
 // =============================================================================
 
-/** The five uses, from the uses registry: each card's name opens the use's page. */
+/** The six uses, from the uses registry: each card's name opens the use's page. */
 export function HomeUses() {
   return (
     <section id="uses" className="home-part" aria-labelledby="uses-title">
@@ -138,10 +138,10 @@ export function HomeFree() {
         </h2>
         <div className="home-free__words">
           <p className="home-p">
-            All four ways to watch are free on safeos.sh, People, Wildlife and Lost and Found included.{' '}
+            All four ways to watch are free on safeos.sh, People, Animals and Lost and Found included.{' '}
             <Brand>SafeOS</Brand> can be free because safeos.sh is a static site, built from its open-source code, and{' '}
             <Brand>GitHub</Brand> Pages hosts it at no charge, as it does for public repositories. The checks run in the
-            browser of the device that holds the camera, and so does the deep-learning model People and Wildlife use.{' '}
+            browser of the device that holds the camera, and so does the deep-learning model People and Animals use.{' '}
             <a href="https://frame.dev" translate="no">Frame</a> builds <Brand>SafeOS</Brand> and pays for its development.
           </p>
           <p className="home-p">The code is MIT-licensed, so anyone can read it, change it and run their own copy.</p>
@@ -190,7 +190,7 @@ export function HomeFree() {
 }
 
 // =============================================================================
-// Closing block: the page's one absence line, the step count and the key
+// Closing block: the page's one absence line, the step count, the key and How it works beside it
 // =============================================================================
 
 export function HomeClosing() {
@@ -203,7 +203,12 @@ export function HomeClosing() {
             Setup has <Num>{SETUP_STEP_COUNT}</Num> short steps and asks for the camera at step <Num>{SETUP_CAMERA_STEP}</Num>.
           </p>
         </div>
-        <StartLink className="key key--solid key--start" arrow />
+        <div className="key-pair">
+          <StartLink className="key key--solid key--start" arrow />
+          <Link href="/how-it-works/" className="key key--outline key-pair__second">
+            How it works
+          </Link>
+        </div>
       </div>
       <div className="home-wrap home-contact">
         <ContactLine />

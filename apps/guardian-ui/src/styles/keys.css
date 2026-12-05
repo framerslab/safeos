@@ -93,6 +93,51 @@
   }
 }
 
+/* A start key with one more key beside it, on one row at every width: the
+   start key takes the room left, and its arrow gives way under 360 px. With
+   larger text both keys' words wrap inside them, word by word, so the row
+   stays one row and neither key is cut. */
+.key-pair {
+  display: flex;
+  flex-wrap: nowrap;
+  align-items: stretch;
+  gap: 8px;
+  width: 100%;
+}
+
+.key-pair > .key--start {
+  flex: 1 1 auto;
+  width: auto;
+  min-width: auto;
+}
+
+.key-pair > .key-pair__second {
+  flex: 0 1 auto;
+  min-height: var(--start-key-height, 52px);
+  padding-inline: 13px;
+  white-space: normal;
+  text-align: center;
+}
+
+@media (max-width: 359.98px) {
+  .key-pair .key__arrow {
+    display: none;
+  }
+}
+
+@media (min-width: 48em) {
+  .key-pair {
+    width: auto;
+  }
+
+  /* As wide as its words, and 14.5rem at least while the row has room; with
+     larger text it gives up to half the row before its words wrap. */
+  .key-pair > .key--start {
+    flex: 0 1 auto;
+    min-width: min(14.5rem, 50%);
+  }
+}
+
 /* =============================================================================
    The outlined key: every other key that does something
    ============================================================================= */

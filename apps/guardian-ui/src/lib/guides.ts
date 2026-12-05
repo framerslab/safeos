@@ -99,7 +99,7 @@ export const GUIDES_LAST_CHANGED = '2026-12-04';
 export const GUIDES_PAGE = {
   title: 'SafeOS Guardian guides: setup, alerts and low-cost phones',
   description:
-    'Step-by-step guides for SafeOS Guardian, each on its own page: first setup, low-cost phones, Nap Mode, People, Lost and Found, Wildlife and your data.',
+    'Step-by-step guides for SafeOS Guardian, each on its own page: first setup, low-cost phones, Nap Mode, People, Lost and Found, Animals and your data.',
   h1: 'Guides for SafeOS: setup, alerts and low-cost phones',
   lead: 'Each guide below has its own page: what to press, what the app does and what it cannot do. They are written against the app as it runs today.',
 };
@@ -184,7 +184,7 @@ export const GUIDES: readonly Guide[] = [
       },
       {
         head: ['Press Open the dashboard, then Start watching.'],
-        body: ['The line above Start watching names the way it starts: Motion and sound, Lost and Found, People or Wildlife.'],
+        body: ['The line above Start watching names the way it starts: Motion and sound, Lost and Found, People or Animals.'],
       },
       {
         head: ['Place the device and leave the page open in front.'],
@@ -212,7 +212,7 @@ export const GUIDES: readonly Guide[] = [
         answer: [
           'Motion and sound for a room: ', to(GUIDE_PAGE.napMode, 'Nap Mode for a nap'), ' or ', to(GUIDE_PAGE.petAlerts, 'alerts for a pet at home'),
           '. ', to(GUIDE_PAGE.peopleInView, 'People'), ' to count the people in view, ', to(GUIDE_PAGE.lostAndFoundPhotos, 'Lost and Found'),
-          ' to watch for your pet’s colours, and ', to(GUIDE_PAGE.wildlifeAlerts, 'Wildlife'), ' for ', N.animals, ' kinds of animal.',
+          ' to watch for your pet’s colours, and ', to(GUIDE_PAGE.wildlifeAlerts, 'Animals'), ' for ', N.animals, ' kinds of animal.',
         ],
       },
       {
@@ -258,7 +258,7 @@ export const GUIDES: readonly Guide[] = [
         title: 'Which ways download a model',
         paragraphs: [
           ['Motion and sound and Lost and Found download none. They compare pixels and colours with arithmetic in the browser.'],
-          ['People and Wildlife download one object-detection model of ', N.modelMb, ' MB from Google’s storage, once, after you agree. The browser keeps it, so later watches load it from the device.'],
+          ['People and Animals download one object-detection model of ', N.modelMb, ' MB from Google’s storage, once, after you agree. The browser keeps it, so later watches load it from the device.'],
           [
             'The model is slow on a slow processor. On our Measure run, on a server computer with no graphics card, one check took about ', N.laptopInferenceS,
             ' s at full speed and ', N.phoneSlowestInferenceS, ' s with the processor slowed ', mostSlowed, ' times. At that slowest setting Lost and Found still made ',
@@ -270,11 +270,11 @@ export const GUIDES: readonly Guide[] = [
         id: 'with-no-connection',
         title: 'What runs with no connection, and what needs Wi-Fi',
         paragraphs: [
-          ['Open safeos.sh once online, and a service worker stores the app’s pages and their scripts. After that the pages, motion and sound alerts and Lost and Found open and run with no connection; People and Wildlife do once their model is saved. Browsers may delete what a site keeps.'],
+          ['Open safeos.sh once online, and a service worker stores the app’s pages and their scripts. After that the pages, motion and sound alerts and Lost and Found open and run with no connection; People and Animals do once their model is saved. Browsers may delete what a site keeps.'],
         ],
         list: [
           ['Wi-Fi for the first visit to safeos.sh.'],
-          ['Wi-Fi for the detection model’s download, on People and Wildlife.'],
+          ['Wi-Fi for the detection model’s download, on People and Animals.'],
           ['A connection for an online voice, only if you choose one for spoken alerts.'],
           ['A connection to a server of your own, only if you connect one.'],
         ],
@@ -294,7 +294,7 @@ export const GUIDES: readonly Guide[] = [
         title: 'An older or low-cost Android phone',
         paragraphs: [
           [NO_PHONE_TRIED, ' So try the phone before you rely on it: open safeos.sh, start a watch and wave at the camera. If the alert sounds, the phone does the job.'],
-          ['Start with Motion and sound or Lost and Found, which ask least of a phone. Try People or Wildlife once those run well.'],
+          ['Start with Motion and sound or Lost and Found, which ask least of a phone. Try People or Animals once those run well.'],
         ],
       },
     ],
@@ -315,7 +315,7 @@ export const GUIDES: readonly Guide[] = [
       },
       {
         question: 'Which way asks least of a phone?',
-        answer: ['Motion and sound, then Lost and Found. Neither runs a model. People and Wildlife ask most, since they run one.'],
+        answer: ['Motion and sound, then Lost and Found. Neither runs a model. People and Animals ask most, since they run one.'],
       },
       {
         question: 'Can I use more than one phone?',
@@ -351,7 +351,7 @@ export const GUIDES: readonly Guide[] = [
       },
       {
         head: ['Choose the way for each place.'],
-        body: ['Motion and sound for a room, Lost and Found at the door your pet left by, People for a place that should be empty, Wildlife for the yard. A watch needs its page open in front, so each phone runs one way at a time.'],
+        body: ['Motion and sound for a room, Lost and Found at the door your pet left by, People for a place that should be empty, Animals for the yard or a food bowl. A watch needs its page open in front, so each phone runs one way at a time.'],
       },
       {
         head: ['Give each phone its own alert sound.'],
@@ -396,7 +396,7 @@ export const GUIDES: readonly Guide[] = [
       },
       {
         question: 'Do they all need Wi-Fi?',
-        answer: ['Each needs a connection once, to open safeos.sh, and once more for the model on People or Wildlife. After that a phone keeps watching with no connection.'],
+        answer: ['Each needs a connection once, to open safeos.sh, and once more for the model on People or Animals. After that a phone keeps watching with no connection.'],
       },
       {
         question: 'Which phones will do?',
@@ -422,7 +422,7 @@ export const GUIDES: readonly Guide[] = [
     lead: [
       'Lost and Found needs no AI model. It compares the colours and outline of the camera’s picture with the photos you add, using arithmetic in the browser, so it runs on any device that runs the page, an older or low-cost Android phone among them.',
     ],
-    summary: 'The colour and outline comparison, why it downloads nothing, and how it differs from the animal model on Wildlife.',
+    summary: 'The colour and outline comparison, why it downloads nothing, and how it differs from the model the Animals page runs.',
     still: LOST_FOUND_STILL,
     socialCard: { src: LOST_FOUND_STILL.src, alt: LOST_FOUND_STILL.alt },
     parts: [
@@ -449,7 +449,7 @@ export const GUIDES: readonly Guide[] = [
         id: 'the-animal-model-is-separate',
         title: 'The animal model is a separate way to watch',
         paragraphs: [
-          ['Wildlife is another way to watch, with its own page. It runs a deep-learning model of ', N.modelMb, ' MB that names ', N.animals, ' kinds of animal, and that download is optional.'],
+          ['Animals is another way to watch, with its own page. It runs a deep-learning model of ', N.modelMb, ' MB that names ', N.animals, ' kinds of animal, and that download is optional.'],
           ['What is live today: the colour and outline comparison runs by itself, with no model. Each way to watch has its own page, and a phone runs one at a time.'],
         ],
       },
@@ -471,7 +471,7 @@ export const GUIDES: readonly Guide[] = [
         answer: ['No. It shows a possible sighting, the camera’s picture beside your photo, for you to check. Post on ', PAWBOOST, ' or ', PETCO_LOVE_LOST, ' as well.'],
       },
       {
-        question: 'Can it run together with Wildlife?',
+        question: 'Can it run together with Animals?',
         answer: ['Not as one watch. Today each is its own way to watch, with its own page.'],
       },
       {
@@ -764,43 +764,43 @@ export const GUIDES: readonly Guide[] = [
   }),
 
   guide('wildlife-alerts', {
-    name: 'Wildlife alerts',
+    name: 'Animals',
     group: 'Ways to watch',
     kind: 'HowTo',
-    title: 'Wildlife alerts: which animals, which sizes, which sounds',
-    description: `How Wildlife works in SafeOS Guardian: the ${N.animals} kinds of animal its model names, the large and small animal switches, the alert sounds and the saved sightings.`,
-    h1: 'Wildlife: choose which animals alert and how they sound',
+    title: 'Animals: which kinds of animal it names, by size',
+    description: `How the Animals page works in SafeOS Guardian: the ${N.animals} kinds of animal its model names, a switch for each size, and one entry and one alert a visit.`,
+    h1: 'Animals: choose which sizes of animal alert',
     lead: [
-      'Wildlife runs an object-detection model in the browser that names ', N.animals,
-      ' kinds of animal, and alerts when one is in view. Two switches choose whether large and small animals alert, and each sighting keeps its picture while ', KEEP_SWITCH, ' is on.',
+      'The Animals page runs an object-detection model in the browser that names ', N.animals,
+      ' kinds of animal, and alerts once when one comes into view. A switch for each size, large, medium and small, chooses which alert, and each visit keeps its picture while ', KEEP_SWITCH, ' is on.',
     ],
-    summary: 'The ten kinds of animal, the large and small animal switches, the alert sounds and the saved sightings.',
-    stepsTitle: 'How to set up Wildlife',
+    summary: 'The ten kinds of animal, a switch for each size, and one entry and one alert a visit.',
+    stepsTitle: 'How to set up Animals',
     still: {
       src: '/uses/wildlife-sighting.jpg',
       width: 798,
       height: 388,
-      alt: 'The Wildlife page’s camera picture of the kitten clip: a pale kitten sitting on a grey carpet.',
-      caption: 'The kitten clip in the Wildlife page’s camera picture, while it watches.',
+      alt: 'The Animals page’s camera picture of the kitten clip: a pale kitten sitting on a grey carpet.',
+      caption: 'The kitten clip in the Animals page’s camera picture, while it watches.',
     },
-    socialCard: { src: '/uses/wildlife-card.jpg', alt: 'The Wildlife page’s camera picture of the kitten clip: a pale kitten sitting on a grey carpet.' },
+    socialCard: { src: '/uses/wildlife-card.jpg', alt: 'The Animals page’s camera picture of the kitten clip: a pale kitten sitting on a grey carpet.' },
     steps: [
       {
-        head: ['Choose Wildlife on the dashboard and press Start watching.'],
-        body: ['On a device that has not saved the detection model, that takes you to the Wildlife page.'],
+        head: ['Choose Animals on the dashboard and press Start watching.'],
+        body: ['On a device that has not saved the detection model, that takes you to the Animals page.'],
       },
       DOWNLOAD_MODEL,
       {
-        head: ['Set the two alert switches.'],
-        body: ['Large Animal Alerts covers horses, cows, bears, elephants, zebras and giraffes. Small Animal Alerts covers cats and birds. Dogs and sheep are medium and always alert.'],
+        head: ['Set the three size switches.'],
+        body: ['Large animals covers horses, cows, elephants, bears, zebras and giraffes, Medium animals dogs and sheep, and Small animals cats and birds. All three start on.'],
       },
       {
         head: ['Press Start Monitoring.'],
-        body: ['Each sighting is saved in this browser, up to ', N.maxWildlife, ' by default, with its picture while ', KEEP_SWITCH, ' is on.'],
+        body: ['Each visit is one entry in this browser, with the time the animal came into view and, past a minute, how long it stayed, up to ', N.maxWildlife, ' by default, and its picture while ', KEEP_SWITCH, ' is on. A kind seen again within a minute goes on the same visit.'],
       },
       {
         head: ['Listen for the alert.'],
-        body: ['Alert Mode on Wildlife sets what you hear: voice, sound, both or silent. It starts on voice, which speaks the animal’s name and plays no alert sound. With sound or both, a bear plays the most urgent alert sound, then an elephant, then a zebra, and every other animal plays the standard sound.'],
+        body: ['The alert sounds once a visit, at its start. Alert Mode on the Animals page sets what you hear: voice, sound, both or silent. It starts on voice, which says the animal and the time it came into view, and plays no alert sound. With sound or both, every kind plays the same tone.'],
       },
     ],
     limits: [
@@ -813,7 +813,7 @@ export const GUIDES: readonly Guide[] = [
     questions: [
       {
         question: 'Why did a cat or a bird not alert?',
-        answer: ['Small Animal Alerts may be off, or the animal was too small or too far away to start the model.'],
+        answer: ['Small animals may be off, the cat or bird may still be on a visit whose last sighting was less than a minute before, or it was too small or too far away to start the model.'],
       },
       {
         question: 'Does it need a connection?',
@@ -877,7 +877,7 @@ export const GUIDES: readonly Guide[] = [
     limits: [
       ['Fewer alerts means some real movement or sound is missed.'],
       ['The checks compare pixels and loudness. They cannot tell what moved or what made a sound.'],
-      ['On People and Wildlife the model can call something else a person or an animal, so look at the picture each alert keeps.'],
+      ['On People and Animals the model can call something else a person or an animal, so look at the picture each alert keeps.'],
       [OPEN_IN_FRONT],
     ],
     questions: [
@@ -919,7 +919,7 @@ export const GUIDES: readonly Guide[] = [
         id: 'where-things-are-kept',
         title: 'Where things are kept',
         paragraphs: [
-          ['In this browser: your settings and Wildlife’s sightings, with their pictures, in its localStorage; alerts, alert pictures, Lost and Found’s sightings and People’s pictures in its IndexedDB; People’s alerts and your pet’s photos in both; the app’s files and the detection model in its Cache Storage.'],
+          ['In this browser: your settings and the Animals page’s visits, with their pictures, in its localStorage; alerts, alert pictures, Lost and Found’s sightings and People’s pictures in its IndexedDB; People’s alerts and your pet’s photos in both; the app’s files and the detection model in its Cache Storage.'],
           PICTURES_KEPT,
         ],
       },
@@ -971,7 +971,7 @@ export const GUIDES: readonly Guide[] = [
       },
       {
         question: 'How many alerts does the browser hold?',
-        answer: ['Up to ', N.maxPeoplePictures, ' People alerts and, by default, ', N.maxWildlife, ' Wildlife sightings. ', OFFLINE_AND_STORAGE, ' lists every store.'],
+        answer: ['Up to ', N.maxPeoplePictures, ' People alerts and, by default, ', N.maxWildlife, ' visits on the Animals page. ', OFFLINE_AND_STORAGE, ' lists every store.'],
       },
       {
         question: 'Can a picture be kept longer?',

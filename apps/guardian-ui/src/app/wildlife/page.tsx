@@ -1,17 +1,22 @@
 'use client';
 
 /**
- * Wildlife page
- * 
- * Main interface for animal/wildlife detection and monitoring.
- * Features dual alert controls for large and small animals.
- * 
+ * The Animals page
+ *
+ * Watches for the ten kinds of animal the object-detection model names, with
+ * a switch for each size of them. It keeps one entry a visit (lib/animal-visits):
+ * the kind, the time it came into view, how long it stayed and its first
+ * picture while Keep alert pictures is on, and the alert sounds once a visit.
+ * Nothing on the page rates how dangerous an animal is.
+ *
  * @module app/wildlife/page
  */
 
 import { animalAtTime, timeWords } from '@/lib/alert-pictures/words';
 import { showBrowserNotification } from '@/lib/browser-notification';
 import { useState, useEffect, useCallback, useRef, type MouseEvent } from 'react';
+import { sortIntoVisits, takeExpired, visitLength, type OpenVisits } from '@/lib/animal-visits';
+import { listOf } from '@/lib/list-words';
 import Link from 'next/link';
 import { DashboardBackLink } from '@/components/app/DashboardBackLink';
 import { ModelDownloadProgress } from '@/components/ModelDownloadProgress';
@@ -29,17 +34,14 @@ import {
   IconBellOff,
   IconWildlife,
   IconBear,
-  IconRodent,
+  IconPaw,
   IconActivity,
 } from '../../components/icons';
-import { useAnimalAlertStore, shouldAlert, sortByPriority } from '../../stores/animal-alert-store';
-import { 
-  getAnimalDetector, 
-  createAnimalAnnouncement,
-  getDangerColor,
-  getDangerBadgeColors,
-  getDangerLabel,
+import { useAnimalAlertStore, shouldAlert, type DetectionHistoryEntry } from '../../stores/animal-alert-store';
+import {
+  getAnimalDetector,
   getSizeIcon,
+  kindsOfSize,
   type AnimalDetection,
 } from '../../lib/animal-detection';
 import { getTTSManager } from '../../lib/tts-alerts';
@@ -72,32 +74,23 @@ function FlashOverlay({ isActive, color }: FlashOverlayProps) {
 }
 
 interface DetectionCardProps {
-  detection: AnimalDetection;
+  detection: AnimalDetection | DetectionHistoryEntry;
   onAcknowledge?: () => void;
 }
 
+/** One visit: the kind, the time it came into view and, past a minute, how long it stayed. */
 function DetectionCard({ detection, onAcknowledge }: DetectionCardProps) {
-  const dangerColor = getDangerColor(detection.dangerLevel);
-  
+  const length = visitLength(detection.timestamp, 'lastSeen' in detection ? detection.lastSeen : undefined);
   return (
-    <div
-      className="p-3 rounded-lg border transition-all"
-      style={{ borderColor: dangerColor, backgroundColor: `${dangerColor}10` }}
-    >
-      {/* A badge that leaves no room for the name stands under it, so neither breaks inside a word. */}
+    <div className="p-3 rounded-lg border border-slate-600 bg-slate-800/40 transition-all" data-visit={detection.id}>
       <div className="flex flex-wrap items-center gap-3">
         <span className="type-label">{getSizeIcon(detection.sizeCategory)}</span>
         <div className="min-w-0 flex-[1_1_10ch]">
           <div className="type-label text-white">{detection.displayName}</div>
           <div className="type-word text-slate-400">
-            {timeWords(detection.timestamp)}
+            Came into view at {timeWords(detection.timestamp)}
           </div>
-        </div>
-        <div
-          className="px-2 py-1 rounded type-label"
-          style={getDangerBadgeColors(detection.dangerLevel)}
-        >
-          {getDangerLabel(detection.dangerLevel)}
+          {length && <div className="type-word text-slate-400">{length}</div>}
         </div>
       </div>
       {onAcknowledge && (
@@ -119,14 +112,15 @@ interface StatsCardProps {
   icon?: React.ReactNode;
 }
 
+/** One count, a name and its number in a description list. The colour is the card's edge; the number is in the ink. */
 function StatsCard({ label, value, color, icon }: StatsCardProps) {
   return (
-    <div className={`p-4 rounded-lg border bg-slate-800/50`} style={{ borderColor: color }}>
-      <div className="flex items-center gap-2 mb-1">
+    <div className="p-4 rounded-lg border bg-slate-800/50" style={{ borderColor: color }}>
+      <dt className="flex items-center gap-2 mb-1">
         {icon}
         <span className="type-label text-slate-400">{label}</span>
-      </div>
-      <div className="type-numeral" style={{ color }}>{value}</div>
+      </dt>
+      <dd className="m-0 type-numeral text-white">{value}</dd>
     </div>
   );
 }
@@ -140,12 +134,19 @@ interface AlertToggleProps {
   color: string;
 }
 
+/**
+ * A size switch: the whole card is the switch, named by its words, and says whether it is on. Its
+ * track and knob are the alert pictures' switch, in the look's colours, so it reads at 3:1 or more
+ * on its card in both looks; the card keeps its full ink when off.
+ */
 function AlertToggle({ label, description, enabled, onChange, icon, color }: AlertToggleProps) {
   return (
     <button
       type="button"
-      className={`p-4 rounded-lg border-2 transition-all cursor-pointer ${
-        enabled ? 'bg-slate-800/50' : 'bg-slate-900/30 opacity-60'
+      role="switch"
+      aria-checked={enabled}
+      className={`animal-size-switch p-4 rounded-lg border-2 transition-all cursor-pointer ${
+        enabled ? 'bg-slate-800/50' : 'bg-slate-900/30'
       }`}
       style={{ borderColor: enabled ? color : '#374151' }}
       onClick={() => onChange(!enabled)}
@@ -161,20 +162,18 @@ function AlertToggle({ label, description, enabled, onChange, icon, color }: Ale
           <div className="type-label text-white">{label}</div>
           <div className="type-word text-slate-400">{description}</div>
         </div>
-        <div
-          className={`ml-auto w-12 h-6 shrink-0 rounded-full p-1 transition-colors ${
-            enabled ? 'bg-emerald-500' : 'bg-slate-600'
-          }`}
-        >
-          <div
-            className={`w-4 h-4 rounded-full bg-white transition-transform ${
-              enabled ? 'translate-x-6' : 'translate-x-0'
-            }`}
-          />
-        </div>
+        <span className="ml-auto shrink-0 alert-pictures-switch__track" aria-hidden="true">
+          <span className="alert-pictures-switch__knob" />
+        </span>
       </div>
     </button>
   );
+}
+
+/** A list of kinds in words, as a sentence would say it: "Cat and bird". */
+function listWords(names: string[]): string {
+  const words = listOf(names.map((name) => name.toLowerCase()));
+  return words.charAt(0).toUpperCase() + words.slice(1);
 }
 
 // =============================================================================
@@ -189,12 +188,13 @@ export default function WildlifePage() {
     detectionHistory,
     setMonitoring,
     addDetections,
+    extendVisits,
     clearCurrentDetections,
     acknowledgeDetection,
     updateSettings,
     getLargeAnimalCount,
+    getMediumAnimalCount,
     getSmallAnimalCount,
-    getDangerousCount,
   } = useAnimalAlertStore();
 
   const download = useDetectionModel();
@@ -209,7 +209,8 @@ export default function WildlifePage() {
       : download.status === 'ready' && !detectorReady ? 'loading' : download.status;
   const [showSettings, setShowSettings] = useState(false);
   const [isFlashing, setIsFlashing] = useState(false);
-  const [flashColor, setFlashColor] = useState('#ef4444');
+  // The visit of each kind still going on in this watch (lib/animal-visits); emptied when the watch stops.
+  const openVisits = useRef<OpenVisits>(new Map());
   const videoRef = useRef<HTMLVideoElement | null>(null);
   const detectionLoopBusyRef = useRef(false);
   // Whether a sighting keeps its picture is Keep alert pictures' choice, as for every way's alerts:
@@ -272,61 +273,70 @@ export default function WildlifePage() {
     const alertableDetections = detections.filter(d => shouldAlert(d, settings));
     if (alertableDetections.length === 0) return;
 
-    // Each sighting keeps its picture only where Keep alert pictures says so at the alert; its time
-    // and animal are kept either way.
-    const kept: AnimalDetection[] = alertableDetections.map(({ frameData, ...sighting }) => {
+    // Each visit keeps its first picture only where Keep alert pictures says so at the alert; its
+    // time and animal are kept either way.
+    const withKeptPicture = ({ frameData, ...sighting }: AnimalDetection): AnimalDetection => {
       const picture = keptFrame(frameData);
       return picture ? { ...sighting, frameData: picture } : sighting;
-    });
+    };
+
+    // One entry a visit: a kind named again within a minute moves its visit's last time on, and
+    // only a visit that starts now is saved and sounds.
+    const { started, continued, ended } = sortIntoVisits(openVisits.current, alertableDetections);
+    // A visit that ended keeps its last time, even one between the ten-second writes.
+    extendVisits(ended, { force: true });
+    const gone = new Set(extendVisits(continued));
+    if (gone.size > 0) {
+      // The list no longer holds the entry of a visit that goes on (trimmed to its limit, or
+      // deleted or cleared while the animal stays): this sighting gives the visit a new entry, and
+      // no second alert sounds.
+      const again: AnimalDetection[] = [];
+      openVisits.current.forEach((visit, type) => {
+        if (!gone.has(visit.id)) return;
+        const sighting = alertableDetections.find((d) => d.type === type);
+        if (!sighting) return;
+        visit.id = sighting.id;
+        again.push(withKeptPicture(sighting));
+      });
+      if (again.length > 0) addDetections(again);
+    }
+    if (started.length === 0) return;
+
+    const kept: AnimalDetection[] = started.map(withKeptPicture);
     addDetections(kept);
 
-    // Sort by priority for announcements
-    const sorted = sortByPriority(alertableDetections);
-    const primary = sorted[0];
+    // One alert for the visits that start in this check, naming each kind in the order the check
+    // found them: nothing ranks one animal above another.
+    const alertWords = `${animalAtTime(listWords(started.map((d) => d.displayName)), started[0].timestamp)}.`;
 
     // Play alerts
     if (settings.alertMode === 'voice' || settings.alertMode === 'both') {
       const tts = getTTSManager();
-      const announcement = createAnimalAnnouncement(primary);
-      tts.speak(announcement);
+      tts.speak(alertWords);
     }
 
+    // Every kind sounds the same tone: nothing rates how dangerous an animal is.
     if (settings.alertMode === 'sound' || settings.alertMode === 'both') {
-      const severity =
-        primary.dangerLevel === 'extreme'
-          ? 'critical'
-          : primary.dangerLevel === 'high'
-            ? 'high'
-            : primary.dangerLevel === 'medium'
-              ? 'medium'
-              : 'low';
-      getSoundManager().playForSeverity(severity, { loop: false });
+      getSoundManager().playForSeverity('low', { loop: false });
     }
 
     // Browser notification
     if (settings.browserNotifications && 'Notification' in window) {
       if (Notification.permission === 'granted') {
-        const isDangerous = primary.dangerLevel === 'high' || primary.dangerLevel === 'extreme';
-        void showBrowserNotification(
-          isDangerous ? 'Wildlife warning' : 'Wildlife alert',
-          {
-            body: `${animalAtTime(primary.displayName, primary.timestamp)}.`,
-            icon: '/icons/icon-192.png',
-            tag: 'wildlife-alert',
-            requireInteraction: isDangerous,
-          }
-        );
+        void showBrowserNotification('Animals', {
+          body: alertWords,
+          icon: '/icons/icon-192.png',
+          tag: 'wildlife-alert',
+        });
       }
     }
 
     // Optional screen flash for immediate attention
     if (settings.flashScreen) {
-      const color = getDangerColor(primary.dangerLevel);
-      setFlashColor(color);
       setIsFlashing(true);
       window.setTimeout(() => setIsFlashing(false), 900);
     }
-  }, [settings, addDetections]);
+  }, [settings, addDetections, extendVisits]);
 
   // Detection loop (processes the camera's <video> directly)
   useEffect(() => {
@@ -337,6 +347,10 @@ export default function WildlifePage() {
 
     const id = window.setInterval(async () => {
       if (cancelled) return;
+      // A visit whose kind has gone unnamed for longer than the gap ends now, whether or not this
+      // check finds an animal, and keeps its latest time.
+      const expired = takeExpired(openVisits.current, Date.now());
+      if (expired.length > 0) useAnimalAlertStore.getState().extendVisits(expired, { force: true });
       if (detectionLoopBusyRef.current) return;
       const video = videoRef.current;
       if (!video) return;
@@ -403,6 +417,7 @@ export default function WildlifePage() {
     watchStarted();
     const endTimes = keepWatchTimes();
     const endAnnounce = announceWatch('wildlife', () => useAnimalAlertStore.getState().setMonitoring(false));
+    const visits = openVisits.current;
     return () => {
       endTimes();
       watchEnded();
@@ -410,6 +425,13 @@ export default function WildlifePage() {
       dropStart();
       useAnimalAlertStore.getState().clearCurrentDetections();
       getTTSManager().stop();
+      // Each open visit keeps its last time, even one between the ten-second writes; the next
+      // watch starts new visits.
+      useAnimalAlertStore.getState().extendVisits(
+        Array.from(visits.values(), ({ id, lastSeen }) => ({ id, at: lastSeen })),
+        { force: true },
+      );
+      visits.clear();
     };
   }, [isMonitoring]);
 
@@ -426,9 +448,47 @@ export default function WildlifePage() {
 
   const recentDetections = detectionHistory.slice(0, 5);
 
+  // The settings sheet closes on Escape, a press that starts outside it (a press that starts inside
+  // and ends outside, as when selecting text, leaves it open) or its close key, and gives the focus
+  // back to the key that opened it. While it is open, Tab and Shift+Tab stay inside it.
+  const settingsKey = useRef<HTMLButtonElement | null>(null);
+  const settingsClose = useRef<HTMLButtonElement | null>(null);
+  const settingsSheet = useRef<HTMLDivElement | null>(null);
+  const closeSettings = useCallback(() => {
+    setShowSettings(false);
+    settingsKey.current?.focus();
+  }, []);
+  useEffect(() => {
+    if (!showSettings) return;
+    settingsClose.current?.focus();
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') {
+        closeSettings();
+        return;
+      }
+      if (event.key !== 'Tab' || !settingsSheet.current) return;
+      const controls = Array.from(
+        settingsSheet.current.querySelectorAll<HTMLElement>('button, a[href], input, select, textarea, [tabindex]:not([tabindex="-1"])'),
+      ).filter((control) => !(control as HTMLButtonElement).disabled);
+      if (controls.length === 0) return;
+      const first = controls[0];
+      const last = controls[controls.length - 1];
+      const inside = settingsSheet.current.contains(document.activeElement);
+      if (event.shiftKey && (!inside || document.activeElement === first)) {
+        event.preventDefault();
+        last.focus();
+      } else if (!event.shiftKey && (!inside || document.activeElement === last)) {
+        event.preventDefault();
+        first.focus();
+      }
+    };
+    document.addEventListener('keydown', onKey);
+    return () => document.removeEventListener('keydown', onKey);
+  }, [showSettings, closeSettings]);
+
   return (
     <div className="min-h-screen bg-gradient-to-br from-slate-950 via-slate-900 to-slate-950">
-      <FlashOverlay isActive={isFlashing} color={flashColor} />
+      <FlashOverlay isActive={isFlashing} color="#22c55e" />
       {/* Header */}
       <header className="border-b border-slate-800 bg-slate-900/80 backdrop-blur-sm relative z-30">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
@@ -437,12 +497,12 @@ export default function WildlifePage() {
               <DashboardBackLink />
               <div className="flex items-center gap-2">
                 <IconWildlife size={22} className="text-emerald-400" />
-                <h1 className="type-headline text-white">Wildlife</h1>
+                <h1 className="type-headline text-white">Animals</h1>
               </div>
             </div>
 
             <KeyRow>
-              {/* Model Status */}
+              {/* The model's state, in words */}
               <div
                 className={`px-2 py-1 rounded type-label ${
                   modelStatus === 'ready'
@@ -452,11 +512,21 @@ export default function WildlifePage() {
                     : 'bg-red-500/20 text-red-400'
                 }`}
               >
-                AI: {modelStatus === 'ready' ? 'Ready' : modelStatus === 'loading' ? 'Loading...' : modelStatus === 'error' ? 'Error' : 'Not downloaded'}
+                {modelStatus === 'ready'
+                  ? 'Model saved'
+                  : modelStatus === 'loading'
+                    ? 'Loading the model'
+                    : modelStatus === 'error'
+                      ? 'The model did not load'
+                      : 'Model not downloaded'}
               </div>
 
               {/* Settings Toggle */}
               <button
+                ref={settingsKey}
+                type="button"
+                aria-expanded={showSettings}
+                aria-controls="animals-settings"
                 onClick={() => setShowSettings(!showSettings)}
                 className={`px-3 py-1.5 rounded-lg type-key-rest flex items-center gap-2 ${
                   showSettings
@@ -506,7 +576,7 @@ export default function WildlifePage() {
               </div>
               {detectorFailed && (
                 <p role="alert" className="p-4 type-body text-amber-200 border-b border-slate-700">
-                  Wildlife could not start its animal check in this browser. Reload the page to try again.
+                  Animals could not start its check in this browser. Reload the page to try again.
                 </p>
               )}
               <CameraFeed
@@ -527,49 +597,57 @@ export default function WildlifePage() {
             </div>
 
             {/* Stats */}
-            <div className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,8rem),1fr))] gap-4">
+            <dl className="m-0 grid grid-cols-[repeat(auto-fit,minmax(min(100%,8rem),1fr))] gap-4">
               <StatsCard
-                label="Large Animals"
+                label="Large animals"
                 value={getLargeAnimalCount()}
                 color="#f59e0b"
                 icon={<IconBear size={16} className="text-amber-400" />}
               />
               <StatsCard
-                label="Small Animals"
+                label="Medium animals"
+                value={getMediumAnimalCount()}
+                color="#22c55e"
+                icon={<IconPaw size={16} className="text-emerald-400" />}
+              />
+              <StatsCard
+                label="Small animals"
                 value={getSmallAnimalCount()}
                 color="#22c55e"
-                icon={<IconRodent size={16} className="text-emerald-400" />}
+                icon={<IconWildlife size={16} className="text-emerald-400" />}
               />
               <StatsCard
-                label="Dangerous"
-                value={getDangerousCount()}
-                color="#ef4444"
-                icon={<IconAlertTriangle size={16} className="text-red-400" />}
-              />
-              <StatsCard
-                label="Total"
+                label="Visits"
                 value={detectionHistory.length}
                 color="#3b82f6"
                 icon={<IconActivity size={16} className="text-blue-400" />}
               />
-            </div>
+            </dl>
 
-            {/* Alert Toggles */}
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            {/* One switch a size, one under another, each naming the kinds of that size the model knows */}
+            <div className="grid grid-cols-1 gap-3">
               <AlertToggle
-                label="Large Animal Alerts"
-                description="Bears, deer, coyotes, wolves"
+                label="Large animals"
+                description={listWords(kindsOfSize('large'))}
                 enabled={settings.largeAnimalAlertEnabled}
                 onChange={(enabled) => updateSettings({ largeAnimalAlertEnabled: enabled })}
                 icon={<IconBear size={20} className="text-amber-400" />}
                 color="#f59e0b"
               />
               <AlertToggle
-                label="Small Animal Alerts"
-                description="Rodents, rabbits, squirrels"
+                label="Medium animals"
+                description={listWords(kindsOfSize('medium'))}
+                enabled={settings.mediumAnimalAlertEnabled}
+                onChange={(enabled) => updateSettings({ mediumAnimalAlertEnabled: enabled })}
+                icon={<IconPaw size={20} className="text-emerald-400" />}
+                color="#22c55e"
+              />
+              <AlertToggle
+                label="Small animals"
+                description={listWords(kindsOfSize('small'))}
                 enabled={settings.smallAnimalAlertEnabled}
                 onChange={(enabled) => updateSettings({ smallAnimalAlertEnabled: enabled })}
-                icon={<IconRodent size={20} className="text-emerald-400" />}
+                icon={<IconWildlife size={20} className="text-emerald-400" />}
                 color="#22c55e"
               />
             </div>
@@ -600,10 +678,10 @@ export default function WildlifePage() {
 
             {/* Recent History */}
             <div className="bg-slate-900 border border-slate-700 rounded-xl p-4">
-              <h3 className="type-entry text-white mb-3">Recent sightings</h3>
+              <h3 className="type-entry text-white mb-3">Recent visits</h3>
               {recentDetections.length === 0 ? (
                 <p className="type-word text-slate-500 text-center py-4">
-                  Sightings show here while this device watches.
+                  Visits show here while this device watches, one entry a visit.
                 </p>
               ) : (
                 <div className="space-y-2">
@@ -656,19 +734,28 @@ export default function WildlifePage() {
       {showSettings && (
         <div
           className="fixed inset-0 z-[110] bg-black/50"
-          onClick={() => setShowSettings(false)}
+          data-testid="animals-settings-backdrop"
+          onMouseDown={closeSettings}
         >
           <div
+            ref={settingsSheet}
+            id="animals-settings"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="animals-settings-title"
             className="absolute right-0 top-0 h-full w-full max-w-md bg-slate-900 border-l border-slate-700 overflow-y-auto"
-            onClick={(e) => e.stopPropagation()}
+            onMouseDown={(e) => e.stopPropagation()}
           >
             <div className="p-4 border-b border-slate-700 flex items-center justify-between">
-              <h2 className="type-entry text-white">Wildlife Settings</h2>
+              <h2 id="animals-settings-title" className="type-entry text-white">Animals settings</h2>
               <button
-                onClick={() => setShowSettings(false)}
-                className="p-2 text-slate-400 hover:text-white"
+                ref={settingsClose}
+                type="button"
+                aria-label="Close settings"
+                onClick={closeSettings}
+                className="min-h-[44px] min-w-[44px] p-2 text-slate-300 hover:text-white"
               >
-                ✕
+                <span aria-hidden="true">✕</span>
               </button>
             </div>
             <div className="p-4 space-y-6">
@@ -736,29 +823,6 @@ export default function WildlifePage() {
                 <div className="text-right type-word text-slate-500">
                   {settings.alertVolume}%
                 </div>
-              </div>
-
-              {/* Danger Alerts */}
-              <div>
-                <h3 className="type-entry text-white mb-3">Danger Level Alerts</h3>
-                <label className="flex items-center gap-3 mb-2">
-                  <input
-                    type="checkbox"
-                    checked={settings.dangerAlertEnabled}
-                    onChange={(e) => updateSettings({ dangerAlertEnabled: e.target.checked })}
-                    className="w-4 h-4 rounded"
-                  />
-                  <span className="type-word text-slate-300">High/Extreme Danger</span>
-                </label>
-                <label className="flex items-center gap-3">
-                  <input
-                    type="checkbox"
-                    checked={settings.cautionAlertEnabled}
-                    onChange={(e) => updateSettings({ cautionAlertEnabled: e.target.checked })}
-                    className="w-4 h-4 rounded"
-                  />
-                  <span className="type-word text-slate-300">Medium (Caution)</span>
-                </label>
               </div>
 
               {/* Notifications */}

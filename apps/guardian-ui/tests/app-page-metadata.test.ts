@@ -31,7 +31,7 @@ const PAGES: [string, string, string, Metadata][] = [
   ['/monitor/', 'Motion and sound', 'Alerts on movement or sound.', monitorMetadata],
   ['/lost-found/', 'Lost and Found', 'Watches for your pet’s colours.', lostFoundMetadata],
   ['/security/', 'People', 'Alerts when someone is in view.', securityMetadata],
-  ['/wildlife/', 'Wildlife', 'Alerts when an animal is in view.', wildlifeMetadata],
+  ['/wildlife/', 'Animals', 'Names 10 kinds of animal.', wildlifeMetadata],
   ['/history/', 'History', 'Motion and sound alerts that run in your browser.', historyMetadata],
   ['/settings/', 'Settings', 'Motion and sound alerts that run in your browser.', settingsMetadata],
   [

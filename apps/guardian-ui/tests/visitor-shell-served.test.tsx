@@ -150,6 +150,7 @@ describe('footer', () => {
       'A pet while you are out /uses/pet-out',
       'An elderly parent /uses/elderly-parent',
       'A lost pet near home /uses/lost-pet',
+      'Strays at a food bowl /uses/feeding-station',
       'Backyard wildlife /uses/wildlife',
     ]);
     expect(links(groups[2])).toEqual(['How it works /how-it-works', 'Guides /guides', 'FAQ /faq', 'Help /help', 'Blog /blog']);

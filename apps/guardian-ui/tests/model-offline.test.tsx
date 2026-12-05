@@ -27,7 +27,7 @@ it('keeps detection weights for a fresh offline page and shares them across dete
   const Wildlife = require('@/app/wildlife/page').default;
   render(<Wildlife />);
   await agreeIfOffered();
-  await waitFor(() => expect(screen.getByText('AI: Ready')).toBeTruthy());
+  await waitFor(() => expect(screen.getByText('Model saved')).toBeTruthy());
   expect(globalThis.fetch).not.toHaveBeenCalled();
 });
 

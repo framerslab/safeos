@@ -3,7 +3,7 @@
 <div align="center">
   <img alt="SafeOS Guardian Logo" src="apps/guardian-ui/public/logo.svg" width="160" height="160">
 
-  <p><strong>Motion and sound alerts from an old phone, tablet or laptop, in its browser. Lost and Found compares the camera with your pet's photos, and People and Wildlife run an object-detection model.</strong></p>
+  <p><strong>Motion and sound alerts from an old phone, tablet or laptop, in its browser. Lost and Found compares the camera with your pet's photos, and People and Animals run an object-detection model.</strong></p>
 
   <p>
     <a href="https://safeos.sh">safeos.sh</a> ·
@@ -32,11 +32,11 @@ SafeOS Guardian is a **supplemental experimental tool**. It adds an alert and do
 
 The [SafeOS Guardian home page](https://safeos.sh/) opens on Watching. The kitten walks past the camera, Motion crosses its line, and the watch shows the alert and its picture. Dashboard shows the movement and sound alerts, then opens the saved movement picture. Settings shows the list as it scrolls. The watching device plays an alert sound, shows a notification if the browser allows it, and lists the alert in History. The diagram and six expandable explanations in [How it works](https://safeos.sh/#how-it-works) explain the camera and microphone checks. Each card in [Uses](https://safeos.sh/#uses) opens the dashboard with the way for that use, and [One device](https://safeos.sh/#one-device) walks through the steps and explains what a server adds.
 
-SafeOS Guardian is a Progressive Web App that turns any device with a camera and microphone into a monitoring station. It compares video frames and sound levels in the browser, runs the [TensorFlow.js](https://www.tensorflow.org/js) COCO-SSD model on-device in its People and Wildlife modes, and raises severity-tiered alerts. In the browser-only setup no frames leave the device, the app loads no analytics or tracking script, and no account is needed.
+SafeOS Guardian is a Progressive Web App that turns any device with a camera and microphone into a monitoring station. It compares video frames and sound levels in the browser, runs the [TensorFlow.js](https://www.tensorflow.org/js) COCO-SSD model on-device in its People and Animals pages, and raises severity-tiered alerts. In the browser-only setup no frames leave the device, the app loads no analytics or tracking script, and no account is needed.
 
 Choose a camera on Monitor; setup uses the camera chosen there, otherwise the back camera where the device has one, and the choice is remembered in this browser. Monitor requests capture only when you start it, releases capture when you stop, and reports camera failures. Local processing sends no camera frames to a connected server. Monitor alerts persist in IndexedDB and reload in History. See [Camera monitoring](docs/MONITORING.md).
 
-After the service worker finishes installing, the exported pages and their scripts are available offline, including pages not yet opened. Complete setup and choose **Download detection model** on People, Wildlife, or Settings → Models to save COCO-SSD for offline use. The home also saves the square pictures for both looks after an eligible first visit. Initial installation, recording playback and model download need a connection. Clearing or evicting browser storage removes the saved copies.
+After the service worker finishes installing, the exported pages and their scripts are available offline, including pages not yet opened. Complete setup and choose **Download detection model** on People, Animals, or Settings → Models to save COCO-SSD for offline use. The home also saves the square pictures for both looks after an eligible first visit. Initial installation, recording playback and model download need a connection. Clearing or evicting browser storage removes the saved copies.
 
 ## Quickstart
 
@@ -80,7 +80,7 @@ npm ci
 npm run dev                        # http://localhost:3000
 ```
 
-COCO-SSD downloads on first use of People or Wildlife mode.
+COCO-SSD downloads on first use of People or Animals.
 
 ## Part of the Frame ecosystem
 
@@ -101,7 +101,7 @@ If you want to dig deeper:
 | **Baby & toddler** | Sustained motion, small movements, loud sound, and inactivity. |
 | **Elder care** | Prolonged inactivity, motion, and loud sound. |
 | **Lost and Found** | Watch your own camera for an animal with a lost pet's colouring, from 1–5 reference photos (color + edge fingerprints). Chosen on Monitor under **Watch for**, or in setup. It does not identify a pet. |
-| **Wildlife & outdoor** | Backyard trail-cam, livestock, and animal detection with COCO-SSD. |
+| **Animals** | Names 10 kinds of animal with COCO-SSD (dog, cat, bird, horse, sheep, cow, elephant, bear, zebra and giraffe) at a feeding station, a feeder or the yard, and keeps one entry a visit. It says cat, never which cat. |
 | **Authority / emergency** | At-risk areas or shelters; severity-routed alerts via the optional server. |
 | **Small-business security** | Perimeter watch, after-hours intrusion, customer-traffic counts. Escalating notifications + audio. |
 | **Personal safety** | Lone-worker check-ins; doorbell detection for d/Deaf households; live-in caregiving. |
@@ -120,12 +120,12 @@ The solid path runs in the browser; offline starts require completed app install
 2. **Model fetch.** After setup and explicit agreement, TensorFlow.js downloads COCO-SSD `lite_mobilenet_v2` from Google's [`tfjs-models`](https://github.com/tensorflow/tfjs-models/tree/master/coco-ssd) storage (18.6 MB including the manifest). One shared loader saves the manifest and every weight shard in Cache Storage and reuses them offline. Failed attempts can be retried without reloading the page.
 3. **Backend.** SafeOS sets TF.js to the [WebGL](https://www.khronos.org/webgl/) backend (`tf.setBackend('webgl')`), which runs the model on the graphics chip, or on the processor, slower, without hardware WebGL: TF.js 4.22 turns down a software WebGL context ([`failIfMajorPerformanceCaveat`](https://github.com/tensorflow/tfjs/blob/tfjs-v4.22.0/tfjs-backend-webgl/src/canvas_util.ts#L29)) and [`tf.ready()`](https://github.com/tensorflow/tfjs/blob/tfjs-v4.22.0/tfjs-core/src/engine.ts#L188-L207) then picks its CPU backend.
 4. **Per-frame screening.** A `setInterval` loop at 200 ms samples the `<video>` element into a hidden `<canvas>`, runs pixel-diff motion detection and an FFT pass over the Web Audio `AnalyserNode`, and tracks pixel-change counts. Cheap enough to run continuously without a GPU context. Code: [`apps/guardian-ui/src/components/CameraFeed.tsx`](apps/guardian-ui/src/components/CameraFeed.tsx).
-5. **Gated inference.** People and Wildlife run COCO-SSD when the average pixel change in any one cell of an 8 by 6 grid reaches the motion line. People checks at most once every 500 ms by default. The Motion and sound page runs no model. See [Browser models and offline starts](docs/MODELS-AND-OFFLINE.md).
-6. **Model settings.** Settings → Models downloads the same COCO-SSD model used by People and Wildlife. It offers no separate scene classifier download.
+5. **Gated inference.** People and Animals run COCO-SSD when the average pixel change in any one cell of an 8 by 6 grid reaches the motion line. People checks at most once every 500 ms by default. The Motion and sound page runs no model. See [Browser models and offline starts](docs/MODELS-AND-OFFLINE.md).
+6. **Model settings.** Settings → Models downloads the same COCO-SSD model used by People and Animals. It offers no separate scene classifier download.
 7. **Audio parallel path.** The Web Audio API's [`AnalyserNode`](https://developer.mozilla.org/en-US/docs/Web/API/AnalyserNode) samples FFT bins from the microphone every ~100 ms; a loudness threshold raises the sound alert, and a crying pattern shows in the camera overlay without raising an alert of its own. No model needed.
 8. **Lost and Found fingerprinting.** Reference photos reduce to a 32-bin color histogram, top-5 dominant colors (k-means), an 8×8 grid of edge strengths taken from differences between neighbouring pixels, and a size estimate. Several photos of one subject merge into one fingerprint: histogram buckets whose colours are closer than one bucket is wide are put together, and each photo counts the same in the histogram and in the averaged colour, size and edges, whatever its size, also when photos are added to a saved subject. A subject saved by an earlier version is rebuilt from its saved photos the first time it is watched or a photo is added to it. The matcher samples the live feed up to twice a second (every 500 ms, or 900 ms in hybrid mode), fewer times when the device cannot keep up, and scores each frame on average colour, then region by region on a weighted mix (histogram 40%, dominant colours 35%, edges 15%, size 10%); a region's edges are read on the same 8×8 grid as the photos and on the same fixed scale, where a cell whose pixels step 60 levels in each colour to their neighbours reads 100 (black to white is 765), so the same pixels read the same on both sides and the camera's noise on a blank wall reads as weak edges. With motion priority on, from the second frame only regions that cover a moving part of the frame are scored. With adaptive lighting on, the scene's settled brightness and texture are kept for each cell of an 8×8 grid, and a change of light is judged among the background cells: a cell more than 10 levels from where it settled that did not move with the light is foreground and stays out of the judging and the settled brightness. When seven in eight of the background cells turn brighter together, or darker together, or half of them do and keep their texture (a lamp lights the room while the window stays), the frame is first moved back by the median of their differences, up to 64 levels, and both steps score the corrected frame. A subject in view is scored as the camera gives it, and the settled brightness follows the background slowly, so a scene whose light holds is scored as the camera gives it; another camera, or the camera started again, sets it afresh. Color Sensitivity at 50 leaves scores as they are; lower settings raise them, and higher settings lower near matches while an exact match stays at 100. It matches colours, so another animal or an object of similar colour matches too. Code: [`apps/guardian-ui/src/lib/visual-fingerprint.ts`](apps/guardian-ui/src/lib/visual-fingerprint.ts).
 9. **Alert engine.** Matches feed a severity router (info / low / medium / high / critical). Each severity has its own escalation: volume-ramping local audio, a browser notification, optional fan-out to email / SMS / Telegram via the API server.
-10. **Storage stays local.** Settings, and Wildlife's sightings (with their pictures while Keep alert pictures is on), persist in local storage; alerts, alert pictures, People's pictures and Lost and Found's sightings in [IndexedDB](https://developer.mozilla.org/en-US/docs/Web/API/IndexedDB_API); People's alerts and the pets with their fingerprints in both. Monitor-page alerts are saved in IndexedDB and restored in History after a reload. The motion check keeps only the last three frames in memory.
+10. **Storage stays local.** Settings, and the Animals page's visits (with their pictures while Keep alert pictures is on), persist in local storage; alerts, alert pictures, People's pictures and Lost and Found's sightings in [IndexedDB](https://developer.mozilla.org/en-US/docs/Web/API/IndexedDB_API); People's alerts and the pets with their fingerprints in both. Monitor-page alerts are saved in IndexedDB and restored in History after a reload. The motion check keeps only the last three frames in memory.
 
 The optional API server (`src/`) only enters the picture when you opt into fan-out channels (Resend, Twilio, Telegram), multi-device WebSocket sync, or a bridge to a local [Ollama](https://ollama.com) install for richer scene reasoning.
 
@@ -135,7 +135,7 @@ The detection model and the fingerprints run in the browser; the optional server
 
 | Job | Model | Framework | Size | Source |
 |---|---|---|---|---|
-| Object detection (People and Wildlife modes) | COCO-SSD (`lite_mobilenet_v2`) | [TensorFlow.js Models](https://github.com/tensorflow/tfjs-models/tree/master/coco-ssd) | 18.6 MB | tfjs-models |
+| Object detection (People and Animals) | COCO-SSD (`lite_mobilenet_v2`) | [TensorFlow.js Models](https://github.com/tensorflow/tfjs-models/tree/master/coco-ssd) | 18.6 MB | tfjs-models |
 | Audio analysis | FFT bins via [Web Audio API](https://developer.mozilla.org/en-US/docs/Web/API/Web_Audio_API) | native | 0 KB | MDN |
 | Visual fingerprinting | Color histograms + edge grid | hand-rolled | 0 KB (made in the browser) | [`apps/guardian-ui/src/lib/visual-fingerprint.ts`](apps/guardian-ui/src/lib/visual-fingerprint.ts) |
 
@@ -331,7 +331,7 @@ pm2 start npm --name safeos-api -- run start:api
 
 ## Run your own copy
 
-safeos.sh is a static site. GitHub builds it from this repository with [`.github/workflows/deploy-pages.yml`](.github/workflows/deploy-pages.yml), and GitHub Pages hosts it at no charge, as it does for public repositories. The checks run in the visitor's browser, and so does the object-detection model People and Wildlife use, whose files the browser downloads from Google's storage ([`detection-model-facts.ts`](apps/guardian-ui/src/lib/detection-model-facts.ts)). A copy of your own on GitHub Pages takes these steps:
+safeos.sh is a static site. GitHub builds it from this repository with [`.github/workflows/deploy-pages.yml`](.github/workflows/deploy-pages.yml), and GitHub Pages hosts it at no charge, as it does for public repositories. The checks run in the visitor's browser, and so does the object-detection model People and Animals use, whose files the browser downloads from Google's storage ([`detection-model-facts.ts`](apps/guardian-ui/src/lib/detection-model-facts.ts)). A copy of your own on GitHub Pages takes these steps:
 
 1. Fork the repository, or push this code to a public repository of your own. If GitHub asks, turn on the copy's workflows in its Actions tab.
 2. In the copy's Settings → Pages, under **Build and deployment**, set **Source** to **GitHub Actions**.

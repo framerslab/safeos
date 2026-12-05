@@ -659,12 +659,16 @@ html.light {
   background: var(--ap-edge);
 }
 
-.alert-pictures-switch[aria-checked='true'] .alert-pictures-switch__track {
+/* The Animals page's size switches (src/app/wildlife/page.tsx) draw the same
+   track and knob inside a card that is the switch. */
+.alert-pictures-switch[aria-checked='true'] .alert-pictures-switch__track,
+.animal-size-switch[aria-checked='true'] .alert-pictures-switch__track {
   border-color: var(--ap-accent);
   background: var(--ap-accent);
 }
 
-.alert-pictures-switch[aria-checked='true'] .alert-pictures-switch__knob {
+.alert-pictures-switch[aria-checked='true'] .alert-pictures-switch__knob,
+.animal-size-switch[aria-checked='true'] .alert-pictures-switch__knob {
   left: 27px;
   background: var(--ap-ground);
 }

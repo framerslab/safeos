@@ -203,7 +203,9 @@ export async function captureWatchPages(browser, baseUrl, outDir, routes, openCo
           const suffix = `${width}-${look}.png`;
           const sighting = name === 'people'
             ? page.getByRole('button', { name: /^(DISARM|Stop alert)$/ }).first().locator('xpath=../..')
-            : page.getByText('Caution', { exact: true }).first().locator('xpath=..');
+            // The sighting's name and time: the Animals page rates no animal's danger, so its entry
+            // is found by the kind's name, which the base build before the change shows too.
+            : page.getByText('Zebra', { exact: true }).first().locator('xpath=..');
           await sighting.screenshot({ path: path.join(outDir, `${name}-sighting-${suffix}`) });
           if (name === 'people' && width !== 1280) {
             const count = page.getByText(peopleCountText.heading).locator('xpath=../..');
@@ -221,10 +223,11 @@ export async function captureWatchPages(browser, baseUrl, outDir, routes, openCo
             // The sightings kept until Clear All, with their heading.
             await page.getByRole('button', { name: 'Clear All', exact: true }).locator('xpath=..')
               .screenshot({ path: path.join(outDir, `wildlife-kept-${suffix}`) });
-            const badge = page.getByText('Caution', { exact: true }).first();
-            const size = await badge.evaluate((el) => parseFloat(getComputedStyle(el).fontSize));
-            if (after && size < 16) throw new Error(`Caution badge text is ${size} px`);
-            await badge.screenshot({ path: path.join(outDir, `wildlife-caution-${suffix}`) });
+            const name = page.getByText('Zebra', { exact: true }).first();
+            const size = await name.evaluate((el) => parseFloat(getComputedStyle(el).fontSize));
+            if (after && size < 16) throw new Error(`the visit's name is ${size} px`);
+            if (after && (await page.getByText(/danger|caution|high risk/i).count()) > 0) throw new Error('the Animals page rates a danger');
+            await name.locator('xpath=../../..').screenshot({ path: path.join(outDir, `wildlife-visit-${suffix}`) });
           }
           // System notifications sit outside the page in Chromium. Capture the
           // exact title and body the watch handed the browser in a small preview.

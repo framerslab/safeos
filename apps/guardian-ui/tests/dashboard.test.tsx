@@ -369,7 +369,7 @@ it("shows a new device's state, with no error, when the browser refuses its stor
     await act(async () => {});
     expect(screen.getByRole('button', { name: 'Start watching' })).toBeTruthy();
     expect(words(line())).toBe(BEFORE_SETUP);
-    expect(rows().map((row) => words(row.querySelector('.way__name')))).toEqual(['Motion and sound', 'Lost and Found', 'People', 'Wildlife']);
+    expect(rows().map((row) => words(row.querySelector('.way__name')))).toEqual(['Motion and sound', 'Lost and Found', 'People', 'Animals']);
   } finally {
     for (const refusal of refusals) refusal.mockRestore();
   }

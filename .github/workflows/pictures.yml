@@ -81,7 +81,7 @@ concurrency:
   cancel-in-progress: true
 
 env:
-  DEFAULT_ROUTES: / /how-it-works/ /uses/ /uses/baby-nap/ /uses/pet-out/ /uses/elderly-parent/ /uses/lost-pet/ /uses/wildlife/ /guides/ /guides/low-cost-phone/ /contact/ /monitor/ /setup/ /dashboard/ /history/ /settings/ /settings/data/ /settings/sounds/ /settings/notifications/ /settings/models/ /nap/ /admin/ /privacy/ /faq/ /help/ /help/integrations/telegram/ /security/ /wildlife/ /export/ /about/ /blog/ /blog/how-safeos-guardian-works/ /blog/object-detection-in-the-browser/ /blog/webcam-motion-detection-javascript/ /blog/image-similarity-by-colour-and-edges/ /blog/how-a-pwa-works-offline/ /blog/self-hosted-camera-ai-ollama/ /blog/playwright-fake-camera-ci/ /tutorials/ /tutorial/ /donate/ /terms/ /lost-found/ /lost-found/gallery/ /404.html
+  DEFAULT_ROUTES: / /how-it-works/ /uses/ /uses/baby-nap/ /uses/pet-out/ /uses/elderly-parent/ /uses/lost-pet/ /uses/feeding-station/ /uses/wildlife/ /guides/ /guides/low-cost-phone/ /contact/ /monitor/ /setup/ /dashboard/ /history/ /settings/ /settings/data/ /settings/sounds/ /settings/notifications/ /settings/models/ /nap/ /admin/ /privacy/ /faq/ /help/ /help/integrations/telegram/ /security/ /wildlife/ /export/ /about/ /blog/ /blog/how-safeos-guardian-works/ /blog/object-detection-in-the-browser/ /blog/webcam-motion-detection-javascript/ /blog/image-similarity-by-colour-and-edges/ /blog/how-a-pwa-works-offline/ /blog/self-hosted-camera-ai-ollama/ /blog/playwright-fake-camera-ci/ /tutorials/ /tutorial/ /donate/ /terms/ /lost-found/ /lost-found/gallery/ /404.html
 
 jobs:
   # Every job runs on ubuntu-24.04: ubuntu-latest moved to Ubuntu 26.04, where the
@@ -280,6 +280,7 @@ jobs:
             ${{ runner.temp }}/pictures/wildlife-sighting-*.png
             ${{ runner.temp }}/pictures/wildlife-kept-*.png
             ${{ runner.temp }}/pictures/wildlife-notification-*.png
+            ${{ runner.temp }}/pictures/wildlife-visit-*.png
             ${{ runner.temp }}/pictures/wildlife-caution-*.png
             ${{ runner.temp }}/pictures/*-keys-320-light.png
             ${{ runner.temp }}/pictures/site-header-1024-*.png

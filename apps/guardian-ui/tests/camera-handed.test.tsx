@@ -714,7 +714,7 @@ it('Wildlife started from the dashboard ends its watch and closes the camera whe
     expect(screen.queryByText('Monitoring Active')).toBeNull();
     expect(browser.video.stop).toHaveBeenCalled();
     expect(release).toHaveBeenCalledTimes(1);
-    expect(screen.getByText(/Wildlife could not start its animal check/)).toBeTruthy();
+    expect(screen.getByText(/Animals could not start its check/)).toBeTruthy();
   } finally {
     detector.initialize = working;
   }

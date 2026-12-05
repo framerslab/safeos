@@ -1693,7 +1693,7 @@ export async function checkApp(browser, baseUrl, outDir) {
       ['/monitor/', 'Motion and sound | SafeOS'],
       ['/lost-found/', 'Lost and Found | SafeOS'],
       ['/security/', 'People | SafeOS'],
-      ['/wildlife/', 'Wildlife | SafeOS'],
+      ['/wildlife/', 'Animals | SafeOS'],
       ['/history/', 'History | SafeOS'],
       ['/settings/', 'Settings | SafeOS'],
       ['/settings/detection/', 'Settings | SafeOS'],
@@ -2304,7 +2304,7 @@ export async function checkApp(browser, baseUrl, outDir) {
     ['/monitor/', 'Motion and sound'],
     ['/lost-found/', 'Lost and Found'],
     ['/security/', 'People'],
-    ['/wildlife/', 'Wildlife'],
+    ['/wildlife/', 'Animals'],
   ];
   // The page's own first heading; Lost and Found draws it once it has read
   // the pets saved on the device.
@@ -2729,7 +2729,7 @@ export async function checkApp(browser, baseUrl, outDir) {
       check((await entry.count()) === 1, `History lists ${await entry.count()} entries reading "Looks like a bird"`);
       if ((await entry.count()) === 1) {
         check((await entry.locator('img').count()) === 1, 'the sighting is listed with no picture');
-        check((await entry.getByText('Wildlife', { exact: true }).count()) === 1, 'the sighting is not listed as Wildlife');
+        check((await entry.getByText('Animals', { exact: true }).count()) === 1, 'the sighting is not listed as Animals');
       }
       await page.goBack();
       await page.waitForURL((url) => url.pathname === '/settings/', { timeout: 15_000 });
@@ -2939,7 +2939,7 @@ export async function checkApp(browser, baseUrl, outDir) {
     for (const [next, said] of [
       ['lost-found', "Start watching uses Lost and Found. Add your pet's photos first."],
       ['monitor', 'Start watching uses Motion and sound.'],
-      ['wildlife', 'Start watching uses Wildlife.'],
+      ['wildlife', 'Start watching uses Animals.'],
     ]) {
       await visit(page, `/setup/?next=${next}`);
       await reaches(page, '/dashboard', 10_000);
@@ -3115,7 +3115,7 @@ export async function checkApp(browser, baseUrl, outDir) {
     inUse: 'The camera is in use by another tab or app. Close it, then press Start watching.',
     failed: 'The camera did not start. Press Start watching to try again.',
   };
-  const WAY_ROWS = ['Motion and sound', 'Lost and Found', 'People', 'Wildlife'];
+  const WAY_ROWS = ['Motion and sound', 'Lost and Found', 'People', 'Animals'];
   const WAY_PATHS = ['/monitor', '/lost-found', '/security', '/wildlife'];
   const WAY_IDS = ['monitor', 'lost-found', 'security', 'wildlife'];
   const isGrotesk = (family) => /Space_Grotesk|Space Grotesk/i.test(face(family));
@@ -5157,7 +5157,7 @@ export async function checkApp(browser, baseUrl, outDir) {
           })));
           check(entries.map((entry) => entry.what).join(' | ') === wanted.join(' | '), `the entries read ${entries.map((entry) => `"${entry.what}"`).join(', ')}`);
           const ways = entries.map((entry) => entry.way).join(', ');
-          check(ways === 'Wildlife, People, Lost and Found, Motion and sound', `the entries name the ways ${ways}`);
+          check(ways === 'Animals, People, Lost and Found, Motion and sound', `the entries name the ways ${ways}`);
           check(entries.length >= 3 && entries.slice(0, 3).every((entry) => entry.picture), `of the first three entries ${entries.slice(0, 3).filter((entry) => entry.picture).length} show a picture`);
         }
         await page.screenshot({ path: path.join(outDir, `dashboard-alerts-${width}-${look}.png`), fullPage: true });
@@ -5392,8 +5392,6 @@ export async function checkApp(browser, baseUrl, outDir) {
   const CALL_WAYS = [
     ['Watch for your lost pet', 'lost-found', "Start watching uses Lost and Found. Add your pet's photos first.", '/lost-found'],
     ['Start watching', 'monitor', MOTION_LINE, '/monitor'],
-    ['set up People', 'security', 'Start watching uses People.', '/security'],
-    ['Wildlife', 'wildlife', 'Start watching uses Wildlife.', '/wildlife'],
   ];
   const fromCall = async (page, check, words, way) => {
     await visit(page, '/');
@@ -5463,7 +5461,8 @@ export async function checkApp(browser, baseUrl, outDir) {
     ['pet-out', 'Set it up for your pet', '/dashboard/?way=monitor&use=pet', MOTION_LINE],
     ['elderly-parent', 'Set it up together', '/dashboard/?way=monitor&use=elderly', MOTION_LINE],
     ['lost-pet', 'Set it up for a lost pet', '/dashboard/?way=lost-found', "Start watching uses Lost and Found. Add your pet's photos first."],
-    ['wildlife', 'Set it up for wildlife', '/dashboard/?way=wildlife', 'Start watching uses Wildlife.'],
+    ['feeding-station', 'Set it up for a feeding station', '/dashboard/?way=wildlife', 'Start watching uses Animals.'],
+    ['wildlife', 'Set it up for wildlife', '/dashboard/?way=wildlife', 'Start watching uses Animals.'],
   ];
   for (const [slug, words, href, said] of USE_CALLS) {
     const pictured = slug === 'baby-nap';

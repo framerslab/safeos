@@ -58,6 +58,7 @@ const ARTICLE_PAGES = [
   { path: '/uses/pet-out/', type: 'BreadcrumbList' },
   { path: '/uses/elderly-parent/', type: 'BreadcrumbList' },
   { path: '/uses/lost-pet/', type: 'BreadcrumbList' },
+  { path: '/uses/feeding-station/', type: 'BreadcrumbList' },
   { path: '/uses/wildlife/', type: 'BreadcrumbList' },
   // /guides/, each guide's page and /contact/ reuse the use pages' sheet and
   // trail. tests/guides-registry.test.tsx keeps this list in step with the
@@ -86,7 +87,8 @@ const SIZES = [
 const NARROWEST = { width: 320, height: 568, isMobile: true };
 const sizesOf = (pagePath) => (/^\/(uses|guides|contact)\//.test(pagePath) ? [NARROWEST, ...SIZES] : SIZES);
 const LOOKS = ['light', 'dark'];
-const ROWS = ['nav[aria-label="Site"] > :first-child', 'nav[aria-label="Breadcrumb"]', 'nav[aria-label="More from SafeOS"]'];
+// A use page's start key and How it works stand on one row too, at its top and in its closing band.
+const ROWS = ['nav[aria-label="Site"] > :first-child', 'nav[aria-label="Breadcrumb"]', 'nav[aria-label="More from SafeOS"]', 'main .key-pair'];
 
 // Runs in the page: the problems of one look at one width.
 function readPage({ rows, type, look }) {

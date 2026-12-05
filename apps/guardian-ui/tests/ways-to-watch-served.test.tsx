@@ -36,7 +36,7 @@ it('serves the label and the four ways in one order, each a working link', () =>
     'Motion and sound | Alerts on movement or sound. | /setup?next=monitor',
     "Lost and Found | Watches for your pet's colours. | /setup?next=lost-found",
     'People | Alerts when someone is in view. | /setup?next=security',
-    'Wildlife | Alerts when an animal is in view. | /setup?next=wildlife',
+    'Animals | Names 10 kinds of animal. | /setup?next=wildlife',
   ]);
 });
 

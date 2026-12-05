@@ -56,7 +56,7 @@ const pageWords = words(page.body);
 const count = (needle: string) => pageWords.split(needle).length - 1;
 
 const HEADLINE = 'Open a web page on an old phone and it watches for your lost pet';
-const LEAD = 'The phone becomes a free camera in your browser and sounds its alert on a possible sighting. It also watches for people, animals, motion and loud sound.';
+const LEAD = 'The phone becomes a free camera in your browser. It sounds its alert on a possible sighting of your pet, and names cats, dogs, birds and seven other kinds of animal as they come into view.';
 const WAYS_HEADING = 'Computer vision in your browser for motion, people and animal detection';
 const animalList = new Intl.ListFormat('en-GB', { type: 'conjunction' }).format(COCO_ANIMAL_CLASSES);
 // What each run's poster shows. The caption under the player says what the run does.
@@ -76,7 +76,7 @@ describe('the page reads before any script runs and asks for nothing', () => {
       'What people set it up for',
       'Free on safeos.sh, with the code in the open',
     ]);
-    for (const id of ['home-headline', 'how-it-works', 'uses', 'baby-nap', 'pet-out', 'elderly-parent', 'lost-pet', 'wildlife']) {
+    for (const id of ['home-headline', 'how-it-works', 'uses', 'baby-nap', 'pet-out', 'elderly-parent', 'lost-pet', 'feeding-station', 'wildlife']) {
       expect(all(`[id="${id}"]`)).toHaveLength(1);
     }
   });
@@ -282,7 +282,7 @@ describe('how camera frames, sound and photos reach the alert', () => {
       sound: 'From Microphone',
       'lost-found': "From Camera · Your pet's photos",
       'people-wildlife': 'From Camera',
-      alert: 'From Motion · Picture change · Sound level · Lost and Found · People and Wildlife',
+      alert: 'From Motion · Picture change · Sound level · Lost and Found · People and Animals',
     };
     for (const [id, label] of Object.entries(sources)) {
       const node = one(`[data-node="${id}"]`);
@@ -318,10 +318,11 @@ it.each(['.home-server__list'])('preserves list semantics for %s', (selector) =>
   expect(one(selector)?.getAttribute('role')).toBe('list');
 });
 
-it('publishes the People and Wildlife lines in the home structured data', () => {
+it('publishes the People and Animals lines in the home structured data', () => {
   const data = one('script[type="application/ld+json"]')?.textContent ?? '';
   expect(data).toContain('People: an alert when someone comes into view, from an object-detection model that runs in the browser');
-  expect(data).toContain(`Wildlife: an alert for ${COCO_ANIMAL_CLASSES.length} kinds of animal`);
+  expect(data).toContain(`Animals: names ${COCO_ANIMAL_CLASSES.length} kinds of animal (${animalList}) and keeps one entry a visit`);
+  expect(data).not.toContain('Wildlife:');
 });
 
 it('publishes the day the home page last changed', () => {
@@ -355,11 +356,14 @@ describe('headline and lead', () => {
 });
 
 describe('start action and the limit statement', () => {
-  it('serves one key in the first screen, a plain link to setup that reads "Start setup"', () => {
+  it('serves the start key, a plain link to setup that reads "Start setup", with How it works beside it', () => {
     const keys = all('.home-first__start a, .home-first__start button');
-    expect(keys).toHaveLength(1);
-    expect(words(keys[0])).toBe('Start setup');
+    expect(keys.map(words)).toEqual(['Start setup', 'How it works']);
     expect(bare(keys[0].getAttribute('href'))).toBe('/setup');
+    expect(bare(keys[1].getAttribute('href'))).toBe('/how-it-works');
+    // Both stand in one row, the start key first.
+    expect(keys[0].parentElement).toBe(keys[1].parentElement);
+    expect(keys[0].parentElement?.classList.contains('key-pair')).toBe(true);
     // The arrow is decoration.
     expect(keys[0].querySelector('svg')?.getAttribute('aria-hidden')).toBe('true');
   });
@@ -383,8 +387,11 @@ describe('start action and the limit statement', () => {
       'No account and no paid plan.',
       `Setup has ${SETUP_STEP_COUNT} short steps and asks for the camera at step ${SETUP_CAMERA_STEP}.`,
       'Start setup',
+      'How it works',
     ]);
     expect(bare(one('.home-closing a')?.getAttribute('href'))).toBe('/setup');
+    // The closing key never stands alone on its row: How it works stands beside it.
+    expect(one('.home-closing .key-pair')?.children).toHaveLength(2);
     // Setup draws its steps from the same list.
     expect(source('src', 'components', 'setup', 'SetupFlow.tsx')).toMatch(/SETUP_STEPS\[step - 1\]/);
   });
@@ -431,6 +438,13 @@ describe('recorded app runs', () => {
       'On a kitten clip, the kitten walks past, Motion crosses its line and the alert arrives.',
     ]);
     expect(all('noscript li')).toHaveLength(0);
+  });
+
+  it('puts the light it needs beside Lost and Found\'s claim, in its caption\'s line', () => {
+    const caption = one('[data-player="lost-found"] .home-run__caption');
+    expect(words(caption)).toBe('The kitten clip compared with a photo from another day, and a possible sighting. It works best in daylight.');
+    expect(words(caption?.querySelector('[data-run-note]') ?? null)).toBe('It works best in daylight.');
+    expect(one('[data-player="watching"] [data-run-note]')).toBeNull();
   });
 
   it('describes Lost and Found holding its possible sighting to check by eye', () => {
@@ -529,7 +543,6 @@ describe('recorded app runs', () => {
 describe('the calls beside the recorded runs', () => {
   const region = one('section[aria-label="Recorded runs of SafeOS Guardian"]');
   const calls = Array.from(region?.querySelectorAll('.home-run__call') ?? []);
-  const line = region?.querySelector('.home-run__people');
 
   it('serves each call directly under its own player, on the row of that player’s title', () => {
     const players = Array.from(region?.querySelectorAll('[data-player]') ?? []);
@@ -551,49 +564,82 @@ describe('the calls beside the recorded runs', () => {
   });
 
   it('opens the dashboard with a way it knows from every call, never setup', () => {
-    const links = Array.from(region?.querySelectorAll('.home-run__call, .home-run__people a') ?? []);
+    const links = Array.from(region?.querySelectorAll('.home-run__call') ?? []);
     for (const link of links) expect(bare(link.getAttribute('href')).split('?')[0]).toBe('/dashboard');
     const named = links.map((link) => new URL(link.getAttribute('href') ?? '', 'https://safeos.sh').searchParams.get('way'));
-    expect(named).toEqual(['lost-found', 'monitor', 'security', 'wildlife']);
+    expect(named).toEqual(['lost-found', 'monitor']);
     for (const id of named) expect(WAYS.map((way) => String(way.id))).toContain(id);
   });
 
-  it('says what People and Wildlife alert on in one sentence, with a link to the dashboard for each', () => {
-    expect(words(line)).toBe(`To get an alert when a person or one of ${COCO_ANIMAL_CLASSES.length} kinds of animal comes into view, set up People or Wildlife.`);
-    expect(Array.from(line?.querySelectorAll('a') ?? [], (link) => `${words(link)} ${bare(link.getAttribute('href'))}`))
-      .toEqual(['set up People /dashboard?way=security', 'Wildlife /dashboard?way=wildlife']);
-    // Once, under both players.
-    expect(region?.querySelectorAll('.home-run__people')).toHaveLength(1);
-    const players = region?.querySelectorAll('[data-player]');
-    expect(players?.[players.length - 1]?.contains(line!)).toBe(false);
-    expect(Number(players?.[players.length - 1]?.compareDocumentPosition(line!)) & 4).toBe(4);
+  it('drops the line on People and Wildlife under the runs: the four jobs under the lead say what it watches for', () => {
+    expect(region?.querySelector('.home-run__people')).toBeNull();
+    expect(words(one('.home-first'))).not.toContain('To get an alert when a person or one of');
   });
 
-  it('keeps the calls as links, so Start setup stays the one key of the first screen', () => {
+  it('keeps the calls as links, with Start setup and How it works the two keys of the first screen', () => {
     expect(calls).toHaveLength(2);
     expect(calls.every((link) => link.tagName === 'A')).toBe(true);
-    expect(region?.querySelectorAll('.home-run__head button, .home-run__people button')).toHaveLength(0);
-    expect(all('.home-first a.key')).toHaveLength(1);
+    expect(region?.querySelectorAll('.home-run__head button')).toHaveLength(0);
+    expect(all('.home-first a.key').map((key) => `${words(key)} ${bare(key.getAttribute('href'))}`)).toEqual([
+      'Start setup /setup',
+      'How it works /how-it-works',
+    ]);
   });
 
   it('says nothing of a search for a person', () => {
-    const hero = [one('.home-first h1'), one('.home-statement'), region].map(words).join(' ');
-    expect(hero).toContain('set up People');
+    const hero = [one('.home-first h1'), one('.home-lead'), one('.home-jobs'), one('.home-statement'), region].map(words).join(' ');
+    expect(hero).toContain('People, motion and sound in a room');
     expect(hero).not.toMatch(/missing|lost person|find (?:a|your|the) (?:person|people)|track|identif|recogni/i);
     expect(hero).not.toMatch(barredWording);
+  });
+});
+
+describe('the first screen\'s claim: the lead and the four jobs', () => {
+  it('names a possible sighting and the kinds of animal in the lead, with the detector\'s count', () => {
+    expect(words(one('.home-lead'))).toBe(
+      'The phone becomes a free camera in your browser. It sounds its alert on a possible sighting of your pet, and names cats, dogs, birds and seven other kinds of animal as they come into view.'
+    );
+    expect(COCO_ANIMAL_CLASSES).toHaveLength(10);
+  });
+
+  it('lists four jobs as links to their use pages, in the served HTML, after the lead', () => {
+    const jobs = one('ul.home-jobs');
+    expect(jobs).not.toBeNull();
+    expect(Array.from(jobs?.querySelectorAll('li > a') ?? [], (link) => `${words(link)} ${bare(link.getAttribute('href'))}`)).toEqual([
+      'A lost cat or dog coming back to the door /uses/lost-pet',
+      'Strays at the food bowl /uses/feeding-station',
+      'Birds at a feeder or in the yard /uses/wildlife',
+      'People, motion and sound in a room /uses',
+    ]);
+    expect(Number(one('.home-lead')?.compareDocumentPosition(jobs!)) & 4).toBe(4);
+    expect(jobs?.querySelectorAll('button, img')).toHaveLength(0);
+  });
+
+  it('puts the key row and the safety line before the four jobs in the page\'s order, so reading and Tab follow it', () => {
+    const jobs = one('ul.home-jobs');
+    expect(Number(one('.home-first__start')?.compareDocumentPosition(jobs!)) & 4).toBe(4);
+    expect(Number(one('.home-statement')?.compareDocumentPosition(jobs!)) & 4).toBe(4);
+    // The drawn order at each width is measured in the browser (scripts/home-checks.mjs, "jobs").
+  });
+
+  it('puts How it works beside Start setup on one row, never Start setup alone', () => {
+    const row = one('.home-first__start .key-pair');
+    expect(Array.from(row?.children ?? [], (child) => words(child))).toEqual(['Start setup', 'How it works']);
+    expect(bare(row?.querySelector('a.key--outline')?.getAttribute('href') ?? null)).toBe('/how-it-works');
   });
 });
 
 describe('what people set it up for', () => {
   const entries = all('#uses ul.home-uses > li');
 
-  it('names five situations in order, each with its anchor on its H3 and its name linking its own page', () => {
+  it('names six situations in order, each with its anchor on its H3 and its name linking its own page', () => {
     expect(words(one('#uses h2'))).toBe('What people set it up for');
     expect(entries.map((entry) => `${entry.querySelector('h3')?.id}: ${words(entry.querySelector('h3'))} ${bare(entry.querySelector('h3 a')?.getAttribute('href'))}`)).toEqual([
       "baby-nap: A baby's nap /uses/baby-nap",
       'pet-out: A pet while you are out /uses/pet-out',
       'elderly-parent: An elderly parent /uses/elderly-parent',
       'lost-pet: A lost pet near home /uses/lost-pet',
+      'feeding-station: Strays at a food bowl /uses/feeding-station',
       'wildlife: Backyard wildlife /uses/wildlife',
     ]);
   });
@@ -614,7 +660,10 @@ describe('what people set it up for', () => {
       "Point a camera at the yard or the porch. SafeOS compares what it sees with the colours and shape in your pet's photos and alerts on a possible sighting. It cannot tell your pet from a look-alike, so post an alert on PawBoost or Petco Love Lost too.",
     ]);
     expect(body(4)).toEqual([
-      `The Wildlife page uses an object-detection model to spot ${COCO_ANIMAL_CLASSES.length} kinds of animal, birds, cats and dogs among them. It keeps each sighting's picture in your browser unless you turn that off.`,
+      `Point a phone at the bowl. It names each cat or dog that comes to eat, among the ${COCO_ANIMAL_CLASSES.length} kinds of animal it knows, and keeps one entry a visit, with its picture unless you turn that off.`,
+    ]);
+    expect(body(5)).toEqual([
+      `Point a phone at a feeder or the yard. The Animals page names birds, cats and dogs among ${COCO_ANIMAL_CLASSES.length} kinds of animal and keeps one entry a visit, with its picture unless you turn that off.`,
     ]);
   });
 
@@ -647,6 +696,7 @@ describe('what people set it up for', () => {
       'Set it up for your pet /dashboard?way=monitor&use=pet',
       'Set it up together /dashboard?way=monitor&use=elderly',
       'Set it up for a lost pet /dashboard?way=lost-found',
+      'Set it up for a feeding station /dashboard?way=wildlife',
       'Set it up for wildlife /dashboard?way=wildlife',
     ]);
     expect(words(one('#uses'))).not.toMatch(/FREE|Quick Start|SUPPLEMENTARY/);
@@ -710,7 +760,7 @@ describe('the browser checks and what stays on this device', () => {
   it('serves six closed disclosures in one native group', () => {
     const cards = all('#how-it-works details');
     expect(cards.map((entry) => words(entry.querySelector('summary h3')))).toEqual([
-      'Motion and sound', 'Lost and Found', 'People', 'Wildlife',
+      'Motion and sound', 'Lost and Found', 'People', 'Animals',
       'Works offline once saved', 'What stays on your device',
     ]);
     expect(cards.map((entry) => entry.getAttribute('data-card'))).toEqual(['motion', 'lost-found', 'people', 'wildlife', 'offline', 'storage']);
@@ -734,7 +784,7 @@ describe('the browser checks and what stays on this device', () => {
     expect(words(one('#how-it-works .home-detection__lead'))).toBe(
       'Pick one of four ways to watch. Motion and sound compares each camera frame with the one before and reads the microphone\'s level. '
       + 'Lost and Found compares the camera\'s picture with photos of your pet, by colour and shape. '
-      + `People and Wildlife run an object-detection model for people and ${COCO_ANIMAL_CLASSES.length} kinds of animal. Open a card to see how each one works.`
+      + `People and Animals run an object-detection model for people and ${COCO_ANIMAL_CLASSES.length} kinds of animal. Open a card to see how each one works.`
     );
     expect(WAYS).toHaveLength(4);
     const summary = (id: string) => words(card(id)?.querySelector('.home-detection__summary'));
@@ -750,10 +800,10 @@ describe('the browser checks and what stays on this device', () => {
       'It alerts when more people are in view than you allow, from 0 to 10. Set it to 0 for an empty place and it alerts when someone comes into view. It counts people and does not know who anyone is.'
     );
     expect(summary('wildlife')).toBe(
-      `It alerts on ${COCO_ANIMAL_CLASSES.length} kinds of animal: ${animalList}. It has no name for any other animal, and a sighting keeps its picture in this browser while Keep alert pictures is on.`
+      `It names ${COCO_ANIMAL_CLASSES.length} kinds of animal: ${animalList}. It keeps one entry a visit, with its time and its picture while Keep alert pictures is on, and sounds once a visit. It has no name for any other animal.`
     );
     expect(summary('offline')).toBe(
-      'Open safeos.sh once online and the browser saves the app\'s files. After that, Motion and sound runs with no internet connection, and so does Lost and Found. People and Wildlife do too once their model is saved.'
+      'Open safeos.sh once online and the browser saves the app\'s files. After that, Motion and sound runs with no internet connection, and so does Lost and Found. People and Animals do too once their model is saved.'
     );
     expect(summary('storage')).toBe(
       "Frames are compared in your browser. Settings, alerts, your pet's photos and the frames a page saves stay in this browser's storage."
@@ -763,14 +813,14 @@ describe('the browser checks and what stays on this device', () => {
   });
 
   // A banned word beside a way's name or a sighting would claim the software
-  // knows what it sees. Each card, each player, the line under the players,
+  // knows what it sees. Each card, each player, the jobs under the lead,
   // the ways' first line and every sentence that names a sighting are read.
   it('puts no banned word beside a way\'s name or a sighting', () => {
     const banned = /\b(?:detected|identif\w*|recogni[sz]\w*|match(?:es|ed|ing)?|confidence|intruders?|threats?|finds|track(?:s|ed|ing)?|ultra|smart|AI|security|night|any phone|any device|every|always|deep learning)\b|%/i;
     const blocks = [
       ...all('#how-it-works details'),
       ...all('[data-player]'),
-      one('.home-run__people'),
+      one('.home-jobs'),
       one('#how-it-works .home-detection__lead'),
       one('h1'),
       one('.home-lead'),
@@ -842,13 +892,13 @@ describe('the browser checks and what stays on this device', () => {
 });
 
 const WHY_FREE = 'SafeOS can be free because safeos.sh is a static site, built from its open-source code, and GitHub Pages hosts it at no charge, as it does for public repositories. '
-  + 'The checks run in the browser of the device that holds the camera, and so does the deep-learning model People and Wildlife use.';
+  + 'The checks run in the browser of the device that holds the camera, and so does the deep-learning model People and Animals use.';
 
 describe('free and open source', () => {
   it('says all four ways are free on this site, why it can be, who builds it, its licence and that it is experimental', () => {
     expect(words(one('#free h2'))).toBe('Free on safeos.sh, with the code in the open');
     expect(all('#free .home-free__words p').map(words)).toEqual([
-      `All four ways to watch are free on safeos.sh, People, Wildlife and Lost and Found included. ${WHY_FREE} Frame builds SafeOS and pays for its development.`,
+      `All four ways to watch are free on safeos.sh, People, Animals and Lost and Found included. ${WHY_FREE} Frame builds SafeOS and pays for its development.`,
       'The code is MIT-licensed, so anyone can read it, change it and run their own copy.',
       'SafeOS is experimental software, provided as is.',
     ]);
@@ -872,7 +922,7 @@ describe('free and open source', () => {
     }
     // Deep learning is said of People and Wildlife alone: Lost and Found and Motion and sound run no model.
     const deep = free.split(/(?<=[.?!])\s+(?=[A-Z])/).filter((sentence) => /deep[- ]learning/i.test(sentence));
-    expect(deep).toEqual(['The checks run in the browser of the device that holds the camera, and so does the deep-learning model People and Wildlife use.']);
+    expect(deep).toEqual(['The checks run in the browser of the device that holds the camera, and so does the deep-learning model People and Animals use.']);
     for (const file of [['src', 'lib', 'subject-matcher.ts'], ['src', 'lib', 'visual-fingerprint.ts'], ['src', 'app', 'monitor', 'page.tsx']]) {
       expect([file.join('/'), /@tensorflow|detection-model/.test(source(...file))]).toEqual([file.join('/'), false]);
     }
@@ -908,7 +958,7 @@ describe('free and open source', () => {
 
 describe('answers alongside the features they describe', () => {
   it('describes offline use and storage and links the privacy page and browser list', () => {
-    expect(words(one('[data-card="offline"]'))).toContain('After that, Motion and sound runs with no internet connection, and so does Lost and Found. People and Wildlife do too once their model is saved.');
+    expect(words(one('[data-card="offline"]'))).toContain('After that, Motion and sound runs with no internet connection, and so does Lost and Found. People and Animals do too once their model is saved.');
     expect(words(one('[data-card="storage"]'))).toContain("Settings, alerts, saved frames and your pet's photos are kept in this browser's own storage, and the model in its Cache Storage.");
     const link = (element: Element | null) => `${words(element)} ${bare(element?.getAttribute('href'))}`;
     expect(link(one('#one-device .home-steps a'))).toBe('See the browser list in the FAQ /faq');

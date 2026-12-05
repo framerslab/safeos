@@ -209,6 +209,11 @@ const ALLOWED_SENTENCES = [
   /SafeOS is not a medical device\. It does not watch breathing or any vital sign and cannot detect or prevent SIDS\. Follow safe-sleep guidance\./g,
   /'Does it monitor breathing\?'/g,
   / Not a medical device\.'/g,
+  // The three lines that name animals the model has no class for, each only to say it has none
+  // (the FAQ's NO_OTHER_NAME and the feeding station page's NO_NAME_AT_THE_BOWL and NO_NAME_QUESTION).
+  /It has no name for any other animal, such as a raccoon, a fox or a squirrel\./g,
+  /A raccoon, an opossum or a skunk has no name in the model\./g,
+  /Will it name a raccoon or an opossum that eats the food\?/g,
 ];
 
 type Phrase = { pattern: RegExp; why: string };
@@ -348,7 +353,7 @@ const UNBACKED_CLAIMS: Phrase[] = [
   },
   { pattern: /motion-triggered recording/i, why: 'Wildlife saves still frames, not recordings' },
   {
-    pattern: /\b(wolf|wolves|coyotes?|foxes|fox|deer|rodents?|rabbits?|raccoons?|squirrels?|mice)\b/i,
+    pattern: /\b(wolf|wolves|coyotes?|foxes|fox|deer|rodents?|rabbits?|raccoons?|squirrels?|mice|opossums?|skunks?)\b/i,
     why: 'COCO-SSD knows ten animals: dog, cat, bird, horse, sheep, cow, elephant, bear, zebra, giraffe',
   },
   { pattern: /(?<![\d.])(19|18\.0|5|45)\s?MB\b/, why: 'the model download is 18.6 MB (manifest and weights)' },
@@ -859,8 +864,8 @@ describe('the public pages say what the software does', () => {
     expect(missing).toEqual([]);
   });
 
-  it('every paragraph that names the keys that start Wildlife and People names Download detection model', () => {
-    // Start Monitoring on Wildlife is disabled and Start watching on People refuses
+  it('every paragraph that names the keys that start Animals and People names Download detection model', () => {
+    // Start Monitoring on Animals is disabled and Start watching on People refuses
     // until the detection model is ready (wildlife/page.tsx, security/page.tsx),
     // and a device that has not saved it shows Download detection model
     // (ModelDownloadProgress.tsx). Each paragraph here sits on one line.
@@ -870,7 +875,7 @@ describe('the public pages say what the software does', () => {
         .map((line, i) => ({ where: `${rel(f)}:${i + 1}`, text: line.replace(/\*\*/g, '') })));
     // People's key reads Start watching; the old ARM SYSTEM is named nowhere.
     expect(all.filter(({ text }) => /ARM SYSTEM/.test(text)).map(({ where }) => where)).toEqual([]);
-    const lines = all.filter(({ text }) => /Start Monitoring on Wildlife/.test(text));
+    const lines = all.filter(({ text }) => /Start Monitoring on Animals/.test(text));
     expect(lines.length).toBeGreaterThanOrEqual(naming.length);
     const missing = lines.filter(({ text }) => !/Download detection model/.test(text)).map(({ where }) => where);
     expect(missing).toEqual([]);
@@ -990,7 +995,7 @@ describe('the public pages say what the software does', () => {
     const whyText = answerText(why!);
     expect(whyText).toMatch(/static site/);
     expect(whyText).toMatch(/GitHub Pages hosts it at no charge/);
-    expect(whyText).toMatch(/deep-learning model People and Wildlife use/);
+    expect(whyText).toMatch(/deep-learning model People and Animals use/);
     expect(whyText).toMatch(/Google’s storage/);
     expect(whyText).not.toMatch(/Lost and Found/);
     const copyText = answerText(copy!);
@@ -1004,5 +1009,88 @@ describe('the public pages say what the software does', () => {
 
   it('every public page has its own title, description, canonical address and social card', () => {
     expect(metadataProblems()).toEqual([]);
+  });
+});
+
+// -----------------------------------------------------------------------------
+// Animals: the kinds the model names, one entry a visit, and no danger rating
+// -----------------------------------------------------------------------------
+
+describe('the pages that name kinds of animal say what the Animals page does', () => {
+  // eslint-disable-next-line @typescript-eslint/no-var-requires
+  const { COCO_ANIMAL_CLASSES } = require('@/lib/animal-kinds') as { COCO_ANIMAL_CLASSES: string[] };
+  const animalsPage = app('src', 'app', 'wildlife', 'page.tsx');
+  const COUNT_WORDS = ['no', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten'];
+
+  it('the home page\'s lead names three kinds and counts the rest from the detector\'s own list', () => {
+    // eslint-disable-next-line @typescript-eslint/no-var-requires
+    const { HOME_LEAD } = require('@/lib/page-metadata') as { HOME_LEAD: string };
+    const named = HOME_LEAD.match(/names cats, dogs, birds and (\w+) other kinds of animal as they come into view\.$/);
+    expect(named).not.toBeNull();
+    for (const kind of ['cat', 'dog', 'bird']) expect([kind, COCO_ANIMAL_CLASSES.includes(kind)]).toEqual([kind, true]);
+    expect(COUNT_WORDS.indexOf(named![1])).toBe(COCO_ANIMAL_CLASSES.length - 3);
+  });
+
+  it('each of the home page\'s four jobs opens a page the uses registry holds, or the list of uses', () => {
+    // eslint-disable-next-line @typescript-eslint/no-var-requires
+    const { HOME_JOBS } = require('@/lib/page-metadata') as { HOME_JOBS: { words: string; href: string }[] };
+    // eslint-disable-next-line @typescript-eslint/no-var-requires
+    const { USES, USES_PATH } = require('@/lib/uses') as { USES: { path: string; way: string }[]; USES_PATH: string };
+    expect(HOME_JOBS.map(({ words }) => words)).toEqual([
+      'A lost cat or dog coming back to the door',
+      'Strays at the food bowl',
+      'Birds at a feeder or in the yard',
+      'People, motion and sound in a room',
+    ]);
+    const pages = [USES_PATH, ...USES.map(({ path: page }) => page)];
+    for (const { href } of HOME_JOBS) expect([href, pages.includes(href)]).toEqual([href, true]);
+    // The strays and the yard open pages whose key starts the Animals page.
+    for (const job of HOME_JOBS.slice(1, 3)) expect(USES.find(({ path: page }) => page === job.href)?.way).toBe('wildlife');
+  });
+
+  it('"one entry a visit" and "sounds once a visit" are what the Animals page does', () => {
+    const page = readable(animalsPage);
+    expect(page).toContain('sortIntoVisits(openVisits.current, alertableDetections)');
+    const start = page.indexOf('if (started.length === 0) return;');
+    expect(start).toBeGreaterThan(-1);
+    // Every alert comes after the line that stops a visit that goes on: the save, the voice, the
+    // tone, the notification and the flash.
+    const after = page.slice(start);
+    for (const alert of ['addDetections(kept)', 'tts.speak(', 'playForSeverity(', 'showBrowserNotification(', 'setIsFlashing(true)']) {
+      expect([alert, after.includes(alert), page.indexOf(alert) > start]).toEqual([alert, true, true]);
+    }
+    // eslint-disable-next-line @typescript-eslint/no-var-requires
+    const { VISIT_GAP_MS } = require('@/lib/animal-visits') as { VISIT_GAP_MS: number };
+    // "within a minute", as the home page's card says.
+    expect(VISIT_GAP_MS).toBe(60_000);
+    expect(readable(component('home', 'HomeDetection.tsx'))).toContain('again within a minute');
+  });
+
+  it('no page and no part of the Animals page rates how dangerous an animal is', () => {
+    const files = [...SCANNED, animalsPage, app('src', 'lib', 'animal-detection.ts'), app('src', 'app', 'history', 'page.tsx')];
+    const DANGER: Phrase[] = [{
+      pattern: /EXTREME DANGER|High Risk|Low Risk|Exercise extreme caution|Please be cautious|Danger Level|Dangerous\b|Wildlife warning/,
+      why: 'nothing rates how dangerous an animal is: COCO-SSD names a kind, and the Animals page keeps a visit',
+    }];
+    expect(findPhrases(DANGER, files)).toEqual([]);
+  });
+
+  it('the Animals page\'s switches name only the kinds the model knows, read from its own list', () => {
+    const page = readable(animalsPage);
+    for (const size of ['large', 'medium', 'small']) expect(page).toContain(`kindsOfSize('${size}')`);
+    expect(findPhrases(UNBACKED_CLAIMS.filter(({ pattern }) => /raccoon/.test(pattern.source)), [animalsPage])).toEqual([]);
+  });
+
+  it('names a raccoon, an opossum, a skunk, a fox or a squirrel only in the lines that say the model has no name for it', () => {
+    // eslint-disable-next-line @typescript-eslint/no-var-requires
+    const { NO_OTHER_NAME } = require('@/app/faq/questions') as { NO_OTHER_NAME: string };
+    // eslint-disable-next-line @typescript-eslint/no-var-requires
+    const { NO_NAME_AT_THE_BOWL, NO_NAME_QUESTION } = require('@/lib/use-words') as { NO_NAME_AT_THE_BOWL: string; NO_NAME_QUESTION: string };
+    expect(NO_OTHER_NAME).toMatch(/^It has no name for any other animal/);
+    expect(NO_NAME_AT_THE_BOWL).toMatch(/has no name in the model\.$/);
+    expect(NO_NAME_QUESTION).toMatch(/^Will it name /);
+    for (const kind of ['raccoon', 'opossum', 'skunk', 'fox', 'squirrel']) expect([kind, COCO_ANIMAL_CLASSES.includes(kind)]).toEqual([kind, false]);
+    // The scan of every page, these lines cut, finds none of them anywhere else.
+    expect(findPhrases(UNBACKED_CLAIMS.filter(({ pattern }) => /raccoon/.test(pattern.source)))).toEqual([]);
   });
 });

@@ -4,13 +4,14 @@ import { WayGlyph } from '@/components/icons/WayGlyph';
 import { IconBell, IconCamera, IconDatabase, IconDownload, IconMail, IconMic, IconServer } from '@/components/icons';
 import { Num } from '@/components/visitor/Num';
 import { COCO_ANIMAL_CLASSES } from '@/lib/animal-kinds';
+import { listOf } from '@/lib/list-words';
 import { MAX_PET_PHOTOS, MIN_PET_PHOTOS } from '@/lib/pet-photo-limits';
 import { STILLNESS_ALERT_MAX_MINUTES, STILLNESS_ALERT_MIN_MINUTES } from '@/lib/stillness-bounds';
 import { MODEL_SIZE_MB } from '@/lib/detection-model-facts';
 import { Brand, HomeBirdGlyph } from './Brand';
 
 const modelSize = <><Num>{MODEL_SIZE_MB}</Num>{' '}MB</>;
-const animals = new Intl.ListFormat('en-GB', { type: 'conjunction' }).format(COCO_ANIMAL_CLASSES);
+const animals = listOf(COCO_ANIMAL_CLASSES);
 
 interface DetectionCard {
   id: string;
@@ -56,17 +57,17 @@ const cards: DetectionCard[] = [
     summary: <>It alerts when more people are in view than you allow, from <Num>0</Num> to <Num>10</Num>. Set it to <Num>0</Num> for an empty place and it alerts when someone comes into view. It counts people and does not know who anyone is.</>,
     details: [
       'It runs an object-detection model in your browser, on the graphics chip; without hardware WebGL it runs on the processor, slower. It checks up to twice a second, after its own motion check.',
-      'The model downloads from Google’s storage only after you agree, and Google sees your IP address when it does. Your browser then keeps it, and People and Wildlife both load it from there.',
+      'The model downloads from Google’s storage only after you agree, and Google sees your IP address when it does. Your browser then keeps it, and People and Animals both load it from there.',
     ],
   },
   {
     id: 'wildlife',
-    title: 'Wildlife',
+    title: 'Animals',
     tags: ['COCO-SSD on TensorFlow.js', <>{modelSize}, after you agree</>],
     glyph: <HomeBirdGlyph />,
-    summary: <>It alerts on <Num>{COCO_ANIMAL_CLASSES.length}</Num> kinds of animal: {animals}. It has no name for any other animal, and a sighting keeps its picture in this browser while Keep alert pictures is on.</>,
+    summary: <>It names <Num>{COCO_ANIMAL_CLASSES.length}</Num> kinds of animal: {animals}. It keeps one entry a visit, with its time and its picture while Keep alert pictures is on, and sounds once a visit. It has no name for any other animal.</>,
     details: [
-      'It runs the same model as People, once a second at most, after its own motion check.',
+      'It runs the same model as People, once a second at most, after its own motion check. A visit goes on while the model names its kind again within a minute.',
     ],
   },
   {
@@ -74,7 +75,7 @@ const cards: DetectionCard[] = [
     title: 'Works offline once saved',
     tags: ['Installable web app', 'Service worker'],
     glyph: <IconDownload />,
-    summary: 'Open safeos.sh once online and the browser saves the app’s files. After that, Motion and sound runs with no internet connection, and so does Lost and Found. People and Wildlife do too once their model is saved.',
+    summary: 'Open safeos.sh once online and the browser saves the app’s files. After that, Motion and sound runs with no internet connection, and so does Lost and Found. People and Animals do too once their model is saved.',
     details: [
       'Clearing the browser’s storage removes the saved copy; the next visit online saves it again.',
     ],
@@ -162,7 +163,7 @@ const checks: DiagramNode[] = [
   },
   {
     id: 'people-wildlife',
-    name: 'People and Wildlife',
+    name: 'People and Animals',
     detail: <>COCO-SSD on TensorFlow.js, on the graphics chip or else the processor, {modelSize}, saved after you agree</>,
     glyph: <HomeBirdGlyph />,
     sources: ['camera'],
@@ -261,7 +262,7 @@ export function HomeDetection() {
         <p className="home-p home-detection__lead">
           Pick one of four ways to watch. Motion and sound compares each camera frame with the one before and reads the
           microphone’s level. Lost and Found compares the camera’s picture with photos of your pet, by colour and shape.
-          People and Wildlife run an object-detection model for people and <Num>{COCO_ANIMAL_CLASSES.length}</Num> kinds
+          People and Animals run an object-detection model for people and <Num>{COCO_ANIMAL_CLASSES.length}</Num> kinds
           of animal. Open a card to see how each one works.
         </p>
         <DetectionDiagram />

@@ -44,9 +44,9 @@ const WORDS = 'lib/use-words.ts';
 const writtenOutside = (found: (code: string, name: string) => boolean) =>
   FILES.filter(({ name, code }) => name !== REGISTRY && found(code, name)).map(({ name }) => name);
 
-const NAMES = ['A baby’s nap', 'A pet while you are out', 'An elderly parent', 'A lost pet near home', 'Backyard wildlife'];
-const SETUP_KEYS = ['Set it up for a nap', 'Set it up for your pet', 'Set it up together', 'Set it up for a lost pet', 'Set it up for wildlife'];
-const SLUGS = ['baby-nap', 'pet-out', 'elderly-parent', 'lost-pet', 'wildlife'];
+const NAMES = ['A baby’s nap', 'A pet while you are out', 'An elderly parent', 'A lost pet near home', 'Strays at a food bowl', 'Backyard wildlife'];
+const SETUP_KEYS = ['Set it up for a nap', 'Set it up for your pet', 'Set it up together', 'Set it up for a lost pet', 'Set it up for a feeding station', 'Set it up for wildlife'];
+const SLUGS = ['baby-nap', 'pet-out', 'elderly-parent', 'lost-pet', 'feeding-station', 'wildlife'];
 
 /** A name as words() reads it: a curly apostrophe is a straight one. */
 const said = (name: string) => name.replace(/\u2019/g, "'");
@@ -91,7 +91,7 @@ function registry(): { USES: readonly UseEntry[]; USES_PATH: string } {
 }
 
 describe('the registry', () => {
-  it('holds the five uses in order, each with its page under /uses/ and its call, which opens the dashboard with its way', () => {
+  it('holds the six uses in order, each with its page under /uses/ and its call, which opens the dashboard with its way', () => {
     const { USES, USES_PATH } = registry();
     expect(USES_PATH).toBe('/uses/');
     expect(USES.map(({ slug, name, path: address, setupLabel, startHref }) => ({ slug, name, address, setupLabel, startHref }))).toEqual([
@@ -99,7 +99,8 @@ describe('the registry', () => {
       { slug: 'pet-out', name: NAMES[1], address: '/uses/pet-out/', setupLabel: SETUP_KEYS[1], startHref: '/dashboard/?way=monitor&use=pet' },
       { slug: 'elderly-parent', name: NAMES[2], address: '/uses/elderly-parent/', setupLabel: SETUP_KEYS[2], startHref: '/dashboard/?way=monitor&use=elderly' },
       { slug: 'lost-pet', name: NAMES[3], address: '/uses/lost-pet/', setupLabel: SETUP_KEYS[3], startHref: '/dashboard/?way=lost-found' },
-      { slug: 'wildlife', name: NAMES[4], address: '/uses/wildlife/', setupLabel: SETUP_KEYS[4], startHref: '/dashboard/?way=wildlife' },
+      { slug: 'feeding-station', name: NAMES[4], address: '/uses/feeding-station/', setupLabel: SETUP_KEYS[4], startHref: '/dashboard/?way=wildlife' },
+      { slug: 'wildlife', name: NAMES[5], address: '/uses/wildlife/', setupLabel: SETUP_KEYS[5], startHref: '/dashboard/?way=wildlife' },
     ]);
   });
 
@@ -197,6 +198,7 @@ describe('each use page answers what people search, and shares a card of its own
     'pet-out': /pet camera/i,
     'elderly-parent': /camera for an elderly parent/i,
     'lost-pet': /lost (pet|cat or dog)/i,
+    'feeding-station': /feeding station/i,
     wildlife: /wildlife camera/i,
   };
 

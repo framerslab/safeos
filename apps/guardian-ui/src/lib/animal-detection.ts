@@ -388,43 +388,6 @@ export function getAnimalInfo(type: AnimalType): AnimalInfo {
 }
 
 /**
- * Get danger level color
- */
-export function getDangerColor(level: DangerLevel): string {
-  switch (level) {
-    case 'extreme': return '#ff0000';
-    case 'high': return '#ff6600';
-    case 'medium': return '#ffcc00';
-    case 'low': return '#00cc00';
-    default: return '#888888';
-  }
-}
-
-// Each badge carries its own opaque backing in both looks.
-const DANGER_BADGE_COLORS: Record<DangerLevel, { backgroundColor: string; color: string }> = {
-  extreme: { backgroundColor: '#5c1221', color: '#fff' },
-  high: { backgroundColor: '#702906', color: '#fff' },
-  medium: { backgroundColor: '#ffcc00', color: '#14171a' },
-  low: { backgroundColor: '#98e997', color: '#14171a' },
-  none: { backgroundColor: '#d7dce2', color: '#14171a' },
-};
-
-export const getDangerBadgeColors = (level: DangerLevel) => DANGER_BADGE_COLORS[level] ?? DANGER_BADGE_COLORS.none;
-
-/**
- * Get danger level label
- */
-export function getDangerLabel(level: DangerLevel): string {
-  switch (level) {
-    case 'extreme': return 'EXTREME DANGER';
-    case 'high': return 'High Risk';
-    case 'medium': return 'Caution';
-    case 'low': return 'Low Risk';
-    default: return 'Safe';
-  }
-}
-
-/**
  * Get size category icon
  */
 export function getSizeIcon(size: SizeCategory): string {
@@ -436,21 +399,24 @@ export function getSizeIcon(size: SizeCategory): string {
 }
 
 /**
- * Create TTS announcement for animal detection
+ * The words a spoken alert says for a sighting: the animal and the time, for
+ * every kind alike. Nothing rates how dangerous an animal is, so no kind is
+ * spoken with a warning.
  */
 export function createAnimalAnnouncement(detection: AnimalDetection): string {
-  const danger = detection.dangerLevel;
-  const sighting = `${animalAtTime(detection.displayName, detection.timestamp)}.`;
+  return `${animalAtTime(detection.displayName, detection.timestamp)}.`;
+}
 
-  if (danger === 'extreme' || danger === 'high') {
-    return `Warning. ${sighting} Exercise extreme caution.`;
-  }
-
-  if (danger === 'medium') {
-    return `${sighting} Please be cautious.`;
-  }
-
-  return sighting;
+/**
+ * The kinds the model names, of one size, in the model's order: the words
+ * beside each of the Animals page's switches, so a switch never names an
+ * animal the model does not know.
+ */
+export function kindsOfSize(size: SizeCategory): string[] {
+  return COCO_ANIMAL_CLASSES
+    .map((name) => ANIMAL_DATABASE[COCO_TO_ANIMAL[name]])
+    .filter((info) => info.sizeCategory === size)
+    .map((info) => info.displayName);
 }
 
 /**

@@ -4,8 +4,8 @@
  *
  * Crops each use page's picture to a 1200 by 630 JPEG with no words in it:
  * the camera picture of its recorded run's poster (Watching for the nap, pet
- * and elderly pages, Lost and Found for the lost pet page), or the Wildlife
- * page's capture. /uses/ gets its own card: the three pictures side by side.
+ * and elderly pages, Lost and Found for the lost pet page), or the Animals
+ * page's capture (the feeding station and wildlife pages). /uses/ gets its own card: the three pictures side by side.
  * Chromium draws each crop into a canvas and saves it, so the
  * job needs no image tool beyond the browser the Pictures workflow installs.
  *
@@ -46,7 +46,7 @@ const WILDLIFE = {
 };
 
 // /uses/ shows the three pictures side by side, each a 400 by 630 panel round
-// the kitten's head: Watching, Lost and Found with its box, and Wildlife.
+// the kitten's head: Watching, Lost and Found with its box, and the Animals page.
 const USES_PANELS = [
   // The kitten's head stands at x 905 to 1365 in Watching's poster.
   { ...WATCHING, crop: { x: 740, y: 30, width: 640, height: 1008 } },
@@ -59,6 +59,8 @@ const CARDS = [
   ['pet-out', [WATCHING]],
   ['elderly-parent', [WATCHING]],
   ['lost-pet', [LOST_FOUND]],
+  // The feeding station's page shows the Animals page's capture, as the wildlife page does.
+  ['feeding-station', [WILDLIFE]],
   ['wildlife', [WILDLIFE]],
   ['uses', USES_PANELS],
 ];

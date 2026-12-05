@@ -1,11 +1,11 @@
 /**
  * The uses registry
  *
- * The five things people set SafeOS up for, each written here once: its
+ * The six things people set SafeOS up for, each written here once: its
  * name, its page's address under /uses/, the way to watch it is for, its
  * call's words and the dashboard address the call opens, and the recorded
  * run its page plays. The footer's
- * Uses group, the home page's use cards, /uses/, the five use pages and the
+ * Uses group, the home page's use cards, /uses/, the six use pages and the
  * sitemap read this list, so they cannot disagree. Each page's own words are
  * in lib/use-words, keyed by the slugs here.
  *
@@ -16,10 +16,10 @@ import { startHref, type WayId } from './app-routes';
 import type { SetupUse } from './setup-steps';
 import type { RunId } from './home-runs';
 
-export type UseSlug = 'baby-nap' | 'pet-out' | 'elderly-parent' | 'lost-pet' | 'wildlife';
+export type UseSlug = 'baby-nap' | 'pet-out' | 'elderly-parent' | 'lost-pet' | 'feeding-station' | 'wildlife';
 
 /** The line drawing beside a use's name. */
-export type UseGlyphKind = 'crib' | 'paw' | 'armchair' | 'pin' | 'bird';
+export type UseGlyphKind = 'crib' | 'paw' | 'armchair' | 'pin' | 'bowl' | 'bird';
 
 export interface Use {
   slug: UseSlug;
@@ -59,6 +59,7 @@ export const USES: readonly Use[] = [
   entry('pet-out', 'A pet while you are out', 'monitor', 'pet', 'Set it up for your pet', 'paw', 'watching'),
   entry('elderly-parent', 'An elderly parent', 'monitor', 'elderly', 'Set it up together', 'armchair', 'watching'),
   entry('lost-pet', 'A lost pet near home', 'lost-found', null, 'Set it up for a lost pet', 'pin', 'lost-found'),
+  entry('feeding-station', 'Strays at a food bowl', 'wildlife', null, 'Set it up for a feeding station', 'bowl', null),
   entry('wildlife', 'Backyard wildlife', 'wildlife', null, 'Set it up for wildlife', 'bird', null),
 ];
 
@@ -83,5 +84,6 @@ export const USE_PAGE = {
   petOut: pageOf('pet-out'),
   elderlyParent: pageOf('elderly-parent'),
   lostPet: pageOf('lost-pet'),
+  feedingStation: pageOf('feeding-station'),
   wildlife: pageOf('wildlife'),
 } as const;

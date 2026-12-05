@@ -47,8 +47,8 @@ try {
   const offlinePage = await context.newPage();
   await offlinePage.goto(base + '/wildlife/');
   await offlinePage.getByRole('button', { name: 'Settings', exact: true }).click();
-  await expect(offlinePage.getByRole('heading', { name: 'Wildlife Settings', exact: true })).toBeVisible();
-  console.log('Previously unopened Wildlife page starts and responds offline.');
+  await expect(offlinePage.getByRole('heading', { name: 'Animals settings', exact: true })).toBeVisible();
+  console.log('Previously unopened Animals page starts and responds offline.');
 } finally {
   await browser.close();
   await new Promise(resolve => server.close(resolve));
