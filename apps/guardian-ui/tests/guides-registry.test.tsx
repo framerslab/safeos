@@ -189,11 +189,11 @@ describe('the three guides on low-cost devices say what is live and no more', ()
     expect(text).not.toMatch(/sync(s|ed)? (between|across)|shared (dashboard|account)|sends? (its|their|every|all) alerts? to (your|one) phone/i);
   });
 
-  it('Lost and Found runs with no model, and the animal model is named as a separate way that is not combined with it', () => {
+  it('describes the default comparison, the optional model, and Animals as its own way to watch', () => {
     const guide = findGuide('lost-and-found-no-model')!;
     const text = allWords(guide);
-    expect(plainGuideWords(guide.lead)).toMatch(/^Lost and Found needs no AI model\./);
-    expect(text).toMatch(/What is live today: the colour and outline comparison runs by itself, with no model\./);
+    expect(plainGuideWords(guide.lead)).toMatch(/^With its comparison switch off, Lost and Found needs no AI model\./);
+    expect(text).toContain('Turn on Compare only cats, Compare only dogs or Leave people out on the Lost and Found watch to use the shared model. The switch starts off.');
     expect(text).toMatch(/Can it run together with Animals\?\nNot as one watch\./);
     // No guide says the two are combined.
     for (const each of GUIDES) expect({ guide: each.slug, combined: /\bcombin/i.test(allWords(each)) }).toEqual({ guide: each.slug, combined: false });
