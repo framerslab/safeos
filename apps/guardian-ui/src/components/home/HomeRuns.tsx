@@ -304,7 +304,8 @@ function RunPlayer({ runs, place, environment }: PlayerProps) {
         <div className="home-run__steps" ref={strip} {...(stepped ? { role: 'group', 'aria-label': 'Recorded runs' } : {})}>
           {stepped ? runs.map((entry, index) => (
             <button key={entry.id} type="button" className="home-run__step" aria-pressed={index === current}
-              id={index === current ? titleId : undefined} onClick={() => choose(index)}>
+              id={index === current ? titleId : undefined} data-step={entry.id} disabled={!environment}
+              onClick={() => choose(index)}>
               {entry.key}
             </button>
           )) : (

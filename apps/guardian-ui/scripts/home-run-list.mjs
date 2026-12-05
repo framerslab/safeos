@@ -990,6 +990,22 @@ function readAnimals(page) {
   }), { video: ANIMALS_VIDEO, visits: ANIMALS_VISITS });
 }
 
+// The words in the crop with the plates among them. A plate takes no press (pointer-events: none), so
+// the word reader's hit test passes over its words; while they are read the plates take part in it,
+// which changes nothing on the screen.
+async function plateWords(page, sample) {
+  await page.evaluate(() => {
+    for (const layer of document.querySelectorAll('.alert-live')) layer.style.pointerEvents = 'auto';
+  });
+  try {
+    return await sample();
+  } finally {
+    await page.evaluate(() => {
+      for (const layer of document.querySelectorAll('.alert-live')) layer.style.pointerEvents = '';
+    });
+  }
+}
+
 // The run of one clip on the Animals page, naming `kinds` and no other. The poster is the first frame
 // that holds the plate of `posterKind`, its words read with it.
 function animalsRun({ kinds, posterKind, clipSeconds }) {
@@ -1025,11 +1041,12 @@ function animalsRun({ kinds, posterKind, clipSeconds }) {
       }
       if (!poster && reading.plates.includes(posterKind)) {
         // The words must be the frame's own: a plate can go between a frame and the words read with it.
-        const candidate = await sample();
-        const frame = await nextFrameAfter(await browserTime(page));
-        const confirmed = await sample();
+        // A reading that finds a word cut at the crop's edge is passed over for a later frame.
+        const candidate = await plateWords(page, sample).catch(() => null);
+        const frame = candidate && await nextFrameAfter(await browserTime(page));
+        const confirmed = frame && await plateWords(page, sample).catch(() => null);
         const text = (entries) => entries.map(({ word }) => word).join(' ');
-        if (frame && text(candidate) === text(confirmed) && candidate.some(({ word }) => word === posterKind)) {
+        if (frame && confirmed && text(candidate) === text(confirmed) && candidate.some(({ word }) => word === posterKind)) {
           poster = frame;
           words = candidate;
         }

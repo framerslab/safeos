@@ -5395,6 +5395,9 @@ export async function checkApp(browser, baseUrl, outDir) {
   ];
   const fromCall = async (page, check, words, way) => {
     await visit(page, '/');
+    // On a phone the home's one frame shows Watching's call at Watching's step key.
+    const step = page.locator('.home-run[data-place="phone"] [data-step="watching"]:visible');
+    if (way === 'monitor' && await step.count()) await step.click();
     const call = page.locator('.home-runs').getByRole('link', { name: words, exact: true });
     const href = await call.getAttribute('href', { timeout: 15_000 }).catch(() => null);
     check(href === `/dashboard/?way=${way}`, `"${words}" leads to ${href}, not /dashboard/?way=${way}`);

@@ -1680,6 +1680,10 @@ html.reduce-motion .home-run__frame[data-loading='true']::after {
   cursor: pointer;
 }
 
+.home-run__step:disabled {
+  cursor: default;
+}
+
 .home-run__step[aria-pressed='true'],
 .home-run__title.home-run__step {
   font-weight: var(--weight-bold);
@@ -2255,7 +2259,8 @@ html.reduce-motion .home-run__frame[data-loading='true']::after {
 
 .home-use p a,
 .home-closing--home .home-closing__words p a,
-.home-run__people a {
+.home-run__people a,
+.home-run__call {
   /* Give every line fragment a touch target without changing the paragraph's leading. */
   --inline-link-padding: max(0px, calc((44px - 1em) / 2));
   display: inline;

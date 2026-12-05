@@ -576,7 +576,7 @@ async function captureHomeFirst(browser, baseUrl, outDir, homeChecks, runs) {
           if (width === 1024) continue;
           if (runs) {
             await page.waitForFunction(() => {
-              const image = document.querySelector('.home-run__poster img');
+              const image = [...document.querySelectorAll('.home-run__poster img')].find((element) => element.getClientRects().length > 0);
               return image?.complete && image.naturalWidth > 0 && !image.closest('picture').hidden;
             }, null, { timeout: 15000 });
           } else {
@@ -590,12 +590,18 @@ async function captureHomeFirst(browser, baseUrl, outDir, homeChecks, runs) {
           console.log('captured ' + first);
           if (!runs) continue;
 
-          // Each run plays in its own player; the picture is taken with that player in view.
+          // Each run's picture is taken with the frame that shows it in view: from 768 px its own frame;
+          // on a phone the one frame, at that run's step key.
           for (const id of pictured) {
-            const player = page.locator('[data-player="' + id + '"]');
+            if (width < 768) {
+              const step = page.locator('.home-run[data-place="phone"] [data-step="' + id + '"]');
+              if ((await step.getAttribute('aria-pressed')) !== 'true') await step.click();
+            }
+            const player = page.locator('.home-run[data-player="' + id + '"]:visible');
             await player.scrollIntoViewIfNeeded();
             await page.waitForFunction((id) => {
-              const image = document.querySelector('[data-player="' + id + '"] .home-run__poster img');
+              const shown = [...document.querySelectorAll('.home-run[data-player="' + id + '"]')].find((element) => element.getClientRects().length > 0);
+              const image = shown?.querySelector('.home-run__poster img');
               return image?.currentSrc.includes('/' + id + '-') && image.complete
                 && image.naturalWidth > 0 && !image.closest('picture').hidden;
             }, id, { timeout: 15000 });
@@ -651,7 +657,7 @@ async function captureHomeFirst(browser, baseUrl, outDir, homeChecks, runs) {
             path: path.join(outDir, file), clip, fullPage: true, scale: 'device',
             style: hideBar, caret: 'hide', timeout: 15_000,
           };
-          if (name === 'device') await homeChecks.screenshotWithHomeQr(page, shot);
+          if (name === 'closing') await homeChecks.screenshotWithHomeQr(page, shot);
           else await page.screenshot(shot);
           console.log(`captured ${file}`);
         };
@@ -664,12 +670,12 @@ async function captureHomeFirst(browser, baseUrl, outDir, homeChecks, runs) {
           await picture(lostAndFound, 'lost-and-found');
         }
         if (width === 390 || look === 'dark') {
+          // The closing block, with its QR code painted.
           await homeChecks.loadHomeQr(page);
-          await picture(page.locator('#one-device'), 'device');
+          await picture(page.locator('#start'), 'closing');
         }
         if (width === 1440 && look === 'dark') {
           await picture(page.locator('#uses'), 'uses');
-          await picture(page.locator('section:has(.home-closing)'), 'closing');
         }
       } catch (error) {
         failures += 1;
