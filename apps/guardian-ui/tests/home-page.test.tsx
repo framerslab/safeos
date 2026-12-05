@@ -476,7 +476,7 @@ describe('recorded app runs', () => {
   });
 
   it('prints no clip credit under the home\'s runs: the kitten clip is CC0 1.0 and needs none', () => {
-    expect(homeRuns.map(({ clip }) => clip)).toEqual(['home/sample-clip.mp4', 'home/sample-clip.mp4']);
+    expect(homeRuns.map(({ clip }) => clip)).toEqual(['home/sample-clip.mp4', 'home/sample-clip.wide.mp4']);
     expect(runsRegion()!.querySelectorAll('[data-run-credit]')).toHaveLength(0);
   });
 

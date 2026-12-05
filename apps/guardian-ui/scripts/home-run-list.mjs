@@ -992,24 +992,25 @@ function readAnimals(page) {
 
 // The words in the crop with the plates among them. A plate takes no press (pointer-events: none), so
 // the word reader's hit test passes over its words; while they are read the plates take part in it,
-// which changes nothing on the screen.
-async function plateWords(page, sample) {
-  await page.evaluate(() => {
-    for (const layer of document.querySelectorAll('.alert-live')) layer.style.pointerEvents = 'auto';
-  });
-  try {
-    return await sample();
-  } finally {
-    await page.evaluate(() => {
-      for (const layer of document.querySelectorAll('.alert-live')) layer.style.pointerEvents = '';
-    });
-  }
+// which changes nothing on the screen. One call reads them: on a busy runner each call to the page
+// waits behind the model's check, and a plate can go between two calls.
+async function plateWords(page, crop) {
+  const read = await page.evaluate(`(() => {
+    const layers = [...document.querySelectorAll('.alert-live')];
+    for (const layer of layers) layer.style.pointerEvents = 'auto';
+    try {
+      return (${cropWords.toString()})(${JSON.stringify(crop)});
+    } finally {
+      for (const layer of layers) layer.style.pointerEvents = '';
+    }
+  })()`);
+  return checkCropWords(read, { poster: true });
 }
 
 // The run of one clip on the Animals page, naming `kinds` and no other. The poster is the first frame
 // that holds the plate of `posterKind`, its words read with it.
 function animalsRun({ kinds, posterKind, clipSeconds }) {
-  return async function record({ page, crop, view, sample, whole, nextFrameAfter, captureFrame }) {
+  return async function record({ page, crop, view, whole, nextFrameAfter, captureFrame }) {
     await settleEdges(page, crop, [ANIMALS_CAMERA]);
     await whole('The Animals page before Start Monitoring');
     // The key is pressed where it stands, so the page does not scroll to it.
@@ -1044,9 +1045,9 @@ function animalsRun({ kinds, posterKind, clipSeconds }) {
       if (!poster && reading.plates.includes(posterKind)) {
         // The words must be the frame's own: a plate can go between a frame and the words read with it.
         // A reading that finds a word cut at the crop's edge is passed over for a later frame.
-        const candidate = await plateWords(page, sample).catch(() => null);
+        const candidate = await plateWords(page, crop).catch(() => null);
         const frame = candidate && await nextFrameAfter(await browserTime(page));
-        const confirmed = frame && await plateWords(page, sample).catch(() => null);
+        const confirmed = frame && await plateWords(page, crop).catch(() => null);
         const text = (entries) => entries.map(({ word }) => word).join(' ');
         if (frame && confirmed && text(candidate) === text(confirmed) && candidate.some(({ word }) => word === posterKind)) {
           poster = frame;
