@@ -898,13 +898,13 @@ for (const look of ['light', 'dark'] as const) {
       await expect(page.getByText('Alerts are muted. New alerts show here without a sound.', { exact: true })).toBeVisible();
       await page.screenshot({ path: testInfo.outputPath(`one-watch-motion-animals-${width}-${look}.png`), fullPage: true });
 
-      const cameraStream = await page.locator('video').evaluateHandle((video) => video.srcObject);
+      const cameraStream = await page.locator('video').evaluateHandle((video) => (video as HTMLVideoElement).srcObject);
       await lost.click();
       await expect(lost).toBeChecked();
       await expect(animals).toBeChecked();
       await expect(changePet(page)).toBeVisible();
       await expect(stop).toBeVisible();
-      expect(await page.locator('video').evaluate((video, original) => video.srcObject === original, cameraStream)).toBe(true);
+      expect(await page.locator('video').evaluate((video, original) => (video as HTMLVideoElement).srcObject === original, cameraStream)).toBe(true);
       await cameraStream.dispose();
       await page.screenshot({ path: testInfo.outputPath(`one-watch-lost-found-${width}-${look}.png`), fullPage: true });
       await stop.click();

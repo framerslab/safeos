@@ -440,7 +440,7 @@ const zebra = (): AnimalDetection => ({
 async function wildlifeInView() {
   const animal = zebra();
   useAnimalAlertStore.setState({
-    settings: { ...DEFAULT_ANIMAL_SETTINGS, alertMode: 'silent', flashScreen: false },
+    settings: { ...DEFAULT_ANIMAL_SETTINGS, alertMode: 'sound', flashScreen: false },
   });
   jest.mocked(getAnimalDetector().processFrame).mockResolvedValueOnce({
     animals: [animal], largeAnimals: [], smallAnimals: [], dangerousAnimals: [], processingTimeMs: 18,

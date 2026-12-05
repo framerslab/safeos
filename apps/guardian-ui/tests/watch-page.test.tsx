@@ -12,11 +12,12 @@ import { act, cleanup, fireEvent, render, screen, within } from '@testing-librar
 import MonitorPage from '@/app/monitor/page';
 import { useMonitoringStore } from '@/stores/monitoring-store';
 import { useOnboardingStore } from '@/stores/onboarding-store';
-import { useSettingsStore } from '@/stores/settings-store';
+import { DEFAULT_ALERT_ESCALATION_LEVELS, useSettingsStore } from '@/stores/settings-store';
 import { useCameraStore } from '@/stores/camera-store';
 import { BrowserTrack, installCameraBrowser, startMonitoring } from './helpers/camera-browser';
 import { clockTime } from '@/lib/clock-time';
 import { PixelDetectionEngine } from '@/lib/pixel-detection';
+import { getSoundManager } from '@/lib/sound-manager';
 
 jest.mock('next/navigation', () => ({ useSearchParams: () => new URLSearchParams() }));
 const mockBackendConfig = { wsUrl: 'wss://monitor.example.test' };
@@ -887,4 +888,28 @@ describe('watch checks', () => {
     fireEvent.click(check('Motion and sound'));
     expect(checked('Grow louder until seen')).toBe('false');
   });
+
+  it('keeps a muted motion alert below Emergency when the growing alarm is off', async () => {
+    window.history.replaceState(null, '', '/monitor/?way=animals');
+    useSettingsStore.setState({ globalMute: true, alertEscalationLevels: DEFAULT_ALERT_ESCALATION_LEVELS });
+    const play = jest.spyOn(getSoundManager(), 'play');
+    render(<MonitorPage />);
+    await act(async () => {});
+    fireEvent.click(check('Motion and sound'));
+    expect(checked('Grow louder until seen')).toBe('false');
+    await startMonitoring();
+
+    await act(async () => {
+      useMonitoringStore.getState().addAlert({
+        id: 'watch-motion-without-escalation', streamId: 'local', kind: 'motion',
+        timestamp: new Date().toISOString(), severity: 'low', message: 'A movement came into view',
+        acknowledged: false,
+      }, { raised: true });
+      jest.advanceTimersByTime(8 * 60_000);
+    });
+
+    expect(document.querySelector('[data-alert-card]')).toBeTruthy();
+    expect(play.mock.calls.some(([type]) => type === 'emergency')).toBe(false);
+  });
+
 });

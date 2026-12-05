@@ -459,6 +459,15 @@ jobs:
           if-no-files-found: warn
           retention-days: 14
 
+      - name: Upload the shared watch pictures
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: shared-watch-pictures
+          path: apps/guardian-ui/test-results/**/one-watch-*.png
+          if-no-files-found: warn
+          retention-days: 14
+
       - name: Upload the settings pictures
         if: success()
         uses: actions/upload-artifact@v4
@@ -475,7 +484,6 @@ jobs:
             apps/guardian-ui/test-results/**/watch-for-pet-on-picture-1280.png
             apps/guardian-ui/test-results/**/watch-for-photo-kept-390.png
             apps/guardian-ui/test-results/**/watch-for-long-name-320.png
-            apps/guardian-ui/test-results/**/one-watch-*.png
             apps/guardian-ui/test-results/**/lost-found-alert-1280.png
             apps/guardian-ui/test-results/**/sounds-played-1280.png
             apps/guardian-ui/test-results/**/pitch-range-*-1280.png

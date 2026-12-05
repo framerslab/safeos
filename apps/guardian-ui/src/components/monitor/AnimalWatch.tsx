@@ -25,6 +25,7 @@ const titleOf = (kind: AnimalType) => getAnimalInfo(kind).displayName;
 
 function sounds(kind: AnimalType, settings: AnimalAlertSettings) {
   if (settings.soundingKinds) return settings.soundingKinds.includes(kind);
+  if (settings.alertMode === 'silent') return false;
   const { sizeCategory } = getAnimalInfo(kind);
   if (sizeCategory === 'large') return settings.largeAnimalAlertEnabled;
   if (sizeCategory === 'medium') return settings.mediumAnimalAlertEnabled;
