@@ -9,7 +9,7 @@ import {
   outputTime, readRecordingWords, sha256, spool, testPosterEncoders, wideView,
 } from './home-run-frames.mjs';
 import { recordingInputs } from './home-run-inputs.mjs';
-import { answerLate, lateAnswerSeconds, omittedRuns, placeSubject, recipes, recordAgainOnSlowStart } from './home-run-list.mjs';
+import { animalsRun, answerLate, lateAnswerSeconds, omittedRuns, placeSubject, recipes, recordAgainOnSlowStart } from './home-run-list.mjs';
 import { launchSampleDevice, recordingSettings, seededContext } from './home-run-seed.mjs';
 
 const [baseUrl, outDir, video, audio, gardenVideo, gardenAudio] = process.argv.slice(2);
@@ -373,27 +373,30 @@ async function recordAll(avif) {
 async function runAnimalsProbe() {
   const probeRoot = new URL('../probe/', import.meta.url);
   const candidates = JSON.parse(await readFile(new URL('clips.json', probeRoot), 'utf8'));
-  assert.ok(candidates.length >= 6 && candidates.length <= 10, 'The probe needs six to ten clips');
-  const animals = recipes.find(({ id }) => id === 'animals');
+  assert.ok(candidates.length >= 1 && candidates.length <= 10, 'The probe needs one to ten clips');
+  const base = recipes.find(({ id }) => id === 'feeding-station');
   const views = [
     { size: 'square', look: 'dark', width: 390, height: 844, scale: 3 },
     { size: 'square', look: 'light', width: 390, height: 844, scale: 3 },
-    { ...wideView(animals.id), size: 'wide', look: 'dark' },
+    { ...wideView(base.id), size: 'wide', look: 'dark' },
   ];
   const results = [];
   const rows = ['| Clip | Pass | Kinds by source frame time | Kinds on plates and clip times | Visits |', '| --- | --- | --- | --- | --- |'];
   await writeFile(path.join(outDir, 'results.md'), rows.join('\n') + '\n');
-  for (const { file, source, author, licence, used } of candidates) {
+  for (const { file, seconds, source, author, licence, used } of candidates) {
     assert.match(file, /^[a-z0-9-]+\.mp4$/);
-    assert.ok(source && author && licence && used, `Missing attribution for ${file}`);
-    const recipe = { ...animals, id: path.basename(file, '.mp4'), clip: `../probe/${file}` };
+    assert.ok(source && author && licence && used && seconds > 0, `Missing attribution or length for ${file}`);
+    const recipe = {
+      ...base, id: path.basename(file, '.mp4'), clip: `../probe/${file}`,
+      record: animalsRun({ kinds: ['Cat'], posterKind: 'Cat', clipSeconds: seconds }),
+    };
     const input = sampleInput(recipe);
     for (const [index, view] of views.entries()) {
       const pass = index + 1;
       const browser = await launchSampleDevice(...input, 'chromium', view.scale);
       try {
         const result = await recordAgainOnSlowStart(() => recordVariant(browser, recipe, {
-          ...view, seconds: animals.seconds,
+          ...view, seconds: Math.ceil(seconds) + 4,
         }, false, true));
         results.push({ file, source, author, licence, used, pass, view: `${view.size}-${view.look}`, ...result });
         const frames = result.checks.filter(({ kinds }) => kinds.length > 0)

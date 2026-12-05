@@ -992,7 +992,7 @@ function readAnimals(page) {
 
 // The run of one clip on the Animals page, naming `kinds` and no other. The poster is the first frame
 // that holds the plate of `posterKind`, its words read with it.
-function animalsRun({ kinds, posterKind, clipSeconds }) {
+export function animalsRun({ kinds, posterKind, clipSeconds }) {
   return async function record({ page, crop, view, sample, whole, nextFrameAfter, captureFrame, probe }) {
     await settleEdges(page, crop, [ANIMALS_CAMERA]);
     await whole('The Animals page before Start Monitoring');
