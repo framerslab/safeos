@@ -315,7 +315,7 @@ export const GUIDES: readonly Guide[] = [
       },
       {
         question: 'Which way asks least of a phone?',
-        answer: ['Motion and sound, then Lost and Found. Neither runs a model. People and Animals ask most, since they run one.'],
+        answer: ['Motion and sound, then Lost and Found with its comparison switch off. People and Animals ask most, since they run a model.'],
       },
       {
         question: 'Can I use more than one phone?',
@@ -417,7 +417,7 @@ export const GUIDES: readonly Guide[] = [
     kind: 'Article',
     title: 'Lost pet camera with no AI model: how Lost and Found works',
     description:
-      'Lost and Found in SafeOS Guardian compares a camera’s picture with the colours and outline of your pet’s photos. It downloads no model and runs on any device.',
+      'Lost and Found in SafeOS Guardian compares a camera’s picture with the colours and outline of your pet’s photos. At its default setting it downloads no model and runs on any device.',
     h1: 'Lost and Found with no AI model: colours and outline, on any device',
     lead: [
       'Lost and Found needs no AI model. It compares the colours and outline of the camera’s picture with the photos you add, using arithmetic in the browser, so it runs on any device that runs the page, an older or low-cost Android phone among them.',

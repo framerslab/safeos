@@ -144,6 +144,8 @@ const PUBLIC_FILES = [
   component('SecurityPanel.tsx'), // Security
   component('IntrusionGallery.tsx'), // Security
   component('LostFoundSetup.tsx'), // Lost & Found
+  component('monitor', 'LostFoundComparison.tsx'),
+  component('monitor', 'WatchFor.tsx'),
   component('SubjectPreview.tsx'), // Lost & Found
   component('MatchGallery.tsx'), // Lost & Found matches
   component('CameraPicker.tsx'), // Motion and sound
@@ -505,6 +507,8 @@ const UNBACKED_CLAIMS: Phrase[] = [
 const LOST_FOUND_SCREENS = [
   component('setup', 'UseChoice.tsx'),
   component('LostFoundSetup.tsx'),
+  component('monitor', 'LostFoundComparison.tsx'),
+  component('monitor', 'WatchFor.tsx'),
   component('SubjectPreview.tsx'),
   component('MatchGallery.tsx'),
   component('LostFoundMediaOverlay.tsx'),
@@ -1097,4 +1101,13 @@ describe('the pages that name kinds of animal say what the Animals page does', (
     // The scan of every page, these lines cut, finds none of them anywhere else.
     expect(findPhrases(UNBACKED_CLAIMS.filter(({ pattern }) => /raccoon/.test(pattern.source)))).toEqual([]);
   });
+});
+
+
+it('describes the model comparison as an optional watch setting', () => {
+  const answer = FAQ_ITEMS.find(({ question }) => question === 'Does Lost and Found need an AI model?');
+  expect(answer).toBeDefined();
+  const words = answer ? answerText(answer) : '';
+  expect(words).toContain('The switch starts off.');
+  expect(words).toContain('Turning it on uses the shared model.');
 });

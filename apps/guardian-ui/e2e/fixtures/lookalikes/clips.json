@@ -1,5 +1,5 @@
 {
-  "about": "The clips that scripts/lost-found-lookalikes.mjs plays to Lost and Found's watch through Chromium's fake camera: the kitten the example's photos show (T1) and six look-alikes (L1 to L6). Paths are relative to this folder. Each file keeps its own licence (NOTICE.md); none is under the repository's MIT licence. Records read from each file's Wikimedia Commons page through the Commons API on 2026-12-01.",
+  "about": "The clips that scripts/lost-found-lookalikes.mjs plays to Lost and Found's watch through Chromium's fake camera: the kitten the example's photos show (T1) and seven look-alikes (L1 to L7). Paths are relative to this folder. Each file keeps its own licence (NOTICE.md); none is under the repository's MIT licence. Records read from each file's Wikimedia Commons page.",
   "camera": { "width": 640, "height": 480, "framesPerSecond": 15 },
   "crossing": {
     "about": "A still is made into a clip inside the job, never kept: a grey 640 by 480 frame at 15 frames a second for 36 s, in which the still, at its committed size and centred from top to bottom, enters at the left 4 s into each 12 s and leaves at the right 4 s later, three times. Lost and Found compares only the parts of the picture that moved (Motion priority, on by default), so a still that never moved would be compared on the first frame alone.",
@@ -195,6 +195,42 @@
         "originalFile": { "width": 3784, "height": 2428, "bytes": 2692928, "sha1": "3d388f535f6370097e7ba76f9548ca34cfd2ef8a" }
       },
       "changes": "A 568 by 426 px cut of Commons' 1920 by 1232 px rendition of the original (from x 672, y 806), the carpet below the kitten with no animal in it, resized to 480 by 360 px and saved as JPEG (ffmpeg -vf crop=568:426:672:806,scale=480:360:flags=lanczos -q:v 3). In the job it crosses a grey frame (crossing)."
+    },
+    {
+      "id": "L7",
+      "role": "look-alike",
+      "name": "a person walking in cream and brown",
+      "kind": "video",
+      "file": "l7-person-walking.mp4",
+      "bytes": 2885672,
+      "sha256": "2293632e6bf57ab4e0115964430cf0cdb4e4984c715f11a42ae902df69da0859",
+      "width": 640,
+      "height": 480,
+      "frames": 267,
+      "seconds": 17.8,
+      "sound": "none",
+      "licence": "CC BY 3.0",
+      "case": "A person walking across the camera frame in colours similar to the kitten’s cream coat and brown markings",
+      "source": {
+        "title": "Walking in the sands",
+        "author": "sgu18ify",
+        "credit": "YouTube: https://www.youtube.com/watch?v=ib42JG2-CKo",
+        "page": "https://commons.wikimedia.org/wiki/File:Walking_in_the_sands.webm",
+        "original": "https://upload.wikimedia.org/wikipedia/commons/3/30/Walking_in_the_sands.webm",
+        "date": "2018-09-16",
+        "licence": {
+          "name": "Creative Commons Attribution 3.0 Unported",
+          "shortName": "CC BY 3.0",
+          "address": "https://creativecommons.org/licenses/by/3.0/"
+        },
+        "originalFile": {
+          "width": 1280,
+          "height": 720,
+          "bytes": 7969013,
+          "sha1": "f77619e1f64a16723b44a576130cd87a7c92eae7"
+        }
+      },
+      "changes": "Cropped to 640 × 480 around the walker, graded in cream and brown, set to 15 frames a second, muted and encoded as H.264."
     }
   ]
 }

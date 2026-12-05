@@ -29,11 +29,11 @@ import { useWatchSettings } from '../../stores/watch-settings';
 import { useLostFoundStore, getMatcherSettings } from '../../stores/lost-found-store';
 import { getSubjectMatcher, type MatchResult } from '../../lib/subject-matcher';
 import { frameGuide, type FrameGuide } from '../../lib/lost-found-frame-guide';
-import { readBoxes } from '../../lib/lost-found-photo';
-import { loadDetectionModel, modelAgreed, useDetectionModelStatus } from '../../lib/detection-model';
-import { LostFoundModelLine } from '../../components/monitor/LostFoundModelLine';
+import { prepareComparisonFingerprint, readBoxes } from '../../lib/lost-found-photo';
+import { useDetectionModelStatus } from '../../lib/detection-model';
+import type { ComparisonStatus } from '../../components/monitor/LostFoundComparison';
 import { getSubjectProfile, saveUpgradedSubjectFingerprint, updateSubjectMatchCount } from '../../lib/client-db';
-import { generateFingerprint, isCurrentFingerprint, upgradeFingerprint } from '../../lib/visual-fingerprint';
+import { generateFingerprint, isCurrentFingerprint, upgradeFingerprint, type VisualFingerprint } from '../../lib/visual-fingerprint';
 import { useWebSocket, type WSMessage } from '../../lib/websocket';
 import { getSoundManager } from '../../lib/sound-manager';
 import { keepNap, napTimeIsUp, readKeptNap, takeNapHandoff, type Nap } from '../../lib/nap-session';
@@ -242,17 +242,48 @@ export default function MonitorPage() {
     };
   }, [activeSubject, updateSubject]);
 
+  const detectionModel = useDetectionModelStatus();
+  const comparisonPet = watchFor.way === 'lost_found' && watchFor.pet?.compareByKind ? watchFor.pet : null;
+  const [preparedComparison, setPreparedComparison] = useState<{
+    pet: NonNullable<typeof comparisonPet>;
+    fingerprint: VisualFingerprint | null;
+  } | null>(null);
+  useEffect(() => {
+    if (!comparisonPet?.petKind || !comparisonPet.referenceImages.length || detectionModel.status !== 'ready') {
+      setPreparedComparison(null);
+      return;
+    }
+    let current = true;
+    void prepareComparisonFingerprint(comparisonPet.referenceImages, comparisonPet.petKind, comparisonPet.name)
+      .then((fingerprint) => {
+        if (current) setPreparedComparison({ pet: comparisonPet, fingerprint });
+      })
+      .catch(() => {
+        if (current) setPreparedComparison({ pet: comparisonPet, fingerprint: null });
+      });
+    return () => { current = false; };
+  }, [comparisonPet, detectionModel.status]);
+
+  const preparedForPet = comparisonPet && preparedComparison?.pet === comparisonPet ? preparedComparison : null;
+  const comparisonFingerprint = preparedForPet?.fingerprint ?? null;
+  const comparisonReady = detectionModel.status === 'ready'
+    && (comparisonFingerprint !== null || comparisonPet?.referenceImages.length === 0);
+  const [boxesFailing, setBoxesFailing] = useState(false);
+  useEffect(() => setBoxesFailing(false), [comparisonPet]);
+  const comparisonStatus: ComparisonStatus = boxesFailing || (preparedForPet && !comparisonFingerprint)
+    ? 'failing' : comparisonReady ? 'ready' : 'loading';
+
   // Update matcher when settings change
   useEffect(() => {
     if (activeSubject && isLostFoundWatching) {
       const matcher = matcherRef.current;
-      matcher.setFingerprint(activeSubject.fingerprint);
+      matcher.setFingerprint(comparisonFingerprint ?? activeSubject.fingerprint);
       matcher.setSettings(getMatcherSettings(lostFoundSettings));
       matcher.setActive(true);
     } else {
       matcherRef.current.setActive(false);
     }
-  }, [activeSubject, isLostFoundWatching, lostFoundSettings]);
+  }, [activeSubject, isLostFoundWatching, lostFoundSettings, comparisonFingerprint]);
 
   // The person's own sounds for Lost Item Found that the last match started.
   // `round` moves on when they are let go, so a start on its way when
@@ -290,17 +321,6 @@ export default function MonitorPage() {
   // the notification are made.
   const raiseSightingRef = useRef<((result: MatchResult, now: number, repeat: boolean) => void) | null>(null);
 
-  // Lost and Found runs the detection model People and Wildlife use, once the
-  // person has agreed to its download: it loads as soon as Watch for has Lost
-  // and Found with a pet, before the watch starts. Until it is ready, or when
-  // it cannot load, the watch scans every part of the picture that moved, as
-  // without the model, and the page says so (LostFoundModelLine).
-  const detectionModel = useDetectionModelStatus();
-  const lostFoundWithPet = watchFor.way === 'lost_found' && watchFor.pet !== null;
-  useEffect(() => {
-    if (lostFoundWithPet && modelAgreed()) void loadDetectionModel().catch(() => {});
-  }, [lostFoundWithPet]);
-
   // The model reads one frame at a time; a check that comes while it reads is skipped.
   const readingBoxesRef = useRef(false);
   // After each read the model rests as long as the read took, so on a slow
@@ -308,13 +328,15 @@ export default function MonitorPage() {
   // the alerts' pictures, the meters and the controls. Lost and Found then
   // compares fewer pictures a second.
   const boxesRestUntilRef = useRef(0);
-  // Whether the loaded model's reads fail, so the watch compares as without
-  // it; the line beside the pet says so, and the first failure is logged.
-  const [boxesFailing, setBoxesFailing] = useState(false);
-  const boxesFailingRef = useRef(false);
-  // The watch and the pet as they are now, for a check that waited on the model.
-  const lostFoundNowRef = useRef<{ watching: boolean; subjectId: string | null }>({ watching: false, subjectId: null });
-  lostFoundNowRef.current = { watching: isLostFoundWatching, subjectId: activeSubject?.id ?? null };
+  // Discard a model read if its watch, pet or comparison setting changed.
+  const lostFoundNowRef = useRef({
+    watching: isLostFoundWatching, subjectId: activeSubject?.id, comparisonPet,
+  });
+  const lastCheck = lostFoundNowRef.current;
+  if (lastCheck.watching !== isLostFoundWatching || lastCheck.subjectId !== activeSubject?.id
+      || lastCheck.comparisonPet !== comparisonPet) {
+    lostFoundNowRef.current = { watching: isLostFoundWatching, subjectId: activeSubject?.id, comparisonPet };
+  }
 
   // Process frames for Lost & Found matching. With the model ready, the
   // frame is drawn, the model reads its boxes on that very frame, and the
@@ -325,36 +347,27 @@ export default function MonitorPage() {
 
     const matcher = matcherRef.current;
     let result: MatchResult | null;
-    if (detectionModel.status === 'ready') {
+    if (comparisonPet) {
+      if (!comparisonReady || comparisonPet.id !== activeSubject.id || !comparisonPet.petKind) return;
       if (readingBoxesRef.current || performance.now() < boxesRestUntilRef.current) return;
       const canvas = matcher.captureFrame(video);
       if (!canvas) return;
-      const subjectId = activeSubject.id;
-      const kind = activeSubject.type === 'pet' ? activeSubject.petKind ?? 'other' : null;
-      let guide: FrameGuide | null = null;
+      const check = lostFoundNowRef.current;
+      let guide: FrameGuide;
       readingBoxesRef.current = true;
       const readStarted = performance.now();
       try {
-        guide = frameGuide(await readBoxes(canvas), kind, canvas.width, canvas.height);
-        if (boxesFailingRef.current) {
-          boxesFailingRef.current = false;
-          setBoxesFailing(false);
-        }
-      } catch (error) {
-        // A frame the model could not read is scanned as without the model.
-        guide = null;
-        if (!boxesFailingRef.current) {
-          console.warn('[LostFound] The detection model could not read the picture; it is compared whole, people included.', error);
-          boxesFailingRef.current = true;
-          setBoxesFailing(true);
-        }
+        guide = frameGuide(await readBoxes(canvas), comparisonPet.petKind, canvas.width, canvas.height);
+        if (lostFoundNowRef.current !== check) return;
+        setBoxesFailing(false);
+      } catch {
+        if (lostFoundNowRef.current === check) setBoxesFailing(true);
+        return;
       } finally {
         readingBoxesRef.current = false;
         const readEnded = performance.now();
         boxesRestUntilRef.current = readEnded + (readEnded - readStarted);
       }
-      const current = lostFoundNowRef.current;
-      if (!current.watching || current.subjectId !== subjectId) return;
       result = matcher.processCaptured(guide);
     } else {
       result = matcher.processFrame(video);
@@ -392,7 +405,8 @@ export default function MonitorPage() {
   }, [
     isLostFoundWatching,
     activeSubject,
-    detectionModel.status,
+    comparisonPet,
+    comparisonReady,
     timingSettings.cooldownPeriod,
     updateCurrentConfidence,
     updateConsecutiveMatches,
@@ -1687,6 +1701,7 @@ export default function MonitorPage() {
           watchFor={watchFor}
           watching={captureRequested}
           wide={wide}
+          comparisonStatus={comparisonStatus}
           end={<MuteAlerts muted={globalMute} onToggle={toggleGlobalMute} />}
           afterBar={<MutedLine muted={globalMute} />}
         />
@@ -1777,10 +1792,7 @@ export default function MonitorPage() {
           statement come before the settings in the page, as they stand on
           screen, so Tab reaches them in that order. */}
       <div className="watch-grid__side">
-        {petCard && <WatchForPet watchFor={watchFor} layout="card" />}
-        {watchFor.way === 'lost_found' && watchFor.pet && (
-          <LostFoundModelLine kind={watchFor.pet.type === 'pet' ? watchFor.pet.petKind ?? 'other' : null} failing={boxesFailing} />
-        )}
+        {petCard && <WatchForPet watchFor={watchFor} layout="card" comparisonStatus={comparisonStatus} />}
         <AlertPanel showMute={false} />
         {watchFor.comparing && (
           <Link href={LOCAL_TIMELINE_HREF} className="link-row">{OPEN_IN_HISTORY}</Link>

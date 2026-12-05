@@ -20,6 +20,12 @@
 /** The kind of a saved pet: a dog, a cat, or another animal. */
 export type PetKind = 'dog' | 'cat' | 'other';
 
+export const PET_KINDS: { kind: PetKind; label: string }[] = [
+  { kind: 'dog', label: 'Dog' },
+  { kind: 'cat', label: 'Cat' },
+  { kind: 'other', label: 'Another animal' },
+];
+
 /** A kind the model draws boxes for, which Lost and Found compares on its own. */
 export type BoxedKind = 'dog' | 'cat';
 

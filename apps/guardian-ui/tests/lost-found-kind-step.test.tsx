@@ -3,9 +3,7 @@
  * Lost and Found's setup asks a pet's kind
  *
  * Choosing Pet asks what kind of animal it is: Dog, Cat or Another animal,
- * with none picked for the person. For a dog or a cat the photo step says
- * the model cuts each photo to that animal; another animal and a thing keep
- * the whole photo. The kind is saved with the pet.
+ * with none picked for the person. The photo step keeps the default whole-photo comparison.
  */
 import React from 'react';
 import { act, fireEvent, render, screen } from '@testing-library/react';
@@ -25,21 +23,20 @@ it('asks a pet’s kind, with none picked, before the photos', () => {
   expect((continueKey() as HTMLButtonElement).disabled).toBe(true);
 });
 
-it('says on the photo step that each photo is cut to the cat', () => {
+it('keeps the whole-photo instructions after choosing Cat', () => {
   render(<LostFoundSetup />);
   fireEvent.click(screen.getByRole('radio', { name: 'Cat' }));
   expect((continueKey() as HTMLButtonElement).disabled).toBe(false);
   act(() => { fireEvent.click(continueKey()); });
   expect(screen.getByText('Upload Reference Photos')).toBeTruthy();
-  expect(screen.getByText(/cuts each photo to the cat it boxes/)).toBeTruthy();
+  expect(screen.getByText(/SafeOS reads the whole photo, background too/)).toBeTruthy();
 });
 
 it('keeps the whole photo for another animal', () => {
   render(<LostFoundSetup />);
   fireEvent.click(screen.getByRole('radio', { name: 'Another animal' }));
   act(() => { fireEvent.click(continueKey()); });
-  expect(screen.queryByText(/cuts each photo/)).toBeNull();
-  expect(screen.getByText(/compares the whole photo/)).toBeTruthy();
+  expect(screen.getByText(/SafeOS reads the whole photo, background too/)).toBeTruthy();
 });
 
 it('asks no kind for a thing', () => {

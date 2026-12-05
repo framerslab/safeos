@@ -20,7 +20,7 @@ export const CAPTURE_SETTINGS = JSON.parse(await readFile(path.join(APP_ROOT, 's
  * the capture's preset saved, the two cards that appear unasked put away and
  * the notice about alert pictures answered, with the camera and microphone
  * allowed. With `agreeToModel`, the person has also agreed to the detection
- * model's download, as its key on People, Wildlife or Lost and Found's setup
+ * model's download, as its key on People or Animals
  * records it. The device is seeded once, so a reload keeps what the walk did.
  */
 export async function seededContext(browser, { agreeToModel = false, ...options }, settings = CAPTURE_SETTINGS) {
@@ -62,20 +62,18 @@ const KIND_LABELS = { dog: 'Dog', cat: 'Cat', other: 'Another animal' };
  * once and those bytes are what the file input receives; `given` lists each
  * file with the SHA-256 of the bytes handed over, in the order they were.
  */
-export async function enrol(page, baseUrl, { name, photos, atFingerprints, kind = 'cat', modelReady = false }) {
+export async function enrol(page, baseUrl, { name, photos, atFingerprints, kind = 'cat' }) {
   await page.goto(new URL('/lost-found/', baseUrl).toString(), { waitUntil: 'networkidle', timeout: 60_000 });
   await page.getByText('Add New Subject to Watch').click();
   const label = KIND_LABELS[kind];
   if (!label) throw new Error(`no kind of pet called ${kind}`);
-  await page.locator('[data-pet-kind] label').filter({ hasText: new RegExp(`^${label}$`) }).click();
+  const choice = page.locator('[data-pet-kind] label').filter({ hasText: new RegExp(`^${label}$`) });
+  if (await choice.count()) await choice.click();
   await page.getByRole('button', { name: 'Continue', exact: true }).click();
 
   // The upload step: its first text input is the name.
   const fileInput = page.locator('input[type="file"]');
   await fileInput.waitFor({ state: 'attached', timeout: 30_000 });
-  // With `modelReady`, the photos are added once the detection model is on
-  // this device, so the model reads each of them as it is added.
-  if (modelReady) await page.locator('[data-lost-found-model]').getByText(/Detection model ready/).waitFor({ timeout: 300_000 });
   await page.locator('input[type="text"]').first().fill(name);
 
   // One photo at a time, each waited for, so the pet keeps them in this order.
@@ -122,16 +120,20 @@ function photoType(file) {
 /**
  * Presses the Lost & Found page's "Start Monitoring", then the watch's own
  * "Start watching", and waits for the camera's frame to show the live
- * picture. With `modelReady`, "Start watching" is pressed once the watch's
- * line says the detection model is on, so every check reads its boxes.
+ * picture. With `compareByKind`, the switch is turned on and the watch starts
+ * once the model and reference photos are ready.
  * Returns the time it did, in milliseconds since 1970. A camera that
  * does not start throws with the app's own words for what failed.
  */
-export async function startWatch(page, { modelReady = false } = {}) {
+export async function startWatch(page, { compareByKind = false } = {}) {
   await page.getByRole('button', { name: 'Start Monitoring' }).first().click({ timeout: 60_000 });
   // The Lost & Found page opens the watch with its way and pet in the address.
   await page.waitForURL(/\/monitor\/(\?.*)?$/, { timeout: 60_000 });
-  if (modelReady) await page.locator('.watch-model-line[data-lost-found-model="ready"]').waitFor({ timeout: 300_000 });
+  if (compareByKind) {
+    const toggle = page.getByRole('switch', { name: 'Compare only cats' });
+    await toggle.press('Space');
+    await page.locator('.watch-comparison[data-lost-found-model="ready"]').waitFor({ timeout: 300_000 });
+  }
   await page.getByRole('button', { name: 'Start watching', exact: true }).click({ timeout: 60_000 });
   await page.locator('.watch-frame[data-phase="live"]').waitFor({ timeout: 30_000 }).catch(async (err) => {
     const shown = await page.locator('.watch-frame__problem').first().textContent({ timeout: 2_000 }).catch(() => null);

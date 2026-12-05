@@ -1591,6 +1591,7 @@ export interface SubjectProfileDB {
   type: 'pet' | 'person' | 'other';
   /** A pet's kind as setup asked it; none for a thing or a pet saved before setup asked. */
   petKind?: 'dog' | 'cat' | 'other';
+  compareByKind?: boolean;
   description: string;
   fingerprint: any;
   referenceImages: string[];
@@ -1614,13 +1615,17 @@ export async function saveSubjectProfile(
     const db = await getDB();
     tx = db.transaction(['subject_profile', 'clear_generation'], 'readwrite');
     const subjects = tx.objectStore('subject_profile');
-    await subjects.get(profile.id);
+    const saved = await subjects.get(profile.id);
     if (current && !current()) {
       await tx.done;
       return 'cancelled';
     }
     await Promise.all([
-      subjects.put(profile),
+      subjects.put({
+        ...(saved?.petKind ? { petKind: saved.petKind } : {}),
+        ...(saved?.compareByKind !== undefined ? { compareByKind: saved.compareByKind } : {}),
+        ...profile,
+      }),
       tx.objectStore('clear_generation').delete(deletedPetKey(profile.id)),
     ]);
     await tx.done;
@@ -1630,6 +1635,26 @@ export async function saveSubjectProfile(
     await abandonTransaction(tx);
     return 'failed';
   }
+}
+
+/** Update only the watch preference and kind, keeping changes to the pet's photos and activity. */
+export async function setPetComparison(
+  id: string,
+  enabled: boolean,
+  current: () => boolean,
+  kind?: NonNullable<SubjectProfileDB['petKind']>,
+): Promise<SubjectProfileDB | null> {
+  const db = await getDB();
+  const tx = db.transaction('subject_profile', 'readwrite');
+  const saved = await tx.store.get(id);
+  if (!saved || !current() || (!saved.petKind && !kind)) {
+    await tx.done;
+    return null;
+  }
+  const updated = { ...saved, petKind: kind ?? saved.petKind, compareByKind: enabled };
+  await tx.store.put(updated);
+  await tx.done;
+  return updated;
 }
 
 /**

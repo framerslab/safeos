@@ -243,7 +243,7 @@ export const FAQ_GROUPS: FaqGroup[] = [
         answer: [
           `Up to twice a second, the browser compares the colours of the whole camera picture with your pet’s photos. When they are far apart, it goes no further. When they are close, it compares each part of the picture that moved since the comparison before, or every part on the first picture after you start watching, with your pet’s photos: their colours, main colours, `,
           { href: '/blog/image-similarity-by-colour-and-edges/', text: `outline on an ${N.edgeGrid} by ${N.edgeGrid} grid and size` },
-          '. When a part comes close enough, Lost and Found shows a possible sighting with that picture beside your photo, so you can check it yourself. It reads colours and outline with no model, so another animal, or a cushion or bag of similar colours, can raise one too. Crop each photo close to your pet: the background in a photo counts as well. At home, ',
+          '. When a part comes close enough, Lost and Found shows a possible sighting with that picture beside your photo, so you can check it yourself. By default it reads colours and outline with no model, so another animal, or a cushion or bag of similar colours, can raise one too. Crop each photo close to your pet: the background in a photo counts as well. At home, ',
           { href: USE_PAGE.lostPet, text: 'watch the door for a lost cat or dog' },
           ' with an old phone.',
         ],
@@ -261,7 +261,7 @@ export const FAQ_GROUPS: FaqGroup[] = [
         answer: [
           'No. It reads the colours and outline of the camera’s picture and of your pet’s photos and compares them with arithmetic in the browser, so it downloads nothing and runs on any device that runs the page. The model the Animals page runs is a separate way to watch, and optional. ',
           { href: GUIDE_PAGE.lostAndFoundNoModel, text: 'Lost and Found with no AI model' },
-          ' shows how the comparison works and what it cannot do.',
+          ' shows how the comparison works and what it cannot do. You can turn on Compare only cats, Compare only dogs or Leave people out on the watch. The switch starts off. Turning it on uses the shared model.',
         ],
       },
     ],
@@ -341,7 +341,7 @@ export const FAQ_GROUPS: FaqGroup[] = [
       {
         question: 'What models does SafeOS use?',
         answer: [
-          `In the browser, People and Animals run COCO-SSD, a TensorFlow.js object-detection model of ${MODEL_SIZE_MB} MB. A server you run uses Moondream and llava:7b through Ollama. Motion and sound and Lost and Found use no model: they compare pixels and colours with arithmetic, as `,
+          `In the browser, People and Animals run COCO-SSD, a TensorFlow.js object-detection model of ${MODEL_SIZE_MB} MB. A server you run uses Moondream and llava:7b through Ollama. Motion and sound and the default Lost and Found watch use no model. They compare pixels and colours with arithmetic, as `,
           { href: '/how-it-works/#models', text: 'the models section of How it works' },
           ' shows.',
         ],

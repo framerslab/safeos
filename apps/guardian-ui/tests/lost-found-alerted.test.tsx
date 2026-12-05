@@ -359,7 +359,7 @@ it.each([false, true])('shows the watch words with the cat-only switch on = %s',
   expect(screen.getByText('Compares only what the model names a cat, and leaves out people and other animals.')).toBeTruthy();
 
   if (enabled) fireEvent.click(toggle);
-  expect(toggle.getAttribute('aria-checked')).toBe(String(enabled));
+  await waitFor(() => expect(toggle.getAttribute('aria-checked')).toBe(String(enabled)));
   expect(screen.getByText(/It can alert on an animal that looks alike/)).toBeTruthy();
   expect(Boolean(screen.queryByText(/A cat the model does not name, as in low light, brings no possible sighting\./))).toBe(enabled);
 

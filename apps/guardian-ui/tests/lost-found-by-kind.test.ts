@@ -24,7 +24,6 @@ import {
 import { SubjectMatcher } from '../src/lib/subject-matcher';
 import { sightingQuestion } from '../src/lib/alert-pictures/words';
 import { extractColorHistogram, extractEdgeStrengths, estimateSizeRatio } from '../src/lib/visual-fingerprint';
-import { modelLineWords } from '../src/components/monitor/LostFoundModelLine';
 import { createSubjectProfile } from '../src/stores/lost-found-store';
 import { BLACK, WHITE, enrol, flat, installCanvasDocument, picture, stripes, videoOf, type Colour } from './helpers/pictures';
 
@@ -169,18 +168,6 @@ describe('a hidden part of a photo', () => {
     const histogram = extractColorHistogram(masked(), 16);
     expect(histogram).toHaveLength(1);
     expect(histogram[0].percentage).toBeCloseTo(100);
-  });
-});
-
-describe('the watch’s line on the model', () => {
-  it('says people are compared when the model stops reading the picture', () => {
-    const line = modelLineWords('ready', true, 'cat', true);
-    expect(line).toMatch(/people included/);
-    expect(line).not.toMatch(/left out/);
-  });
-
-  it('says people are left out while the model reads the picture', () => {
-    expect(modelLineWords('ready', true, 'cat', false)).toMatch(/left out/);
   });
 });
 

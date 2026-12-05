@@ -12,7 +12,7 @@
  * @module lib/lost-found-photo
  */
 
-import { loadDetectionModel, modelAgreed } from './detection-model';
+import { loadDetectionModel } from './detection-model';
 import {
   DETECT_MAX_BOXES,
   DETECT_MIN_SCORE,
@@ -21,7 +21,7 @@ import {
   type DetectedObject,
   type PetKind,
 } from './lost-found-frame-guide';
-import { loadImage } from './visual-fingerprint';
+import { generateFingerprint, loadImage, mergeFingerprints, type VisualFingerprint } from './visual-fingerprint';
 
 /** Reads the model's boxes on a picture. */
 export type ReadBoxes = (picture: HTMLCanvasElement) => Promise<DetectedObject[]>;
@@ -34,9 +34,6 @@ export const readBoxes: ReadBoxes = async (picture) => {
   const model = await loadDetectionModel();
   return (await model.detect(picture, DETECT_MAX_BOXES, DETECT_MIN_SCORE)) as DetectedObject[];
 };
-
-/** Whether Lost and Found may use the model: the person agreed to its download. */
-export const mayUseModel = (): boolean => modelAgreed();
 
 /** What became of one of the pet's photos. */
 export type PreparedPhoto =
@@ -85,11 +82,16 @@ export async function preparePetPhoto(src: string, kind: PetKind | null, read: R
 }
 
 /**
- * The words setup shows when a photo is refused. Lost and Found compares
- * pets and things; the police come first for a missing person.
+ * Prepare references for the opted-in watch without changing the saved photos
+ * or the fingerprint used by the default comparison.
  */
-export const PERSON_PHOTO_REFUSED =
-  'Lost and Found does not keep this photo: the person in it would be most of what it compares, and it compares pets and things, never people. ' +
-  'Crop it close to your pet or thing and add it again. ' +
-  'If a person is missing, call the police first: 911 in the US, where NCMEC also answers on 1-800-843-5678 for a missing child; ' +
-  '999 in the UK, where Missing People answers on 116 000; 112 in the EU; your local emergency number anywhere else.';
+export async function prepareComparisonFingerprint(
+  photos: string[], kind: PetKind, name: string,
+): Promise<VisualFingerprint> {
+  const fingerprints: VisualFingerprint[] = [];
+  for (const photo of photos) {
+    const prepared = await preparePetPhoto(photo, kind);
+    if (prepared.outcome === 'kept') fingerprints.push(await generateFingerprint(prepared.src, name));
+  }
+  return mergeFingerprints(fingerprints);
+}

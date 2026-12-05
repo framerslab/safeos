@@ -247,7 +247,7 @@ export const D0: FlowSpec = {
       columns: 1,
       parts: [
         'Motion and sound: motion, picture change, sound level and stillness, with no model.',
-        'Lost and Found, on the Motion and sound page: colours and coarse shape, with no model.',
+        'Lost and Found, on the Motion and sound page: colours and coarse shape, with no model at the default setting.',
         'People and Animals: the gate, then the COCO-SSD model.',
       ],
     },

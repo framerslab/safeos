@@ -84,19 +84,70 @@ html:has(.watch) {
   }
 }
 
-/* Lost and Found's line on the detection model: what the watch compares. */
-.watch-model-line {
-  margin: 0;
-  color: var(--color-steel-50);
-  font-size: var(--type-body-size);
-  line-height: var(--type-body-line);
-  text-wrap: pretty;
+.watch-comparison {
+  display: grid;
+  gap: 0.375rem;
+  padding-block: 0.5rem;
+  border-block-start: 1px solid var(--color-steel-500);
 }
 
-.watch-model-line__link {
-  color: inherit;
-  text-decoration: underline;
-  text-underline-offset: 0.2em;
+.watch-comparison .watch-pet__limits {
+  margin: 0;
+}
+
+@media (min-width: 768px) {
+  .watch-pet--row .watch-comparison {
+    grid-column: 1 / -1;
+    grid-row: 2;
+  }
+}
+
+.watch-comparison__switch {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  width: 100%;
+  min-height: 44px;
+  color: var(--color-steel-50);
+  font-size: var(--type-body-size);
+  text-align: start;
+  cursor: pointer;
+}
+
+.watch-comparison__switch:focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: 3px;
+}
+
+.watch-comparison__track {
+  display: flex;
+  align-items: center;
+  flex: none;
+  width: 2.75rem;
+  height: 1.5rem;
+  padding-inline: 3px;
+  border: 2px solid currentColor;
+  border-radius: 1rem;
+}
+
+.watch-comparison__track::after {
+  content: '';
+  width: 0.875rem;
+  height: 0.875rem;
+  border-radius: 50%;
+  background: currentColor;
+}
+
+.watch-comparison__switch[aria-checked="true"] .watch-comparison__track {
+  justify-content: flex-end;
+}
+
+.watch-comparison__kinds {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.375rem;
+  min-width: 0;
 }
 
 /* The statement: what the watch is for, in the body's size and ink. */

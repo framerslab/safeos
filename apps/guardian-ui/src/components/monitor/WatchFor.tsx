@@ -24,12 +24,14 @@
 
 import Link from 'next/link';
 import { useCallback, useEffect, useRef, useState, type KeyboardEvent as ReactKeyboardEvent, type ReactNode } from 'react';
+import { LostFoundComparison, type ComparisonStatus } from './LostFoundComparison';
 import { KeyRow } from '../KeyRow';
 import { useOnboardingStore } from '../../stores/onboarding-store';
 import { DEFAULT_SETTINGS, useLostFoundStore, type SubjectProfile } from '../../stores/lost-found-store';
 import { readSavedPets, type SubjectProfileDB } from '../../lib/client-db';
 import { ACCOUNT_CLEAR_MARKER_KEY, readAccountClearMarker } from '../../lib/local-data-generation';
 import type { VisualFingerprint } from '../../lib/visual-fingerprint';
+import { boxedKind } from '../../lib/lost-found-frame-guide';
 import { possessive } from '../../lib/alert-pictures/words';
 
 // =============================================================================
@@ -432,6 +434,7 @@ interface ChooserProps {
   end?: ReactNode;
   /** What stands under the bar's row, outside it (the muted line). */
   afterBar?: ReactNode;
+  comparisonStatus?: ComparisonStatus;
 }
 
 /**
@@ -439,7 +442,7 @@ interface ChooserProps {
  * below 1024 px, the pet row. Its polite status reads the comparison's start
  * and stop.
  */
-export function WatchForChooser({ watchFor, watching, wide, end, afterBar }: ChooserProps) {
+export function WatchForChooser({ watchFor, watching, wide, end, afterBar, comparisonStatus }: ChooserProps) {
   const { way, chooseWay, pet, petsRead, lostFoundChosen, status } = watchFor;
   const line = way === 'motion_sound' ? MOTION_LINE : pet ? comparesLine(pet.name) : null;
   // The built page has the options under the row; they move into it from
@@ -487,7 +490,7 @@ export function WatchForChooser({ watchFor, watching, wide, end, afterBar }: Cho
 
       {line && <p className={`watch-for__line${watching ? ' watch-for__line--watching' : ''}`}>{line}</p>}
 
-      {way === 'lost_found' && !wide && <WatchForPet watchFor={watchFor} layout="row" />}
+      {way === 'lost_found' && !wide && <WatchForPet watchFor={watchFor} layout="row" comparisonStatus={comparisonStatus} />}
 
       {petsRead === 'failed' && lostFoundChosen && (
         <div className="watch-pet watch-pet--row">
@@ -511,6 +514,7 @@ interface PetProps {
   watchFor: WatchFor;
   /** The row under the chooser below 1024 px, the card heading the right column from 1024 px. */
   layout: 'row' | 'card';
+  comparisonStatus?: ComparisonStatus;
 }
 
 /**
@@ -518,7 +522,7 @@ interface PetProps {
  * of photos and Change pet, with the limits line; or "No pet saved" and Add a
  * pet; or "Loading saved pets…" while they are read.
  */
-export function WatchForPet({ watchFor, layout }: PetProps) {
+export function WatchForPet({ watchFor, layout, comparisonStatus = 'loading' }: PetProps) {
   const { pet, pets, petsRead, choosePet } = watchFor;
   const [choosing, setChoosing] = useState(false);
   const changeRef = useRef<HTMLButtonElement | null>(null);
@@ -559,6 +563,7 @@ export function WatchForPet({ watchFor, layout }: PetProps) {
   }
 
   const photos = pet.referenceImages;
+  const kind = pet.compareByKind ? boxedKind(pet.petKind) : null;
   return (
     <div className={className}>
       <div className="watch-pet__main">
@@ -589,7 +594,19 @@ export function WatchForPet({ watchFor, layout }: PetProps) {
           ))}
         </div>
       )}
-      <p className="watch-pet__limits">{LIMITS_LINE}</p>
+      {pet.type === 'pet' && (
+        <LostFoundComparison
+          key={pet.id}
+          pet={pet}
+          petsMarker={watchFor.petsMarker}
+          onSaved={watchFor.photosSaved}
+          status={comparisonStatus}
+        />
+      )}
+      <p className="watch-pet__limits">
+        {LIMITS_LINE}
+        {kind && ` A ${kind} the model does not name, as in low light, brings no possible sighting.`}
+      </p>
       {choosing && (
         <ChoosePet pets={pets} chosenId={pet.id} onChoose={choosePet} onClose={close} />
       )}

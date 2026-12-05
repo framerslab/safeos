@@ -1259,6 +1259,7 @@ are test inputs only, never served.
 | L4 | A cream cat walking outdoors, far away and then close | video, 17.1 s | CC BY-SA 4.0 |
 | L5 | Two dogs, a pale Labrador and a white and tan Boxer, on a lawn | video, 17.9 s | CC BY 2.0 |
 | L6 | The empty beige carpet below the kitten in photo 1's original | still | CC0 1.0 |
+| L7 | A person walking past in cream and brown | video, 17.8 s | CC BY 3.0 |
 
 The watch compares only the parts of the picture that moved (Motion priority,
 on by default), so a still that never moved would be compared on the first
@@ -1272,7 +1273,7 @@ Each clip is watched twice, each time on a browser and device of its own, as
 the probe does: with photo 1 alone (set B, the home page run's photo) and with
 the three photos (set A). For each watch the script enrols "Toffee" through
 `/lost-found/`, starts the watch, waits 85 s and 3 s more, and reads what the
-watch kept from the browser's database. It sets no Lost and Found setting.
+watch kept from the browser's database. It keeps the default comparison unless dispatched with Compare only cats on.
 It reads the camera's phase every 2 s and once at the end, and listens for the
 app's warning that an alert could not be saved. A watch whose camera was not
 live at a read, even if it came back, or that lost an alert's save, is not
@@ -1303,7 +1304,7 @@ own code imports no package.
 To run it by hand on a branch (the workflow must be on `master` for this):
 
 ```bash
-gh workflow run lost-found-lookalikes.yml -f ref=<branch>
+gh workflow run lost-found-lookalikes.yml --ref <branch> -f compare_by_kind=true
 gh run watch "$(gh run list --workflow lost-found-lookalikes.yml --limit 1 --json databaseId --jq '.[0].databaseId')"
 gh run download <run-id> --name lost-found-lookalikes
 ```
@@ -1327,8 +1328,7 @@ clip:
 - **Watched (s)** and **Plays**: 85 s, and how many times the clip played in
   them (a still's clip holds three crossings a play).
 - **Possible sightings**: counted as the watch counts them, one a run: a run
-  starts with a check at or over the alert line and ends after 30 s with no
-  such check, so a clip that keeps raising checks gives one possible sighting
+  starts with a check at or over the alert line and ends after 60 s of checks below it. A pause in checks restarts that window, so a clip that keeps raising checks gives one possible sighting
   in the 85 s, and repeats inside a run are left out.
 - **First at (s)**: seconds after the watch went live, or `none`.
 - **Parts of the first**: colour, main colours, edges and size held by the
