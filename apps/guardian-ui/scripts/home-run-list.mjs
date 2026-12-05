@@ -1036,8 +1036,12 @@ function animalsRun({ kinds, posterKind, clipSeconds }) {
     let reading = first;
     // The camera's picture, until the clip has played to its end or as long as the clip lasts: on a
     // busy runner the camera's frames, and its clock, fall behind the run's, and the visits still
-    // need three seconds in frame before the run ends.
-    while (reading.clipAt < clipSeconds - 0.05 && reading.at < start + clipSeconds + 0.5) {
+    // need three seconds in frame before the run ends. With no poster yet, the camera's last frame
+    // stays and the search goes on for up to two seconds more.
+    const attempts = [];
+    const watching = () => (reading.clipAt < clipSeconds - 0.05 && reading.at < start + clipSeconds + 0.5)
+      || (!poster && reading.at < start + clipSeconds + 2.5);
+    while (watching()) {
       for (const plate of reading.plates) {
         assert.doesNotMatch(plate, /\d|%/, `A plate on the live picture holds a number: ${plate}`);
         if (!named.has(plate)) named.set(plate, { kind: plate, at: reading.at, clipAt: Number(reading.clipAt.toFixed(3)) });
@@ -1045,13 +1049,27 @@ function animalsRun({ kinds, posterKind, clipSeconds }) {
       if (!poster && reading.plates.includes(posterKind)) {
         // The words must be the frame's own: a plate can go between a frame and the words read with it.
         // A reading that finds a word cut at the crop's edge is passed over for a later frame.
-        const candidate = await plateWords(page, crop).catch(() => null);
-        const frame = candidate && await nextFrameAfter(await browserTime(page));
-        const confirmed = frame && await plateWords(page, crop).catch(() => null);
-        const text = (entries) => entries.map(({ word }) => word).join(' ');
-        if (frame && confirmed && text(candidate) === text(confirmed) && candidate.some(({ word }) => word === posterKind)) {
+        // The page's checks come every two seconds or so and redraw the plates, so the words kept are
+        // those both readings hold at one place; any other word that differs fails the attempt.
+        const failed = (cause) => ({ cause: String(cause?.message ?? cause).split('\n')[0].slice(0, 160) });
+        const candidate = await plateWords(page, crop).catch(failed);
+        const frame = Array.isArray(candidate) ? await nextFrameAfter(await browserTime(page)) : null;
+        const confirmed = frame ? await plateWords(page, crop).catch(failed) : null;
+        const same = (a, b) => a.word === b.word && Math.abs(a.x - b.x) < 1 && Math.abs(a.y - b.y) < 1;
+        const both = Array.isArray(confirmed) ? candidate.filter((word) => confirmed.some((other) => same(word, other))) : [];
+        const differing = Array.isArray(confirmed)
+          ? [...candidate.filter((word) => !both.includes(word)), ...confirmed.filter((word) => !both.some((other) => same(word, other)))] : [];
+        if (frame && Array.isArray(confirmed) && differing.every(({ word }) => kinds.includes(word))
+          && both.some(({ word }) => word === posterKind)) {
           poster = frame;
-          words = candidate;
+          words = both;
+        } else {
+          attempts.push({
+            at: Number((reading.at - start).toFixed(2)),
+            ...(Array.isArray(candidate) ? { candidate: candidate.map(({ word }) => word).join(' ') } : { candidate }),
+            frame: Boolean(frame),
+            ...(Array.isArray(confirmed) ? { confirmed: confirmed.map(({ word }) => word).join(' ') } : { confirmed }),
+          });
         }
       }
       await sleepUntil(page, reading.at, 0.1);
@@ -1060,7 +1078,7 @@ function animalsRun({ kinds, posterKind, clipSeconds }) {
     const seen = [...named.values()];
     assert.deepEqual(seen.map(({ kind }) => kind).sort(), [...kinds].sort(),
       `The Animals page must name ${kinds.join(', ')} and no other kind: ${JSON.stringify(seen)}`);
-    assert.ok(poster, `No frame held the ${posterKind} plate with its words: ${JSON.stringify(seen)}`);
+    assert.ok(poster, `No frame held the ${posterKind} plate with its words: ${JSON.stringify(seen)}; attempts ${JSON.stringify(attempts.slice(-6))}`);
 
     // The visits: the list comes into the crop in one jump and stays.
     await scrollSubject(page, ANIMALS_VISITS, crop.y + 8, 0);
@@ -1157,7 +1175,7 @@ export const recipes = [
     model: true,
     // The clip's ten seconds, then the visits: on a busy runner the page answers the recorder
     // seconds late while the model checks each frame, so the hold is given room past its three seconds.
-    seconds: 18,
+    seconds: 20,
     anchor: ANIMALS_CAMERA,
     description: 'Cats at a food bowl: the Animals check says cat for each and keeps one entry a visit.',
     longDescription: [
