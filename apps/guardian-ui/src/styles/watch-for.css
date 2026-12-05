@@ -48,8 +48,8 @@
   background: transparent;
   color: var(--color-steel-50);
   text-align: start;
-  line-height: 1.5;
-  font-size: 1rem;
+  line-height: var(--type-word-line);
+  font-size: var(--type-word-size);
   cursor: pointer;
 }
 
@@ -108,8 +108,8 @@ html.light .watch-switch__track {
 .watch-for__limits,
 .watch-model,
 .watch-for__nested {
-  font-size: 1rem;
-  line-height: 1.5;
+  font-size: var(--type-word-size);
+  line-height: var(--type-word-line);
   color: var(--color-steel-200);
 }
 
@@ -154,8 +154,8 @@ html.light .watch-switch__track {
   padding-block: 0.75rem;
   border-top: 1px solid var(--color-steel-300);
   color: var(--color-steel-50);
-  font-size: 1rem;
-  line-height: 1.5;
+  font-size: var(--type-word-size);
+  line-height: var(--type-word-line);
   font-variant-numeric: tabular-nums;
 }
 

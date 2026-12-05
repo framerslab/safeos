@@ -522,7 +522,8 @@ export function WatchSwitch({ name, line, on, only, toggle }: {
       <span>
         <span id={nameId} className="watch-switch__name">{name}</span>
         {(line || only) && <span id={lineId} className="watch-switch__line">
-          {line}{only && <span className="watch-switch__only">One check stays on.</span>}
+          {line && <span>{line}</span>}
+          {only && <span className="watch-switch__only">One check stays on.</span>}
         </span>}
       </span>
       <span className="watch-switch__track" aria-hidden="true" />
