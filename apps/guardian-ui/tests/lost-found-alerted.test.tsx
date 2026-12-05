@@ -164,7 +164,7 @@ async function twoChecks(high: string, low: string) {
 }
 
 async function watchForPet(subject = pet()) {
-  await saveSubjectProfile(subject);
+  await saveSubjectProfile({ ...subject, compareByKind: false });
   useOnboardingStore.setState({ lostFoundChosen: true });
   useLostFoundStore.setState({ chosenPetId: 'pet-1' });
   const view = render(<MonitorPage />);
