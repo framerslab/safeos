@@ -993,7 +993,7 @@ function readAnimals(page) {
 // The run of one clip on the Animals page, naming `kinds` and no other. The poster is the first frame
 // that holds the plate of `posterKind`, its words read with it.
 function animalsRun({ kinds, posterKind, clipSeconds }) {
-  return async function record({ page, crop, view, sample, whole, nextFrameAfter, captureFrame }) {
+  return async function record({ page, crop, view, sample, whole, nextFrameAfter, captureFrame, probe }) {
     await settleEdges(page, crop, [ANIMALS_CAMERA]);
     await whole('The Animals page before Start Monitoring');
     // The key is pressed where it stands, so the page does not scroll to it.
@@ -1014,7 +1014,6 @@ function animalsRun({ kinds, posterKind, clipSeconds }) {
     const start = first.at;
     const end = start + view.seconds;
     const named = new Map();
-    const shown = new Set();
     let poster;
     let words;
     let reading = first;
@@ -1024,7 +1023,6 @@ function animalsRun({ kinds, posterKind, clipSeconds }) {
         assert.doesNotMatch(plate, /\d|%/, `A plate on the live picture holds a number: ${plate}`);
         if (!named.has(plate)) named.set(plate, { kind: plate, at: reading.at, clipAt: Number(reading.clipAt.toFixed(3)) });
       }
-      reading.visits.forEach((kind) => shown.add(kind));
       if (!poster && reading.plates.includes(posterKind)) {
         // The words must be the frame's own: a plate can go between a frame and the words read with it.
         const candidate = await sample();
@@ -1039,8 +1037,8 @@ function animalsRun({ kinds, posterKind, clipSeconds }) {
       await sleepUntil(page, reading.at, 0.1);
       reading = await readAnimals(page);
     }
-    reading.visits.forEach((kind) => shown.add(kind));
     const seen = [...named.values()];
+    if (probe) return { named: seen.map(({ kind, clipAt }) => ({ kind, clipAt })), visits: reading.visits };
     assert.deepEqual(seen.map(({ kind }) => kind).sort(), [...kinds].sort(),
       `The Animals page must name ${kinds.join(', ')} and no other kind: ${JSON.stringify(seen)}`);
     assert.ok(poster, `No frame held the ${posterKind} plate with its words: ${JSON.stringify(seen)}`);

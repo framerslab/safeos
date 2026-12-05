@@ -412,6 +412,7 @@ jobs:
       - name: Serve the site and capture the monitor
         env:
           CAPTURE_RUN: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+          ANIMALS_PROBE: ${{ inputs.routes == 'animals-probe' }}
         run: |
           # The commit the job checked out and built, whatever the event's own commit.
           export CAPTURE_COMMIT="$(git rev-parse HEAD)"
@@ -446,6 +447,7 @@ jobs:
         if: steps.alert-script.outputs.present == 'true'
         env:
           CAPTURE_RUN: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+          ANIMALS_PROBE: ${{ inputs.routes == 'animals-probe' }}
         run: |
           export CAPTURE_COMMIT="$(git rev-parse HEAD)"
           curl -sf http://127.0.0.1:4173/ >/dev/null || (python3 -m http.server 4173 --bind 127.0.0.1 --directory out >/tmp/http.log 2>&1 &)
@@ -466,6 +468,7 @@ jobs:
         if: ${{ !cancelled() }}
         env:
           CAPTURE_RUN: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+          ANIMALS_PROBE: ${{ inputs.routes == 'animals-probe' }}
         run: |
           # A run started by hand on a commit from before the probe has nothing to run.
           if [ "$GITHUB_EVENT_NAME" = workflow_dispatch ] && [ ! -f scripts/lost-found-probe.mjs ]; then
@@ -598,9 +601,10 @@ jobs:
       # each answer the page gives the recorder waits behind a comparison. Before the runs are
       # recorded, Lost and Found's wide dark variant is recorded once with each answer 0.25 s late
       # from the live picture on, and must keep its times; it writes no manifest.
-      - name: Serve the static site, record Lost and Found with late answers, and record
+      - name: Serve the static site and run the recorder
         env:
           CAPTURE_RUN: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+          ANIMALS_PROBE: ${{ inputs.routes == 'animals-probe' }}
         run: |
           export CAPTURE_COMMIT="$(git rev-parse HEAD)"
           python3 -m http.server 4173 --bind 127.0.0.1 --directory out >"$RUNNER_TEMP/home-run-server.log" 2>&1 &
@@ -609,11 +613,27 @@ jobs:
             sleep 1
           done
           curl -fsS http://127.0.0.1:4173/ >/dev/null || exit 1
+          if [ "$ANIMALS_PROBE" = true ]; then
+            probe="$RUNNER_TEMP/animals-probe"
+            status=0
+            HOME_RUN_ANIMALS_PROBE=1 node scripts/home-runs.mjs http://127.0.0.1:4173 "$probe" "$RUNNER_TEMP/sample.y4m" "$RUNNER_TEMP/sample.wav" || status=$?
+            if [ -f "$probe/results.md" ]; then cat "$probe/results.md" >> "$GITHUB_STEP_SUMMARY"; fi
+            exit "$status"
+          fi
           HOME_RUN_LATE_ANSWERS=0.25 node scripts/home-runs.mjs http://127.0.0.1:4173 "$RUNNER_TEMP/home-runs-late" "$RUNNER_TEMP/sample.y4m" "$RUNNER_TEMP/sample.wav"
           node scripts/home-runs.mjs http://127.0.0.1:4173 "$RUNNER_TEMP/home-runs" "$RUNNER_TEMP/sample.y4m" "$RUNNER_TEMP/sample.wav"
 
+      - name: Upload the Animals probe results
+        if: ${{ always() && inputs.routes == 'animals-probe' }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: animals-probe
+          path: ${{ runner.temp }}/animals-probe
+          if-no-files-found: warn
+          retention-days: 7
+
       - name: Upload the recorded runs
-        if: success()
+        if: ${{ success() && inputs.routes != 'animals-probe' }}
         uses: actions/upload-artifact@v4
         with:
           name: home-runs

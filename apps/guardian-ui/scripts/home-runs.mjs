@@ -24,6 +24,7 @@ assert.match(run ?? '', /^https:\/\/github\.com\/framerslab\/safeos\/actions\/ru
 // picture on that many seconds late (answerLate), and writes no manifest.
 const lateAnswers = lateAnswerSeconds(process.env.HOME_RUN_LATE_ANSWERS);
 
+const probeClips = process.env.HOME_RUN_ANIMALS_PROBE === '1';
 const looks = ['dark', 'light'];
 const scratch = process.env.RUNNER_TEMP ?? os.tmpdir();
 const workspace = await mkdtemp(path.join(scratch, 'safeos-frames-'));
@@ -73,7 +74,7 @@ function watchWords(page, crop) {
   };
 }
 
-async function recordVariant(browser, recipe, view, avif) {
+async function recordVariant(browser, recipe, view, avif, probe = false) {
   const label = `${recipe.id} ${recipe.route} ${view.size}-${view.look} ${view.width}×${view.height}`;
   const dir = await mkdtemp(path.join(workspace, `${recipe.id}-`));
   const context = await seededContext(browser, {
@@ -87,7 +88,20 @@ async function recordVariant(browser, recipe, view, avif) {
     agreeToModel: Boolean(recipe.model),
   }, recipe.settings ?? recordingSettings);
   if (recipe.model) await context.route((url) => url.host === modelHost, serveModel);
+  if (probe) {
+    await context.addInitScript(() => sessionStorage.setItem('safeos-animals-probe', '1'));
+  }
   const shown = await context.newPage();
+  const checks = [];
+  if (probe) {
+    shown.on('console', (message) => {
+      const prefix = 'Animals probe ';
+      if (!message.text().startsWith(prefix)) return;
+      const { clipAt, kinds } = JSON.parse(message.text().slice(prefix.length));
+      checks.push({ clipAt, kinds });
+      console.log(label, message.text());
+    });
+  }
   const page = lateAnswers ? await answerLate(context, shown, lateAnswers) : shown;
   page.setDefaultTimeout(4000);
   try {
@@ -107,7 +121,7 @@ async function recordVariant(browser, recipe, view, avif) {
     let frames;
     try {
       cut = await recipe.record({
-        page, view, crop, nextFrameAfter: recording.nextFrameAfter, captureFrame: recording.capture,
+        page, view, crop, probe, nextFrameAfter: recording.nextFrameAfter, captureFrame: recording.capture,
         framesBetween: recording.framesBetween,
         sample: () => readRecordingWords(page, crop, { poster: true }),
         whole: (moment, { controls = true } = {}) => readRecordingWords(page, crop, { whole: true, controls, moment }),
@@ -122,6 +136,7 @@ async function recordVariant(browser, recipe, view, avif) {
     } finally {
       await stopReading();
     }
+    if (probe) return { ...cut, checks };
     checkNotifications(cut.notices);
     const smallest = cut.words.reduce((best, word) => word.size < best.size ? word : best);
     if (view.size === 'square' && smallest.size * 288 / view.width < 14) {
@@ -355,11 +370,53 @@ async function recordAll(avif) {
   console.log(`Saved ${runs.length} runs, each in four variants, from ${commit}`);
 }
 
+async function runAnimalsProbe() {
+  const probeRoot = new URL('../probe/', import.meta.url);
+  const candidates = JSON.parse(await readFile(new URL('clips.json', probeRoot), 'utf8'));
+  assert.ok(candidates.length >= 6 && candidates.length <= 10, 'The probe needs six to ten clips');
+  const animals = recipes.find(({ id }) => id === 'animals');
+  const views = [
+    { size: 'square', look: 'dark', width: 390, height: 844, scale: 3 },
+    { size: 'square', look: 'light', width: 390, height: 844, scale: 3 },
+    { ...wideView(animals.id), size: 'wide', look: 'dark' },
+  ];
+  const results = [];
+  const rows = ['| Clip | Pass | Kinds by source frame time | Kinds on plates and clip times | Visits |', '| --- | --- | --- | --- | --- |'];
+  await writeFile(path.join(outDir, 'results.md'), rows.join('\n') + '\n');
+  for (const { file, source, author, licence, used } of candidates) {
+    assert.match(file, /^[a-z0-9-]+\.mp4$/);
+    assert.ok(source && author && licence && used, `Missing attribution for ${file}`);
+    const recipe = { ...animals, id: path.basename(file, '.mp4'), clip: `../probe/${file}` };
+    const input = sampleInput(recipe);
+    for (const [index, view] of views.entries()) {
+      const pass = index + 1;
+      const browser = await launchSampleDevice(...input, 'chromium', view.scale);
+      try {
+        const result = await recordAgainOnSlowStart(() => recordVariant(browser, recipe, {
+          ...view, seconds: animals.seconds,
+        }, false, true));
+        results.push({ file, source, author, licence, used, pass, view: `${view.size}-${view.look}`, ...result });
+        const frames = result.checks.filter(({ kinds }) => kinds.length > 0)
+          .map(({ clipAt, kinds }) => `${kinds.join(', ')} at ${clipAt} s`);
+        rows.push(`| ${file} | ${pass} | ${frames.join('; ') || 'None'} | ${result.named.map(({ kind, clipAt }) => `${kind} at ${clipAt} s`).join(', ') || 'None'} | ${result.visits.join(', ') || 'None'} |`);
+        await writeFile(path.join(outDir, 'results.json'), JSON.stringify(results, null, 2) + '\n');
+        await writeFile(path.join(outDir, 'results.md'), rows.join('\n') + '\n');
+      } finally {
+        await browser.close();
+      }
+    }
+    await Promise.all(input.map((file) => rm(file)));
+  }
+}
+
 try {
   await mkdir(outDir, { recursive: true });
-  const avif = await testPosterEncoders(workspace);
-  console.log(`Poster formats: WebP${avif ? ' and AVIF' : ''}`);
-  await (lateAnswers ? recordLate(avif) : recordAll(avif));
+  if (probeClips) await runAnimalsProbe();
+  else {
+    const avif = await testPosterEncoders(workspace);
+    console.log(`Poster formats: WebP${avif ? ' and AVIF' : ''}`);
+    await (lateAnswers ? recordLate(avif) : recordAll(avif));
+  }
 } finally {
   await rm(workspace, { recursive: true, force: true });
 }
