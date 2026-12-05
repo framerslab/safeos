@@ -1033,8 +1033,10 @@ function animalsRun({ kinds, posterKind, clipSeconds }) {
     let poster;
     let words;
     let reading = first;
-    // The camera's picture, until the clip has played to its end.
-    while (reading.clipAt < clipSeconds - 0.05 && reading.at < start + clipSeconds + 2) {
+    // The camera's picture, until the clip has played to its end or as long as the clip lasts: on a
+    // busy runner the camera's frames, and its clock, fall behind the run's, and the visits still
+    // need three seconds in frame before the run ends.
+    while (reading.clipAt < clipSeconds - 0.05 && reading.at < start + clipSeconds + 0.5) {
       for (const plate of reading.plates) {
         assert.doesNotMatch(plate, /\d|%/, `A plate on the live picture holds a number: ${plate}`);
         if (!named.has(plate)) named.set(plate, { kind: plate, at: reading.at, clipAt: Number(reading.clipAt.toFixed(3)) });
@@ -1152,7 +1154,7 @@ export const recipes = [
     state: 'visits',
     clip: 'home/feeding-station-clip.mp4',
     model: true,
-    seconds: 13,
+    seconds: 14,
     anchor: ANIMALS_CAMERA,
     description: 'Cats at a food bowl: the Animals check says cat for each and keeps one entry a visit.',
     longDescription: [
