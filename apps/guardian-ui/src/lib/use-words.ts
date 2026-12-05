@@ -621,7 +621,7 @@ function pageWords(slug: UseSlug): UsePageWords {
         ],
         card: [
           [
-            'Point a phone at a feeder or the yard. The Animals page names birds, cats and dogs among ', N.animals,
+            'Point a phone at a feeder or the yard. The Animals check names birds, cats and dogs among ', N.animals,
             ' kinds of animal and keeps one entry a visit, with its picture unless you turn that off.',
           ],
         ],
