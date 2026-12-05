@@ -61,7 +61,7 @@ it('lists the four ways on a dashboard opened after setup, each a link to its pa
     ['Motion and sound', '/monitor'],
     ['Lost and Found', '/lost-found'],
     ['People', '/security'],
-    ['Animals', '/wildlife'],
+    ['Animals', '/monitor/?way=animals'],
   ]);
   expect(replace).not.toHaveBeenCalled();
 });

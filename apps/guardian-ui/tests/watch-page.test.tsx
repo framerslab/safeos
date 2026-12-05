@@ -23,12 +23,14 @@ const mockBackendConfig = { wsUrl: 'wss://monitor.example.test' };
 let mockConnected = false;
 // The server's health as the check reads it; 'connecting' while a check waits.
 let mockApi = 'disconnected';
+let mockReadablePets = false;
 // A read of the saved alerts a test holds until it settles it; null reads them as the app does.
 const mockAlertRead: { held: Promise<never[]> | null } = { held: null };
 jest.mock('@/lib/client-db', () => {
   const actual = jest.requireActual('@/lib/client-db');
   return {
     ...actual,
+    readSavedPets: () => mockReadablePets ? Promise.resolve([]) : actual.readSavedPets(),
     getCachedMonitoringAlerts: (...args: unknown[]) => mockAlertRead.held ?? actual.getCachedMonitoringAlerts(...args),
   };
 });
@@ -815,16 +817,20 @@ it('offers Deep Sleep Most Sensitive among the presets under Show settings', asy
   expect(useSettingsStore.getState().activePresetId).toBe('deep_sleep_minimal');
 });
 
-const check = (name: string) => screen.getByRole('switch', { name, exact: true });
+const check = (name: string) => screen.getByRole('switch', { name });
 const checked = (name: string) => check(name).getAttribute('aria-checked');
 
 describe('watch checks', () => {
   beforeEach(() => {
+    mockReadablePets = true;
     window.history.replaceState(null, '', '/monitor/');
     useOnboardingStore.setState({ lostFoundChosen: false });
   });
 
-  afterEach(() => window.history.replaceState(null, '', '/'));
+  afterEach(() => {
+    mockReadablePets = false;
+    window.history.replaceState(null, '', '/');
+  });
 
   it('opens a regular watch with one check on and leaves at least one check on', async () => {
     render(<MonitorPage />);

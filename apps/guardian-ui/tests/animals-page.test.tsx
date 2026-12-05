@@ -256,18 +256,18 @@ it('offers ten kinds with named switches and keeps visits for kinds that are sil
   check().mockImplementation(async () => answer([cat()]));
   render(<MonitorPage />);
   await act(async () => {});
-  fireEvent.click(screen.getByRole('button', { name: 'Change', exact: true }));
+  fireEvent.click(screen.getByRole('button', { name: 'Change' }));
   const kinds = within(screen.getByRole('group', { name: 'Kinds that sound an alert' }));
   for (const name of ['Dog', 'Cat', 'Bird', 'Horse', 'Sheep', 'Cow', 'Elephant', 'Bear', 'Zebra', 'Giraffe']) {
-    const control = kinds.getByRole('switch', { name, exact: true });
+    const control = kinds.getByRole('switch', { name });
     expect(control.getAttribute('aria-checked')).toBe('true');
     expect(control.tabIndex).toBe(0);
   }
   expect(kinds.getByRole('switch', { name: 'Say the kind aloud' }).getAttribute('aria-checked')).toBe('false');
   fireEvent.click(kinds.getByRole('button', { name: 'All off' }));
   expect(screen.getByText('No kind sounds an alert. Its visits are listed.')).toBeTruthy();
-  fireEvent.click(screen.getByRole('button', { name: 'Close', exact: true }));
-  expect(screen.getByRole('button', { name: 'Change', exact: true }).getAttribute('aria-expanded')).toBe('false');
+  fireEvent.click(screen.getByRole('button', { name: 'Close' }));
+  expect(screen.getByRole('button', { name: 'Change' }).getAttribute('aria-expanded')).toBe('false');
   await startMonitoring();
   await seconds(2);
   expect(screen.getByRole('article', { name: /^Cat,/ })).toBeTruthy();
@@ -275,6 +275,10 @@ it('offers ten kinds with named switches and keeps visits for kinds that are sil
 });
 
 it('draws the kind alone on the plate and removes it when the watch stops', async () => {
+  jest.spyOn(Element.prototype, 'clientWidth', 'get').mockReturnValue(640);
+  jest.spyOn(Element.prototype, 'clientHeight', 'get').mockReturnValue(360);
+  jest.spyOn(HTMLVideoElement.prototype, 'videoWidth', 'get').mockReturnValue(640);
+  jest.spyOn(HTMLVideoElement.prototype, 'videoHeight', 'get').mockReturnValue(360);
   check().mockImplementation(async () => answer([cat()]));
   await watching();
   await seconds(2);

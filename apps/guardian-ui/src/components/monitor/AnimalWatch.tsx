@@ -59,7 +59,7 @@ function alertForVisits(started: AnimalDetection[], settings: AnimalAlertSetting
 }
 
 export function useAnimalWatch(enabled: boolean, watching: boolean, videoRef: RefObject<HTMLVideoElement | null>) {
-  const model = useDetectionModel(enabled);
+  const model = useDetectionModel({ enabled, requiresSetup: false });
   const muted = useSettingsStore((state) => state.globalMute);
   useEffect(() => {
     if (enabled && muted) getTTSManager().stop();
@@ -192,6 +192,11 @@ export function AnimalWatchOptions({ model, failed, onRetry, onDecline }: {
   const [expanded, setExpanded] = useState(false);
   const [online, setOnline] = useState(true);
   const change = useRef<HTMLButtonElement>(null);
+  const firstKindAction = useRef<HTMLButtonElement>(null);
+  const changeKindFocus = (next: boolean) => {
+    setExpanded(next);
+    window.requestAnimationFrame(() => (next ? firstKindAction : change).current?.focus());
+  };
   const allOn = KINDS.filter((kind) => sounds(kind, settings));
   const names = listOf(allOn.map((kind) => titleOf(kind).toLowerCase()));
   const summary = allOn.length === KINDS.length ? 'All 10 kinds sound an alert.'
@@ -232,11 +237,9 @@ export function AnimalWatchOptions({ model, failed, onRetry, onDecline }: {
             {!online && <p role="status">The model downloads only online. Motion and sound and Lost and Found run without it.</p>}
             {online && model.status === 'error' && <p role="alert">The model did not download. Check the connection and try again.</p>}
             <div className="watch-action-row">
-              {model.setupComplete ? (
-                <button type="button" className="key key--outline" disabled={!online} onClick={model.download}>
-                  {model.status === 'error' ? 'Try again' : `Download the model, ${MODEL_SIZE_MB} MB`}
-                </button>
-              ) : <Link href="/setup/" className="key key--outline">Complete setup to download</Link>}
+              <button type="button" className="key key--outline" disabled={!online} onClick={model.download}>
+                {model.status === 'error' ? 'Try again' : `Download the model, ${MODEL_SIZE_MB} MB`}
+              </button>
               <button type="button" className="key key--outline" onClick={onDecline}>Not now</button>
             </div>
           </>
@@ -247,7 +250,7 @@ export function AnimalWatchOptions({ model, failed, onRetry, onDecline }: {
         <div id={id} role="group" aria-labelledby={`${id}-heading`}>
           <div className="watch-action-row">
             <h3 id={`${id}-heading`}>Kinds that sound an alert</h3>
-            <button type="button" className="key key--outline" onClick={() => update({ soundingKinds: KINDS })}>All on</button>
+            <button ref={firstKindAction} type="button" className="key key--outline" onClick={() => update({ soundingKinds: KINDS })}>All on</button>
             <button type="button" className="key key--outline" onClick={() => update({ soundingKinds: [] })}>All off</button>
           </div>
           {KINDS.map((kind) => (
@@ -261,7 +264,7 @@ export function AnimalWatchOptions({ model, failed, onRetry, onDecline }: {
         <p>{summary}</p>
         <button ref={change} type="button" className="key key--outline" aria-expanded={expanded}
           aria-controls={expanded ? id : undefined}
-          onClick={() => setExpanded(!expanded)}>{expanded ? 'Close' : 'Change'}</button>
+          onClick={() => changeKindFocus(!expanded)}>{expanded ? 'Close' : 'Change'}</button>
       </div>
     </div>
   );

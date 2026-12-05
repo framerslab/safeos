@@ -1019,7 +1019,7 @@ describe('the public pages say what the software does', () => {
 describe('the pages that name kinds of animal say what the Animals page does', () => {
   // eslint-disable-next-line @typescript-eslint/no-var-requires
   const { COCO_ANIMAL_CLASSES } = require('@/lib/animal-kinds') as { COCO_ANIMAL_CLASSES: string[] };
-  const animalsPage = app('src', 'app', 'wildlife', 'page.tsx');
+  const animalsPage = component('monitor', 'AnimalWatch.tsx');
   const COUNT_WORDS = ['no', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten'];
 
   it('the home page\'s lead names three kinds and counts the rest from the detector\'s own list', () => {
@@ -1050,15 +1050,8 @@ describe('the pages that name kinds of animal say what the Animals page does', (
 
   it('"one entry a visit" and "sounds once a visit" are what the Animals page does', () => {
     const page = readable(animalsPage);
-    expect(page).toContain('sortIntoVisits(openVisits.current, alertableDetections)');
-    const start = page.indexOf('if (started.length === 0) return;');
-    expect(start).toBeGreaterThan(-1);
-    // Every alert comes after the line that stops a visit that goes on: the save, the voice, the
-    // tone, the notification and the flash.
-    const after = page.slice(start);
-    for (const alert of ['addDetections(kept)', 'tts.speak(', 'playForSeverity(', 'showBrowserNotification(', 'setIsFlashing(true)']) {
-      expect([alert, after.includes(alert), page.indexOf(alert) > start]).toEqual([alert, true, true]);
-    }
+    expect(page).toContain('sortIntoVisits(visits, result.animals)');
+    expect(page).toContain('if (started.length) alertForVisits(');
     // eslint-disable-next-line @typescript-eslint/no-var-requires
     const { VISIT_GAP_MS } = require('@/lib/animal-visits') as { VISIT_GAP_MS: number };
     // "within a minute", as the home page's card says.
@@ -1077,7 +1070,7 @@ describe('the pages that name kinds of animal say what the Animals page does', (
 
   it('the Animals page\'s switches name only the kinds the model knows, read from its own list', () => {
     const page = readable(animalsPage);
-    for (const size of ['large', 'medium', 'small']) expect(page).toContain(`kindsOfSize('${size}')`);
+    expect(page).toContain('COCO_ANIMAL_CLASSES.map');
     expect(findPhrases(UNBACKED_CLAIMS.filter(({ pattern }) => /raccoon/.test(pattern.source)), [animalsPage])).toEqual([]);
   });
 

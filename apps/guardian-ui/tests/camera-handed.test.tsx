@@ -612,7 +612,7 @@ it("each way's own start key asks first while another tab watches", async () => 
   render(<MonitorPage />);
   await act(async () => {});
   await act(async () => {});
-  await asks(screen.getByRole('button', { name: 'Start watching' }));
+  await asks(screen.getByRole('button', { name: 'Start watching' }), 'Keep the other tab');
   expect(useAnimalAlertStore.getState().isMonitoring).toBe(false);
 });
 

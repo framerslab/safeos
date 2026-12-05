@@ -137,7 +137,8 @@ html.light .watch-switch__track {
 }
 
 .watch-action-row > :not(:first-child) {
-  flex: 0 0 auto;
+  flex: 0 1 auto;
+  min-width: 2.75rem;
 }
 
 .watch-visit {

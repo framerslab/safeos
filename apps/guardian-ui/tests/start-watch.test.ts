@@ -188,7 +188,7 @@ it('asks for no microphone where the way does not listen', async () => {
     opened.mockReset().mockResolvedValue(standInCamera().stream);
     await expect(startWatch({ way }, go)).resolves.toBe('opened');
     expect(opened.mock.calls).toEqual([[{ deviceId: '', audio: false, wanted: expect.any(Function) }]]);
-    expect(takeStart(way)).toEqual({ way });
+    expect(takeStart(way === 'wildlife' ? 'monitor' : way)).toEqual({ way });
     dropStart();
   }
 });
