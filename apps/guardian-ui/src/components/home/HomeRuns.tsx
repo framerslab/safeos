@@ -22,7 +22,6 @@ const failedMessage = 'This recording did not load. The words under it say what 
 // on a device whose setup is not done, asks for the camera there.
 const calls: Partial<Record<RunId, { href: string; words: string }>> = {
   'lost-found': { href: startHref('lost-found'), words: 'Watch for your lost pet' },
-  animals: { href: startHref('wildlife'), words: 'Watch for animals' },
   watching: { href: startHref('monitor'), words: 'Start watching' },
 };
 
@@ -340,10 +339,10 @@ function RunPlayer({ runs, place, environment }: PlayerProps) {
   );
 }
 
-// The home's three runs. On a phone one frame plays them all, Lost and Found
-// first, with a step key each. From 768 px two frames stand side by side:
-// Lost and Found on the left, and on the right Animals then Watching, with
-// their own step keys. Each frame has its own key and plays by itself.
+// The home's two runs. On a phone one frame plays both, Lost and Found first,
+// with a step key each. From 768 px two frames stand side by side: Lost and
+// Found on the left and Watching on the right, each with its title in its key's
+// row. Each frame has its own key and plays by itself.
 export function HomeRuns({ runs }: { runs: HomeRun[] }) {
   const environment = useRunEnvironment();
   const home = homeRuns(runs);

@@ -4,7 +4,7 @@
  *
  * Renders the home page to the HTML a browser gets before any script runs
  * and reads it part by part: what the page says before script, the headline
- * and the lead, the start key, the statement, the three recorded runs, the
+ * and the lead, the start key, the statement, the two recorded runs, the
  * six uses, what sets off an alert, and the closing block with the price,
  * the QR code and the keys. Counts and sizes on the page are held to the code
  * they describe.
@@ -62,15 +62,13 @@ const animalList = new Intl.ListFormat('en-GB', { type: 'conjunction' }).format(
 // What each run's poster shows. The caption under the player says what the run does.
 const ALTS: Record<string, string> = {
   'lost-found': 'A possible sighting in SafeOS Lost and Found: a close-up from the camera beside Toffee’s saved photo of a kitten, over the words Could this be Toffee?',
-  animals: 'The SafeOS Animals page shows a white and grey cat at a food bowl beside a tan dog with a box labelled Dog.',
   watching: 'SafeOS watching a kitten that sits on a grey carpet and faces the camera, with the Motion and Sound meters under the picture both reading Quiet.',
 };
 // The home page's runs, in its order, and the captions they carry.
-const HOME_IDS = ['lost-found', 'animals', 'watching'];
-const HOME_KEYS = ['Lost and Found', 'Animals', 'Watching'];
+const HOME_IDS = ['lost-found', 'watching'];
+const HOME_KEYS = ['Lost and Found', 'Watching'];
 const CAPTIONS: Record<string, string> = {
   'lost-found': 'The kitten clip compared with a photo from another day, and a possible sighting.',
-  animals: 'A cat and a dog at a food bowl: the Animals check names each kind and keeps one entry a visit.',
   watching: 'On a kitten clip, the kitten walks past, Motion crosses its line and the alert arrives.',
 };
 const homeRuns = HOME_IDS.map((id) => recorded.runs.find((run) => run.id === id)!);
@@ -104,13 +102,13 @@ describe('the page reads before any script runs and asks for nothing', () => {
     expect(all('#how-it-works details')).toHaveLength(6);
   });
 
-  it('plays three runs: one frame on a phone with a step key each, and two frames side by side from 768 px', () => {
+  it('plays two runs: one frame on a phone with a step key each, and two frames side by side from 768 px', () => {
     expect(runsRegion()).not.toBeNull();
-    expect(recorded.runs.map(({ id }) => id)).toEqual(['lost-found', 'animals', 'watching', 'feeding-station']);
-    // On a phone one frame plays the three runs in the home's order, Lost and Found first.
+    expect(recorded.runs.map(({ id }) => id)).toEqual(['lost-found', 'watching', 'feeding-station']);
+    // On a phone one frame plays the two runs in the home's order, Lost and Found first.
     expect(players('phone').map(runsOf)).toEqual([HOME_IDS]);
-    // From 768 px: Lost and Found on the left; Animals then Watching on the right.
-    expect(players('wide').map(runsOf)).toEqual([['lost-found'], ['animals', 'watching']]);
+    // From 768 px: Lost and Found on the left; Watching on the right.
+    expect(players('wide').map(runsOf)).toEqual([['lost-found'], ['watching']]);
     for (const player of players()) {
       expect(player.querySelectorAll('.home-run__frame video')).toHaveLength(1);
       const label = page.getElementById(player.getAttribute('aria-labelledby') ?? '');
@@ -468,41 +466,23 @@ describe('recorded app runs', () => {
     }
   });
 
-  it('carries each run\'s caption, and says what the Animals clip shows and names', () => {
+  it('carries each run\'s caption, and names no Animals run anywhere in the runs', () => {
     expect(homeRuns.map(({ description }) => description)).toEqual(HOME_IDS.map((id) => CAPTIONS[id]));
-    expect(all('[data-player="animals"] [data-run-caption]').map(words)).toEqual([CAPTIONS.animals]);
-    const animals = homeRuns[1];
-    expect(animals.clip).toBe('home/animals-clip.mp4');
-    expect(animals.route).toBe('/wildlife/');
-    // The kinds the page named on its live picture: the cats and the dog, Cat and Dog, with no number on any plate.
-    expect([...(animals.named ?? [])].sort()).toEqual(['Cat', 'Dog']);
-    for (const size of ['square', 'wide'] as const) {
-      for (const variant of Object.values(animals.variants[size])) {
-        expect(variant.named?.map(({ kind }) => kind).sort()).toEqual(['Cat', 'Dog']);
-        expect([...new Set(variant.visits)].sort()).toEqual(['Cat', 'Dog']);
-        expect(animals.seconds - variant.pictureAt!).toBeGreaterThanOrEqual(2.5);
-        const text = variant.words.map(({ word }) => word).join(' ');
-        expect(text).toMatch(/\bDog\b/);
-        expect(text).not.toMatch(/\d+(?:\.\d+)?\s*%|\b0\.\d+\b/);
-      }
-    }
-    expect([animals.description, ...animals.longDescription].join(' ')).not.toMatch(barredWording);
+    const runs = runsRegion()!;
+    expect(runs.querySelector('[data-runs~="animals"], [data-player="animals"], template[data-run-poster="animals"]')).toBeNull();
+    expect(Array.from(runs.querySelectorAll('.home-run__step'), words)).not.toContain('Animals');
+    expect(words(runs)).not.toMatch(/a cat and a dog|Watch for animals/i);
+    expect(recorded.runs.some(({ id }) => (id as string) === 'animals')).toBe(false);
   });
 
-  it('credits the Animals clip under its caption, with its author\'s page and its licence linked', () => {
-    const credit = one('[data-player="animals"] [data-run-credit]');
-    expect(words(credit)).toBe('Clip: a cat and a dog by Japan Nippon (CC BY 3.0), from YouTube. Trimmed, cropped and scaled.');
-    expect(Array.from(credit?.querySelectorAll('a') ?? [], (link) => `${words(link)} ${link.getAttribute('href')}`)).toEqual([
-      'Japan Nippon https://www.youtube.com/watch?v=-jDRmHOp1_o',
-      'CC BY 3.0 https://creativecommons.org/licenses/by/3.0/',
-    ]);
-    // The kitten clip is CC0 1.0 and carries none.
-    expect(one('[data-player="lost-found"] [data-run-credit]')).toBeNull();
+  it('prints no clip credit under the home\'s runs: the kitten clip is CC0 1.0 and needs none', () => {
+    expect(homeRuns.map(({ clip }) => clip)).toEqual(['home/sample-clip.mp4', 'home/sample-clip.mp4']);
+    expect(runsRegion()!.querySelectorAll('[data-run-credit]')).toHaveLength(0);
   });
 
   it('serves each frame\'s first caption in the page, so a page with scripts off needs no list of the runs', () => {
     expect(players().map((player) => words(player.querySelector('[data-run-caption]')))).toEqual([
-      CAPTIONS['lost-found'], CAPTIONS['lost-found'], CAPTIONS.animals,
+      CAPTIONS['lost-found'], CAPTIONS['lost-found'], CAPTIONS.watching,
     ]);
     expect(all('noscript li')).toHaveLength(0);
   });
@@ -511,7 +491,7 @@ describe('recorded app runs', () => {
     const caption = one('[data-place="wide"][data-player="lost-found"] .home-run__caption');
     expect(words(caption?.querySelector('[data-run-caption]') ?? null)).toBe(CAPTIONS['lost-found']);
     expect(words(caption?.querySelector('[data-run-note]') ?? null)).toBe('It works best in daylight.');
-    expect(one('[data-player="animals"] [data-run-note]')).toBeNull();
+    expect(one('[data-player="watching"] [data-run-note]')).toBeNull();
   });
 
   it('describes Lost and Found holding its possible sighting to check by eye', () => {
@@ -541,7 +521,7 @@ describe('recorded app runs', () => {
 
   it('plays Lost and Found first, enrolled from photo 1 alone, and holds its possible sighting at the end', () => {
     const run = recorded.runs.find(({ id }) => id === 'lost-found');
-    expect(recorded.runs.map(({ id }) => id)).toEqual(['lost-found', 'animals', 'watching', 'feeding-station']);
+    expect(recorded.runs.map(({ id }) => id)).toEqual(['lost-found', 'watching', 'feeding-station']);
     expect(recorded.omitted.map(({ id }) => id)).toEqual(['alert']);
     // Photos 2 and 3 are stills from the recording the clip comes from.
     expect(run?.photos).toEqual(['home/lost-found/photo-1.jpg']);
@@ -557,9 +537,9 @@ describe('recorded app runs', () => {
     }
   });
 
-  it('starts the Watching and Animals crops below the sticky header divider', () => {
+  it('starts the Watching and feeding station crops below the sticky header divider', () => {
     // The square and wide headers are 56px and 64px tall, with a 1px shadow below.
-    for (const id of ['watching', 'animals']) {
+    for (const id of ['watching', 'feeding-station']) {
       const run = recorded.runs.find((entry) => entry.id === id)!;
       for (const [size, dividerBottom] of [['square', 57], ['wide', 65]] as const) {
         for (const { crop } of Object.values(run.variants[size])) {
@@ -620,7 +600,7 @@ describe('the calls beside the recorded runs', () => {
     })).toEqual([
       'phone lost-found: Watch for your lost pet /dashboard?way=lost-found',
       'wide lost-found: Watch for your lost pet /dashboard?way=lost-found',
-      'wide animals: Watch for animals /dashboard?way=wildlife',
+      'wide watching: Start watching /dashboard?way=monitor',
     ]);
     for (const player of players()) expect(player.querySelectorAll('.home-run__call')).toHaveLength(1);
     for (const link of calls) expect(link.querySelector('img, svg')).toBeNull();
@@ -629,7 +609,7 @@ describe('the calls beside the recorded runs', () => {
   it('opens the dashboard with a way it knows from every call, never setup', () => {
     for (const link of calls) expect(bare(link.getAttribute('href')).split('?')[0]).toBe('/dashboard');
     const named = calls.map((link) => new URL(link.getAttribute('href') ?? '', 'https://safeos.sh').searchParams.get('way'));
-    expect(named).toEqual(['lost-found', 'lost-found', 'wildlife']);
+    expect(named).toEqual(['lost-found', 'lost-found', 'monitor']);
     for (const id of named) expect(WAYS.map((way) => String(way.id))).toContain(id);
   });
 

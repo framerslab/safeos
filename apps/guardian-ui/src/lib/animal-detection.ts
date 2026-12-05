@@ -256,7 +256,6 @@ export class AnimalDetector {
     const startTime = performance.now();
 
     try {
-      const probeTime = sessionStorage.getItem('safeos-animals-probe') === '1' ? video.currentTime : null;
       // Draw frame
       this.ctx.drawImage(
         video,
@@ -313,14 +312,6 @@ export class AnimalDetector {
           detection.frameData = this.captureFrame();
           animals.push(detection);
         }
-      }
-
-      if (probeTime !== null) {
-        console.debug('Animals probe ' + JSON.stringify({
-          clipAt: Number(probeTime.toFixed(3)),
-          kinds: animals.map(({ displayName }) => displayName),
-          predictions: predictions.map(({ class: kind, score }) => ({ kind, score })),
-        }));
       }
 
       // Categorize

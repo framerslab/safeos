@@ -2,7 +2,7 @@
  * SafeOS Guardian - Home Page
  *
  * The page a first-time visitor reads before letting a browser tool use a
- * camera: what it is, recorded runs of it at work (Lost and Found, Animals and
+ * camera: what it is, recorded runs of it at work (Lost and Found and
  * Watching), where it stops, what sets off an alert, what people set it up for,
  * then one closing block with the price, the QR code and the way into setup.
  * The words, links and each run's first poster are in the served HTML, so the page reads

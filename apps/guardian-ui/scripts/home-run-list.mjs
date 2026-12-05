@@ -932,8 +932,8 @@ async function lostFound({ page, crop, view, whole, nextFrameAfter, captureFrame
   };
 }
 
-// The Animals runs. The Animals page (/wildlife/) watches a clip of its own with the object-detection
-// model, which the device has agreed to download. The page draws a box on each animal the model names,
+// The feeding station's run. The Animals page (/wildlife/) watches a clip of its own with the
+// object-detection model, which the device has agreed to download. The page draws a box on each animal the model names,
 // with the kind's name on its plate and no number, and lists each visit with the time it came into
 // view. The run shows the camera while the clip plays, then scrolls to the visits in one jump and holds
 // them in view.
@@ -992,8 +992,8 @@ function readAnimals(page) {
 
 // The run of one clip on the Animals page, naming `kinds` and no other. The poster is the first frame
 // that holds the plate of `posterKind`, its words read with it.
-export function animalsRun({ kinds, posterKind, clipSeconds }) {
-  return async function record({ page, crop, view, sample, whole, nextFrameAfter, captureFrame, probe }) {
+function animalsRun({ kinds, posterKind, clipSeconds }) {
+  return async function record({ page, crop, view, sample, whole, nextFrameAfter, captureFrame }) {
     await settleEdges(page, crop, [ANIMALS_CAMERA]);
     await whole('The Animals page before Start Monitoring');
     // The key is pressed where it stands, so the page does not scroll to it.
@@ -1038,7 +1038,6 @@ export function animalsRun({ kinds, posterKind, clipSeconds }) {
       reading = await readAnimals(page);
     }
     const seen = [...named.values()];
-    if (probe) return { named: seen.map(({ kind, clipAt }) => ({ kind, clipAt })), visits: reading.visits };
     assert.deepEqual(seen.map(({ kind }) => kind).sort(), [...kinds].sort(),
       `The Animals page must name ${kinds.join(', ')} and no other kind: ${JSON.stringify(seen)}`);
     assert.ok(poster, `No frame held the ${posterKind} plate with its words: ${JSON.stringify(seen)}`);
@@ -1075,7 +1074,7 @@ export function animalsRun({ kinds, posterKind, clipSeconds }) {
   };
 }
 
-// The runs, in the home page's order: Lost and Found, Animals and Watching; then the feeding station's,
+// The runs, in the home page's order: Lost and Found, then Watching; then the feeding station's,
 // which its use page plays.
 export const recipes = [
   {
@@ -1101,24 +1100,6 @@ export const recipes = [
     ],
     prepare: prepareLostFound,
     record: lostFound,
-  },
-  {
-    id: 'animals',
-    key: 'Animals',
-    route: ANIMALS,
-    state: 'visits',
-    clip: 'home/animals-clip.mp4',
-    model: true,
-    seconds: 14,
-    anchor: ANIMALS_CAMERA,
-    description: 'A cat and a dog at a food bowl: the Animals check names each kind and keeps one entry a visit.',
-    longDescription: [
-      'The Animals page watches a white and grey cat and a tan dog beside a food bowl in daylight.',
-      'The camera picture shows a box on each animal the model names, with the kind’s name on its plate: Cat, Dog. No box carries a number.',
-      'The page scrolls to Recent visits: one entry for each kind, with the time it came into view.',
-    ],
-    prepare: prepareAnimals,
-    record: animalsRun({ kinds: ['Cat', 'Dog'], posterKind: 'Dog', clipSeconds: 10.53 }),
   },
   {
     id: 'watching',

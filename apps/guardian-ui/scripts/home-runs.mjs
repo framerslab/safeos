@@ -9,7 +9,7 @@ import {
   outputTime, readRecordingWords, sha256, spool, testPosterEncoders, wideView,
 } from './home-run-frames.mjs';
 import { recordingInputs } from './home-run-inputs.mjs';
-import { animalsRun, answerLate, lateAnswerSeconds, omittedRuns, placeSubject, recipes, recordAgainOnSlowStart } from './home-run-list.mjs';
+import { answerLate, lateAnswerSeconds, omittedRuns, placeSubject, recipes, recordAgainOnSlowStart } from './home-run-list.mjs';
 import { launchSampleDevice, recordingSettings, seededContext } from './home-run-seed.mjs';
 
 const [baseUrl, outDir, video, audio, gardenVideo, gardenAudio] = process.argv.slice(2);
@@ -24,7 +24,6 @@ assert.match(run ?? '', /^https:\/\/github\.com\/framerslab\/safeos\/actions\/ru
 // picture on that many seconds late (answerLate), and writes no manifest.
 const lateAnswers = lateAnswerSeconds(process.env.HOME_RUN_LATE_ANSWERS);
 
-const probeClips = process.env.HOME_RUN_ANIMALS_PROBE === '1';
 const looks = ['dark', 'light'];
 const scratch = process.env.RUNNER_TEMP ?? os.tmpdir();
 const workspace = await mkdtemp(path.join(scratch, 'safeos-frames-'));
@@ -41,7 +40,7 @@ const clips = await Promise.all(clipPaths.map(async (clip) => {
   };
 }));
 const source = recordingInputs(recipes.map(({ id }) => id));
-// The object-detection model the Animals runs load, from the address the app names
+// The object-detection model the feeding station's run loads, from the address the app names
 // (lib/detection-model-facts.ts): fetched once from its host, then handed to each new device as it was.
 const modelHost = 'storage.googleapis.com';
 const modelFiles = new Map();
@@ -74,7 +73,7 @@ function watchWords(page, crop) {
   };
 }
 
-async function recordVariant(browser, recipe, view, avif, probe = false) {
+async function recordVariant(browser, recipe, view, avif) {
   const label = `${recipe.id} ${recipe.route} ${view.size}-${view.look} ${view.width}×${view.height}`;
   const dir = await mkdtemp(path.join(workspace, `${recipe.id}-`));
   const context = await seededContext(browser, {
@@ -88,20 +87,7 @@ async function recordVariant(browser, recipe, view, avif, probe = false) {
     agreeToModel: Boolean(recipe.model),
   }, recipe.settings ?? recordingSettings);
   if (recipe.model) await context.route((url) => url.host === modelHost, serveModel);
-  if (probe) {
-    await context.addInitScript(() => sessionStorage.setItem('safeos-animals-probe', '1'));
-  }
   const shown = await context.newPage();
-  const checks = [];
-  if (probe) {
-    shown.on('console', (message) => {
-      const prefix = 'Animals probe ';
-      if (!message.text().startsWith(prefix)) return;
-      const { clipAt, kinds } = JSON.parse(message.text().slice(prefix.length));
-      checks.push({ clipAt, kinds });
-      console.log(label, message.text());
-    });
-  }
   const page = lateAnswers ? await answerLate(context, shown, lateAnswers) : shown;
   page.setDefaultTimeout(4000);
   try {
@@ -121,7 +107,7 @@ async function recordVariant(browser, recipe, view, avif, probe = false) {
     let frames;
     try {
       cut = await recipe.record({
-        page, view, crop, probe, nextFrameAfter: recording.nextFrameAfter, captureFrame: recording.capture,
+        page, view, crop, nextFrameAfter: recording.nextFrameAfter, captureFrame: recording.capture,
         framesBetween: recording.framesBetween,
         sample: () => readRecordingWords(page, crop, { poster: true }),
         whole: (moment, { controls = true } = {}) => readRecordingWords(page, crop, { whole: true, controls, moment }),
@@ -136,7 +122,6 @@ async function recordVariant(browser, recipe, view, avif, probe = false) {
     } finally {
       await stopReading();
     }
-    if (probe) return { ...cut, checks };
     checkNotifications(cut.notices);
     const smallest = cut.words.reduce((best, word) => word.size < best.size ? word : best);
     if (view.size === 'square' && smallest.size * 288 / view.width < 14) {
@@ -370,56 +355,11 @@ async function recordAll(avif) {
   console.log(`Saved ${runs.length} runs, each in four variants, from ${commit}`);
 }
 
-async function runAnimalsProbe() {
-  const probeRoot = new URL('../probe/', import.meta.url);
-  const candidates = JSON.parse(await readFile(new URL('clips.json', probeRoot), 'utf8'));
-  assert.ok(candidates.length >= 1 && candidates.length <= 10, 'The probe needs one to ten clips');
-  const base = recipes.find(({ id }) => id === 'feeding-station');
-  const views = [
-    { size: 'square', look: 'dark', width: 390, height: 844, scale: 3 },
-    { size: 'square', look: 'light', width: 390, height: 844, scale: 3 },
-    { ...wideView(base.id), size: 'wide', look: 'dark' },
-  ];
-  const results = [];
-  const rows = ['| Clip | Pass | Kinds by source frame time | Kinds on plates and clip times | Visits |', '| --- | --- | --- | --- | --- |'];
-  await writeFile(path.join(outDir, 'results.md'), rows.join('\n') + '\n');
-  for (const { file, seconds, source, author, licence, used } of candidates) {
-    assert.match(file, /^[a-z0-9-]+\.mp4$/);
-    assert.ok(source && author && licence && used && seconds > 0, `Missing attribution or length for ${file}`);
-    const recipe = {
-      ...base, id: path.basename(file, '.mp4'), clip: `../probe/${file}`,
-      record: animalsRun({ kinds: ['Cat'], posterKind: 'Cat', clipSeconds: seconds }),
-    };
-    const input = sampleInput(recipe);
-    for (const [index, view] of views.entries()) {
-      const pass = index + 1;
-      const browser = await launchSampleDevice(...input, 'chromium', view.scale);
-      try {
-        const result = await recordAgainOnSlowStart(() => recordVariant(browser, recipe, {
-          ...view, seconds: Math.ceil(seconds) + 4,
-        }, false, true));
-        results.push({ file, source, author, licence, used, pass, view: `${view.size}-${view.look}`, ...result });
-        const frames = result.checks.filter(({ kinds }) => kinds.length > 0)
-          .map(({ clipAt, kinds }) => `${kinds.join(', ')} at ${clipAt} s`);
-        rows.push(`| ${file} | ${pass} | ${frames.join('; ') || 'None'} | ${result.named.map(({ kind, clipAt }) => `${kind} at ${clipAt} s`).join(', ') || 'None'} | ${result.visits.join(', ') || 'None'} |`);
-        await writeFile(path.join(outDir, 'results.json'), JSON.stringify(results, null, 2) + '\n');
-        await writeFile(path.join(outDir, 'results.md'), rows.join('\n') + '\n');
-      } finally {
-        await browser.close();
-      }
-    }
-    await Promise.all(input.map((file) => rm(file)));
-  }
-}
-
 try {
   await mkdir(outDir, { recursive: true });
-  if (probeClips) await runAnimalsProbe();
-  else {
-    const avif = await testPosterEncoders(workspace);
-    console.log(`Poster formats: WebP${avif ? ' and AVIF' : ''}`);
-    await (lateAnswers ? recordLate(avif) : recordAll(avif));
-  }
+  const avif = await testPosterEncoders(workspace);
+  console.log(`Poster formats: WebP${avif ? ' and AVIF' : ''}`);
+  await (lateAnswers ? recordLate(avif) : recordAll(avif));
 } finally {
   await rm(workspace, { recursive: true, force: true });
 }

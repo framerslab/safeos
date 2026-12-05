@@ -15,11 +15,10 @@ const routes = {
   watching: ['monitor'],
   alert: ['monitor'],
   'lost-found': ['monitor', 'lost-found'],
-  animals: ['wildlife'],
   'feeding-station': ['wildlife'],
 };
 // Each run's own clip, by its run, with its record beside it.
-const ownClips = { animals: 'public/home/animals-clip.', 'feeding-station': 'public/home/feeding-station-clip.' };
+const ownClips = { 'feeding-station': 'public/home/feeding-station-clip.' };
 const common = [
   'src/app/layout.tsx',
   'src/app/globals.css',
@@ -135,12 +134,12 @@ export function recordingInputs(ids) {
   return { inputDigest: hash.digest('hex'), inputs: Object.fromEntries(inputs) };
 }
 
-// The runs' order: the home page's three, Lost and Found, Animals and Watching, then the feeding
-// station's, which its use page plays. The garden alert run, when it is recorded, follows them.
-const ordered = ['lost-found', 'animals', 'watching', 'feeding-station', 'alert'];
-const launch = ['lost-found', 'animals', 'watching', 'feeding-station'];
-// The kinds each Animals run must name, each on its plate, and list in its visits: no other.
-const animalKinds = { animals: ['Cat', 'Dog'], 'feeding-station': ['Cat'] };
+// The runs' order: the home page's two, Lost and Found and Watching, then the feeding station's,
+// which its use page plays. The garden alert run, when it is recorded, follows them.
+const ordered = ['lost-found', 'watching', 'feeding-station', 'alert'];
+const launch = ['lost-found', 'watching', 'feeding-station'];
+// The kinds a run on the Animals page must name, each on its plate, and list in its visits: no other.
+const animalKinds = { 'feeding-station': ['Cat'] };
 const sizes = ['square', 'wide'];
 const looks = ['dark', 'light'];
 const mediaPrefix = 'home/runs/';
@@ -171,7 +170,7 @@ export function verifyBundle(directory) {
   const paths = new Set([mediaPrefix + 'runs.json']);
   const clipPaths = new Set();
   for (const clip of manifest.clips) {
-    assert.match(clip.path, /^home\/(?:(?:sample-clip(?:\.wide)?|animals-clip|feeding-station-clip)\.mp4|runs\/garden\.mp4)$/);
+    assert.match(clip.path, /^home\/(?:(?:sample-clip(?:\.wide)?|feeding-station-clip)\.mp4|runs\/garden\.mp4)$/);
     assert.match(clip.sha256, hex);
     assert.ok(clip.credit?.trim(), 'Clip needs a credit: ' + clip.path);
     assert.equal(sha256(readFileSync(path.join(folder, clip.path))), clip.sha256, 'Clip hash mismatch: ' + clip.path);

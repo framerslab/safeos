@@ -185,7 +185,7 @@ test('the held check runs from a folder whose name has a space', () => {
 });
 
 test('the Lost and Found run enrols photo 1 alone, plays the sample clip and comes first', () => {
-  assert.deepEqual(recipes.map(({ id }) => id), ['lost-found', 'animals', 'watching', 'feeding-station']);
+  assert.deepEqual(recipes.map(({ id }) => id), ['lost-found', 'watching', 'feeding-station']);
   assert.deepEqual(omittedRuns.map(({ id }) => id), ['alert']);
   const run = recipes.find(({ id }) => id === 'lost-found');
   assert.equal(run.key, 'Lost and Found');
@@ -219,10 +219,9 @@ test('the Lost and Found run enrols photo 1 alone, plays the sample clip and com
   assert.ok(run.seconds >= 6 && run.seconds <= 9, 'A run lasts 6 to 9 seconds');
 });
 
-test('the Animals runs watch clips of their own on the Animals page, each clip with its sources and licences', () => {
+test('the feeding station\'s run watches a clip of its own on the Animals page, with its source and licence', () => {
   const publicDir = path.join(scripts, '..', 'public');
   for (const [id, clip, kinds] of [
-    ['animals', 'home/animals-clip.mp4', ['Cat', 'Dog']],
     ['feeding-station', 'home/feeding-station-clip.mp4', ['Cat']],
   ]) {
     const run = recipes.find((recipe) => recipe.id === id);
