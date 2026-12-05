@@ -19,13 +19,45 @@ const verify = (directory: string) => spawnSync(
 
 type FileManifest = HomeRunManifest & { clips: Array<{ path: string }> };
 
-it('holds Lost and Found first and Watching second, with no file of another run beside them', () => {
+it('holds the home page\'s three runs in its order, then the feeding station\'s, with no file of another run beside them', () => {
   const manifest: FileManifest = JSON.parse(fs.readFileSync(path.join(publicDir, record), 'utf8'));
-  expect(manifest.runs.map(({ id }) => id)).toEqual(['lost-found', 'watching']);
+  expect(manifest.runs.map(({ id }) => id)).toEqual(['lost-found', 'animals', 'watching', 'feeding-station']);
   const media = fs.readdirSync(path.join(publicDir, bundle)).filter((file) => /\.(?:mp4|webp|avif)$/.test(file) && !file.startsWith('garden.'));
   // Each run's videos and posters, and Watching's alert stills.
-  const named = /^(?:(?:lost-found|watching)-(?:square|wide)-(?:dark|light)\.(?:mp4|webp|avif)|watching-(?:square|wide)-(?:dark|light)-alert\.webp)$/;
+  const named = /^(?:(?:lost-found|animals|watching|feeding-station)-(?:square|wide)-(?:dark|light)\.(?:mp4|webp|avif)|watching-(?:square|wide)-(?:dark|light)-alert\.webp)$/;
   expect(media.filter((file) => !named.test(file))).toEqual([]);
+  // Every run has its video and poster in both sizes and looks, as files the site serves.
+  for (const run of manifest.runs) {
+    for (const size of ['square', 'wide'] as const) {
+      for (const look of ['dark', 'light'] as const) {
+        const { video, poster } = run.variants[size][look];
+        for (const file of [video, poster.webp]) {
+          const bytes = fs.readFileSync(path.join(publicDir, file.path));
+          expect([file.path, bytes.length, createHash('sha256').update(bytes).digest('hex')]).toEqual([file.path, file.bytes, file.sha256]);
+        }
+      }
+    }
+  }
+});
+
+it('records each Animals run from its own clip, held to the clip\'s record with its sources and licences', () => {
+  const manifest: FileManifest & { clips: Array<{ path: string; sha256: string; credit: string; sources: Array<{ licence: string; author: string; page: string }> }> }
+    = JSON.parse(fs.readFileSync(path.join(publicDir, record), 'utf8'));
+  for (const [id, clip, kinds] of [
+    ['animals', 'home/animals-clip.mp4', ['Bird', 'Cat', 'Dog']],
+    ['feeding-station', 'home/feeding-station-clip.mp4', ['Cat']],
+  ] as const) {
+    const run = manifest.runs.find((entry) => entry.id === id)!;
+    expect(run.clip).toBe(clip);
+    expect(run.route).toBe('/wildlife/');
+    expect([...(run.named ?? [])].sort()).toEqual(kinds);
+    const entry = manifest.clips.find(({ path: file }) => file === clip)!;
+    const own = JSON.parse(fs.readFileSync(path.join(publicDir, clip.replace(/\.mp4$/, '.json')), 'utf8'));
+    expect(entry.sha256).toBe(own.sha256);
+    expect(entry.credit).toBe(own.credit.long);
+    expect(entry.sources.map(({ licence }) => licence).every((licence) => ['CC BY 4.0', 'Public domain'].includes(licence))).toBe(true);
+    expect(entry.sources.every(({ author, page }) => author && page.startsWith('https://commons.wikimedia.org/wiki/File:'))).toBe(true);
+  }
 });
 
 function changed(mutate: (manifest: FileManifest, directory: string) => void) {
@@ -79,8 +111,19 @@ const cases: Array<[string, Parameters<typeof changed>[0], RegExp]> = [
     manifest.runs[1].id = manifest.runs[0].id;
   }, /Duplicate run ID: ([\w-]+), \1/],
   ['Watching ahead of Lost and Found', (manifest) => {
-    manifest.runs = (['watching', 'lost-found'] as const).map((id) => manifest.runs.find((run) => run.id === id)!);
+    manifest.runs = (['watching', 'lost-found', 'animals', 'feeding-station'] as const).map((id) => manifest.runs.find((run) => run.id === id)!);
   }, /Runs are outside the published order/],
+  ['an Animals run missing a kind it names', (manifest) => {
+    const variant = manifest.runs.find(({ id }) => id === 'animals')!.variants.square.dark;
+    variant.named = variant.named!.filter(({ kind }) => kind !== 'Dog');
+  }, /animals-square-dark: the kinds named on the live picture/],
+  ['a feeding station run naming a kind its clip does not hold', (manifest) => {
+    const variant = manifest.runs.find(({ id }) => id === 'feeding-station')!.variants.wide.light;
+    variant.visits = [...variant.visits!, 'Dog'];
+  }, /feeding-station-wide-light: the kinds in the visit list/],
+  ['an Animals run without its clip', (manifest) => {
+    manifest.clips = manifest.clips.filter(({ path: clip }) => clip !== 'home/animals-clip.mp4');
+  }, /animals: invalid clip/],
   ['a run the home does not play', (manifest) => {
     const extra = Object.assign({}, manifest.runs[1], { id: 'dashboard', key: 'Dashboard' });
     manifest.runs.push(extra as unknown as FileManifest['runs'][number]);
