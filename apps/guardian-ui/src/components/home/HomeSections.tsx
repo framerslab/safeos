@@ -1,7 +1,6 @@
 /** The sections below the Guardian home hero. */
 
 import Link from 'next/link';
-import { IconMail, IconServer } from '@/components/icons';
 import { ContactLine } from '@/components/visitor/ContactLine';
 import { StartLink } from '@/components/visitor/StartLink';
 import { SETUP_CAMERA_STEP, SETUP_STEP_COUNT } from '@/lib/setup-steps';
@@ -33,110 +32,31 @@ export function HomeUses() {
 }
 
 // =============================================================================
-// How it works
+// Closing block: the price, the QR code and the keys
 // =============================================================================
 
-export function HomeHow({ siteAddress }: { siteAddress: string }) {
+const GITHUB = 'https://github.com/framerslab/safeos';
+
+/**
+ * The page's one closing block. On the left, the price line with what it
+ * costs and why, and the links to the code; on the right, the QR code to open
+ * safeos.sh on the device that will watch, with its address in words under it,
+ * then Start setup and View on GitHub on one row. Under 768 px it is one
+ * column, the QR code centred under the price line.
+ */
+export function HomeClosing({ siteAddress = 'https://safeos.sh/' }: { siteAddress?: string }) {
   return (
-    <section id="one-device" className="home-part" aria-labelledby="how-title">
-      <div className="home-wrap">
-        <h2 id="how-title" className="home-h2">
-          One device does the watching and the alerting
-        </h2>
-        <p className="home-p home-how__lead">
-          The device that watches is the one that sounds the alert. It shows a notification if the browser allows it and
-          lists the alert in History, with a picture of the moment unless you turn that off. To reach another phone, you
-          run a server of your own.
-        </p>
-        <div className="home-how">
-          <ol className="home-steps">
-            <li className="home-step">
-              <span className="home-step__numeral" aria-hidden="true">
-                1
-              </span>
-              <div>
-                <h3 className="home-h3">Open safeos.sh on the device that will watch.</h3>
-                <p className="home-p">
-                  An old phone, a tablet or a laptop works, and so does a USB webcam. <Brand>SafeOS</Brand> uses any
-                  camera your browser can open. Point it at any spot, indoors or out. Plug it in, keep it out of direct
-                  sun and set its screen to stay on, because a device that sleeps stops watching.
-                </p>
-                <Link className="link-row" href="/faq/">See the browser list in the FAQ</Link>
-              </div>
-            </li>
-            <li className="home-step">
-              <span className="home-step__numeral" aria-hidden="true">
-                2
-              </span>
-              <div>
-                <h3 className="home-h3">Go through setup.</h3>
-                <p className="home-p">
-                  It has <Num>{SETUP_STEP_COUNT}</Num> short steps. At step <Num>{SETUP_CAMERA_STEP}</Num> the browser asks for the camera
-                  and microphone, then you say what the device is watching.
-                </p>
-              </div>
-            </li>
-            <li className="home-step">
-              <span className="home-step__numeral" aria-hidden="true">
-                3
-              </span>
-              <div>
-                <h3 className="home-h3">Stay within earshot.</h3>
-                <p className="home-p">
-                  The alert is a sound on that device, so stay where you can hear it. A motion or sound alert nobody
-                  acknowledges climbs five levels, each louder, and the top level repeats until it is acknowledged.
-                </p>
-              </div>
-            </li>
-          </ol>
-
-          <figure className="home-qr">
-            {/* A plain image: the file is made when the site is built (scripts/generate-site-qr.mjs). */}
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img
-              src="/home/site-qr.svg"
-              alt={`QR code for ${siteAddress}`}
-              width={200}
-              height={200}
-              loading="lazy"
-              decoding="async"
-            />
-            <figcaption>Scan to open safeos.sh on the phone or tablet that will watch.</figcaption>
-          </figure>
-
-          <div className="home-how__note">
-            <h3 className="home-h3">What a server you run adds</h3>
-            <p className="home-p">
-              safeos.sh shows the camera and sounds the alert only on the device that is watching. A server you run adds:
-            </p>
-            <ul className="home-server__list" role="list">
-              <li><span aria-hidden="true"><IconMail /></span>Email, text and Telegram alerts, from the server’s own look at the frames</li>
-              <li><span aria-hidden="true"><IconServer /></span>Descriptions of frames by a model on the server, or a hosted model when you give it a key</li>
-            </ul>
-            <a className="link-row" href="https://github.com/framerslab/safeos/blob/master/docs/DEPLOYMENT.md#option-b-full-stack-deployment">
-              <span>
-                Read the server guide on <Brand>GitHub</Brand>
-              </span>
-            </a>
-          </div>
-        </div>
-      </div>
-    </section>
-  );
-}
-
-// =============================================================================
-// Free and open source
-// =============================================================================
-
-export function HomeFree() {
-  return (
-    <section id="free" className="home-part home-band" aria-labelledby="free-title">
-      <div className="home-wrap home-free">
-        <h2 id="free-title" className="home-h2">
-          Free on safeos.sh, with the code in the open
-        </h2>
-        <div className="home-free__words">
+    <section id="start" className="home-part home-band" aria-labelledby="closing-title">
+      <div className="home-wrap home-closing home-closing--home">
+        <div className="home-closing__words">
+          <h2 id="closing-title" className="home-h2">
+            Start with the device you have
+          </h2>
+          <h3 className="home-h3 home-closing__price">Free on safeos.sh, with the code in the open</h3>
+          <p className="home-p">No account and no paid plan.</p>
+          <p className="home-p">
+            Setup has <Num>{SETUP_STEP_COUNT}</Num> short steps and asks for the camera at step <Num>{SETUP_CAMERA_STEP}</Num>.
+          </p>
           <p className="home-p">
             All four ways to watch are free on safeos.sh, People, Animals and Lost and Found included.{' '}
             <Brand>SafeOS</Brand> can be free because safeos.sh is a static site, built from its open-source code, and{' '}
@@ -148,29 +68,19 @@ export function HomeFree() {
           <p className="home-p">
             <Brand>SafeOS</Brand> is experimental software, provided as is.
           </p>
-        </div>
-        <div className="home-free__actions">
-          <a className="home-use__key home-free__key" href="https://github.com/framerslab/safeos">
-            <svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor" aria-hidden="true" focusable="false">
-              <path d="M12 2a10 10 0 0 0-3.16 19.49c.5.09.68-.22.68-.48v-1.86c-2.78.6-3.37-1.18-3.37-1.18-.45-1.16-1.11-1.47-1.11-1.47-.91-.62.07-.61.07-.61 1 .07 1.53 1.03 1.53 1.03.89 1.53 2.34 1.09 2.9.83.09-.65.35-1.09.64-1.34-2.22-.25-4.56-1.11-4.56-4.94 0-1.09.39-1.98 1.03-2.68-.1-.25-.45-1.27.1-2.65 0 0 .84-.27 2.75 1.02a9.6 9.6 0 0 1 5 0c1.91-1.29 2.75-1.02 2.75-1.02.55 1.38.2 2.4.1 2.65.64.7 1.03 1.59 1.03 2.68 0 3.84-2.34 4.68-4.57 4.93.36.32.68.92.68 1.85v2.76c0 .27.18.58.69.48A10 10 0 0 0 12 2Z" />
-            </svg>
-            {/* The space between the two is for a screen reader; the key's flex gap draws it. */}
-            <span>View on <Brand>GitHub</Brand></span>{' '}
-            <span>MIT License</span>
-          </a>
-          <ul className="home-links home-free__links">
+          <ul className="home-links home-closing__links" role="list">
             <li>
-              <a className="link-row" href="https://github.com/framerslab/safeos/blob/master/LICENSE">
+              <a className="link-row" href={`${GITHUB}/blob/master/LICENSE`}>
                 The MIT License
               </a>
             </li>
             <li>
-              <a className="link-row" href="https://github.com/framerslab/safeos#run-your-own-copy">
+              <a className="link-row" href={`${GITHUB}#run-your-own-copy`}>
                 How to run your own copy
               </a>
             </li>
             <li>
-              <a className="link-row" href="https://github.com/framerslab/safeos/blob/master/apps/guardian-ui/scripts/check-offline-start.mjs">
+              <a className="link-row" href={`${GITHUB}/blob/master/apps/guardian-ui/scripts/check-offline-start.mjs`}>
                 The offline check that runs before each deploy
               </a>
             </li>
@@ -184,30 +94,31 @@ export function HomeFree() {
             <li><Link className="link-row" href="/faq/">All questions and answers</Link></li>
           </ul>
         </div>
-      </div>
-    </section>
-  );
-}
-
-// =============================================================================
-// Closing block: the page's one absence line, the step count, the key and How it works beside it
-// =============================================================================
-
-export function HomeClosing() {
-  return (
-    <section className="home-part home-band">
-      <div className="home-wrap home-closing">
-        <div className="home-closing__words">
-          <p className="home-p">No account and no paid plan.</p>
-          <p className="home-p">
-            Setup has <Num>{SETUP_STEP_COUNT}</Num> short steps and asks for the camera at step <Num>{SETUP_CAMERA_STEP}</Num>.
-          </p>
-        </div>
-        <div className="key-pair">
-          <StartLink className="key key--solid key--start" arrow />
-          <Link href="/how-it-works/" className="key key--outline key-pair__second">
-            How it works
-          </Link>
+        <div className="home-closing__side">
+          <figure className="home-qr">
+            {/* A plain image: the file is made when the site is built (scripts/generate-site-qr.mjs). */}
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img
+              src="/home/site-qr.svg"
+              alt={`QR code for ${new URL(siteAddress).host}`}
+              width={200}
+              height={200}
+              loading="lazy"
+              decoding="async"
+            />
+            <figcaption>
+              <span className="home-qr__line">Open safeos.sh on the device that will watch.</span>{' '}
+              <span className="home-qr__address" translate="no">safeos.sh</span>
+            </figcaption>
+          </figure>
+          <div className="key-pair">
+            <StartLink className="key key--solid key--start" arrow />
+            <a className="key key--outline key-pair__second" href={GITHUB}>
+              <span>
+                View on <Brand>GitHub</Brand>
+              </span>
+            </a>
+          </div>
         </div>
       </div>
       <div className="home-wrap home-contact">

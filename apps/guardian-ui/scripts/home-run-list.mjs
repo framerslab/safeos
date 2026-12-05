@@ -299,8 +299,22 @@ function settlePage({ crop, keep, whole = true }) {
       if (!crossing()) return { from, to };
     }
   }
+  // No position held: say what stood at the edges at each reachable position,
+  // and where the held parts and the crop were, so the failure can be read.
+  const blocks = [];
+  for (let to = Math.max(0, from - 160); to <= Math.min(max, from + 160); to += 4) {
+    box.scrollTo({ top: to, behavior: 'instant' });
+    blocks.push(`${to}:${crossing()}`);
+  }
   box.scrollTo({ top: from, behavior: 'instant' });
-  return { from, to: null, word: crossing() };
+  const rect = (element) => {
+    const { y, height } = element.getBoundingClientRect();
+    return [Math.round(y), Math.round(y + height)];
+  };
+  return {
+    from, to: null, word: crossing(), max, crop: [top, bottom],
+    parts: parts.map(rect), blocks: blocks.join(' '),
+  };
 }
 
 function checkSettled(settled, keep) {
@@ -796,9 +810,17 @@ async function lostFound({ page, crop, view, whole, nextFrameAfter, captureFrame
   // 0–2 seconds: Watch for, Lost and Found chosen, with Toffee's one saved photo.
   // The wide crop cannot hold the heading with the whole Start watching key under the pet's row,
   // so it keeps the choice, Lost and Found, and the photo, with the heading above the crop.
-  await settleEdges(page, crop, view.size === 'wide'
-    ? ['.watch-for__options', '.watch-pet .watch-pet__photo']
-    : ['.watch-for__heading', '.watch-pet .watch-pet__photo']);
+  // The square crop keeps the heading where its foot finds a clean line; with the page at its
+  // top and the comparison switch under the pet's row, its foot can fall in the camera's frame
+  // with no such line, and then it keeps the choice and the photo too.
+  const choice = ['.watch-for__options', '.watch-pet .watch-pet__photo'];
+  if (view.size === 'wide') await settleEdges(page, crop, choice);
+  else {
+    const heading = ['.watch-for__heading', '.watch-pet .watch-pet__photo'];
+    const withHeading = await page.evaluate(settlePage, { crop, keep: heading, whole: true });
+    // Settled with the heading, the page holds where the search left it.
+    await settleEdges(page, crop, withHeading.to === null ? choice : heading);
+  }
   await whole('Watch for with Toffee’s saved photo');
   const start = await browserTime(page);
   const end = start + view.seconds;
@@ -910,7 +932,153 @@ async function lostFound({ page, crop, view, whole, nextFrameAfter, captureFrame
   };
 }
 
-// The runs the home page plays, in its order: Lost and Found first, then Watching.
+// The Animals runs. The Animals page (/wildlife/) watches a clip of its own with the object-detection
+// model, which the device has agreed to download. The page draws a box on each animal the model names,
+// with the kind's name on its plate and no number, and lists each visit with the time it came into
+// view. The run shows the camera while the clip plays, then scrolls to the visits in one jump and holds
+// them in view.
+const ANIMALS = '/wildlife/';
+const ANIMALS_CAMERA = '[data-animals-camera]';
+const ANIMALS_VIDEO = ANIMALS_CAMERA + ' video';
+const ANIMALS_VISITS = '[data-animals-visits]';
+// The least movement that starts the check, as a person sets it in the page's settings
+// (lib/watch-numbers.ts WILDLIFE_MOVEMENT_LINE): a cat eating at a bowl moves little between checks.
+const ANIMALS_MOVEMENT_LINE = 5;
+const ANIMALS_HOLD_SECONDS = 3;
+
+async function prepareAnimals({ page, baseUrl }) {
+  // The page's own settings, chosen as a person chooses them: the least movement to start the check,
+  // and no flashing screen over the recording.
+  await page.addInitScript((settings) => {
+    if (window.top !== window || localStorage.getItem('safeos-animal-alerts')) return;
+    localStorage.setItem('safeos-animal-alerts', JSON.stringify({ version: 0, state: { settings } }));
+  }, { motionThreshold: ANIMALS_MOVEMENT_LINE, flashScreen: false });
+  await open(page, baseUrl, ANIMALS);
+  const saved = await page.evaluate(() => JSON.parse(localStorage.getItem('safeos-animal-alerts')).state.settings);
+  assert.equal(saved.motionThreshold, ANIMALS_MOVEMENT_LINE, 'The Animals page must start its check on the least movement');
+  // Start Monitoring is offered once the model is loaded on this device.
+  await page.waitForFunction(() => {
+    const key = [...document.querySelectorAll('button')].find((button) => button.textContent.trim() === 'Start Monitoring');
+    return Boolean(key && !key.disabled);
+  }, null, { timeout: 120 * SECOND });
+  await page.locator(ANIMALS_CAMERA).waitFor();
+  // Open the fake camera once and close it before the recording, as Lost and Found does: the first
+  // open in a new browser starts Chromium's capture service.
+  await page.evaluate(async () => {
+    const stream = await navigator.mediaDevices.getUserMedia({ video: true });
+    const video = document.createElement('video');
+    video.muted = true;
+    video.srcObject = stream;
+    await video.play();
+    await new Promise((resolve) => video.requestVideoFrameCallback(resolve));
+    stream.getTracks().forEach((track) => track.stop());
+    video.srcObject = null;
+  });
+}
+
+// What the page shows at a moment: the plates on the live picture, the kinds in the visit list and the
+// clip's time.
+function readAnimals(page) {
+  return page.evaluate(({ video, visits }) => ({
+    at: (performance.timeOrigin + performance.now()) / 1000,
+    clipAt: document.querySelector(video)?.currentTime ?? 0,
+    live: Boolean(document.querySelector(video)?.readyState >= 2),
+    plates: [...document.querySelectorAll('.alert-live__plate')]
+      .filter((plate) => getComputedStyle(plate).visibility === 'visible')
+      .map((plate) => plate.textContent.trim()),
+    visits: [...document.querySelectorAll(`${visits} [data-visit-kind]`)].map((kind) => kind.textContent.trim()),
+  }), { video: ANIMALS_VIDEO, visits: ANIMALS_VISITS });
+}
+
+// The run of one clip on the Animals page, naming `kinds` and no other. The poster is the first frame
+// that holds the plate of `posterKind`, its words read with it.
+function animalsRun({ kinds, posterKind, clipSeconds }) {
+  return async function record({ page, crop, view, sample, whole, nextFrameAfter, captureFrame }) {
+    await settleEdges(page, crop, [ANIMALS_CAMERA]);
+    await whole('The Animals page before Start Monitoring');
+    // The key is pressed where it stands, so the page does not scroll to it.
+    const pressed = await page.evaluate(() => {
+      const key = [...document.querySelectorAll('button')].find((button) => button.textContent.trim() === 'Start Monitoring');
+      key?.click();
+      return Boolean(key);
+    });
+    assert.ok(pressed, 'The Animals page has no Start Monitoring key');
+    await page.waitForFunction((video) => {
+      const movie = document.querySelector(video);
+      return movie?.readyState >= 2 && movie.currentTime > 0 && !movie.paused;
+    }, ANIMALS_VIDEO, { timeout: 6 * SECOND }).catch((cause) => {
+      throw Object.assign(new Error('The camera did not show its picture within 6 s of Start Monitoring', { cause }), { slowStart: true });
+    });
+    const first = await readAnimals(page);
+    assert.ok(first.clipAt < 1.5, `The camera started ${first.clipAt.toFixed(2)} s into the clip`);
+    const start = first.at;
+    const end = start + view.seconds;
+    const named = new Map();
+    const shown = new Set();
+    let poster;
+    let words;
+    let reading = first;
+    // The camera's picture, until the clip has played to its end.
+    while (reading.clipAt < clipSeconds - 0.05 && reading.at < start + clipSeconds + 2) {
+      for (const plate of reading.plates) {
+        assert.doesNotMatch(plate, /\d|%/, `A plate on the live picture holds a number: ${plate}`);
+        if (!named.has(plate)) named.set(plate, { kind: plate, at: reading.at, clipAt: Number(reading.clipAt.toFixed(3)) });
+      }
+      reading.visits.forEach((kind) => shown.add(kind));
+      if (!poster && reading.plates.includes(posterKind)) {
+        // The words must be the frame's own: a plate can go between a frame and the words read with it.
+        const candidate = await sample();
+        const frame = await nextFrameAfter(await browserTime(page));
+        const confirmed = await sample();
+        const text = (entries) => entries.map(({ word }) => word).join(' ');
+        if (frame && text(candidate) === text(confirmed) && candidate.some(({ word }) => word === posterKind)) {
+          poster = frame;
+          words = candidate;
+        }
+      }
+      await sleepUntil(page, reading.at, 0.1);
+      reading = await readAnimals(page);
+    }
+    reading.visits.forEach((kind) => shown.add(kind));
+    const seen = [...named.values()];
+    assert.deepEqual(seen.map(({ kind }) => kind).sort(), [...kinds].sort(),
+      `The Animals page must name ${kinds.join(', ')} and no other kind: ${JSON.stringify(seen)}`);
+    assert.ok(poster, `No frame held the ${posterKind} plate with its words: ${JSON.stringify(seen)}`);
+
+    // The visits: the list comes into the crop in one jump and stays.
+    await scrollSubject(page, ANIMALS_VISITS, crop.y + 8, 0);
+    const keep = await page.evaluate(({ visits, room }) => {
+      const panel = document.querySelector(visits);
+      return panel.getBoundingClientRect().height <= room
+        ? [visits]
+        : [`${visits} h3`, ...[...panel.querySelectorAll('[data-visit]')].map((visit) => `[data-visit="${visit.dataset.visit}"] [data-visit-kind]`)];
+    }, { visits: ANIMALS_VISITS, room: crop.height - 12 });
+    await settleEdges(page, crop, keep);
+    const listed = (await readAnimals(page)).visits;
+    assert.deepEqual([...new Set(listed)].sort(), [...kinds].sort(), `The visits listed differ from the kinds named: ${JSON.stringify(listed)}`);
+    const checkVisits = async () => {
+      const boxes = await Promise.all(keep.map((selector) => page.locator(selector).first().boundingBox()));
+      assert.ok(boxes.every((box) => fits(box, crop)), 'The visits left the frame: ' + JSON.stringify({ boxes, crop }));
+      await whole('The held visits');
+    };
+    await checkVisits();
+    const pictureAt = await frameAfter(page, { nextFrameAfter, captureFrame }, await browserTime(page));
+    assert.ok(end - pictureAt >= ANIMALS_HOLD_SECONDS - 0.5,
+      `The visits did not stay in frame for ${ANIMALS_HOLD_SECONDS - 0.5} seconds: held from ${(pictureAt - start).toFixed(2)} s of ${view.seconds}`);
+    await holdThrough(page, end, checkVisits);
+    const notices = await page.evaluate(() => window.homeRunNotifications);
+    console.log(`Animals ${view.size}-${view.look}: named ${seen.map(({ kind, clipAt }) => `${kind} at clip ${clipAt} s`).join(', ')};`
+      + ` visits ${listed.join(', ')}, held from ${(pictureAt - start).toFixed(2)} s`);
+    return {
+      start, end, poster, posterFrame: poster, words, event: seen[0].at, pictureAt, notices,
+      named: seen.map(({ kind, at, clipAt }) => ({ kind, at: Number((at - start).toFixed(3)), clipAt })),
+      visits: listed,
+    };
+  };
+}
+
+// The runs, in the home page's order: Lost and Found, Animals and Watching; then the feeding station's,
+// which its use page plays.
 export const recipes = [
   {
     id: 'lost-found',
@@ -935,6 +1103,24 @@ export const recipes = [
     ],
     prepare: prepareLostFound,
     record: lostFound,
+  },
+  {
+    id: 'animals',
+    key: 'Animals',
+    route: ANIMALS,
+    state: 'visits',
+    clip: 'home/animals-clip.mp4',
+    model: true,
+    seconds: 14,
+    anchor: ANIMALS_CAMERA,
+    description: 'A cat and two chicks at a food bowl: each kind named, one entry a visit.',
+    longDescription: [
+      'The Animals page watches a clip of a calico and white cat eating beside a white bowl, where a brown chick and a black chick peck at the food.',
+      'The camera picture shows a box on each animal the model names, with the kind’s name on its plate: Cat, Bird. No box carries a number.',
+      'The page scrolls to Recent visits: one entry for each kind, with the time it came into view.',
+    ],
+    prepare: prepareAnimals,
+    record: animalsRun({ kinds: ['Cat', 'Bird'], posterKind: 'Cat', clipSeconds: 10.07 }),
   },
   {
     id: 'watching',
@@ -962,5 +1148,23 @@ export const recipes = [
       description: 'The kitten clip on the watch, with the Motion meter past its line and the new movement alert under it with its picture.',
       take: watchingAlertStill,
     },
+  },
+  {
+    id: 'feeding-station',
+    key: 'Feeding station',
+    route: ANIMALS,
+    state: 'visits',
+    clip: 'home/feeding-station-clip.mp4',
+    model: true,
+    seconds: 13,
+    anchor: ANIMALS_CAMERA,
+    description: 'Cats at a food bowl: the Animals check says cat for each and keeps one entry a visit.',
+    longDescription: [
+      'The Animals page watches a clip of a white and calico cat eating from a bowl on the ground, with an orange cat at a second bowl behind it.',
+      'The camera picture shows a box on each cat the model names, its plate saying Cat. No box carries a number.',
+      'The page scrolls to Recent visits: one entry, Cat, with the time it came into view.',
+    ],
+    prepare: prepareAnimals,
+    record: animalsRun({ kinds: ['Cat'], posterKind: 'Cat', clipSeconds: 9.9 }),
   },
 ];

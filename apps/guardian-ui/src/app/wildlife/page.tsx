@@ -7,6 +7,8 @@
  * a switch for each size of them. It keeps one entry a visit (lib/animal-visits):
  * the kind, the time it came into view, how long it stayed and its first
  * picture while Keep alert pictures is on, and the alert sounds once a visit.
+ * The live picture draws a box on each animal the model names, with the
+ * kind's name on its plate and no number (lib/named-boxes).
  * Nothing on the page rates how dangerous an animal is.
  *
  * @module app/wildlife/page
@@ -16,6 +18,7 @@ import { animalAtTime, timeWords } from '@/lib/alert-pictures/words';
 import { showBrowserNotification } from '@/lib/browser-notification';
 import { useState, useEffect, useCallback, useRef, type MouseEvent } from 'react';
 import { sortIntoVisits, takeExpired, visitLength, type OpenVisits } from '@/lib/animal-visits';
+import { NAMED_BOX_HOLD_MS, namedBoxes, type NamedBox } from '@/lib/named-boxes';
 import { listOf } from '@/lib/list-words';
 import Link from 'next/link';
 import { DashboardBackLink } from '@/components/app/DashboardBackLink';
@@ -39,6 +42,7 @@ import {
 } from '../../components/icons';
 import { useAnimalAlertStore, shouldAlert, type DetectionHistoryEntry } from '../../stores/animal-alert-store';
 import {
+  DEFAULT_ANIMAL_CONFIG,
   getAnimalDetector,
   getSizeIcon,
   kindsOfSize,
@@ -86,7 +90,7 @@ function DetectionCard({ detection, onAcknowledge }: DetectionCardProps) {
       <div className="flex flex-wrap items-center gap-3">
         <span className="type-label">{getSizeIcon(detection.sizeCategory)}</span>
         <div className="min-w-0 flex-[1_1_10ch]">
-          <div className="type-label text-white">{detection.displayName}</div>
+          <div className="type-label text-white" data-visit-kind>{detection.displayName}</div>
           <div className="type-word text-slate-400">
             Came into view at {timeWords(detection.timestamp)}
           </div>
@@ -213,6 +217,10 @@ export default function WildlifePage() {
   const openVisits = useRef<OpenVisits>(new Map());
   const videoRef = useRef<HTMLVideoElement | null>(null);
   const detectionLoopBusyRef = useRef(false);
+  // Each box the model names on the live picture, with the kind's name on its plate; a box goes
+  // once its kind has gone unnamed for two seconds, and all go when the watch stops.
+  const [boxes, setBoxes] = useState<NamedBox[]>([]);
+  const lastNamedAt = useRef(0);
   // Whether a sighting keeps its picture is Keep alert pictures' choice, as for every way's alerts:
   // with it off the check takes no picture of the frame.
   const keepPictures = useAlertPicturesStore((state) => state.keep);
@@ -351,6 +359,7 @@ export default function WildlifePage() {
       // check finds an animal, and keeps its latest time.
       const expired = takeExpired(openVisits.current, Date.now());
       if (expired.length > 0) useAnimalAlertStore.getState().extendVisits(expired, { force: true });
+      if (Date.now() - lastNamedAt.current > NAMED_BOX_HOLD_MS) setBoxes((shown) => (shown.length ? [] : shown));
       if (detectionLoopBusyRef.current) return;
       const video = videoRef.current;
       if (!video) return;
@@ -361,6 +370,12 @@ export default function WildlifePage() {
         // A sighting that lands after its run ended counts for nothing.
         if (cancelled) return;
         if (result && result.animals.length > 0) {
+          lastNamedAt.current = Date.now();
+          setBoxes(namedBoxes(
+            result.animals,
+            { width: video.videoWidth, height: video.videoHeight },
+            { width: DEFAULT_ANIMAL_CONFIG.detectionWidth, height: DEFAULT_ANIMAL_CONFIG.detectionHeight },
+          ));
           handleDetections(result.animals);
         }
       } finally {
@@ -371,6 +386,8 @@ export default function WildlifePage() {
     return () => {
       cancelled = true;
       window.clearInterval(id);
+      lastNamedAt.current = 0;
+      setBoxes([]);
     };
   }, [isMonitoring, modelStatus, handleDetections]);
 
@@ -561,7 +578,7 @@ export default function WildlifePage() {
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
           {/* Camera Feed */}
           <div className="lg:col-span-2 space-y-4">
-            <div className="bg-slate-900 border border-slate-700 rounded-xl overflow-hidden">
+            <div className="bg-slate-900 border border-slate-700 rounded-xl overflow-hidden" data-animals-camera>
               <div className="p-4 border-b border-slate-700 flex items-center justify-between">
                 <h2 className="type-entry text-white flex items-center gap-2">
                   <IconCamera size={18} />
@@ -592,6 +609,7 @@ export default function WildlifePage() {
                 onVideoReady={(video) => {
                   videoRef.current = video;
                 }}
+                namedBoxes={boxes}
                 className="aspect-video"
               />
             </div>
@@ -677,7 +695,7 @@ export default function WildlifePage() {
             )}
 
             {/* Recent History */}
-            <div className="bg-slate-900 border border-slate-700 rounded-xl p-4">
+            <div className="bg-slate-900 border border-slate-700 rounded-xl p-4" data-animals-visits>
               <h3 className="type-entry text-white mb-3">Recent visits</h3>
               {recentDetections.length === 0 ? (
                 <p className="type-word text-slate-500 text-center py-4">

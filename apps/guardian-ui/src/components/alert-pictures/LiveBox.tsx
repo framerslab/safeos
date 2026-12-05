@@ -1,7 +1,9 @@
 /**
  * The box on the live picture: for 10 seconds after a Motion or Picture
  * change alert, one box where the change was at the alert's moment, with a
- * plate that says the kind, the word "here" and the time.
+ * plate that says the kind, the word "here" and the time. The Animals page
+ * draws one for each animal the model names, its plate holding the kind's
+ * name alone (lib/named-boxes).
  *
  * The box is the alert's frame's: its numbers are mapped through the live
  * picture's displayed frame, so it lies on

@@ -1,0 +1,75 @@
+{
+  "file": "animals-clip.mp4",
+  "bytes": 1450869,
+  "sha256": "39f79d279a7004b3108db6c4248c3c0c48d153966f3743691d791e42ac2b4162",
+  "seconds": 10.07,
+  "width": 640,
+  "height": 360,
+  "framesPerSecond": 15,
+  "picture": "H.264 High profile, 640 by 360 (16:9), 15 frames a second",
+  "sound": "none",
+  "made": "2026-12-05",
+  "shows": [
+    {
+      "start": 0.0,
+      "end": 10.07,
+      "what": "Outside in daylight, a calico and white cat eats on a stone slab beside a white bowl, where a brown chick and a black chick peck at the food. One shot, filmed by hand."
+    }
+  ],
+  "licence": {
+    "name": "Creative Commons Attribution (CC BY), as YouTube marks a video \"Creative Commons Attribution license (reuse allowed)\"",
+    "shortName": "CC BY",
+    "address": "https://creativecommons.org/licenses/by/4.0/",
+    "legalCode": "https://creativecommons.org/licenses/by/4.0/legalcode.en",
+    "terms": "https://support.google.com/youtube/answer/2797468",
+    "readOn": "2026-12-05"
+  },
+  "sources": [
+    {
+      "role": "picture",
+      "title": "My cat and Chicken eating together in one plate",
+      "author": "Salman Adeeb VLOGS",
+      "page": "https://www.youtube.com/watch?v=CSfvQ3Zuk1M",
+      "channel": "https://www.youtube.com/@SalmanAdeebVLOGS",
+      "date": "2020-10-22",
+      "licence": "CC BY",
+      "licenceAddress": "https://creativecommons.org/licenses/by/4.0/",
+      "statement": "The uploader marks the video \"Creative Commons Attribution license (reuse allowed)\" on its YouTube page. YouTube's help page on that licence says other creators can reuse the work subject to the terms of the CC BY license, and links CC BY 4.0 (https://support.google.com/youtube/answer/2797468, read 2026-12-05).",
+      "original": {
+        "format": "YouTube format 137: H.264 High profile 1920x1080 at about 29.6 frames a second, no sound, 186.77 s",
+        "bytes": 76942588,
+        "sha256": "2895d12679c825be0f29d85fe6eeb7d16522db9dead185d6db9786ce66ca3741",
+        "sha1": "3870a98d5054cef0d02a3f1d0ac86766fbc62790"
+      },
+      "used": "44.0 to 54.0 s of the original (10 s), one shot"
+    }
+  ],
+  "changes": [
+    "Cut 10 s from the original, 44.0 to 54.0 s.",
+    "Cut to 15 frames a second and scaled to 640 by 360.",
+    "Re-encoded as H.264 High profile at CRF 21; the sound left out.",
+    "MP4 with the faststart flag; no metadata or chapters copied from the source."
+  ],
+  "command": [
+    "#!/bin/zsh",
+    "# ffmpeg 8.1.1, from a folder holding the original as original-cat-chicks.mp4 (YouTube format 137 of the page above).",
+    "set -eu",
+    "X264=(-c:v libx264 -preset slow -profile:v high -crf 21 -g 30 -pix_fmt yuv420p -threads 1)",
+    "OUT=(-an -movflags +faststart -map_metadata -1 -map_chapters -1)",
+    "ffmpeg -nostdin -v error -y -ss 44.0 -t 10.0 -i original-cat-chicks.mp4 -vf \"fps=15,scale=640:360:flags=area,setsar=1,format=yuv420p\" \"${X264[@]}\" \"${OUT[@]}\" animals-clip.mp4"
+  ],
+  "credit": {
+    "long": "Animals clip: \"My cat and Chicken eating together in one plate\" by Salman Adeeb VLOGS (https://www.youtube.com/watch?v=CSfvQ3Zuk1M), CC BY (https://creativecommons.org/licenses/by/4.0/), as YouTube marks it. Changed: 10 seconds cut, scaled to 640 by 360 at 15 frames a second and re-encoded with no sound.",
+    "short": "Clip: a cat and chicks by Salman Adeeb VLOGS (CC BY), from YouTube; cut and scaled.",
+    "links": [
+      {
+        "words": "Salman Adeeb VLOGS",
+        "href": "https://www.youtube.com/watch?v=CSfvQ3Zuk1M"
+      },
+      {
+        "words": "CC BY",
+        "href": "https://creativecommons.org/licenses/by/4.0/"
+      }
+    ]
+  }
+}

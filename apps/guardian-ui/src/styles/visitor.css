@@ -1047,11 +1047,6 @@ html.light .maker-mark__image--light {
   margin-inline: auto;
 }
 
-/* The one-device block's first line, between its heading and its steps. */
-.home-how__lead {
-  margin-bottom: 24px;
-}
-
 .home-detection > .home-wrap {
   container-type: inline-size;
 }
@@ -1507,8 +1502,8 @@ html[data-app-started='true'] .home-needs-script {
   margin-top: 12px;
 }
 
-/* Both runs at once: stacked under 768 px, Lost and Found on top; side by
-   side from 768 px, Lost and Found on the left. */
+/* Under 768 px one frame plays every run; from 768 px two frames stand side
+   by side, Lost and Found on the left. */
 .home-runs__pair {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
@@ -1520,7 +1515,7 @@ html[data-app-started='true'] .home-needs-script {
   min-width: 0;
 }
 
-/* A player's frame: its key on top, then the recording, square, under it. */
+/* A player's frame: the recording, square, in its corner ticks. */
 .home-run__frame {
   --run-poster: var(--run-dark);
   position: relative;
@@ -1603,13 +1598,23 @@ html.reduce-motion .home-run__frame[data-loading='true']::after {
   animation-play-state: paused;
 }
 
-/* Each player's own Play or Pause key, inside its frame at the top left,
-   44 px or more, above the recording and never over it: every corner of both
-   recordings holds words in some frame (Lost and Found's "Watch for" and
-   "Mute alerts" in its first two seconds, Watching's "Alerts" from its alert
-   on, words at both feet). */
+/* Under each frame, one row: the player's Play or Pause key, then its step
+   keys (a run's title where the player plays one run), then Previous run and
+   Next run while the step keys cannot all stand whole. The row never wraps:
+   the step keys scroll sideways inside it and the arrows move between them.
+   Every key is 44 px tall. The run on screen is marked by its pressed state
+   and the green bar under its words. */
+.home-run__row {
+  display: flex;
+  flex-wrap: nowrap;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  margin-top: 8px;
+}
+
 .home-run__toggle {
-  margin: 8px;
+  flex: none;
   display: inline-grid;
   place-items: center;
   min-width: 44px;
@@ -1633,45 +1638,94 @@ html.reduce-motion .home-run__frame[data-loading='true']::after {
   cursor: default;
 }
 
-.home-run__toggle:focus-visible {
+.home-run__toggle:focus-visible,
+.home-run__step:focus-visible,
+.home-run__arrow:focus-visible {
   outline: 2px solid var(--look-accent);
   outline-offset: 2px;
 }
 
-/* Under each frame, the run's title on the left and its start call at
-   the right edge, each on one line. When the row is too short for both, as at
-   320 px, at 1280 px or at a large text size, the call stands whole on the
-   line under the title, still at the right edge. Each line is 44 px tall, so
-   the title sits at the same height in both players. */
-.home-run__head {
+.home-run__steps {
   display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  align-content: flex-start;
-  column-gap: 12px;
-  margin-top: 8px;
+  flex: 1 1 auto;
+  gap: 4px;
+  min-width: 0;
+  margin: 0;
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  scrollbar-width: none;
 }
 
-.home-run__title {
-  display: flex;
+.home-run__steps::-webkit-scrollbar {
+  display: none;
+}
+
+.home-run__step {
+  flex: none;
+  display: inline-flex;
   align-items: center;
-  min-width: 0;
   min-height: 44px;
   margin: 0;
+  padding: 0 10px;
   color: var(--color-steel-50);
-  font-family: var(--font-display);
-  font-size: var(--type-entry-size);
-  line-height: var(--type-entry-line);
-  font-weight: var(--weight-bold);
+  font-family: var(--font-sans);
+  font-size: var(--type-word-size);
+  line-height: var(--type-word-line);
+  font-weight: var(--weight-regular);
+  white-space: nowrap;
+  background: none;
+  border: 0;
+  border-bottom: 3px solid transparent;
+  border-radius: 0;
+  cursor: pointer;
 }
 
-/* On the narrowest phones the title takes the label's size, so from 360 px
-   it stands whole beside its call. */
-@media (max-width: 22.49em) {
-  .home-run__title {
-    font-family: var(--font-sans);
-    font-size: var(--type-word-size);
-    line-height: var(--type-word-line);
+.home-run__step[aria-pressed='true'],
+.home-run__title.home-run__step {
+  font-weight: var(--weight-bold);
+  border-bottom-color: var(--look-accent);
+}
+
+.home-run__title.home-run__step {
+  padding-inline-start: 4px;
+  cursor: default;
+}
+
+.home-run__arrows {
+  flex: none;
+  display: flex;
+  gap: 4px;
+}
+
+.home-run__arrow {
+  display: inline-grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  color: var(--color-steel-50);
+  background: var(--color-steel-950);
+  border: 1px solid var(--color-steel-300);
+  border-radius: var(--key-radius);
+  cursor: pointer;
+}
+
+.home-run__arrow:disabled {
+  color: var(--color-steel-300);
+  cursor: default;
+}
+
+/* On a phone one frame holds every run; from 768 px two frames stand side by
+   side and the phone's frame steps aside. */
+@media (min-width: 48em) {
+  .home-run[data-place='phone'] {
+    display: none !important;
+  }
+}
+
+@media (max-width: 47.99em) {
+  .home-run[data-place='wide'] {
+    display: none !important;
   }
 }
 
@@ -1680,6 +1734,22 @@ html.reduce-motion .home-run__frame[data-loading='true']::after {
   color: var(--color-steel-200);
   font-size: var(--type-word-size);
   line-height: var(--type-word-line);
+}
+
+/* A clip's credit under the caption, where its licence asks for one: the
+   quiet tone at 16 px, its authors and licences underlined links in the ink. */
+.home-run__credit {
+  margin: 4px 0 0;
+  color: var(--color-steel-200);
+  font-size: var(--type-word-size);
+  line-height: var(--type-word-line);
+}
+
+.home-run__credit a {
+  color: var(--color-steel-50);
+  text-decoration: underline;
+  text-decoration-color: var(--look-accent);
+  text-underline-offset: 0.18em;
 }
 
 .home-run__status {
@@ -1696,23 +1766,16 @@ html.reduce-motion .home-run__frame[data-loading='true']::after {
   margin: 0;
 }
 
-/* Each run's call, in the ink at the bold weight with a 2 px underline in the
-   look's green, 44 px tall. */
+/* Each run's call, at the end of its caption, in the ink at the bold weight
+   with a 2 px underline in the look's green. */
 .home-run__call {
-  display: flex;
-  align-items: center;
-  min-width: 0;
-  margin-inline-start: auto;
-  min-height: 44px;
   color: var(--color-steel-50);
-  font-size: var(--type-word-size);
-  line-height: var(--type-word-line);
   font-weight: var(--weight-bold);
-  text-align: end;
   text-decoration-line: underline;
   text-decoration-color: var(--look-accent);
   text-decoration-thickness: 2px;
   text-underline-offset: 4px;
+  white-space: nowrap;
 }
 
 .home-run__call:hover {
@@ -1813,8 +1876,8 @@ html.reduce-motion .home-run__frame[data-loading='true']::after {
     margin-top: 32px;
   }
 
-  /* Side by side, each player's four rows (its frame, its title row, its
-     caption, its status) are rows of the pair, so the two title rows are one
+  /* Side by side, each player's four rows (its frame, its key row, its
+     caption, its status) are rows of the pair, so the two key rows are one
      height and the captions stand level. */
   .home-runs__pair {
     grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -1831,13 +1894,12 @@ html.reduce-motion .home-run__frame[data-loading='true']::after {
 }
 
 /* A browser without subgrid (Chrome before 117, Safari before 16) sizes each
-   player's title row on its own. There each title row holds two 44 px lines,
-   the title's and the call's, whether the call wraps under the title or not,
-   so the two title rows are one height and the captions stand level. */
+   player's key row on its own. Each row is one 44 px line of keys, so the two
+   rows are one height and the captions stand level. */
 @supports not (grid-template-rows: subgrid) {
   @media (min-width: 48em) {
-    .home-run__head {
-      min-height: 88px;
+    .home-run__row {
+      min-height: 44px;
     }
   }
 }
@@ -1991,23 +2053,10 @@ html.reduce-motion .home-run__frame[data-loading='true']::after {
 }
 
 /* =============================================================================
-   Home page: how it works
+   Home page and use pages: numbered steps
    ============================================================================= */
 
-#one-device .home-wrap {
-  --home-column-gap: 24px;
-  container-type: inline-size;
-}
-
-.home-how {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  grid-template-areas: 'steps' 'qr' 'note';
-  gap: 24px;
-}
-
 .home-steps {
-  grid-area: steps;
   display: grid;
   gap: 24px;
   margin: 0;
@@ -2034,8 +2083,9 @@ html.reduce-motion .home-run__frame[data-loading='true']::after {
   margin-top: 4px;
 }
 
+/* The closing block's QR code: on a panel, the code on its own white ground in
+   both looks, its line and the site's address in words under it. */
 .home-qr {
-  grid-area: qr;
   margin: 0;
   padding: 20px;
   border-radius: 12px;
@@ -2053,121 +2103,17 @@ html.reduce-motion .home-run__frame[data-loading='true']::after {
 }
 
 .home-qr figcaption {
+  display: grid;
+  gap: 4px;
   margin-top: 12px;
   color: var(--color-steel-200);
   font-size: var(--type-word-size);
   line-height: var(--type-word-line);
 }
 
-.home-how__note {
-  grid-area: note;
-  padding-top: 24px;
-  border-top: 1px solid var(--color-steel-300);
-}
-
-.home-how__note .home-h3 {
-  margin-bottom: 8px;
-}
-
-.home-server__list {
-  display: grid;
-  gap: 12px;
-  margin: 16px 0 0;
-  padding: 0;
-  list-style: none;
-}
-
-.home-server__list li {
-  display: grid;
-  grid-template-columns: auto minmax(0, 1fr);
-  gap: 12px;
-  align-items: start;
+.home-qr__address {
   color: var(--color-steel-50);
-}
-
-.home-server__list li span {
-  color: var(--look-accent);
-}
-
-@container (min-width: 44rem) {
-  .home-how {
-    grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
-    grid-template-areas: 'steps qr' 'note note';
-  }
-
-  .home-qr {
-    align-self: start;
-    justify-self: center;
-    max-width: 28ch;
-  }
-}
-
-@media (min-width: 90em) {
-  #one-device .home-wrap {
-    --home-column-gap: 32px;
-  }
-}
-
-@container (min-width: 60rem) {
-  .home-how {
-    --color-steel-50: var(--visitor-panel-ink);
-    width: calc((200% - var(--home-column-gap)) / 3);
-    margin-inline: auto;
-    padding: 32px;
-    border: 1px solid var(--color-steel-300);
-    border-radius: 12px;
-    background: var(--color-steel-900);
-  }
-
-  .home-qr {
-    padding: 0;
-    background: transparent;
-  }
-}
-
-/* The free block, with the key and its links in one column. */
-.home-free {
-  display: grid;
-  gap: 16px 32px;
-}
-
-.home-free > .home-h2 {
-  margin-bottom: 0;
-}
-
-.home-free__key {
-  flex-wrap: wrap;
-  gap: 8px 12px;
-  margin-top: 0;
-}
-
-.home-free__links {
-  margin-top: 8px;
-}
-
-.home-free__words a {
-  color: var(--color-steel-50);
-  text-decoration: underline;
-  text-underline-offset: 0.18em;
-}
-
-@media (min-width: 48em) {
-  .home-free {
-    grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
-    grid-template-areas: 'title actions' 'words actions';
-  }
-
-  .home-free > .home-h2 {
-    grid-area: title;
-  }
-
-  .home-free__words {
-    grid-area: words;
-  }
-
-  .home-free__actions {
-    grid-area: actions;
-  }
+  font-weight: var(--weight-bold);
 }
 
 /* The plus becomes a minus when the browser opens the disclosure. */
@@ -2246,6 +2192,58 @@ html.reduce-motion .home-run__frame[data-loading='true']::after {
   }
 }
 
+/* The home page's one closing block: the price line, its words and the links
+   to the code in one column, then the QR code centred and the two keys on one
+   row; from 768 px the words on the left and the QR code and keys on the right. */
+.home-closing.home-closing--home {
+  grid-template-columns: minmax(0, 1fr);
+  justify-items: stretch;
+  align-items: start;
+  row-gap: 24px;
+  column-gap: 32px;
+  text-align: left;
+}
+
+.home-closing--home .home-closing__words {
+  justify-items: start;
+}
+
+.home-closing--home .home-closing__price {
+  margin: 0;
+}
+
+.home-closing--home .home-closing__words p a {
+  color: var(--color-steel-50);
+  text-decoration: underline;
+  text-underline-offset: 0.18em;
+}
+
+.home-closing__links {
+  margin-top: 8px;
+}
+
+.home-closing__side {
+  display: grid;
+  justify-items: center;
+  gap: 20px;
+}
+
+.home-closing__side .home-qr {
+  width: min(100%, 28ch);
+}
+
+@media (min-width: 48em) {
+  .home-closing.home-closing--home {
+    grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
+    justify-items: stretch;
+    text-align: left;
+  }
+
+  .home-closing--home .home-closing__words {
+    justify-items: start;
+  }
+}
+
 .home-closing__rule {
   background: var(--color-steel-900);
 }
@@ -2256,7 +2254,7 @@ html.reduce-motion .home-run__frame[data-loading='true']::after {
 }
 
 .home-use p a,
-.home-free__words p a,
+.home-closing--home .home-closing__words p a,
 .home-run__people a {
   /* Give every line fragment a touch target without changing the paragraph's leading. */
   --inline-link-padding: max(0px, calc((44px - 1em) / 2));

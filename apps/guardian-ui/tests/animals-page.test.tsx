@@ -406,3 +406,55 @@ describe('every control a keyboard reaches, and the settings sheet', () => {
     expect(document.activeElement).toBe(settingsKey());
   });
 });
+
+describe('the boxes on the live picture', () => {
+  /** A dog beside the cat, as the detector returns it, in its 320 by 240 canvas. */
+  const dog = (): AnimalDetection => ({
+    id: `dog-${(seen += 1)}`, type: 'dog', displayName: 'Dog', sizeCategory: 'medium', dangerLevel: 'low',
+    confidence: 0.9, bbox: [160, 120, 80, 60], timestamp: Date.now(),
+  });
+  const plates = () => Array.from(document.querySelectorAll('.alert-live__plate'), (plate) => plate.textContent);
+
+  beforeEach(() => {
+    // The live picture is 640 by 360 on screen, and so is the camera's frame.
+    jest.spyOn(Element.prototype, 'clientWidth', 'get').mockReturnValue(640);
+    jest.spyOn(Element.prototype, 'clientHeight', 'get').mockReturnValue(360);
+    jest.spyOn(HTMLVideoElement.prototype, 'videoWidth', 'get').mockReturnValue(640);
+    jest.spyOn(HTMLVideoElement.prototype, 'videoHeight', 'get').mockReturnValue(360);
+  });
+
+  it('draws a box on each animal the check names, its plate the kind\'s name alone, where the model put it', async () => {
+    check().mockImplementation(async () => answer([cat(), dog()]));
+    await watching();
+    await seconds(2);
+    expect(plates().sort()).toEqual(['Cat', 'Dog']);
+    const boxes = Array.from(document.querySelectorAll<HTMLElement>('.alert-live__box'));
+    expect(boxes).toHaveLength(2);
+    // The dog's box, carried from the model's 320 by 240 canvas into the 640 by 360 frame.
+    expect(boxes.map(({ style }) => [style.left, style.top, style.width, style.height])).toContainEqual(['320px', '180px', '160px', '90px']);
+    for (const plate of plates()) {
+      expect(plate).not.toMatch(/\d|%/);
+      expect(plate).not.toMatch(barredWording);
+    }
+    // The boxes are drawn, never read: the visit is read from the list.
+    expect(document.querySelector('.alert-live')?.getAttribute('aria-hidden')).toBe('true');
+  });
+
+  it('takes a box away two seconds after its kind was last named, and every box when the watch stops', async () => {
+    let inView = true;
+    check().mockImplementation(async () => (inView ? answer([cat()]) : null));
+    await watching();
+    await seconds(2);
+    expect(plates()).toEqual(['Cat']);
+    inView = false;
+    await seconds(1);
+    expect(plates()).toEqual(['Cat']);
+    await seconds(3);
+    expect(plates()).toEqual([]);
+    inView = true;
+    await seconds(2);
+    expect(plates()).toEqual(['Cat']);
+    await act(async () => useAnimalAlertStore.getState().setMonitoring(false));
+    expect(document.querySelectorAll('.alert-live__box')).toHaveLength(0);
+  });
+});

@@ -77,6 +77,8 @@ interface CameraFeedProps {
   showDebug?: boolean;
   /** The newest alert's box and plate, shown over the live picture for 10 seconds; none otherwise. */
   alertBox?: LiveAlertBox | null;
+  /** Each box the model names in its latest checks, its plate holding the kind's name alone (lib/named-boxes). */
+  namedBoxes?: readonly LiveAlertBox[];
   className?: string;
   showZonesOverlay?: boolean;
   /** Optional global detection zones (used for motion/pixel). */
@@ -103,6 +105,7 @@ export interface FrameData {
 // Constants
 // =============================================================================
 
+const NO_BOXES: readonly LiveAlertBox[] = [];
 const FRAME_INTERVAL = FRAME_INTERVAL_MS; // Check every second
 const MOTION_INTERVAL = MOTION_INTERVAL_MS; // Motion detection every 200ms
 const AUDIO_INTERVAL = AUDIO_INTERVAL_MS; // Audio level every 100ms
@@ -127,6 +130,7 @@ export function CameraFeed({
   audioEnabled = true,
   showDebug = false,
   alertBox = null,
+  namedBoxes = NO_BOXES,
   className,
   showZonesOverlay = false,
   detectionZones,
@@ -616,6 +620,18 @@ export function CameraFeed({
 
       {/* Hidden canvas for processing */}
       <canvas ref={canvasRef} className="hidden" />
+
+      {/* Each box the model names, with the kind's name on its plate; none over a paused, frozen picture */}
+      {cameraActive && !videoPaused && !error && namedBoxes.map((named) => (
+        <LiveBox
+          key={named.key}
+          box={named.box}
+          frameWidth={named.frameWidth}
+          frameHeight={named.frameHeight}
+          lines={named.lines}
+          fit={bare ? 'contain' : 'cover'}
+        />
+      ))}
 
       {/* The alert's box and its plate, under the page's own marks; none over a paused, frozen picture */}
       {alertBox && cameraActive && !videoPaused && !error && (

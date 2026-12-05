@@ -18,6 +18,9 @@ import type { RunId } from './home-runs';
 
 export type UseSlug = 'baby-nap' | 'pet-out' | 'elderly-parent' | 'lost-pet' | 'feeding-station' | 'wildlife';
 
+/** The runs recorded for a use's page alone, each keyed by its use's slug. */
+export type UseRunId = Extract<UseSlug, 'feeding-station'>;
+
 /** The line drawing beside a use's name. */
 export type UseGlyphKind = 'crib' | 'paw' | 'armchair' | 'pin' | 'bowl' | 'bird';
 
@@ -59,7 +62,7 @@ export const USES: readonly Use[] = [
   entry('pet-out', 'A pet while you are out', 'monitor', 'pet', 'Set it up for your pet', 'paw', 'watching'),
   entry('elderly-parent', 'An elderly parent', 'monitor', 'elderly', 'Set it up together', 'armchair', 'watching'),
   entry('lost-pet', 'A lost pet near home', 'lost-found', null, 'Set it up for a lost pet', 'pin', 'lost-found'),
-  entry('feeding-station', 'Strays at a food bowl', 'wildlife', null, 'Set it up for a feeding station', 'bowl', null),
+  entry('feeding-station', 'Strays at a food bowl', 'wildlife', null, 'Set it up for a feeding station', 'bowl', 'feeding-station'),
   entry('wildlife', 'Backyard wildlife', 'wildlife', null, 'Set it up for wildlife', 'bird', null),
 ];
 
