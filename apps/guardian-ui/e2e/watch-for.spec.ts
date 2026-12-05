@@ -1029,3 +1029,67 @@ test('the address names the way and the pet, so a reload and a bookmark open the
   await expect(motionAndSound(second)).toBeChecked();
   await second.close();
 });
+
+for (const look of ['light', 'dark'] as const) {
+  for (const width of [390, 1280]) {
+    test(`one camera for the watch checks, ${width} px, ${look}`, async ({ page, context }, testInfo) => {
+      test.setTimeout(120_000);
+      await page.setViewportSize({ width, height: width === 390 ? 844 : 900 });
+      await page.emulateMedia({ colorScheme: look, reducedMotion: 'reduce' });
+      await setUpDevice(context);
+      await openWatchWithPets(page, [MISO]);
+
+      const mute = page.getByRole('button', { name: 'Mute alerts', exact: true });
+      const motion = page.getByRole('switch', { name: 'Motion and sound', exact: true });
+      const animals = page.getByRole('switch', { name: 'Animals', exact: true });
+      const lost = page.getByRole('switch', { name: 'Lost and Found', exact: true });
+      await expect(motion).toBeChecked();
+      await expect(animals).not.toBeChecked();
+      await expect(lost).not.toBeChecked();
+      await mute.focus();
+      await page.keyboard.press('Tab');
+      await expect(motion).toBeFocused();
+      await page.keyboard.press('Tab');
+      await expect(animals).toBeFocused();
+      await page.keyboard.press('Tab');
+      await expect(lost).toBeFocused();
+      await page.screenshot({ path: testInfo.outputPath(`one-watch-before-${width}-${look}.png`), fullPage: true });
+
+      await animals.click();
+      await expect(motion).not.toBeChecked();
+      await expect(page.getByRole('button', { name: 'Download the model, 18.6 MB' })).toBeVisible();
+      await expect(page.getByRole('button', { name: 'Not now', exact: true })).toBeVisible();
+      await page.screenshot({ path: testInfo.outputPath(`one-watch-model-${width}-${look}.png`), fullPage: true });
+
+      await motion.click();
+      const grow = page.getByRole('switch', { name: 'Grow louder until seen' });
+      await expect(grow).toBeChecked();
+      await grow.click();
+      await expect(grow).not.toBeChecked();
+      await page.getByRole('button', { name: 'Start watching', exact: true }).click();
+      const stop = page.getByRole('button', { name: 'Stop watching', exact: true });
+      const camera = page.getByRole('combobox', { name: 'Camera', exact: true });
+      await expect(stop).toBeVisible();
+      await expect(camera).toBeVisible();
+      for (const checkWidth of [320, width]) {
+        await page.setViewportSize({ width: checkWidth, height: 900 });
+        const stopBox = await stop.boundingBox();
+        const cameraBox = await camera.boundingBox();
+        expect(stopBox).not.toBeNull();
+        expect(cameraBox).not.toBeNull();
+        if (!stopBox || !cameraBox) throw new Error('Camera controls are missing');
+        expect(Math.abs(stopBox.y + stopBox.height / 2 - cameraBox.y - cameraBox.height / 2)).toBeLessThan(24);
+      }
+      await mute.click();
+      await expect(page.getByText('Alerts are muted. New alerts show here without a sound.', { exact: true })).toBeVisible();
+      await page.screenshot({ path: testInfo.outputPath(`one-watch-motion-animals-${width}-${look}.png`), fullPage: true });
+
+      await lost.click();
+      await expect(lost).toBeChecked();
+      await expect(changePet(page)).toBeVisible();
+      await expect(stop).toBeVisible();
+      await page.screenshot({ path: testInfo.outputPath(`one-watch-lost-found-${width}-${look}.png`), fullPage: true });
+      await stop.click();
+    });
+  }
+}
