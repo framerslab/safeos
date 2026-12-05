@@ -6,7 +6,11 @@ import path from 'node:path';
 const modelDirectory = 'https://storage.googleapis.com/tfjs-models/savedmodel/ssdlite_mobilenet_v2/';
 const enlargedText = 'html { font-size: 200% !important; } * { line-height: 1.5 !important; letter-spacing: 0.12em !important; word-spacing: 0.16em !important; }';
 
-async function supplyModel(context, classes) {
+/**
+ * @param {import('playwright').BrowserContext} context
+ * @param {number[]} classes
+ */
+export async function supplyModel(context, classes) {
   const scores = classes.flatMap((id) => Array.from({ length: 90 }, (_, i) => i + 1 === id ? 0.82 : 0));
   const boxes = classes.flatMap((_, i) => [0.2, 0.15 + i * 0.45, 0.8, 0.35 + i * 0.45]);
   const weights = [

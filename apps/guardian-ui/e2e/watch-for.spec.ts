@@ -19,9 +19,11 @@ import { test, expect, type Browser, type BrowserContext, type Locator, type Pag
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { clearAllDataOnThisDevice } from './helpers/clear-all-data';
+import { supplyModel } from '../scripts/watch-page-captures.mjs';
 
 test.use({
   viewport: { width: 390, height: 844 },
+  serviceWorkers: 'block',
   launchOptions: {
     // The headless browser has no prompt to answer a camera request; the fake prompt grants it.
     args: ['--use-fake-ui-for-media-stream', '--use-fake-device-for-media-stream'],
@@ -851,6 +853,7 @@ for (const look of ['light', 'dark'] as const) {
       const height = width === 390 ? 844 : 900;
       await page.setViewportSize({ width, height });
       await page.emulateMedia({ colorScheme: look, reducedMotion: 'reduce' });
+      await supplyModel(context, [24]);
       await setUpDevice(context);
       await openWatchWithPets(page, [MISO]);
       const capture = async (state: string) => {
@@ -876,7 +879,8 @@ for (const look of ['light', 'dark'] as const) {
 
       await animals.click();
       await expect(motion).not.toBeChecked();
-      await expect(page.getByRole('button', { name: 'Download the model, 18.6 MB' })).toBeVisible();
+      const download = page.getByRole('button', { name: 'Download the model, 18.6 MB' });
+      await expect(download).toBeVisible();
       await expect(page.getByRole('button', { name: 'Not now', exact: true })).toBeVisible();
       await capture('model');
 
@@ -888,6 +892,8 @@ for (const look of ['light', 'dark'] as const) {
       await capture('kinds');
       await page.getByRole('button', { name: 'Close', exact: true }).press('Space');
       await expect(changeKinds).toBeFocused();
+      await download.press('Space');
+      await expect(page.getByText('Model saved on this device', { exact: true })).toBeVisible({ timeout: 30_000 });
 
       await motion.click();
       const grow = page.getByRole('switch', { name: 'Grow louder until seen' });
@@ -910,6 +916,8 @@ for (const look of ['light', 'dark'] as const) {
       }
       await mute.click();
       await expect(page.getByText('Alerts are muted. New alerts show here without a sound.', { exact: true })).toBeVisible();
+      const visit = page.getByRole('article', { name: /^Zebra,/ });
+      await expect(visit).toBeVisible({ timeout: 20_000 });
       await capture('motion-animals');
 
       const cameraStream = await page.locator('video').evaluateHandle((video) => (video as HTMLVideoElement).srcObject);
@@ -917,6 +925,8 @@ for (const look of ['light', 'dark'] as const) {
       await expect(lost).toBeChecked();
       await expect(animals).toBeChecked();
       await expect(changePet(page)).toBeVisible();
+      await expect(page.getByText('Comparing with Miso’s photos', { exact: true })).toBeVisible();
+      await expect(visit).toBeVisible();
       await expect(stop).toBeVisible();
       expect(await page.locator('video').evaluate((video, original) => (video as HTMLVideoElement).srcObject === original, cameraStream)).toBe(true);
       await cameraStream.dispose();
