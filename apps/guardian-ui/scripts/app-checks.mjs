@@ -1686,7 +1686,7 @@ export async function checkApp(browser, baseUrl, outDir) {
       ['/monitor/', 'Motion and sound | SafeOS'],
       ['/lost-found/', 'Lost and Found | SafeOS'],
       ['/security/', 'People | SafeOS'],
-      ['/wildlife/', 'Motion and sound | SafeOS'],
+      ['/wildlife/', 'Animals | SafeOS'],
       ['/history/', 'History | SafeOS'],
       ['/settings/', 'Settings | SafeOS'],
       ['/settings/detection/', 'Settings | SafeOS'],
@@ -2317,8 +2317,7 @@ export async function checkApp(browser, baseUrl, outDir) {
           const heading = await firstHeading(page);
           check(heading === name, `${route} is headed "${heading}", not "${name}"`);
           const title = await page.title();
-          const expectedTitle = `${name === 'Animals' ? 'Motion and sound' : name} | SafeOS`;
-          check(title === expectedTitle, `${route} is titled "${title}", not "${expectedTitle}"`);
+          check(title === `${name} | SafeOS`, `${route} is titled "${title}", not "${name} | SafeOS"`);
         }
       });
     }

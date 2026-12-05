@@ -58,6 +58,7 @@ html:has(.watch) {
 
 .watch-grid__bar { grid-area: bar; }
 .watch-grid__nap { grid-area: nap; }
+.watch-grid__camera { display: contents; }
 .watch-grid__frame { grid-area: frame; }
 .watch-grid__controls { grid-area: controls; }
 .watch-grid__side { grid-area: side; }
@@ -92,18 +93,24 @@ html:has(.watch) {
     grid-template-areas:
       "bar bar"
       "nap nap"
-      "frame checks"
-      "controls side"
-      "statement side"
+      "camera checks"
+      "camera side"
       "settings settings";
   }
 
   .watch-grid > * {
     align-self: start;
   }
+
+  .watch-grid__camera {
+    grid-area: camera;
+    display: grid;
+    grid-template-areas: "frame" "controls" "statement";
+    gap: 0.75rem;
+  }
 }
 
-/* From 90em the left 7 and the right 5, the statement under the list. */
+/* From 90em the left 7 and the right 5. */
 @media (min-width: 90em) {
   .watch {
     --type-body-size: 1.25rem;
@@ -113,13 +120,6 @@ html:has(.watch) {
   .watch-grid {
     max-width: 82.5rem;
     grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
-    grid-template-areas:
-      "bar bar"
-      "nap nap"
-      "frame checks"
-      "controls side"
-      ". statement"
-      "settings settings";
   }
 }
 

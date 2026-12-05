@@ -1772,77 +1772,82 @@ export default function MonitorPage() {
         </div>
       )}
 
-      <div className="watch-grid__frame">
-        <WatchFrame
-          phase={framePhase}
-          failure={cameraFailure}
-          stoppedAt={stoppedAt}
-          otherTab={otherTab}
-          askLine={cameraAsk !== 'granted'}
-          askMicrophone={watchFor.motion}
-          modelLine={watchFor.animals && animalWatch.model.status !== 'ready'
-            ? watchFor.way === 'lost_found' && watchFor.pet
-              ? 'Lost and Found starts now. Animals starts once its model is saved.'
-              : 'Animals starts once its model is saved.'
-            : undefined}
-          noPetLine={watchFor.motion && watchFor.way === 'lost_found' && watchFor.petsRead === 'ready' && !watchFor.pet}
-          onStart={pressStart(startStream)}
-          onTryAgain={pressStart(startStream)}
-          strip={(framePhase === 'starting' || framePhase === 'live' || framePhase === 'paused') && (
-            <Meters rows={watchFor.motion ? meterRows : []} pet={meterPet} microphone={watchFor.motion ? microphone : null} />
+      <div className="watch-grid__camera">
+        <div className="watch-grid__frame">
+          <WatchFrame
+            phase={framePhase}
+            failure={cameraFailure}
+            stoppedAt={stoppedAt}
+            otherTab={otherTab}
+            askLine={cameraAsk !== 'granted'}
+            askMicrophone={watchFor.motion}
+            modelLine={watchFor.animals && animalWatch.model.status !== 'ready'
+              ? watchFor.way === 'lost_found' && watchFor.pet
+                ? 'Lost and Found starts now. Animals starts once its model is saved.'
+                : 'Animals starts once its model is saved.'
+              : undefined}
+            noPetLine={watchFor.motion && watchFor.way === 'lost_found' && watchFor.petsRead === 'ready' && !watchFor.pet}
+            onStart={pressStart(startStream)}
+            onTryAgain={pressStart(startStream)}
+            strip={(framePhase === 'starting' || framePhase === 'live' || framePhase === 'paused') && (
+              <Meters rows={watchFor.motion ? meterRows : []} pet={meterPet} microphone={watchFor.motion ? microphone : null} />
+            )}
+          >
+            <CameraFeed
+              bare
+              pictureName="Camera picture"
+              deviceId={deviceId}
+              enabled={captureRequested}
+              audioEnabled={watchFor.motion}
+              keepCameraOnAudioChange
+              namedBoxes={animalWatch.boxes}
+              scenario={selectedScenario || scenario || undefined}
+              onFrame={handleFrame}
+              onMotion={handleMotion}
+              onMotionZones={handleMotionZones}
+              onAudio={handleAudio}
+              onPixel={handlePixel}
+              alertBox={liveBox}
+              onVideoReady={handleVideoReady}
+              onError={handleCameraError}
+              onMicrophone={setMicrophone}
+              className="watch-frame__video"
+              detectionZones={detectionZones}
+              frameCaptureThresholds={{
+                motion: sensitivityToThreshold(currentPreset.motionSensitivity),
+                audio: sensitivityToThreshold(currentPreset.audioSensitivity),
+              }}
+              frameIntervalMs={Math.max(SHORTEST_INTERVAL_MS, currentPreset.analysisInterval * 1000)}
+              pixelDetection={{
+                enabled: currentPreset.pixelDetectionEnabled,
+                sensitivity: Math.max(0, Math.min(100, 100 - currentPreset.pixelThreshold)),
+                absolutePixelThreshold: currentPreset.absolutePixelThreshold,
+                useAbsoluteThreshold: currentPreset.useAbsoluteThreshold,
+                instantLocalMode: isSleepPreset(activePresetId),
+                downsampleFactor: isSleepPreset(activePresetId) ? 2 : 1,
+              }}
+            />
+          </WatchFrame>
+        </div>
+
+        <div className="watch-grid__controls watch-controls">
+          {framePhase === 'starting' && (
+            <button type="button" className="key key--outline watch-stop" onClick={stopWatching}>
+              Cancel
+            </button>
           )}
-        >
-          <CameraFeed
-            bare
-            pictureName="Camera picture"
-            deviceId={deviceId}
-            enabled={captureRequested}
-            audioEnabled={watchFor.motion}
-            keepCameraOnAudioChange
-            namedBoxes={animalWatch.boxes}
-            scenario={selectedScenario || scenario || undefined}
-            onFrame={handleFrame}
-            onMotion={handleMotion}
-            onMotionZones={handleMotionZones}
-            onAudio={handleAudio}
-            onPixel={handlePixel}
-            alertBox={liveBox}
-            onVideoReady={handleVideoReady}
-            onError={handleCameraError}
-            onMicrophone={setMicrophone}
-            className="watch-frame__video"
-            detectionZones={detectionZones}
-            frameCaptureThresholds={{
-              motion: sensitivityToThreshold(currentPreset.motionSensitivity),
-              audio: sensitivityToThreshold(currentPreset.audioSensitivity),
-            }}
-            frameIntervalMs={Math.max(SHORTEST_INTERVAL_MS, currentPreset.analysisInterval * 1000)}
-            pixelDetection={{
-              enabled: currentPreset.pixelDetectionEnabled,
-              sensitivity: Math.max(0, Math.min(100, 100 - currentPreset.pixelThreshold)),
-              absolutePixelThreshold: currentPreset.absolutePixelThreshold,
-              useAbsoluteThreshold: currentPreset.useAbsoluteThreshold,
-              instantLocalMode: isSleepPreset(activePresetId),
-              downsampleFactor: isSleepPreset(activePresetId) ? 2 : 1,
-            }}
-          />
-        </WatchFrame>
-      </div>
+          {(framePhase === 'live' || framePhase === 'paused') && (
+            <button type="button" className="key key--outline watch-stop" onClick={stopWatching}>
+              Stop watching
+            </button>
+          )}
+          <CameraPicker refreshKey={isStreaming} className="watch-camera" />
+        </div>
 
-      <div className="watch-grid__controls watch-controls">
-        {framePhase === 'starting' && (
-          <button type="button" className="key key--outline watch-stop" onClick={stopWatching}>
-            Cancel
-          </button>
-        )}
-        {(framePhase === 'live' || framePhase === 'paused') && (
-          <button type="button" className="key key--outline watch-stop" onClick={stopWatching}>
-            Stop watching
-          </button>
-        )}
-        <CameraPicker refreshKey={isStreaming} className="watch-camera" />
+        <p className="watch-grid__statement watch-statement">
+          <Brand>SafeOS</Brand> adds an alert. It does not replace a person nearby. A phone or a browser can sleep, lose power or drop the camera, so stay within reach.
+        </p>
       </div>
-
 
       <div className="watch-grid__side">
         <AlertPanel showMute={false} growAlerts={growAlerts} animals={watchFor.animals} visits={watchFor.animals || animalWatch.visits.length ? animalWatch.visits : undefined} inView={animalWatch.inView} />
@@ -1850,10 +1855,6 @@ export default function MonitorPage() {
           <Link href={LOCAL_TIMELINE_HREF} className="link-row">{OPEN_IN_HISTORY}</Link>
         )}
       </div>
-
-      <p className="watch-grid__statement watch-statement">
-        <Brand>SafeOS</Brand> adds an alert. It does not replace a person nearby. A phone or a browser can sleep, lose power or drop the camera, so stay within reach.
-      </p>
 
       <div className="watch-grid__settings">
         <SettingsFold>

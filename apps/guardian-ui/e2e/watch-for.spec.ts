@@ -903,16 +903,19 @@ for (const look of ['light', 'dark'] as const) {
       await page.getByRole('button', { name: 'Start watching', exact: true }).click();
       const stop = page.getByRole('button', { name: 'Stop watching', exact: true });
       const camera = page.getByRole('combobox', { name: 'Camera', exact: true });
+      const controls = page.locator('.watch-controls');
       await expect(stop).toBeVisible();
       await expect(camera).toBeVisible();
       for (const checkWidth of [320, width]) {
         await page.setViewportSize({ width: checkWidth, height });
-        const stopBox = await stop.boundingBox();
-        const cameraBox = await camera.boundingBox();
-        expect(stopBox).not.toBeNull();
-        expect(cameraBox).not.toBeNull();
-        if (!stopBox || !cameraBox) throw new Error('Camera controls are missing');
-        expect(stopBox.y, `Stop watching and Camera share a row at ${checkWidth} px`).toBe(cameraBox.y);
+        const row = await controls.evaluate((group) => {
+          const stopBox = group.querySelector('.watch-stop')?.getBoundingClientRect();
+          const cameraBox = group.querySelector('select')?.getBoundingClientRect();
+          if (!stopBox || !cameraBox) throw new Error('Camera controls are missing');
+          return { topDifference: Math.abs(stopBox.top - cameraBox.top), sideBySide: stopBox.right <= cameraBox.left };
+        });
+        expect(row.topDifference, `Stop watching and Camera share a row at ${checkWidth} px`).toBeLessThanOrEqual(1);
+        expect(row.sideBySide).toBe(true);
       }
       await mute.click();
       await expect(page.getByText('Alerts are muted. New alerts show here without a sound.', { exact: true })).toBeVisible();
@@ -928,15 +931,18 @@ for (const look of ['light', 'dark'] as const) {
       await expect(page.getByText('Comparing with Miso’s photos', { exact: true })).toBeVisible();
       await expect(visit).toBeVisible();
       if (width === 1280) {
-        const frame = await page.locator('.watch-frame').boundingBox();
-        const checks = await page.locator('.watch-for__configuration').boundingBox();
-        const petName = await page.locator('.watch-pet__name').boundingBox();
-        expect(frame).not.toBeNull();
-        expect(checks).not.toBeNull();
-        expect(petName).not.toBeNull();
-        if (!frame || !checks || !petName) throw new Error('The camera, checks or pet name are missing');
-        expect(Math.abs(frame.y - checks.y)).toBeLessThanOrEqual(24);
-        expect(petName.height).toBeLessThan(32);
+        const layout = await page.locator('main.watch').evaluate((watch) => {
+          const frame = watch.querySelector('.watch-frame')?.getBoundingClientRect();
+          const checks = watch.querySelector('.watch-for__configuration')?.getBoundingClientRect();
+          const cameraControls = watch.querySelector('.watch-controls')?.getBoundingClientRect();
+          const petName = watch.querySelector('.watch-pet__name')?.getBoundingClientRect();
+          if (!frame || !checks || !cameraControls || !petName) throw new Error('The camera, checks or pet name are missing');
+          return { topDifference: Math.abs(frame.top - checks.top), controlsGap: cameraControls.top - frame.bottom, nameHeight: petName.height };
+        });
+        expect(layout.topDifference).toBeLessThanOrEqual(24);
+        expect(layout.controlsGap).toBeGreaterThanOrEqual(0);
+        expect(layout.controlsGap).toBeLessThanOrEqual(24);
+        expect(layout.nameHeight).toBeLessThan(32);
       }
       await expect(stop).toBeVisible();
       expect(await page.locator('video').evaluate((video, original) => (video as HTMLVideoElement).srcObject === original, cameraStream)).toBe(true);
