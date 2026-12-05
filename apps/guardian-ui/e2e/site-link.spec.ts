@@ -58,9 +58,9 @@ test.describe('at 1280 px', () => {
     }
   });
 
-  test('every app page\'s own back link says Dashboard and opens /dashboard/; History and Help have none', async ({ page, context }) => {
+  test('standalone ways have Dashboard links and Animals uses the shared watch header', async ({ page, context }) => {
     await setUpDevice(context, { use: 'security' });
-    for (const route of ['/security/', '/wildlife/', '/nap/', '/admin/']) {
+    for (const route of ['/security/', '/nap/', '/admin/']) {
       await page.goto(route, { waitUntil: 'networkidle' });
       const back = page.locator('#main-content').getByRole('link', { name: 'Dashboard', exact: true }).first();
       await expect(back, `${route} has a link named Dashboard`).toBeVisible();
@@ -68,6 +68,10 @@ test.describe('at 1280 px', () => {
       expect(box && box.height >= 44 && box.width >= 96, `${route}'s Dashboard link is ${box?.width} by ${box?.height} px`).toBe(true);
       await Promise.all([page.waitForURL((url) => url.pathname === '/dashboard/'), back.click()]);
     }
+    await page.goto('/wildlife/', { waitUntil: 'networkidle' });
+    await expect(page).toHaveURL(/\/monitor\/\?way=animals$/);
+    await expect(header(page).getByRole('link', { name: 'Dashboard', exact: true })).toBeVisible();
+
     for (const route of ['/history/', '/help/', '/security/', '/wildlife/', '/nap/', '/admin/']) {
       await page.goto(route, { waitUntil: 'networkidle' });
       const home = await page.locator('#main-content a[href="/"]').count();

@@ -151,6 +151,11 @@ html.light .watch-switch__track {
   color: var(--color-steel-50);
   font-size: 1rem;
   line-height: 1.5;
+  font-variant-numeric: tabular-nums;
+}
+
+.watch-visit > div:first-child {
+  grid-column: 1 / -1;
 }
 
 .watch-visit p,
@@ -186,7 +191,7 @@ html.light .watch-switch__track {
   background: rgb(0 0 0 / 70%);
 }
 
-@media (max-width: 28em) {
+@media (max-width: 22.5em) {
   .watch-visit {
     grid-template-columns: minmax(0, 1fr);
   }

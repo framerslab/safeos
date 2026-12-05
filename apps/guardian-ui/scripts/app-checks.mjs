@@ -1306,8 +1306,7 @@ export async function checkApp(browser, baseUrl, outDir) {
   // every phone and tablet width in both looks, and the page never scrolls
   // sideways. At 200 per cent text the row keeps its one line and scrolls
   // inside itself with its arrow keys.
-  // Each Watch for option is 48 px tall with its words on one line from
-  // 390 px up; only larger text breaks them.
+  // Each watch switch is at least 56 px tall, and the name fits on one line from 390 px.
   const optionsRead = (page) => page.evaluate(async () => {
     await document.fonts.ready;
     return [...document.querySelectorAll('.watch-for__check-row > .watch-switch')].map((option) => {
@@ -4676,7 +4675,7 @@ export async function checkApp(browser, baseUrl, outDir) {
     check(pathOf(page) === '/monitor', `the press opened ${pathOf(page)}, not /monitor`);
     check(await watchRuns(page), '/monitor/ does not show Stop watching');
     // Watch for names the way the watch runs with.
-    const lostAndFound = page.getByRole('radiogroup', { name: 'Watch for' }).getByRole('radio', { name: 'Lost and Found', exact: true });
+    const lostAndFound = page.getByRole('group', { name: 'Watch for' }).getByRole('switch', { name: 'Lost and Found', exact: true });
     const chosen = (await lostAndFound.count()) === 1 && (await lostAndFound.isChecked());
     check(chosen, 'on /monitor/ Watch for does not show Lost and Found checked');
     const kept = await page.waitForFunction(() => localStorage.getItem('safeos-last-way') === '{"way":"lost-found","pet":"pet-mittens"}', null, { timeout: 10_000 }).then(() => true, () => false);
@@ -6854,7 +6853,7 @@ export async function checkApp(browser, baseUrl, outDir) {
       check(pathOf(page) === '/monitor', `with Mittens saved the key opened ${pathOf(page)}`);
       await noticeStart(page).click({ timeout: 20_000 }).catch(() => check(false, 'the notice before the first watch does not show'));
       check(await watchRuns(page), 'the watch for Mittens does not run');
-      check(await page.getByRole('radio', { name: 'Lost and Found', exact: true }).isChecked().catch(() => false), 'Watch for does not show Lost and Found chosen');
+      check(await page.getByRole('switch', { name: 'Lost and Found', exact: true }).isChecked().catch(() => false), 'Watch for does not show Lost and Found chosen');
       const watched = await page.waitForFunction(() => localStorage.getItem('safeos-last-way') === '{"way":"lost-found","pet":"pet-mittens"}', null, { timeout: 10_000 }).then(() => true, () => false);
       check(watched, `the watch wrote the way ${await page.evaluate(() => localStorage.getItem('safeos-last-way'))}`);
       await page.getByRole('button', { name: 'Stop watching', exact: true }).click();
