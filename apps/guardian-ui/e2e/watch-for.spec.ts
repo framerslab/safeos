@@ -892,7 +892,7 @@ for (const look of ['light', 'dark'] as const) {
       await capture('kinds');
       await page.getByRole('button', { name: 'Close', exact: true }).press('Space');
       await expect(changeKinds).toBeFocused();
-      await download.press('Space');
+      await download.click();
       await expect(page.getByText('Model saved on this device', { exact: true })).toBeVisible({ timeout: 30_000 });
 
       await motion.click();
