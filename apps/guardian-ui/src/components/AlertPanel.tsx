@@ -25,6 +25,10 @@ import { KeyRow } from './alert-pictures/KeyRow';
 import { ProblemMark } from './dashboard/Drawn';
 import { Num } from './visitor/Num';
 import { BellGlyph } from './watch/Glyphs';
+import { AnimalVisitCard } from './watch/AnimalVisitCard';
+import { useAnimalAlertStore, type DetectionHistoryEntry } from '../stores/animal-alert-store';
+import { MAX_WILDLIFE_SIGHTINGS } from '../lib/storage-limits';
+import Link from 'next/link';
 import {
   IconInfo,
   IconBell,
@@ -49,6 +53,10 @@ interface AlertPanelProps {
   onAcknowledge?: (alertId: string) => void;
   /** The panel's own mute key; the watch mutes from its bar instead. */
   showMute?: boolean;
+  growAlerts?: boolean;
+  visits?: readonly DetectionHistoryEntry[];
+  inView?: ReadonlySet<string>;
+  animals?: boolean;
 }
 
 // =============================================================================
@@ -67,7 +75,7 @@ const SEVERITY_ICONS: Record<Alert['severity'], React.ComponentType<{ size?: num
 // AlertPanel Component
 // =============================================================================
 
-export function AlertPanel({ alerts: propAlerts, onAcknowledge, showMute = true }: AlertPanelProps) {
+export function AlertPanel({ alerts: propAlerts, onAcknowledge, showMute = true, growAlerts = true, visits, inView, animals }: AlertPanelProps) {
   const storeAlerts = useMonitoringStore((state) => state.alerts);
   // Alerts handed in are read already; the store's are once it has read them.
   const storeRead = useMonitoringStore((state) => state.alertsRead);
@@ -85,6 +93,9 @@ export function AlertPanel({ alerts: propAlerts, onAcknowledge, showMute = true 
   const [escalationLevels, setEscalationLevels] = useState<Map<string, number>>(new Map());
   const escalationLevelsRef = useRef<Map<string, number>>(new Map());
   const [muted, setMuted] = useState(false);
+  const [kindFilter, setKindFilter] = useState<string | null>(null);
+  const quietAlerts = useRef(new Set<string>());
+  const markVisits = useAnimalAlertStore((state) => state.acknowledgeDetections);
   // The loop that sounds for the top escalation level, and the sound it plays.
   const emergencyLoopRef = useRef<{ id: string; type: SoundType } | null>(null);
   const effectiveMuted = (muted || globalMute) && !emergencyModeActive;
@@ -147,8 +158,14 @@ export function AlertPanel({ alerts: propAlerts, onAcknowledge, showMute = true 
       );
 
       const nextLevels = new Map<string, number>();
+      const held = new Set(unacknowledged.map(({ id }) => id));
+      for (const id of quietAlerts.current) {
+        if (!held.has(id)) quietAlerts.current.delete(id);
+      }
+      if (!growAlerts) unacknowledged.forEach(({ id }) => quietAlerts.current.add(id));
 
       for (const alert of unacknowledged) {
+        if (quietAlerts.current.has(alert.id)) continue;
         const alertTime = alert.createdAt || alert.timestamp || new Date().toISOString();
         const ageMs = Math.max(0, now - new Date(alertTime).getTime());
         const targetLevel = getLevelForAgeMs(ageMs);
@@ -214,7 +231,7 @@ export function AlertPanel({ alerts: propAlerts, onAcknowledge, showMute = true 
     // The loop is not stopped here: a new alert, an acknowledgement, a volume
     // change or a mute change runs this effect again, and the loop plays on.
     return () => window.clearInterval(interval);
-  }, [alerts, escalationConfig, effectiveVolume, muted]);
+  }, [alerts, escalationConfig, effectiveVolume, muted, growAlerts]);
 
   // The loop stops when the panel unmounts, at once: a fade would leave it
   // sounding beside the loop of a panel mounted next.
@@ -266,11 +283,23 @@ export function AlertPanel({ alerts: propAlerts, onAcknowledge, showMute = true 
 
   const unacknowledgedAlerts = alerts.filter((a) => !a.acknowledged);
   const acknowledgedAlerts = alerts.filter((a) => a.acknowledged);
+  const newVisits = visits?.filter(({ acknowledged }) => !acknowledged) ?? [];
+  const newCount = unacknowledgedAlerts.length + newVisits.length;
+  const counts = new Map<string, number>();
+  for (const visit of visits ?? []) counts.set(visit.displayName, 1 + (counts.get(visit.displayName) ?? 0));
+  const filter = visits && visits.length >= 10 && kindFilter && counts.has(kindFilter) ? kindFilter : null;
+  const entries = [
+    ...(filter ? [] : unacknowledgedAlerts.map((alert) => ({ at: Date.parse(cardTime(alert) ?? '') || 0, alert }))),
+    ...(visits ?? []).filter((visit) => !filter || visit.displayName === filter)
+      .map((visit) => ({ at: visit.timestamp, visit })),
+  ].sort((a, b) => b.at - a.at);
 
   // Get the most recent unacknowledged alert for screen reader announcement
   const latestAlert = unacknowledgedAlerts[0];
   // A Motion, Sound or Picture change alert is read by its kind, level and time, not by its numbers.
   const latestKind = latestAlert ? kindOfAlert(latestAlert) : null;
+  const newestVisit = newVisits[0];
+  const announceVisit = newestVisit && (!latestAlert || newestVisit.timestamp > (Date.parse(cardTime(latestAlert) ?? '') || 0));
 
   return (
     <section className="watch-list" aria-labelledby="watch-list-name">
@@ -281,7 +310,7 @@ export function AlertPanel({ alerts: propAlerts, onAcknowledge, showMute = true 
         aria-atomic="true"
         className="sr-only"
       >
-        {latestAlert && (
+        {announceVisit ? `${newestVisit.displayName} came into view` : latestAlert && (
           <span>
             {latestKind === 'sighting'
               ? announceSighting(petNameOf(latestAlert), alertMoment(latestAlert))
@@ -300,11 +329,17 @@ export function AlertPanel({ alerts: propAlerts, onAcknowledge, showMute = true 
       {/* The header row: the heading, and how many alerts are new */}
       <div className="watch-list__head">
         <h2 id="watch-list-name" className="watch-heading">Alerts</h2>
-        {unacknowledgedAlerts.length > 0 && (
+        {newCount > 0 && (
           <p className="watch-list__new">
             <ProblemMark />
-            <span><Num>{unacknowledgedAlerts.length}</Num> new</span>
+            <span><Num>{newCount}</Num> new</span>
           </p>
+        )}
+        {visits && newCount > 0 && (
+          <button type="button" className="key key--outline" onClick={() => {
+            markVisits(newVisits.map(({ id }) => id));
+            unacknowledgedAlerts.forEach(({ id }) => handleAcknowledge(id));
+          }}>Mark all as seen</button>
         )}
         {showMute && <button
           onClick={toggleMute}
@@ -341,19 +376,29 @@ export function AlertPanel({ alerts: propAlerts, onAcknowledge, showMute = true 
 
       {/* Content */}
       <div className="watch-list__body">
-        {alerts.length === 0 ? (
-          alertsRead ? <EmptyState /> : <ListWaits />
+        {(visits?.length ?? 0) >= MAX_WILDLIFE_SIGHTINGS && (
+          <p>The last 100 visits are kept on this device. The oldest goes first. <Link href="/history/?view=local">Open History</Link></p>
+        )}
+        {(visits?.length ?? 0) >= 10 && (
+          <KeyRow className="watch-visit-filters">
+            <button type="button" className="key key--outline" aria-pressed={filter === null} onClick={() => setKindFilter(null)}>All</button>
+            {[...counts].map(([kind, count]) => (
+              <button key={kind} type="button" className="key key--outline" aria-pressed={filter === kind}
+                onClick={() => setKindFilter(kind)}>{kind} {count}</button>
+            ))}
+          </KeyRow>
+        )}
+        {entries.length === 0 && acknowledgedAlerts.length === 0 ? (
+          alertsRead ? <EmptyState animals={animals} /> : <ListWaits />
         ) : (
-          <div className="alert-card-list">
-            {/* Unacknowledged alerts: the newest shows its pictures large, the others a thumbnail */}
-            {unacknowledgedAlerts.map((alert, index) => (
-              <AlertCard
-                key={alert.id}
-                alert={alert}
-                form={index === 0 ? 'large' : 'small'}
-                escalationLevel={escalationLevels.get(alert.id) || 1}
-                onAcknowledge={handleAcknowledge}
-              />
+          <div className="alert-card-list" role="list" aria-label="Watch entries">
+            {entries.map((entry, index) => (
+              <div role="listitem" key={'visit' in entry ? entry.visit.id : entry.alert.id}>
+                {'visit' in entry ? <AnimalVisitCard visit={entry.visit} active={inView?.has(entry.visit.id) ?? false} /> : (
+                  <AlertCard alert={entry.alert} form={index === 0 ? 'large' : 'small'}
+                    escalationLevel={escalationLevels.get(entry.alert.id) || 1} onAcknowledge={handleAcknowledge} />
+                )}
+              </div>
             ))}
 
             {/* Acknowledged alerts (collapsed) */}
@@ -511,12 +556,13 @@ function AcknowledgedSection({ alerts }: AcknowledgedSectionProps) {
 }
 
 /** No alert in the list, new or seen: where alerts show, or that none came while watching. */
-function EmptyState() {
+function EmptyState({ animals }: { animals?: boolean }) {
   const isStreaming = useMonitoringStore(state => state.isStreaming);
   return (
     <div className="watch-list__empty">
       <BellGlyph />
-      <p>{isStreaming ? 'No alert so far.' : 'Alerts show here while this device watches.'}</p>
+      <p>{animals ? 'Nothing has come into view yet. Visits are listed here with their time and picture.'
+        : isStreaming ? 'No alert so far.' : 'Alerts show here while this device watches.'}</p>
     </div>
   );
 }

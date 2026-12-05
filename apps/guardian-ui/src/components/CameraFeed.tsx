@@ -74,6 +74,7 @@ interface CameraFeedProps {
   enabled?: boolean;
   deviceId?: string;
   audioEnabled?: boolean;
+  keepCameraOnAudioChange?: boolean;
   showDebug?: boolean;
   /** The newest alert's box and plate, shown over the live picture for 10 seconds; none otherwise. */
   alertBox?: LiveAlertBox | null;
@@ -125,6 +126,7 @@ export function CameraFeed({
   enabled = true,
   deviceId = '',
   audioEnabled = true,
+  keepCameraOnAudioChange = false,
   showDebug = false,
   alertBox = null,
   className,
@@ -140,6 +142,11 @@ export function CameraFeed({
   const audioContextRef = useRef<AudioContext | null>(null);
   const analyserRef = useRef<AnalyserNode | null>(null);
   const streamRef = useRef<MediaStream | null>(null);
+  const microphoneStream = useRef<MediaStream | null>(null);
+  const audioChoice = useRef(audioEnabled);
+  const liveAudioChoice = useRef(audioEnabled);
+  useEffect(() => { audioChoice.current = audioEnabled; }, [audioEnabled]);
+  const restartForAudio = keepCameraOnAudioChange ? undefined : audioEnabled;
   const requestRef = useRef(0);
   const removeTrackListenersRef = useRef<(() => void) | null>(null);
   const enabledRef = useRef(enabled);
@@ -243,6 +250,8 @@ export function CameraFeed({
     requestRef.current++;
     removeTrackListenersRef.current?.();
     removeTrackListenersRef.current = null;
+    microphoneStream.current?.getTracks().forEach((track) => track.stop());
+    microphoneStream.current = null;
     if (streamRef.current) {
       streamRef.current.getTracks().forEach((track) => track.stop());
       streamRef.current = null;
@@ -277,6 +286,8 @@ export function CameraFeed({
 
   const initCamera = useCallback(async () => {
     if (!enabledRef.current) return;
+    const listen = restartForAudio ?? audioChoice.current;
+    liveAudioChoice.current = listen;
     stopCamera();
     const request = ++requestRef.current;
     const isCurrent = () => requestRef.current === request && enabledRef.current;
@@ -300,15 +311,15 @@ export function CameraFeed({
       }
       // A held camera the dashboard opened without its microphone names why.
       const heldWithoutSound = acquired ? microphoneLeftOut(acquired) : null;
-      if (heldWithoutSound && audioEnabled) {
+      if (heldWithoutSound && listen) {
         withoutSound = true;
         onMicrophoneRef.current?.(heldWithoutSound);
       }
       if (!acquired) {
         try {
-          acquired = await navigator.mediaDevices.getUserMedia(cameraConstraints(deviceId, audioEnabled));
+          acquired = await navigator.mediaDevices.getUserMedia(cameraConstraints(deviceId, listen));
         } catch (err) {
-          if (!audioEnabled || !isCurrent() || !(err instanceof Error)) throw err;
+          if (!listen || !isCurrent() || !(err instanceof Error)) throw err;
           if (err.name === 'NotFoundError') {
             // A camera without a microphone still monitors video; a missing camera fails again below.
             acquired = await navigator.mediaDevices.getUserMedia(cameraConstraints(deviceId, false));
@@ -327,7 +338,7 @@ export function CameraFeed({
         }
       }
       // A feed that listens to nothing keeps no sound track of a camera it took.
-      if (!audioEnabled || withoutSound) {
+      if (!listen || withoutSound) {
         acquired.getAudioTracks().forEach((track) => {
           track.stop();
           acquired!.removeTrack(track);
@@ -416,14 +427,14 @@ export function CameraFeed({
         return;
       }
       const audioAvailable = audioTracks.some(track => track.readyState === 'live' && !track.muted);
-      if (audioEnabled && audioAvailable) {
+      if (listen && audioAvailable) {
         onMicrophoneRef.current?.(null);
         audioContextRef.current = new AudioContext();
         const source = audioContextRef.current.createMediaStreamSource(acquired);
         analyserRef.current = audioContextRef.current.createAnalyser();
         analyserRef.current.fftSize = ANALYSER_SIZE;
         source.connect(analyserRef.current);
-      } else if (audioEnabled) {
+      } else if (listen) {
         audioLost();
       }
       setCameraActive(true);
@@ -442,7 +453,7 @@ export function CameraFeed({
       setError(error.message);
       onErrorRef.current?.(error);
     }
-  }, [audioEnabled, deviceId, stopCamera]);
+  }, [restartForAudio, deviceId, stopCamera]);
 
   useEffect(() => {
     // Updated here rather than during render, so only committed props guard capture.
@@ -451,6 +462,58 @@ export function CameraFeed({
     else setIsLoading(false);
     return stopCamera;
   }, [enabled, initCamera, stopCamera]);
+
+  useEffect(() => {
+    if (!keepCameraOnAudioChange || !cameraActive || liveAudioChoice.current === audioEnabled) return;
+    liveAudioChoice.current = audioEnabled;
+    const source = streamRef.current;
+    const request = requestRef.current;
+    if (!source) return;
+    microphoneStream.current?.getTracks().forEach((track) => track.stop());
+    microphoneStream.current = null;
+    for (const track of source.getAudioTracks()) {
+      track.stop();
+      source.removeTrack(track);
+    }
+    analyserRef.current = null;
+    if (audioContextRef.current) void audioContextRef.current.close().catch(() => {});
+    audioContextRef.current = null;
+    audioLevelRef.current = 0;
+    hasCryingRef.current = false;
+    setAudioLevel(0);
+    setHasCrying(false);
+    onMicrophoneRef.current?.(null);
+    if (!audioEnabled) return;
+
+    let current = true;
+    const ownsRequest = () => current && request === requestRef.current;
+    void navigator.mediaDevices.getUserMedia({ audio: true, video: false }).then((microphone) => {
+      if (!ownsRequest()) {
+        microphone.getTracks().forEach((track) => track.stop());
+        return;
+      }
+      microphoneStream.current = microphone;
+      const context = new AudioContext();
+      audioContextRef.current = context;
+      const analyser = context.createAnalyser();
+      analyser.fftSize = ANALYSER_SIZE;
+      context.createMediaStreamSource(microphone).connect(analyser);
+      analyserRef.current = analyser;
+      for (const track of microphone.getAudioTracks()) {
+        track.addEventListener('ended', () => {
+          if (!ownsRequest()) return;
+          analyserRef.current = null;
+          onMicrophoneRef.current?.('missing');
+        });
+      }
+    }).catch((error: unknown) => {
+      if (!ownsRequest()) return;
+      microphoneStream.current?.getTracks().forEach((track) => track.stop());
+      microphoneStream.current = null;
+      onMicrophoneRef.current?.(error instanceof Error && error.name === 'NotAllowedError' ? 'blocked' : 'missing');
+    });
+    return () => { current = false; };
+  }, [audioEnabled, cameraActive, keepCameraOnAudioChange]);
 
   // Motion detection loop
   useEffect(() => {
@@ -525,7 +588,7 @@ export function CameraFeed({
 
   // Audio analysis loop
   useEffect(() => {
-    if (!cameraActive || !audioEnabled || !analyserRef.current) return;
+    if (!cameraActive || !audioEnabled) return;
 
     const interval = setInterval(() => {
       if (!analyserRef.current) return;

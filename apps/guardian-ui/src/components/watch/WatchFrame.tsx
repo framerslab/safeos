@@ -30,6 +30,8 @@ export interface WatchFrameProps {
   otherTab: boolean;
   /** The browser has not allowed the camera yet. */
   askLine: boolean;
+  askMicrophone?: boolean;
+  modelLine?: string;
   /** Lost and Found is chosen and no pet is saved. */
   noPetLine: boolean;
   onStart: (key: HTMLButtonElement) => void;
@@ -61,6 +63,8 @@ export function WatchFrame({
   stoppedAt,
   otherTab,
   askLine,
+  askMicrophone = true,
+  modelLine,
   noPetLine,
   onStart,
   onTryAgain,
@@ -111,7 +115,7 @@ export function WatchFrame({
                 )}
                 {phase === 'off' ? startKey : <StartingKey />}
                 {noPetLine && <p className="watch-frame__line">{NO_PET_FRAME_LINE}</p>}
-                {askLine && <p className="watch-frame__line">{ASK_LINE}</p>}
+                {askLine && <p className="watch-frame__line">{askMicrophone ? ASK_LINE : 'Your browser will ask you to allow the camera.'}</p>}
               </>
             )}
             {phase === 'paused' && (
@@ -152,6 +156,7 @@ export function WatchFrame({
         {phase === 'starting' && <span className="watch-frame__starting" aria-hidden="true" />}
       </div>
       {strip}
+      {modelLine && (phase === 'starting' || phase === 'live' || phase === 'paused') && <p className="watch-frame__line" role="status">{modelLine}</p>}
       <CornerTicks />
       <p role="status" aria-live="polite" className="sr-only">
         {phase === 'starting' ? STARTING_WORDS : ''}

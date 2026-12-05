@@ -14,8 +14,8 @@
 
 import { SpeakerGlyph } from './Glyphs';
 
-export const MUTED_LINE =
-  'Alerts are muted. New alerts show here without a sound. One left unanswered until it reaches Emergency sounds its alarm.';
+const QUIET_LINE = 'Alerts are muted. New alerts show here without a sound.';
+export const MUTED_LINE = `${QUIET_LINE} One left unanswered until it reaches Emergency sounds its alarm.`;
 
 export function MuteAlerts({ muted, onToggle }: { muted: boolean; onToggle: () => void }) {
   return (
@@ -27,6 +27,6 @@ export function MuteAlerts({ muted, onToggle }: { muted: boolean; onToggle: () =
 }
 
 /** The line under the bar's row while alerts are muted. */
-export function MutedLine({ muted }: { muted: boolean }) {
-  return muted ? <p className="watch-muted">{MUTED_LINE}</p> : null;
+export function MutedLine({ muted, emergencyOverride = true }: { muted: boolean; emergencyOverride?: boolean }) {
+  return muted ? <p className="watch-muted">{emergencyOverride ? MUTED_LINE : QUIET_LINE}</p> : null;
 }

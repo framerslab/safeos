@@ -115,22 +115,22 @@ export function useDetectionModelStatus() {
   return useSyncExternalStore(subscribe, () => state, () => initialState);
 }
 
-export function useDetectionModel() {
+export function useDetectionModel(enabled = true) {
   const snapshot = useSyncExternalStore(subscribe, () => state, () => initialState);
   const setupComplete = useOnboardingStore(s => s.isComplete);
 
   useEffect(() => {
-    if (!setupComplete) return;
+    if (!enabled || !setupComplete) return;
     try { agreed = agreed || localStorage.getItem(CONSENT_KEY) === '1'; } catch { /* Session agreement still works. */ }
     if (agreed) void loadDetectionModel().catch(() => {});
-  }, [setupComplete]);
+  }, [enabled, setupComplete]);
 
   const download = useCallback(() => {
-    if (!setupComplete) return;
+    if (!enabled || !setupComplete) return;
     agreed = true;
     try { localStorage.setItem(CONSENT_KEY, '1'); } catch { /* Ask again next session if storage is unavailable. */ }
     void loadDetectionModel().catch(() => {});
-  }, [setupComplete]);
+  }, [enabled, setupComplete]);
 
   return { ...snapshot, setupComplete, download };
 }

@@ -21,7 +21,8 @@ import { MuteAlerts, MutedLine } from '../../components/watch/MuteAlerts';
 import { AlertPanel } from '../../components/AlertPanel';
 import { LostFoundMediaOverlay } from '../../components/LostFoundMediaOverlay';
 import { InlineSettingsPanel } from '../../components/monitor';
-import { WatchForChooser, WatchForPet, useWatchFor, useWideWatch, usePhoneWatch, NO_PET_FRAME_LINE } from '../../components/monitor/WatchFor';
+import { WatchForChooser, useWatchFor, usePhoneWatch, NO_PET_FRAME_LINE } from '../../components/monitor/WatchFor';
+import { AnimalWatchOptions, useAnimalWatch } from '../../components/monitor/AnimalWatch';
 import { useMonitoringStore } from '../../stores/monitoring-store';
 import { useOnboardingStore } from '../../stores/onboarding-store';
 import { useSettingsStore, DEFAULT_PRESETS, type PresetId, isSleepPreset } from '../../stores/settings-store';
@@ -179,9 +180,7 @@ export default function MonitorPage() {
   // heads the right column.
   const watchFor = useWatchFor(captureRequested);
   const petsMarker = watchFor.petsMarker;
-  const wide = useWideWatch();
   const phone = usePhoneWatch();
-  const petCard = wide && watchFor.way === 'lost_found';
 
   // Media overlay state for Lost & Found alerts
   const [showMediaOverlay, setShowMediaOverlay] = useState(false);
@@ -190,6 +189,8 @@ export default function MonitorPage() {
     images: string[];
   } | null>(null);
   const videoRef = useRef<HTMLVideoElement | null>(null);
+  const animalWatch = useAnimalWatch(watchFor.animals, captureRequested, videoRef);
+  const growAlerts = watchFor.motion && (!watchFor.animals || watchFor.growLouder);
   const matcherRef = useRef(getSubjectMatcher());
 
   // Settings store for security modes/presets
@@ -197,7 +198,13 @@ export default function MonitorPage() {
   const detectionFeatureSettings = useSettingsStore((state) => state.detectionFeatureSettings);
   const detectionZones = useSettingsStore((state) => state.detectionZones);
   // The watch runs at the preset, with the Motion and Audio set for this use on Settings > Detection laid over it.
-  const { watchSettings: currentPreset, keptForUse, tuneWatch, resetWatch } = useWatchSettings();
+  const { watchSettings, keptForUse, tuneWatch, resetWatch } = useWatchSettings();
+  const currentPreset = watchFor.motion ? watchSettings : {
+    ...watchSettings,
+    motionDetectionEnabled: false,
+    audioDetectionEnabled: false,
+    pixelDetectionEnabled: false,
+  };
   const keptNames = keptForUse.map((field) => (field === 'motionSensitivity' ? 'Motion' : 'Audio')).join(' and ');
   const [showOverrides, setShowOverrides] = useState(false);
 
@@ -585,8 +592,6 @@ export default function MonitorPage() {
     : cameraFailure ? 'failed' : stoppedAt !== null ? 'stopped' : 'off';
 
   // On a phone while watching, Stop watching is followed by the alert list and
-  // the camera menu stands under the list.
-  const cameraAfterList = phone && (framePhase === 'live' || framePhase === 'paused');
 
   // Another camera chosen after a failure is the way out of it: the frame
   // offers Start watching again. One chosen while watching starts its meters
@@ -722,8 +727,8 @@ export default function MonitorPage() {
   }, [watching]);
 
   useEffect(() => {
-    if (watching) rememberWay(watchedPet ? 'lost-found' : 'monitor', watchedPet);
-  }, [watching, watchedPet]);
+    if (watching) rememberWay(watchedPet ? 'lost-found' : watchFor.animals && !watchFor.motion ? 'wildlife' : 'monitor', watchedPet);
+  }, [watching, watchedPet, watchFor.animals, watchFor.motion]);
 
   // The nap Start Nap Mode handed to this watch, kept in this history entry:
   // it belongs to this watch, survives a reload and ends with it.
@@ -851,14 +856,14 @@ export default function MonitorPage() {
   };
 
   useEffect(() => {
-    if (!isStreaming || !wsConnected || globalSettings.processingMode === 'local') return;
+    if (!watchFor.motion || !isStreaming || !wsConnected || globalSettings.processingMode === 'local') return;
     serverRequestedRef.current = true;
     sendMessage({ type: 'start-stream', payload: { scenario: selectedScenario || scenario } });
     return () => {
       if (serverRequestedRef.current) sendMessage({ type: 'stop-stream' });
       serverRequestedRef.current = false;
     };
-  }, [isStreaming, wsConnected, globalSettings.processingMode, selectedScenario, scenario, sendMessage]);
+  }, [watchFor.motion, isStreaming, wsConnected, globalSettings.processingMode, selectedScenario, scenario, sendMessage]);
 
   // Leaving the page ends the watch with its sounds: Lost & Found's own and
   // every saved sound the watch's alerts played, a loop included.
@@ -873,7 +878,7 @@ export default function MonitorPage() {
   }, [stopOwnLostFoundSounds]);
 
   const handleFrame = (data: { imageData: string; motionScore: number; audioLevel: number }) => {
-    if (!isStreaming || !captureRequestedRef.current || !serverRequestedRef.current || !wsConnected ||
+    if (!watchFor.motion || !isStreaming || !captureRequestedRef.current || !serverRequestedRef.current || !wsConnected ||
       useSettingsStore.getState().globalSettings.processingMode === 'local') return;
 
     sendMessage({
@@ -1396,8 +1401,13 @@ export default function MonitorPage() {
     );
     showLiveBox('motion', now, taken || undefined);
 
-    getSoundManager().playForTrigger('motion_detected', { critical: severity === 'critical' });
-    playMovementSound(severity);
+    if (!growAlerts && outcome.repeat) return;
+    if (growAlerts) {
+      getSoundManager().playForTrigger('motion_detected', { critical: severity === 'critical' });
+      playMovementSound(severity);
+    } else if (!useSettingsStore.getState().globalMute) {
+      getSoundManager().playForSeverity(severity, { loop: false });
+    }
     maybeHaptic(severity);
     void maybeNotify({
       kind: 'motion', title: notificationTitle('motion'), body: notificationBody(severity, now),
@@ -1406,6 +1416,7 @@ export default function MonitorPage() {
   }, [
     isStreaming,
     currentPreset.motionDetectionEnabled,
+    growAlerts,
     currentPreset.motionSensitivity,
     detectionZones,
     getCooldownForSeverity,
@@ -1449,14 +1460,19 @@ export default function MonitorPage() {
     );
 
     // Play sound (unless muted)
-    getSoundManager().playForTrigger('audio_detected', { critical: severity === 'critical' });
-    getSoundManager().playForSeverity(severity, { loop: false });
+    if (!growAlerts && outcome.repeat) return;
+    if (growAlerts) {
+      getSoundManager().playForTrigger('audio_detected', { critical: severity === 'critical' });
+      getSoundManager().playForSeverity(severity, { loop: false });
+    } else if (!useSettingsStore.getState().globalMute) {
+      getSoundManager().playForSeverity(severity, { loop: false });
+    }
     maybeHaptic(severity);
     void maybeNotify({
       kind: 'sound', title: notificationTitle('sound'), body: notificationBody(severity, now),
       severity, at: now, event: audioEventRef.current,
     });
-  }, [isStreaming, currentPreset.audioDetectionEnabled, currentPreset.audioSensitivity, getCooldownForSeverity, showDetectorAlert, takePicture, timingSettings.cooldownPeriod, timingSettings.minimumMotionDuration]);
+  }, [isStreaming, growAlerts, currentPreset.audioDetectionEnabled, currentPreset.audioSensitivity, getCooldownForSeverity, showDetectorAlert, takePicture, timingSettings.cooldownPeriod, timingSettings.minimumMotionDuration]);
 
   const handlePixel = useCallback((result: PixelDetectionResult, frames?: CheckFrames) => {
     setPixelChangePercent(result.difference);
@@ -1554,8 +1570,13 @@ export default function MonitorPage() {
     );
     showLiveBox('picture-change', now, taken || undefined);
 
-    getSoundManager().playForTrigger('motion_detected', { critical: severity === 'critical' });
-    playMovementSound(severity);
+    if (!growAlerts && outcome.repeat) return;
+    if (growAlerts) {
+      getSoundManager().playForTrigger('motion_detected', { critical: severity === 'critical' });
+      playMovementSound(severity);
+    } else if (!useSettingsStore.getState().globalMute) {
+      getSoundManager().playForSeverity(severity, { loop: false });
+    }
     maybeHaptic(severity);
     void maybeNotify({
       kind: 'picture-change', title: notificationTitle('picture-change'), body: notificationBody(severity, now),
@@ -1564,6 +1585,7 @@ export default function MonitorPage() {
   }, [
     isStreaming,
     currentPreset.absolutePixelThreshold,
+    growAlerts,
     currentPreset.pixelDetectionEnabled,
     currentPreset.useAbsoluteThreshold,
     detectionZones,
@@ -1699,7 +1721,8 @@ export default function MonitorPage() {
 
   return (
     <main
-      className={`watch look-part watch-grid${cameraAfterList ? ' watch-grid--camera-after' : ''}`}
+      className="watch look-part watch-grid"
+      data-animal-checks={watchFor.animals ? animalWatch.checks : undefined}
       onFocus={(event) => {
         const control = event.target;
         if (!phone || !event.currentTarget.contains(control) || control.closest('dialog, [role="dialog"], [role="alertdialog"]')) return;
@@ -1718,11 +1741,10 @@ export default function MonitorPage() {
       <div className="watch-grid__bar">
         <WatchForChooser
           watchFor={watchFor}
-          watching={captureRequested}
-          wide={wide}
           comparisonStatus={comparisonStatus}
           end={<MuteAlerts muted={globalMute} onToggle={toggleGlobalMute} />}
-          afterBar={<MutedLine muted={globalMute} />}
+          afterBar={<MutedLine muted={globalMute} emergencyOverride={growAlerts} />}
+          animalOptions={watchFor.animals && <AnimalWatchOptions model={animalWatch.model} onDecline={watchFor.declineAnimals} />}
         />
       </div>
 
@@ -1753,17 +1775,26 @@ export default function MonitorPage() {
           stoppedAt={stoppedAt}
           otherTab={otherTab}
           askLine={cameraAsk !== 'granted'}
-          noPetLine={watchFor.way === 'lost_found' && watchFor.petsRead === 'ready' && !watchFor.pet}
+          askMicrophone={watchFor.motion}
+          modelLine={watchFor.animals && animalWatch.model.status !== 'ready'
+            ? watchFor.way === 'lost_found' && watchFor.pet
+              ? 'Lost and Found starts now. Animals starts once its model is saved.'
+              : 'Animals starts once its model is saved.'
+            : undefined}
+          noPetLine={watchFor.motion && watchFor.way === 'lost_found' && watchFor.petsRead === 'ready' && !watchFor.pet}
           onStart={pressStart(startStream)}
           onTryAgain={pressStart(startStream)}
           strip={(framePhase === 'starting' || framePhase === 'live' || framePhase === 'paused') && (
-            <Meters rows={meterRows} pet={meterPet} microphone={microphone} />
+            <Meters rows={watchFor.motion ? meterRows : []} pet={meterPet} microphone={watchFor.motion ? microphone : null} />
           )}
         >
           <CameraFeed
             bare
             deviceId={deviceId}
             enabled={captureRequested}
+            audioEnabled={watchFor.motion}
+            keepCameraOnAudioChange
+            namedBoxes={animalWatch.boxes}
             scenario={selectedScenario || scenario || undefined}
             onFrame={handleFrame}
             onMotion={handleMotion}
@@ -1804,25 +1835,16 @@ export default function MonitorPage() {
             Stop watching
           </button>
         )}
-        {!cameraAfterList && <CameraPicker refreshKey={isStreaming} className="watch-camera" />}
+        <CameraPicker refreshKey={isStreaming} className="watch-camera" />
       </div>
 
-      {/* The list, on a phone the camera menu while watching, and the
-          statement come before the settings in the page, as they stand on
-          screen, so Tab reaches them in that order. */}
+
       <div className="watch-grid__side">
-        {petCard && <WatchForPet watchFor={watchFor} layout="card" comparisonStatus={comparisonStatus} />}
-        <AlertPanel showMute={false} />
+        <AlertPanel showMute={false} growAlerts={growAlerts} animals={watchFor.animals} visits={watchFor.animals || animalWatch.visits.length ? animalWatch.visits : undefined} inView={animalWatch.inView} />
         {watchFor.comparing && (
           <Link href={LOCAL_TIMELINE_HREF} className="link-row">{OPEN_IN_HISTORY}</Link>
         )}
       </div>
-
-      {cameraAfterList && (
-        <div className="watch-grid__camera">
-          <CameraPicker refreshKey={isStreaming} className="watch-camera" />
-        </div>
-      )}
 
       <p className="watch-grid__statement watch-statement">
         <Brand>SafeOS</Brand> adds an alert. It does not replace a person nearby. A phone or a browser can sleep, lose power or drop the camera, so stay within reach.

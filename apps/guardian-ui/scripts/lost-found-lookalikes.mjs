@@ -50,6 +50,7 @@ const APP_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..'
 const PUBLIC = path.join(APP_ROOT, 'public');
 const FIXTURES = path.join(APP_ROOT, 'e2e', 'fixtures', 'lookalikes');
 const NAME = 'Toffee';
+const animals = process.env.WATCH_ANIMALS === '1';
 const compareByKind = process.env.COMPARE_BY_KIND === '1';
 // The kitten's kind, as setup asks it.
 const KIND = 'cat';
@@ -134,7 +135,7 @@ async function watchClip(clip, camera, entry) {
         `--use-file-for-fake-audio-capture=${camera.audio}`,
       ],
     });
-    const context = await seededContext(browser, { viewport: { width: 1280, height: 1000 }, deviceScaleFactor: 1, colorScheme: 'dark', agreeToModel: compareByKind });
+    const context = await seededContext(browser, { viewport: { width: 1280, height: 1000 }, deviceScaleFactor: 1, colorScheme: 'dark', agreeToModel: compareByKind || animals });
     const page = await context.newPage();
     const warnings = [];
     page.on('console', (message) => {
@@ -142,7 +143,7 @@ async function watchClip(clip, camera, entry) {
     });
     await enrol(page, baseUrl, { name: NAME, photos: entry.files.map((photo) => path.join(PUBLIC, photo.file)), kind: KIND });
 
-    const liveAt = await startWatch(page, { compareByKind });
+    const liveAt = await startWatch(page, { compareByKind, animals });
     const settings = await page.evaluate(() => JSON.parse(localStorage.getItem('safeos-lost-found') || '{}').state?.settings ?? null);
     if (!settings) throw new Error('the device holds no Lost and Found settings');
     alertLine = settings.minConfidenceForAlert;
@@ -156,6 +157,10 @@ async function watchClip(clip, camera, entry) {
       await readPhase();
     }
     await sleep(SETTLE_MS);
+    if (animals) {
+      const sample = await page.locator('[data-animal-checks]').getAttribute('data-animal-checks');
+      if (Number(sample) < 1) throw new Error('Animals did not finish a camera check');
+    }
     const watch = await readWatch(page);
     await readPhase();
     const problem = watchProblem({ phases, warnings });
@@ -204,8 +209,9 @@ const report = buildReport({
 });
 report.watchSeconds = WATCH_MS / 1000;
 report.compareByKind = compareByKind;
+report.animals = animals;
 await writeFile(path.join(outDir, 'lost-found-lookalikes.json'), `${JSON.stringify(report, null, 2)}\n`);
-await writeFile(path.join(outDir, 'lost-found-lookalikes.md'), `Compare only cats: ${compareByKind ? 'on' : 'off'}.\n\n${summaryMarkdown(report)}`);
+await writeFile(path.join(outDir, 'lost-found-lookalikes.md'), `Compare only cats: ${compareByKind ? 'on' : 'off'}.\n\n${animals ? 'Animals: on.\n\n' : ''}${summaryMarkdown(report)}`);
 console.log('saved lost-found-lookalikes.json and lost-found-lookalikes.md');
 
 const missing = unmeasured(report);
