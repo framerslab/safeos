@@ -1049,8 +1049,9 @@ function animalsRun({ kinds, posterKind, clipSeconds }) {
       if (!poster && reading.plates.includes(posterKind)) {
         // The words must be the frame's own: a plate can go between a frame and the words read with it.
         // A reading that finds a word cut at the crop's edge is passed over for a later frame.
-        // The page's checks come every two seconds or so and redraw the plates, so the words kept are
-        // those both readings hold at one place; any other word that differs fails the attempt.
+        // The page's checks come every two seconds or so and redraw the plates. Two readings with the
+        // same words keep the first's; otherwise the words kept are those both hold at one place, and
+        // any other word that differs fails the attempt.
         const failed = (cause) => ({ cause: String(cause?.message ?? cause).split('\n')[0].slice(0, 160) });
         const candidate = await plateWords(page, crop).catch(failed);
         const frame = Array.isArray(candidate) ? await nextFrameAfter(await browserTime(page)) : null;
@@ -1059,7 +1060,11 @@ function animalsRun({ kinds, posterKind, clipSeconds }) {
         const both = Array.isArray(confirmed) ? candidate.filter((word) => confirmed.some((other) => same(word, other))) : [];
         const differing = Array.isArray(confirmed)
           ? [...candidate.filter((word) => !both.includes(word)), ...confirmed.filter((word) => !both.some((other) => same(word, other)))] : [];
-        if (frame && Array.isArray(confirmed) && differing.every(({ word }) => kinds.includes(word))
+        const text = (entries) => entries.map(({ word }) => word).join(' ');
+        if (frame && Array.isArray(confirmed) && text(candidate) === text(confirmed) && candidate.some(({ word }) => word === posterKind)) {
+          poster = frame;
+          words = candidate;
+        } else if (frame && Array.isArray(confirmed) && differing.every(({ word }) => kinds.includes(word))
           && both.some(({ word }) => word === posterKind)) {
           poster = frame;
           words = both;
