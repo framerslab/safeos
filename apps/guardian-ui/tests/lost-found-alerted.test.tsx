@@ -13,7 +13,7 @@ import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-libra
 import MonitorPage from '@/app/monitor/page';
 import { getAllMatchFrames, getMatchFrame, saveMatchFrame, saveSubjectProfile, type MatchFrameDB } from '@/lib/client-db';
 import { kindOfAlert } from '@/lib/alert-pictures/rules';
-import type { FrameGuide } from '@/lib/lost-found-frame-guide';
+import type { DetectedObject, FrameGuide } from '@/lib/lost-found-frame-guide';
 import type { MatchResult } from '@/lib/subject-matcher';
 import {
   calculateAverageColor,
@@ -50,9 +50,11 @@ jest.mock('@/lib/detection-model', () => ({
   ...jest.requireActual('@/lib/detection-model'),
   useDetectionModelStatus: () => ({ status: mockModelReady ? 'ready' : 'idle', saved: mockModelReady }),
 }));
+const mockCatBox: DetectedObject = { class: 'cat', score: 0.9, bbox: [0, 0, 32, 32] };
+const mockReadBoxes = jest.fn<Promise<DetectedObject[]>, []>();
 jest.mock('@/lib/lost-found-photo', () => ({
   ...jest.requireActual('@/lib/lost-found-photo'),
-  readBoxes: async () => [{ class: 'cat', score: 0.9, bbox: [0, 0, 32, 32] }],
+  readBoxes: () => mockReadBoxes(),
 }));
 
 // The check's answers, one per check: a frame is recorded from 50 per cent and
@@ -161,14 +163,15 @@ async function twoChecks(high: string, low: string) {
   });
 }
 
-async function watchForPet() {
-  await saveSubjectProfile(pet());
+async function watchForPet(subject = pet()) {
+  await saveSubjectProfile(subject);
   useOnboardingStore.setState({ lostFoundChosen: true });
   useLostFoundStore.setState({ chosenPetId: 'pet-1' });
-  render(<MonitorPage />);
+  const view = render(<MonitorPage />);
   await act(async () => {});
   await startMonitoring();
   await waitFor(() => expect(useLostFoundStore.getState().isWatching).toBe(true));
+  return view;
 }
 
 let originalImage: typeof window.Image;
@@ -182,6 +185,7 @@ beforeEach(() => {
   useSettingsStore.setState({ scenarioOverrides: {} });
   useOnboardingStore.setState({ selectedScenario: null, lostFoundChosen: false });
   mockModelReady = false;
+  mockReadBoxes.mockReset().mockResolvedValue([mockCatBox]);
   mockResults.length = 0;
   mockMatcher.last = null;
   useLostFoundStore.setState({
@@ -369,4 +373,36 @@ it.each([false, true])('shows the watch words with the cat-only switch on = %s',
   expect(sighting?.message).toBe(enabled
     ? 'A cat came into view. Could this be Mittens?'
     : 'Could this be Mittens?');
+});
+
+
+it.each(['leaving the watch', 'switching streams'])('discards an old model read after %s', async (change) => {
+  let finishRead: (boxes: DetectedObject[]) => void = () => {};
+  mockReadBoxes.mockImplementation(() => new Promise((resolve) => { finishRead = resolve; }));
+  mockModelReady = true;
+  const { unmount } = await watchForPet();
+  const toggle = screen.getByRole('switch', { name: 'Compare only cats' });
+  fireEvent.click(toggle);
+  await waitFor(() => expect(toggle.getAttribute('aria-checked')).toBe('true'));
+  mockResults.push(result('old-camera-picture', 75));
+  await act(async () => { jest.advanceTimersByTime(500); });
+  expect(mockReadBoxes).toHaveBeenCalled();
+
+  if (change === 'leaving the watch') unmount();
+  else act(() => useMonitoringStore.getState().setStreamId('next-camera-stream'));
+  await act(async () => { finishRead([mockCatBox]); });
+
+  expect(sightings()).toEqual([]);
+});
+
+it('returns keyboard focus to the switch after choosing a kind for an older pet', async () => {
+  mockModelReady = true;
+  await watchForPet({ ...pet(), petKind: undefined });
+  fireEvent.click(screen.getByRole('switch', { name: 'Compare by animal kind' }));
+  const cat = screen.getByRole('button', { name: 'Cat', exact: true });
+  cat.focus();
+  fireEvent.click(cat);
+  const toggle = await screen.findByRole('switch', { name: 'Compare only cats' });
+  expect(toggle.getAttribute('aria-checked')).toBe('true');
+  expect(document.activeElement).toBe(toggle);
 });

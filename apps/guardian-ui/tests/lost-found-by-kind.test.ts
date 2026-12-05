@@ -140,6 +140,19 @@ describe('a pet’s photo', () => {
   });
 });
 
+it('masks whole covered pixels when the model gives a fractional person box', () => {
+  const pixels = picture(8, 8, () => [128, 128, 128]);
+  const plan = photoPlan([
+    { class: 'person', score: 0.9, bbox: [0.1, 0.1, 2.4, 2.4] },
+    { class: 'bird', score: 0.9, bbox: [5, 5, 2, 2] },
+  ], 'other', 8, 8);
+  if (plan.refused) throw new Error('Expected the photo with another animal to be kept.');
+  const kept = applyPhotoPlan(pixels, plan);
+  const alpha = (x: number, y: number) => kept.data[(y * kept.width + x) * 4 + 3];
+  expect([alpha(0, 0), alpha(1, 1), alpha(2, 2), alpha(3, 2), alpha(2, 3)])
+    .toEqual([0, 0, 0, 255, 255]);
+});
+
 describe('a hidden part of a photo', () => {
   // A flat grey photo with a see-through block where a person was hidden, its colour gone as a
   // browser gives it back after a PNG round trip.

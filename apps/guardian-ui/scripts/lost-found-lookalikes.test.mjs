@@ -161,3 +161,10 @@ test('a clip\'s camera files are deleted after its watches, and when making them
   assert.equal(existsSync(files.video), false);
   assert.equal(existsSync(files.audio), false);
 });
+
+
+test('an opted-in watch with a failed model read is unmeasured even with live video', () => {
+  const phases = [{ seconds: 2, phase: 'live' }, { seconds: 88, phase: 'live' }];
+  const warnings = ['[Lost and Found] Comparison paused after a model read failed.'];
+  assert.match(watchProblem({ phases, warnings }), /comparison paused/i);
+});
