@@ -78,6 +78,7 @@ interface CameraFeedProps {
   showDebug?: boolean;
   /** The newest alert's box and plate, shown over the live picture for 10 seconds; none otherwise. */
   alertBox?: LiveAlertBox | null;
+  namedBoxes?: readonly LiveAlertBox[];
   className?: string;
   showZonesOverlay?: boolean;
   /** Optional global detection zones (used for motion/pixel). */
@@ -129,6 +130,7 @@ export function CameraFeed({
   keepCameraOnAudioChange = false,
   showDebug = false,
   alertBox = null,
+  namedBoxes = [],
   className,
   showZonesOverlay = false,
   detectionZones,
@@ -681,6 +683,11 @@ export function CameraFeed({
       <canvas ref={canvasRef} className="hidden" />
 
       {/* The alert's box and its plate, under the page's own marks; none over a paused, frozen picture */}
+      {cameraActive && !videoPaused && !error && namedBoxes.map((named) => (
+        <LiveBox key={named.key} box={named.box} lines={named.lines}
+          frameWidth={named.frameWidth} frameHeight={named.frameHeight}
+          fit={bare ? 'contain' : 'cover'} />
+      ))}
       {alertBox && cameraActive && !videoPaused && !error && (
         <LiveBox
           key={alertBox.key}
