@@ -575,7 +575,7 @@ export async function checkHomePage(browser, baseUrl, outDir) {
       expect(seen.h1 && seen.lead === LEAD && seen.benefits === 0 && seen.statement, `first visit, scripts off, ${look}: the headline, lead or statement is missing, or the benefits show`);
       expect(/^\/setup\/?$/.test(seen.start || '') && seen.startWords === 'Start setup', `first visit, scripts off, ${look}: the start key is "${seen.startWords}" to ${seen.start}`);
       expect(seen.line && seen.lineUnderStatement, `first visit, scripts off, ${look}: "${NEEDS_SCRIPT}" does not show under the statement`);
-      expect(seen.sections === 4, `first visit, scripts off, ${look}: ${seen.sections} part headings show, expected 4`);
+      expect(seen.sections === 3, `first visit, scripts off, ${look}: ${seen.sections} part headings show, expected 3`);
       expect(seen.footer, `first visit, scripts off, ${look}: the footer's links do not show`);
       expect(seen.menuTag === 'A' && seen.menu === '#site-links', `header, scripts off, ${look}: Menu is a ${seen.menuTag} to ${seen.menu}, not a link to the footer's links`);
       expect(!seen.switchShown, `look switch, scripts off, ${look}: a look switch is shown`);

@@ -723,8 +723,7 @@ Download the artifact from the run's summary page, or with
 When the route list includes `/`, both builds capture the first visit at
 390 × 844 and 1440 × 900 in both looks at a device scale of 2. The proposed
 build also captures the HTML diagram, the expanded Lost and Found card, the
-device steps, the uses and the closing section. The device pictures include
-the full server section. On the proposed build only, full-page home captures
+uses and the closing block with its QR code. On the proposed build only, full-page home captures
 wait for the QR image to decode and check the resulting pixels for the QR code
 in both looks; the base build and the local command above take the page as it
 stands.
@@ -800,10 +799,27 @@ they show should change (see "Recording the demos again" below).
 
 The job builds the app and runs
 `apps/guardian-ui/scripts/home-runs.mjs`. It records the two runs the home
-page plays, in the page's order: Lost and Found, then Watching. The use pages
+page plays, in the page's order: Lost and Found, then Watching; then the
+feeding station's run, which its use page plays. The use pages
 play the same files, one run a page (`apps/guardian-ui/src/components/uses/UseRun.tsx`):
 Watching on the nap, pet and elderly parent pages, Lost and Found on the lost
-pet page. The wildlife page has no recorded run; it shows a still of the
+pet page, and the feeding station's own run on the feeding station's page.
+The feeding station's run plays a clip of its own,
+`apps/guardian-ui/public/home/feeding-station-clip.mp4` (cut from a Wikimedia
+Commons file under CC BY 4.0; its record beside it names the source, author,
+licence, the original's SHA-1 and SHA-256, the changes and the command that
+made it, and the use page prints its credit under the caption). The camera
+plays the clip from its start and keeps its last frame to the end of the run.
+The Animals page (`/wildlife/`) loads the object-detection model the app
+names, fetched once from its host and handed to each new device as it was,
+with its movement line at the least a person can set; the run presses Start
+Monitoring, reads the plates on the live picture while the clip plays, takes
+its poster from the first frame whose words hold a Cat plate, then brings
+Recent visits into the crop and holds it for at least 2.5 seconds. It must
+name Cat and no other kind, on its plates and in its visit list
+(`animalKinds` in `scripts/home-run-inputs.mjs`); a plate holds the kind's
+name and no number. A plate takes no press, so while the poster's words are
+read the plates take part in the word reader's hit test. The wildlife page has no recorded run; it shows a still of the
 Wildlife page's camera picture while it watches the sample clip, from the
 Measure workflow's Wildlife probe (`wildlife-cat-2.png` of Measure run
 46401778852 on `5888e27`, cropped to the camera picture below its LIVE mark,
@@ -904,8 +920,8 @@ it shows; the run's `alertDescription` says in words what the still shows.
 The use pages show the still before the run plays and after its two passes,
 with `alertDescription` as its text; the home page shows the posters.
 
-The home page plays the square recordings at every width. Its two players
-stand side by side from 768 px, where a player is at most about 470 px wide,
+The home page plays the square recordings at every width. Its two frames
+stand side by side from 768 px, where a frame is at most about 470 px wide,
 and the wide recordings need a 560 px frame (Lost and Found) and a 672 px
 frame (Watching) for their smallest words to show at 14 px. A use page's
 run plays the wide recording from 1280 px, where its frame is about 730 px
@@ -929,38 +945,30 @@ moves up, before each paint, by the fewest pixels that keep the pet's row,
 picture gives up its top. A Lost and Found recording that cuts a word at the
 crop's edges when the camera's live picture comes fails.
 
-The home's hero shows both demos at once, each in its own player: Lost and
-Found, then Watching. Under 768 px the players stack, Lost and Found on top;
-from 768 px they stand side by side, Lost and Found on the left, under the
-words and the start key; from 1280 px they stand beside the words. Each player
-plays its own recording, muted and looping, once a quarter of it is in view
-and the page shows, and holds its frame otherwise. Its Play example or Pause
-key sits at the top left of its frame (44 px or more), above the recording and
-never over it. "Play example" is named with its words whole, then the
-example it plays ("Play example: Lost and Found", "Play example: Watching"),
-so a person who says the words on the key reaches it; "Pause" is named for
-the run ("Pause Watching"). Every corner
-of both recordings shows words in some frame (Lost and Found's "Watch for" and
-"Mute alerts" in its first two seconds, Watching's "Alerts" from its alert on,
-words at both feet), and the recorder keeps the word boxes of the held moment
-alone, so the key stands outside the recording's box
-(`.home-run__screen`, square) rather than over a spot that one poster leaves
-clear. Under reduced motion, Save-Data, 2g and slow-2g each player shows
+The home's hero shows the two runs, Lost and Found, then Watching
+(`src/components/home/HomeRuns.tsx`). Under 768 px one frame holds both: it
+plays Lost and Found, then Watching, once, and after the last rests on Lost and
+Found's picture with its key reading Play again. From 768 px each run has a
+frame of its own, which loops it: Lost and Found on the left, under the words
+and the start key, and from 1280 px beside the words. A frame plays once a
+quarter of it is in view and the page shows, and holds its picture otherwise.
+Under each frame stands one row of 44 px keys that never wraps: the frame's
+Play or Pause key, then on a phone a step key for each run (the run on screen
+pressed, with the green bar under its words; Previous run and Next run join
+the row while the step keys cannot all stand whole) or from 768 px the run's
+title. No key stands over the recording. The key is named for the run on
+screen ("Play Lost and Found", "Pause Watching", "Play again: Lost and
+Found"). Under reduced motion, Save-Data, 2g and slow-2g each frame shows
 its poster and plays only on its key. A recording that does not load keeps its
 picture and says so under its frame; its key loads it again.
 
-Under each frame the player's title stands on the left and its start call
-at the frame's right edge: "Lost and Found" with "Watch for your lost pet",
-"Watching" with "Start watching". Each stays on one line. When the row is too
-short for both, as for Lost and Found at 320, 360, 768, 1280 and 1440 px, the
-call stands on the line under its title, still at the right edge. Each of those
-lines is 44 px tall, and side by side the two players share their rows (a
-subgrid of the pair), so the titles stand level and the captions stand level.
-The caption follows; each poster and video is named by what its poster shows
-(`HOME_RUN_ALT` in `src/lib/home-runs.ts`), apart from the caption. The
-sentence "To get an alert when a person or one of 10 kinds of animal comes
-into view, set up People or Wildlife." with its two links sits once, under
-both players. Each call opens the dashboard, the app's hub, with its way:
+Each caption ends with its run's start call, in the ink at the bold weight
+with the look's green under it, whole on one line and a 44 px target:
+"Watch for your lost pet" after Lost and Found's, "Start watching" after
+Watching's. Side by side the two frames share their rows (a subgrid of the
+pair), so the key rows stand level and the captions stand level.
+Each poster and video is named by what its poster shows
+(`HOME_RUN_ALT` in `src/lib/home-runs.ts`), apart from the caption. Each call opens the dashboard, the app's hub, with its way:
 `/dashboard/?way=lost-found`, `/dashboard/?way=monitor`,
 `/dashboard/?way=security` and `/dashboard/?way=wildlife` (`startHref` in
 `src/lib/app-routes.ts`), in the served HTML and the same on every device.
@@ -988,31 +996,33 @@ or An elderly relative, what setup says with that answer (`UseSafety` in
 safe-sleep and cord guidance, for An elderly relative the line on asking
 another adult. Setup stays at `/setup/` and ends on the dashboard.
 
-The pull request's capture walks the players (`scripts/home-run-checks.mjs`):
-both play at once on a desktop screen and one player's key pauses that player
-alone; at 320, 360, 390, 430, 480, 768, 820, 1024, 1280, 1440 and 1920 px the
-players stack or stand side by side in the runs' order, each key is a 44 px
-key inside its frame and clear of the recording's square, each title and each
-call is one line (its words at most 1.6 times its line-height tall), each call
-stands on its title's row or on the line under it at the frame's right edge,
-side by side the titles and the captions stand level,
-nothing in the players is under 14 px and the page does not scroll sideways
-(every one of these is read at a width before that width fails, and the
-failure names each that did not hold);
-with the text at 200 per cent each call stands on its title's row or under it; the
+The pull request's capture walks the frames (`scripts/home-run-checks.mjs`):
+both frames play at once on a desktop screen and one frame's key pauses that
+frame alone; on a phone the one frame plays Lost and Found, then Watching, its
+step keys following the run on screen, then offers Play again, and a step key
+shows its run at once; at 320, 360, 390, 430, 480, 768, 820, 1024, 1280, 1440 and 1920 px
+one frame shows on a phone and two side by side from 768 px, each key row is one
+row of 44 px keys under its frame and clear of the recording's square, the
+arrows show only while the step keys cannot all stand whole, each call is
+whole on one line at the end of its caption, side by side the key rows and
+the captions stand level, nothing in the frames is under 14 px and the page
+does not scroll sideways (every one of these is read at a width before that
+width fails, and the failure names each that did not hold); with the text at
+200 per cent each key row stays one row and each call stays whole; the
 viewport and a hidden page hold playback; a press, Enter and a tap do what the
-key reads; each recording loops; reduced motion, Save-Data, 2g and slow-2g
-load no recording before Play; a failed recording or poster keeps the frame's
-size; Tab goes through each player's key and call in turn, then the People
-and Wildlife links. The home walk (`scripts/home-checks.mjs`) checks at 390 and 1280 px in
-both looks that both players show with their titles and keys, that no key
-covers its recording and that each plays its own recording in view (`home-both-demos-<width>-<look>.png` and
+key reads; each frame from 768 px loops its recording; reduced motion,
+Save-Data, 2g and slow-2g load no recording before Play; a failed recording or
+poster keeps the frame's size; Tab at 320 px goes through the phone's frame
+in the row's order, its key, the step keys, Next run while the arrows show,
+then the call, and then leaves the runs. The home walk (`scripts/home-checks.mjs`) checks at 390 and 1280 px in
+both looks that the frames show with their titles or step keys and keys, that
+no key stands in its frame and that each run plays its own recording in view,
+on a phone at its step key (`home-both-demos-<width>-<look>.png` and
 `home-both-demos-player-<width>-<look>.png`), and reads the calls at 320, 360,
-390, 430, 480, 768 and 1280 px in both looks: each call 44 px tall in the ink
-at the bold weight with a 2 px underline in the look's green, on its title's
-row or the line under it, under its frame, the People and Wildlife sentence under both players in
-the caption's tone with a 44 px target on each link, and no sideways scroll. It presses each
-link on a fresh device and on a device whose setup is done: each opens the
+390, 430, 480, 768 and 1280 px in both looks: each call a 44 px target in the
+ink at the bold weight with a 2 px underline in the look's green, whole on one
+line at the end of its caption under its frame's key row, and no sideways
+scroll. It presses each link on a fresh device and on a device whose setup is done: each opens the
 dashboard, the query leaves the address, the start line names the call's way
 and the key reads Start watching. The app walk (`scripts/app-checks.mjs`)
 presses each call on a fresh device with its own camera: the key asks for the
@@ -1021,8 +1031,8 @@ the dashboard after "Watch for your lost pet" and "Start watching" as
 `call-dashboard-<way>-<width>-<look>.png` at 390 and 1280 px in both looks,
 and opens the nap's call (`/dashboard/?way=monitor&use=baby`) on a fresh device,
 checks setup's notice for A baby under the statement with its two links, and
-saves it as `call-dashboard-nap-<width>-<look>.png`. With scripts off the titles, captions, posters, links and the sentence
-show as served. It saves the players with their calls as
+saves it as `call-dashboard-nap-<width>-<look>.png`. With scripts off the phone's frame shows the first
+run's poster, caption and call, and its step keys, as served. It saves the frames with their calls as
 `home-calls-<width>-<look>.png` at 390 and 1280 px.
 
 The Pictures job checks every recorded word on the exported home poster.
@@ -1064,7 +1074,7 @@ and range requests to the network.
 ##### Recording the demos again
 
 A change to the app does not need new demos. When what a demo shows should
-change, record both again on the branch that holds the change, then import
+change, record them again on the branch that holds the change, then import
 the run's manifest and all its files together in one commit:
 
 ```bash
