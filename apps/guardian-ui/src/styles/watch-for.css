@@ -141,6 +141,11 @@ html.light .watch-switch__track {
   min-width: 2.75rem;
 }
 
+.watch .watch-kind-actions .key {
+  flex-shrink: 0;
+  white-space: nowrap;
+}
+
 .watch-visit {
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(0, 2fr);

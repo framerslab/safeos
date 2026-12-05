@@ -382,10 +382,12 @@ export function AlertPanel({ alerts: propAlerts, onAcknowledge, showMute = true,
         </p>
       )}
       {notificationsDenied && (
-        <p className="watch-list__problem">
-          {globalMute ? 'Notifications are off in this browser.' : 'Notifications are off in this browser. The alert sounds on this device.'}{' '}
+        <div className="watch-list__notice">
+          <p className="watch-list__problem">
+            {globalMute ? 'Notifications are off in this browser.' : 'Notifications are off in this browser. The alert sounds on this device.'}
+          </p>
           <Link href="/settings/notifications/" className="link-row">Notification settings</Link>
-        </p>
+        </div>
       )}
 
       {/* Content */}

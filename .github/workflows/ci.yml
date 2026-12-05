@@ -380,6 +380,7 @@ jobs:
 
       - name: Walk and capture the shared watch
         id: shared-watch
+        shell: bash
         env:
           PLAYWRIGHT_BASE_URL: http://127.0.0.1:4173
         run: |
@@ -391,14 +392,17 @@ jobs:
             sleep 1
           done
           npx playwright test e2e/watch-for.spec.ts --grep 'one camera for the watch checks' \
-            --project=chromium --retries=0 --output="$RUNNER_TEMP/shared-watch-results"
+            --project=chromium --retries=0 --output="$RUNNER_TEMP/shared-watch-results" \
+            --reporter=list | tee "$RUNNER_TEMP/shared-watch-report.txt"
 
       - name: Upload the shared watch pictures
         if: ${{ success() || steps.shared-watch.conclusion == 'failure' }}
         uses: actions/upload-artifact@v4
         with:
           name: shared-watch-pictures
-          path: ${{ runner.temp }}/shared-watch-results/**/one-watch-*.png
+          path: |
+            ${{ runner.temp }}/shared-watch-results/**/one-watch-*.png
+            ${{ runner.temp }}/shared-watch-report.txt
           if-no-files-found: warn
           retention-days: 14
 

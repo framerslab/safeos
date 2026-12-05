@@ -848,10 +848,15 @@ for (const look of ['light', 'dark'] as const) {
   for (const width of [390, 1280]) {
     test(`one camera for the watch checks, ${width} px, ${look}`, async ({ page, context }, testInfo) => {
       test.setTimeout(120_000);
-      await page.setViewportSize({ width, height: width === 390 ? 844 : 900 });
+      const height = width === 390 ? 844 : 900;
+      await page.setViewportSize({ width, height });
       await page.emulateMedia({ colorScheme: look, reducedMotion: 'reduce' });
       await setUpDevice(context);
       await openWatchWithPets(page, [MISO]);
+      const capture = async (state: string) => {
+        await page.evaluate(() => window.scrollTo({ top: 0, behavior: 'instant' }));
+        await page.screenshot({ path: testInfo.outputPath(`one-watch-${state}-${width}-${look}.png`), fullPage: true });
+      };
 
       const mute = page.getByRole('button', { name: 'Mute alerts', exact: true });
       const motion = page.getByRole('switch', { name: 'Motion and sound', exact: true });
@@ -867,20 +872,20 @@ for (const look of ['light', 'dark'] as const) {
       await expect(animals).toBeFocused();
       await page.keyboard.press('Tab');
       await expect(lost).toBeFocused();
-      await page.screenshot({ path: testInfo.outputPath(`one-watch-before-${width}-${look}.png`), fullPage: true });
+      await capture('before');
 
       await animals.click();
       await expect(motion).not.toBeChecked();
       await expect(page.getByRole('button', { name: 'Download the model, 18.6 MB' })).toBeVisible();
       await expect(page.getByRole('button', { name: 'Not now', exact: true })).toBeVisible();
-      await page.screenshot({ path: testInfo.outputPath(`one-watch-model-${width}-${look}.png`), fullPage: true });
+      await capture('model');
 
       const changeKinds = page.getByRole('button', { name: 'Change', exact: true });
       await changeKinds.press('Space');
       const kinds = page.getByRole('group', { name: 'Kinds that sound an alert' });
       await expect(kinds.getByRole('button', { name: 'All on', exact: true })).toBeFocused();
       await expect(kinds.getByRole('switch')).toHaveCount(11);
-      await page.screenshot({ path: testInfo.outputPath(`one-watch-kinds-${width}-${look}.png`), fullPage: true });
+      await capture('kinds');
       await page.getByRole('button', { name: 'Close', exact: true }).press('Space');
       await expect(changeKinds).toBeFocused();
 
@@ -895,17 +900,17 @@ for (const look of ['light', 'dark'] as const) {
       await expect(stop).toBeVisible();
       await expect(camera).toBeVisible();
       for (const checkWidth of [320, width]) {
-        await page.setViewportSize({ width: checkWidth, height: 900 });
+        await page.setViewportSize({ width: checkWidth, height });
         const stopBox = await stop.boundingBox();
         const cameraBox = await camera.boundingBox();
         expect(stopBox).not.toBeNull();
         expect(cameraBox).not.toBeNull();
         if (!stopBox || !cameraBox) throw new Error('Camera controls are missing');
-        expect(Math.abs(stopBox.y + stopBox.height / 2 - cameraBox.y - cameraBox.height / 2)).toBeLessThan(24);
+        expect(stopBox.y, `Stop watching and Camera share a row at ${checkWidth} px`).toBe(cameraBox.y);
       }
       await mute.click();
       await expect(page.getByText('Alerts are muted. New alerts show here without a sound.', { exact: true })).toBeVisible();
-      await page.screenshot({ path: testInfo.outputPath(`one-watch-motion-animals-${width}-${look}.png`), fullPage: true });
+      await capture('motion-animals');
 
       const cameraStream = await page.locator('video').evaluateHandle((video) => (video as HTMLVideoElement).srcObject);
       await lost.click();
@@ -915,7 +920,7 @@ for (const look of ['light', 'dark'] as const) {
       await expect(stop).toBeVisible();
       expect(await page.locator('video').evaluate((video, original) => (video as HTMLVideoElement).srcObject === original, cameraStream)).toBe(true);
       await cameraStream.dispose();
-      await page.screenshot({ path: testInfo.outputPath(`one-watch-lost-found-${width}-${look}.png`), fullPage: true });
+      await capture('lost-found');
       await stop.click();
     });
   }

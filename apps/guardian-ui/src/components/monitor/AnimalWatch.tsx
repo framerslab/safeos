@@ -249,7 +249,7 @@ export function AnimalWatchOptions({ model, failed, onRetry, onDecline }: {
 
       {expanded && (
         <div id={id} role="group" aria-labelledby={`${id}-heading`}>
-          <div className="watch-action-row">
+          <div className="watch-action-row watch-kind-actions">
             <h3 id={`${id}-heading`}>Kinds that sound an alert</h3>
             <button ref={firstKindAction} type="button" className="key key--outline" onClick={() => update({ soundingKinds: KINDS })}>All on</button>
             <button type="button" className="key key--outline" onClick={() => update({ soundingKinds: [] })}>All off</button>
