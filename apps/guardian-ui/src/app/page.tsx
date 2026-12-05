@@ -20,6 +20,7 @@ import { HomeUses, HomeHow, HomeFree, HomeClosing } from '@/components/home/Home
 import { Brand, HomeLockup } from '@/components/home/Brand';
 import { HOME_DESCRIPTION, HOME_HEADLINE, HOME_JOBS, HOME_LEAD, HOME_TITLE, SITE_NAME, pageMetadata, socialImage } from '@/lib/page-metadata';
 import { COCO_ANIMAL_CLASSES } from '@/lib/animal-kinds';
+import { listOf } from '@/lib/list-words';
 import { MAX_PET_PHOTOS, MIN_PET_PHOTOS } from '@/lib/pet-photo-limits';
 import { STILLNESS_ALERT_MAX_MINUTES, STILLNESS_ALERT_MIN_MINUTES } from '@/lib/stillness-bounds';
 import { ORGANIZATION_SAME_AS } from '@/lib/frame-profiles';
@@ -42,7 +43,7 @@ const RECORD = recording as unknown as HomeRunManifest;
 
 // A no-break space before the H1's last word, so "pet" never stands on a line of its own.
 const HEADLINE = HOME_HEADLINE.replace(/ (\S+)$/, '\u00a0$1');
-const ANIMALS = new Intl.ListFormat('en-GB', { type: 'conjunction' }).format(COCO_ANIMAL_CLASSES);
+const ANIMALS = listOf(COCO_ANIMAL_CLASSES);
 
 // The line for a page whose script did not start. This script running proves
 // scripts are on, so it hides the line at once; if the app has not marked

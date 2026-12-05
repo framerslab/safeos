@@ -16,6 +16,7 @@ import { animalAtTime, timeWords } from '@/lib/alert-pictures/words';
 import { showBrowserNotification } from '@/lib/browser-notification';
 import { useState, useEffect, useCallback, useRef, type MouseEvent } from 'react';
 import { sortIntoVisits, takeExpired, visitLength, type OpenVisits } from '@/lib/animal-visits';
+import { listOf } from '@/lib/list-words';
 import Link from 'next/link';
 import { DashboardBackLink } from '@/components/app/DashboardBackLink';
 import { ModelDownloadProgress } from '@/components/ModelDownloadProgress';
@@ -171,7 +172,7 @@ function AlertToggle({ label, description, enabled, onChange, icon, color }: Ale
 
 /** A list of kinds in words, as a sentence would say it: "Cat and bird". */
 function listWords(names: string[]): string {
-  const words = new Intl.ListFormat('en-GB', { type: 'conjunction' }).format(names.map((name) => name.toLowerCase()));
+  const words = listOf(names.map((name) => name.toLowerCase()));
   return words.charAt(0).toUpperCase() + words.slice(1);
 }
 
@@ -447,7 +448,8 @@ export default function WildlifePage() {
 
   const recentDetections = detectionHistory.slice(0, 5);
 
-  // The settings sheet closes on Escape, a press outside it or its close key, and gives the focus
+  // The settings sheet closes on Escape, a press that starts outside it (a press that starts inside
+  // and ends outside, as when selecting text, leaves it open) or its close key, and gives the focus
   // back to the key that opened it. While it is open, Tab and Shift+Tab stay inside it.
   const settingsKey = useRef<HTMLButtonElement | null>(null);
   const settingsClose = useRef<HTMLButtonElement | null>(null);
@@ -733,7 +735,7 @@ export default function WildlifePage() {
         <div
           className="fixed inset-0 z-[110] bg-black/50"
           data-testid="animals-settings-backdrop"
-          onClick={closeSettings}
+          onMouseDown={closeSettings}
         >
           <div
             ref={settingsSheet}
@@ -742,7 +744,7 @@ export default function WildlifePage() {
             aria-modal="true"
             aria-labelledby="animals-settings-title"
             className="absolute right-0 top-0 h-full w-full max-w-md bg-slate-900 border-l border-slate-700 overflow-y-auto"
-            onClick={(e) => e.stopPropagation()}
+            onMouseDown={(e) => e.stopPropagation()}
           >
             <div className="p-4 border-b border-slate-700 flex items-center justify-between">
               <h2 id="animals-settings-title" className="type-entry text-white">Animals settings</h2>

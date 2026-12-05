@@ -379,13 +379,17 @@ describe('every control a keyboard reaches, and the settings sheet', () => {
     expect(document.activeElement).toBe(settingsKey());
   });
 
-  it('closes on a press outside it, and stays open on a press inside it', async () => {
+  it('closes on a press that starts outside it, and stays open on a press that starts inside it', async () => {
     render(<WildlifePage />);
     await act(async () => {});
     fireEvent.click(settingsKey());
-    fireEvent.click(screen.getByRole('heading', { name: 'Animals settings' }));
+    fireEvent.mouseDown(screen.getByRole('heading', { name: 'Animals settings' }));
     expect(sheet()).not.toBeNull();
+    // A press that starts inside and ends over the backdrop (text being selected) fires its click
+    // on the backdrop: the sheet stays open.
     fireEvent.click(screen.getByTestId('animals-settings-backdrop'));
+    expect(sheet()).not.toBeNull();
+    fireEvent.mouseDown(screen.getByTestId('animals-settings-backdrop'));
     expect(sheet()).toBeNull();
     expect(document.activeElement).toBe(settingsKey());
   });

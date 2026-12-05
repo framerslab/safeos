@@ -4,13 +4,14 @@ import { WayGlyph } from '@/components/icons/WayGlyph';
 import { IconBell, IconCamera, IconDatabase, IconDownload, IconMail, IconMic, IconServer } from '@/components/icons';
 import { Num } from '@/components/visitor/Num';
 import { COCO_ANIMAL_CLASSES } from '@/lib/animal-kinds';
+import { listOf } from '@/lib/list-words';
 import { MAX_PET_PHOTOS, MIN_PET_PHOTOS } from '@/lib/pet-photo-limits';
 import { STILLNESS_ALERT_MAX_MINUTES, STILLNESS_ALERT_MIN_MINUTES } from '@/lib/stillness-bounds';
 import { MODEL_SIZE_MB } from '@/lib/detection-model-facts';
 import { Brand, HomeBirdGlyph } from './Brand';
 
 const modelSize = <><Num>{MODEL_SIZE_MB}</Num>{' '}MB</>;
-const animals = new Intl.ListFormat('en-GB', { type: 'conjunction' }).format(COCO_ANIMAL_CLASSES);
+const animals = listOf(COCO_ANIMAL_CLASSES);
 
 interface DetectionCard {
   id: string;
