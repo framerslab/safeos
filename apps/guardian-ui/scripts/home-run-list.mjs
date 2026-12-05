@@ -810,9 +810,17 @@ async function lostFound({ page, crop, view, whole, nextFrameAfter, captureFrame
   // 0–2 seconds: Watch for, Lost and Found chosen, with Toffee's one saved photo.
   // The wide crop cannot hold the heading with the whole Start watching key under the pet's row,
   // so it keeps the choice, Lost and Found, and the photo, with the heading above the crop.
-  await settleEdges(page, crop, view.size === 'wide'
-    ? ['.watch-for__options', '.watch-pet .watch-pet__photo']
-    : ['.watch-for__heading', '.watch-pet .watch-pet__photo']);
+  // The square crop keeps the heading where its foot finds a clean line; with the page at its
+  // top and the comparison switch under the pet's row, its foot can fall in the camera's frame
+  // with no such line, and then it keeps the choice and the photo too.
+  const choice = ['.watch-for__options', '.watch-pet .watch-pet__photo'];
+  if (view.size === 'wide') await settleEdges(page, crop, choice);
+  else {
+    const heading = ['.watch-for__heading', '.watch-pet .watch-pet__photo'];
+    const withHeading = await page.evaluate(settlePage, { crop, keep: heading, whole: true });
+    // Settled with the heading, the page holds where the search left it.
+    await settleEdges(page, crop, withHeading.to === null ? choice : heading);
+  }
   await whole('Watch for with Toffee’s saved photo');
   const start = await browserTime(page);
   const end = start + view.seconds;
