@@ -927,6 +927,17 @@ for (const look of ['light', 'dark'] as const) {
       await expect(changePet(page)).toBeVisible();
       await expect(page.getByText('Comparing with Miso’s photos', { exact: true })).toBeVisible();
       await expect(visit).toBeVisible();
+      if (width === 1280) {
+        const frame = await page.locator('.watch-frame').boundingBox();
+        const checks = await page.locator('.watch-for__configuration').boundingBox();
+        const petName = await page.locator('.watch-pet__name').boundingBox();
+        expect(frame).not.toBeNull();
+        expect(checks).not.toBeNull();
+        expect(petName).not.toBeNull();
+        if (!frame || !checks || !petName) throw new Error('The camera, checks or pet name are missing');
+        expect(Math.abs(frame.y - checks.y)).toBeLessThanOrEqual(24);
+        expect(petName.height).toBeLessThan(32);
+      }
       await expect(stop).toBeVisible();
       expect(await page.locator('video').evaluate((video, original) => (video as HTMLVideoElement).srcObject === original, cameraStream)).toBe(true);
       await cameraStream.dispose();

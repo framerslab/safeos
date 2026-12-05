@@ -1035,7 +1035,7 @@ async function captureLostAndFoundWatch(browser, baseUrl, outDir) {
             await page.reload({ waitUntil: 'networkidle', timeout: 60_000 });
           }
           if (process.env.PICTURE_VERSION === 'after') {
-            const lostAndFound = page.getByRole('radiogroup', { name: 'Watch for' }).getByRole('radio', { name: 'Lost and Found' });
+            const lostAndFound = page.getByRole('group', { name: 'Watch for' }).getByRole('switch', { name: 'Lost and Found', exact: true });
             await lostAndFound.waitFor({ state: 'attached', timeout: 20_000 });
             if (!(await lostAndFound.isChecked())) throw new Error('Lost and Found is not checked');
             const shown = pets === 'pet' ? page.getByText('3 photos', { exact: true }) : page.getByText('No pet saved', { exact: true });
@@ -1396,7 +1396,7 @@ async function checkModeLinks(browser, baseUrl, outDir) {
     { name: 'Motion and sound', path: '/monitor' },
     { name: 'Lost and Found', path: '/lost-found' },
     { name: 'People', path: '/security' },
-    { name: 'Animals', path: '/wildlife' },
+    { name: 'Animals', path: '/monitor', search: '?way=animals' },
   ];
   const problems = [];
   const bare = (href) => (href || '').replace(/\/$/, '');
@@ -1416,9 +1416,14 @@ async function checkModeLinks(browser, baseUrl, outDir) {
             continue;
           }
           await Promise.all([
-            page.waitForURL((url) => bare(url.pathname) === way.path, { timeout: 15_000 }),
+            page.waitForURL((url) => bare(url.pathname) === way.path && (!way.search || url.search === way.search), { timeout: 15_000 }),
             row.click(),
           ]);
+          if (way.search === '?way=animals') {
+            const animals = page.getByRole('switch', { name: 'Animals', exact: true });
+            await animals.waitFor();
+            if (!(await animals.isChecked())) throw new Error('Animals is off');
+          }
           await page.getByRole('heading', { level: 1, name: way.name, exact: true }).waitFor({ timeout: 20_000 });
           console.log(`checked the ${way.name} row at ${size.width} px: it opens ${new URL(page.url()).pathname}`);
         } catch (err) {

@@ -341,7 +341,7 @@ html.light .watch-switch__track {
   margin-top: 12px;
 }
 
-/* A tablet: the pet at the left half, its limits line at the right half. */
+/* A tablet can place the pet's name and comparison details side by side. */
 @media (min-width: 768px) {
   .watch-pet--row {
     display: grid;
@@ -357,6 +357,12 @@ html.light .watch-switch__track {
   .watch-pet--row > .watch-pet__key {
     margin-top: 0;
     justify-self: start;
+  }
+}
+
+@media (min-width: 64em) {
+  .watch-for__configuration .watch-pet--row {
+    display: block;
   }
 }
 

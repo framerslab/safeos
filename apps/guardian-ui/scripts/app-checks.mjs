@@ -1686,7 +1686,7 @@ export async function checkApp(browser, baseUrl, outDir) {
       ['/monitor/', 'Motion and sound | SafeOS'],
       ['/lost-found/', 'Lost and Found | SafeOS'],
       ['/security/', 'People | SafeOS'],
-      ['/wildlife/', 'Animals | SafeOS'],
+      ['/wildlife/', 'Motion and sound | SafeOS'],
       ['/history/', 'History | SafeOS'],
       ['/settings/', 'Settings | SafeOS'],
       ['/settings/detection/', 'Settings | SafeOS'],
@@ -1698,6 +1698,7 @@ export async function checkApp(browser, baseUrl, outDir) {
     });
     for (const [route, title] of titles) {
       await visit(page, route);
+      if (route === '/wildlife/') await page.waitForURL('**/monitor/?way=animals');
       const seen = await page.evaluate(head);
       check(seen.title === title, `${route} is titled "${seen.title}", not "${title}"`);
       check(/\bnoindex\b/.test(seen.robots), `${route} carries ${seen.robots ? `the robots tag "${seen.robots}"` : 'no robots tag'}, not one that holds noindex`);
@@ -2312,10 +2313,12 @@ export async function checkApp(browser, baseUrl, outDir) {
       await open({ name: 'way pages, their names', width, look }, async (page, context, check) => {
         for (const [route, name] of WAY_NAMES) {
           await visit(page, route);
+          if (name === 'Animals') await page.waitForURL('**/monitor/?way=animals');
           const heading = await firstHeading(page);
           check(heading === name, `${route} is headed "${heading}", not "${name}"`);
           const title = await page.title();
-          check(title === `${name} | SafeOS`, `${route} is titled "${title}", not "${name} | SafeOS"`);
+          const expectedTitle = `${name === 'Animals' ? 'Motion and sound' : name} | SafeOS`;
+          check(title === expectedTitle, `${route} is titled "${title}", not "${expectedTitle}"`);
         }
       });
     }
@@ -3109,7 +3112,7 @@ export async function checkApp(browser, baseUrl, outDir) {
     failed: 'The camera did not start. Press Start watching to try again.',
   };
   const WAY_ROWS = ['Motion and sound', 'Lost and Found', 'People', 'Animals'];
-  const WAY_PATHS = ['/monitor', '/lost-found', '/security', '/wildlife'];
+  const WAY_PATHS = ['/monitor', '/lost-found', '/security', '/monitor'];
   const WAY_IDS = ['monitor', 'lost-found', 'security', 'wildlife'];
   const isGrotesk = (family) => /Space_Grotesk|Space Grotesk/i.test(face(family));
 
@@ -3448,9 +3451,8 @@ export async function checkApp(browser, baseUrl, outDir) {
     }
   }
 
-  // While watching on a phone the picture, the meters and Stop watching come
-  // first, then the alert list: its heading and the newest entry's first line
-  // stand in a 390 by 844 px screen, above the phone bar.
+  // The watch and its alerts share one phone scroller. Scroll to the list
+  // and verify the heading and the first entry clear the phone navigation.
   const newestReading = (page) => page.evaluate(() => {
     const bar = document.querySelector('nav.phone-bar');
     const foot = bar ? bar.getBoundingClientRect().top : window.innerHeight;
@@ -3490,7 +3492,10 @@ export async function checkApp(browser, baseUrl, outDir) {
       const came = await page.locator('.watch-list__new').first().waitFor({ timeout: 20_000 }).then(() => true, () => false);
       check(came, 'no alert came while watching the changing picture');
       if (!came) return;
-      await page.evaluate(async () => { await document.fonts.ready; window.scrollTo(0, 0); });
+      await page.getByRole('heading', { name: 'Alerts', exact: true }).evaluate(async (heading) => {
+        await document.fonts.ready;
+        heading.scrollIntoView({ block: 'center', behavior: 'instant' });
+      });
       await page.waitForTimeout(300);
       const read = await newestReading(page);
       check(read, '/monitor/ has no Stop watching, no heading "Alerts" or no list while watching');
@@ -3731,7 +3736,7 @@ export async function checkApp(browser, baseUrl, outDir) {
             heading,
             options: box('.watch-for__checks'),
             stop,
-            camera: box('.watch-camera'),
+            camera: box('.watch-camera select'),
             frame: box('.watch-grid__frame'),
             side: box('.watch-grid__side'),
             grid: box('.watch-grid'),
@@ -4875,6 +4880,12 @@ export async function checkApp(browser, baseUrl, outDir) {
       await openDash(page);
       await pressTo(page, page.locator('section.ways a.way__link').nth(index), WAY_PATHS[index]);
       check(pathOf(page) === WAY_PATHS[index], `the ${name} row opened ${pathOf(page)}, not ${WAY_PATHS[index]}`);
+      if (name === 'Animals') {
+        await page.waitForURL('**/monitor/?way=animals');
+        const animals = page.getByRole('switch', { name: 'Animals', exact: true });
+        await animals.waitFor();
+        check(await animals.isChecked(), 'the Animals row opens the watch with Animals off');
+      }
       const heading = await firstHeading(page).catch(() => 'no heading');
       check(heading === name, `the ${name} row opened a page headed "${heading}"`);
     }
