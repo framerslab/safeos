@@ -1154,7 +1154,9 @@ export const recipes = [
     state: 'visits',
     clip: 'home/feeding-station-clip.mp4',
     model: true,
-    seconds: 14,
+    // The clip's ten seconds, then the visits: on a busy runner the page answers the recorder
+    // seconds late while the model checks each frame, so the hold is given room past its three seconds.
+    seconds: 18,
     anchor: ANIMALS_CAMERA,
     description: 'Cats at a food bowl: the Animals check says cat for each and keeps one entry a visit.',
     longDescription: [
