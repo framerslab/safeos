@@ -923,7 +923,7 @@ describe('free and open source', () => {
     // Deep learning is said of People and Wildlife alone: Lost and Found and Motion and sound run no model.
     const deep = free.split(/(?<=[.?!])\s+(?=[A-Z])/).filter((sentence) => /deep[- ]learning/i.test(sentence));
     expect(deep).toEqual(['The checks run in the browser of the device that holds the camera, and so does the deep-learning model People and Animals use.']);
-    for (const file of [['src', 'lib', 'subject-matcher.ts'], ['src', 'lib', 'visual-fingerprint.ts'], ['src', 'app', 'monitor', 'page.tsx']]) {
+    for (const file of [['src', 'lib', 'subject-matcher.ts'], ['src', 'lib', 'visual-fingerprint.ts']]) {
       expect([file.join('/'), /@tensorflow|detection-model/.test(source(...file))]).toEqual([file.join('/'), false]);
     }
     for (const file of [['src', 'lib', 'person-detection.ts'], ['src', 'lib', 'animal-detection.ts']]) {

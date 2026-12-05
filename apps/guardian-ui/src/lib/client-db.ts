@@ -179,6 +179,7 @@ interface SafeOSDB extends DBSchema {
       name: string;
       type: 'pet' | 'person' | 'other';
       petKind?: 'dog' | 'cat' | 'other';
+      compareByKind?: boolean;
       description: string;
       fingerprint: any;
       referenceImages: string[];
