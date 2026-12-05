@@ -15,12 +15,10 @@
 // a grey frame three times (clips.json, "crossing"), since the watch compares
 // only the parts of the picture that moved.
 //
-// Each clip is watched once for each set of photos, each watch on a browser
-// and device of its own, as scripts/lost-found-probe.mjs does: set B is
-// photo 1 alone, the photo the home page's Lost and Found run enrols; set A is
-// the three photos. For each watch it enrols "Toffee" through /lost-found/,
-// starts the watch, waits 85 s and 3 s more for a last save, then reads what
-// the watch kept from the browser's database (scripts/lost-found-walk.mjs).
+// Each clip is watched for 85 s with photo 1 alone (set B) and the three
+// photos (set A), on a new device each time. COMPARE_BY_KIND=1 turns on
+// Compare only cats and waits for the model and photos before starting.
+// LOOKALIKE_CLIP can restrict a comparison to one fixture.
 // It reads the camera's phase every 2 s and once at the end, and listens for
 // the app's warning that an alert could not be saved: a watch whose camera
 // was not live at a read, or that lost an alert's save, is not measured
@@ -52,6 +50,9 @@ const APP_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..'
 const PUBLIC = path.join(APP_ROOT, 'public');
 const FIXTURES = path.join(APP_ROOT, 'e2e', 'fixtures', 'lookalikes');
 const NAME = 'Toffee';
+const compareByKind = process.env.COMPARE_BY_KIND === '1';
+// The kitten's kind, as setup asks it.
+const KIND = 'cat';
 const WATCH_MS = 85_000;
 // How often the camera's phase is read during a watch.
 const READ_EVERY_MS = 2_000;
@@ -66,6 +67,10 @@ const tenths = (value) => Math.round(value * 10) / 10;
 const oneLine = (message) => String(message ?? 'no reason given').split('\n')[0].replace(/\|/g, '/').slice(0, 200);
 
 const record = JSON.parse(await readFile(path.join(FIXTURES, 'clips.json'), 'utf8'));
+const clips = process.env.LOOKALIKE_CLIP
+  ? record.clips.filter((clip) => clip.id === process.env.LOOKALIKE_CLIP)
+  : record.clips;
+if (!clips.length) throw new Error(`No clip called ${process.env.LOOKALIKE_CLIP}`);
 const photos = JSON.parse(await readFile(path.join(PUBLIC, 'home', 'lost-found', 'photos.json'), 'utf8')).photos;
 const SETS = [
   { set: 'B', photos: 'photo 1 alone, taken on another day than the clip', files: photos.slice(0, 1) },
@@ -129,15 +134,15 @@ async function watchClip(clip, camera, entry) {
         `--use-file-for-fake-audio-capture=${camera.audio}`,
       ],
     });
-    const context = await seededContext(browser, { viewport: { width: 1280, height: 1000 }, deviceScaleFactor: 1, colorScheme: 'dark' });
+    const context = await seededContext(browser, { viewport: { width: 1280, height: 1000 }, deviceScaleFactor: 1, colorScheme: 'dark', agreeToModel: compareByKind });
     const page = await context.newPage();
     const warnings = [];
     page.on('console', (message) => {
       if (message.type() === 'warning' || message.type() === 'error') warnings.push(message.text());
     });
-    await enrol(page, baseUrl, { name: NAME, photos: entry.files.map((photo) => path.join(PUBLIC, photo.file)) });
+    await enrol(page, baseUrl, { name: NAME, photos: entry.files.map((photo) => path.join(PUBLIC, photo.file)), kind: KIND });
 
-    const liveAt = await startWatch(page);
+    const liveAt = await startWatch(page, { compareByKind });
     const settings = await page.evaluate(() => JSON.parse(localStorage.getItem('safeos-lost-found') || '{}').state?.settings ?? null);
     if (!settings) throw new Error('the device holds no Lost and Found settings');
     alertLine = settings.minConfidenceForAlert;
@@ -174,7 +179,7 @@ await mkdir(workDir, { recursive: true });
 
 // Every clip and set runs, so a watch that fails still leaves the others' numbers.
 const watches = [];
-for (const clip of record.clips) {
+for (const clip of clips) {
   const files = { video: path.join(workDir, `${clip.id}.y4m`), audio: path.join(workDir, `${clip.id}.wav`) };
   try {
     // watchClip never throws: a failure here is the camera's files not being made.
@@ -193,13 +198,14 @@ watches.sort((a, b) => SETS.findIndex((entry) => entry.set === a.set) - SETS.fin
 const report = buildReport({
   commit: process.env.CAPTURE_COMMIT ?? null,
   run: process.env.CAPTURE_RUN ?? null,
-  clips: record.clips,
+  clips,
   sets: SETS.map(({ set, photos: words, files }) => ({ set, photos: words, files: files.map((photo) => photo.file) })),
   watches,
 });
 report.watchSeconds = WATCH_MS / 1000;
+report.compareByKind = compareByKind;
 await writeFile(path.join(outDir, 'lost-found-lookalikes.json'), `${JSON.stringify(report, null, 2)}\n`);
-await writeFile(path.join(outDir, 'lost-found-lookalikes.md'), summaryMarkdown(report));
+await writeFile(path.join(outDir, 'lost-found-lookalikes.md'), `Compare only cats: ${compareByKind ? 'on' : 'off'}.\n\n${summaryMarkdown(report)}`);
 console.log('saved lost-found-lookalikes.json and lost-found-lookalikes.md');
 
 const missing = unmeasured(report);

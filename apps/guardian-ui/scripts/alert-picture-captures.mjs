@@ -479,6 +479,7 @@ async function sightingState(browser, size, look) {
       await page.goto(address('/lost-found/'), { waitUntil: 'networkidle', timeout: 60_000 });
       await page.getByText('Add New Subject to Watch').click();
       await page.getByText('What are you looking for?').waitFor({ timeout: 30_000 });
+      await page.locator('[data-pet-kind] label').filter({ hasText: /^Another animal$/ }).click();
       await page.getByRole('button', { name: 'Continue', exact: true }).click();
       await page.getByPlaceholder('e.g., Max, Luna, Dad').fill('Stripes');
       await page.locator('input[type="file"]').setInputFiles({ name: 'stripes.png', mimeType: 'image/png', buffer: await stripedPhoto(page) });

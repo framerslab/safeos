@@ -13,6 +13,7 @@ import { mergeFrameSettings } from './merge-frame-settings';
 import { EARLIER_SPOKEN_DEFAULT, SPOKEN_DEFAULT } from '../lib/lost-found-words';
 import type { VisualFingerprint } from '../lib/visual-fingerprint';
 import type { MatchResult, MatcherSettings } from '../lib/subject-matcher';
+import type { PetKind } from '../lib/lost-found-frame-guide';
 import { DEFAULT_MATCHER_SETTINGS } from '../lib/subject-matcher';
 
 // =============================================================================
@@ -25,6 +26,12 @@ export interface SubjectProfile {
   id: string;
   name: string;
   type: SubjectType;
+  /**
+   * A pet's kind as setup asked it: a dog or a cat is compared by the
+   * object-detection model's own boxes of that kind; another animal, and a
+   * pet saved before setup asked, by the scan over the whole picture.
+   */
+  petKind?: PetKind;
   description: string;
   fingerprint: VisualFingerprint;
   referenceImages: string[];      // Base64 thumbnails
@@ -468,12 +475,14 @@ export function createSubjectProfile(
   type: SubjectType,
   description: string,
   fingerprint: VisualFingerprint,
-  referenceImages: string[]
+  referenceImages: string[],
+  petKind?: PetKind
 ): SubjectProfile {
   return {
     id: `subject-${Date.now()}-${Math.random().toString(36).slice(2, 9)}`,
     name,
     type,
+    ...(type === 'pet' && petKind ? { petKind } : {}),
     description,
     fingerprint,
     referenceImages,

@@ -144,6 +144,8 @@ const PUBLIC_FILES = [
   component('SecurityPanel.tsx'), // Security
   component('IntrusionGallery.tsx'), // Security
   component('LostFoundSetup.tsx'), // Lost & Found
+  component('monitor', 'LostFoundComparison.tsx'),
+  component('monitor', 'WatchFor.tsx'),
   component('SubjectPreview.tsx'), // Lost & Found
   component('MatchGallery.tsx'), // Lost & Found matches
   component('CameraPicker.tsx'), // Motion and sound
@@ -505,6 +507,8 @@ const UNBACKED_CLAIMS: Phrase[] = [
 const LOST_FOUND_SCREENS = [
   component('setup', 'UseChoice.tsx'),
   component('LostFoundSetup.tsx'),
+  component('monitor', 'LostFoundComparison.tsx'),
+  component('monitor', 'WatchFor.tsx'),
   component('SubjectPreview.tsx'),
   component('MatchGallery.tsx'),
   component('LostFoundMediaOverlay.tsx'),
@@ -515,6 +519,10 @@ const LOST_FOUND_SCREENS = [
 ];
 
 const LOST_FOUND_SCORE_WORDS: Phrase[] = [
+  {
+    pattern: /\b(?:recognises?|recognizes?|identifies?) (?:your|a particular) (?:pet|cat|dog)\b|\b(?:finds?|identifies?|recognises?|recognizes?) (?:a|the|any) person\b/i,
+    why: 'the optional model names animal kinds and leaves out people during comparison; a sighting never identifies a particular pet',
+  },
   {
     pattern: /Match Detected|Potential Match|potential matches|matches found|consecutive match|Recent Matches|Match History|View Matches|High(est)? Confidence|Current Match Confidence|>\s*Confidence\s*<|% confidence|Fewer, accurate|likelihood of match|has been detected|when detected|colours match|can match too|better matching|improves matching/,
     why: 'Lost and Found compares colours and coarse shape: a sighting is a question the person checks, with no score, percentage or quality word',
@@ -1093,4 +1101,13 @@ describe('the pages that name kinds of animal say what the Animals page does', (
     // The scan of every page, these lines cut, finds none of them anywhere else.
     expect(findPhrases(UNBACKED_CLAIMS.filter(({ pattern }) => /raccoon/.test(pattern.source)))).toEqual([]);
   });
+});
+
+
+it('describes the model comparison as an optional watch setting', () => {
+  const answer = FAQ_ITEMS.find(({ question }) => question === 'Does Lost and Found need an AI model?');
+  expect(answer).toBeDefined();
+  const words = answer ? answerText(answer) : '';
+  expect(words).toContain('The switch starts off.');
+  expect(words).toContain('Turning it on uses the shared model.');
 });

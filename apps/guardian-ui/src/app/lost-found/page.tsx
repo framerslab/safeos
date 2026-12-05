@@ -101,6 +101,7 @@ export default function LostFoundPage() {
       id: subject.id,
       name: subject.name,
       type: subject.type,
+      ...(subject.petKind ? { petKind: subject.petKind } : {}),
       description: subject.description,
       fingerprint: subject.fingerprint,
       referenceImages: subject.referenceImages,

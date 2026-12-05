@@ -247,6 +247,7 @@ test('a pet added on the Lost & Found page is the watch’s pet, compared while 
 
   // Miso, from three photos, as a person adds a pet.
   await page.getByText('Add New Subject to Watch').click();
+  await page.locator('[data-pet-kind] label').filter({ hasText: /^Cat$/ }).click();
   await page.getByRole('button', { name: 'Continue', exact: true }).click();
   await page.getByPlaceholder('e.g., Max, Luna, Dad').fill('Miso');
   const photos = await page.evaluate(() => [24, 30, 36].map((hue) => {

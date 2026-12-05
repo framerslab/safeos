@@ -48,6 +48,8 @@ export interface Alert {
   /** A Lost and Found sighting's pet and its four scores, kept as data. */
   subjectId?: string;
   subjectName?: string;
+  /** For a dog or a cat, the kind whose box the detection model drew where the sighting came into view. */
+  subjectKind?: 'dog' | 'cat';
   details?: { colorMatch: number; dominantMatch: number; edgeMatch: number; sizeMatch: number };
 }
 

@@ -19,12 +19,14 @@ export const CAPTURE_SETTINGS = JSON.parse(await readFile(path.join(APP_ROOT, 's
  * A browser context for a person who has finished setup with the pet use,
  * the capture's preset saved, the two cards that appear unasked put away and
  * the notice about alert pictures answered, with the camera and microphone
- * allowed. The device is seeded once, so a reload keeps what the walk did.
+ * allowed. With `agreeToModel`, the person has also agreed to the detection
+ * model's download, as its key on People or Animals
+ * records it. The device is seeded once, so a reload keeps what the walk did.
  */
-export async function seededContext(browser, options, settings = CAPTURE_SETTINGS) {
+export async function seededContext(browser, { agreeToModel = false, ...options }, settings = CAPTURE_SETTINGS) {
   const context = await browser.newContext({ permissions: ['camera', 'microphone'], ...options });
   const look = ['dark', 'light'].includes(options.colorScheme) ? options.colorScheme : null;
-  await context.addInitScript(({ settings, look }) => {
+  await context.addInitScript(({ settings, look, agreeToModel }) => {
     if (window.top !== window) return;
     if (localStorage.getItem('safeos-walk-seeded')) return;
     localStorage.setItem('safeos-walk-seeded', 'true');
@@ -40,13 +42,18 @@ export async function seededContext(browser, options, settings = CAPTURE_SETTING
     localStorage.setItem('safeos-alert-pictures', JSON.stringify({ state: {
       keep: true, deleteAfterDays: 3, noticeAnswered: true, inNotifications: false,
     }, version: 0 }));
-  }, { settings, look });
+    if (agreeToModel) localStorage.setItem('safeos-detection-model-consent', '1');
+  }, { settings, look, agreeToModel });
   return context;
 }
 
+// The words setup's kind step gives each kind of pet.
+const KIND_LABELS = { dog: 'Dog', cat: 'Cat', other: 'Another animal' };
+
 /**
  * Enrols a pet through /lost-found/ as a person does: "Add New Subject to
- * Watch", Continue with the pet chosen, the name, the photos one at a time
+ * Watch", the pet's kind (`kind`: 'dog', 'cat' or 'other', a cat unless
+ * given), Continue with the pet chosen, the name, the photos one at a time
  * through the file input, Continue and "Start Watching". Where setup shows the
  * photos' fingerprints with a Done key first, `atFingerprints` is awaited on
  * that step before Done is pressed. Returns once the page shows the pet under
@@ -55,9 +62,13 @@ export async function seededContext(browser, options, settings = CAPTURE_SETTING
  * once and those bytes are what the file input receives; `given` lists each
  * file with the SHA-256 of the bytes handed over, in the order they were.
  */
-export async function enrol(page, baseUrl, { name, photos, atFingerprints }) {
+export async function enrol(page, baseUrl, { name, photos, atFingerprints, kind = 'cat' }) {
   await page.goto(new URL('/lost-found/', baseUrl).toString(), { waitUntil: 'networkidle', timeout: 60_000 });
   await page.getByText('Add New Subject to Watch').click();
+  const label = KIND_LABELS[kind];
+  if (!label) throw new Error(`no kind of pet called ${kind}`);
+  const choice = page.locator('[data-pet-kind] label').filter({ hasText: new RegExp(`^${label}$`) });
+  if (await choice.count()) await choice.click();
   await page.getByRole('button', { name: 'Continue', exact: true }).click();
 
   // The upload step: its first text input is the name.
@@ -109,13 +120,20 @@ function photoType(file) {
 /**
  * Presses the Lost & Found page's "Start Monitoring", then the watch's own
  * "Start watching", and waits for the camera's frame to show the live
- * picture. Returns the time it did, in milliseconds since 1970. A camera that
+ * picture. With `compareByKind`, the switch is turned on and the watch starts
+ * once the model and reference photos are ready.
+ * Returns the time it did, in milliseconds since 1970. A camera that
  * does not start throws with the app's own words for what failed.
  */
-export async function startWatch(page) {
+export async function startWatch(page, { compareByKind = false } = {}) {
   await page.getByRole('button', { name: 'Start Monitoring' }).first().click({ timeout: 60_000 });
   // The Lost & Found page opens the watch with its way and pet in the address.
   await page.waitForURL(/\/monitor\/(\?.*)?$/, { timeout: 60_000 });
+  if (compareByKind) {
+    const toggle = page.getByRole('switch', { name: 'Compare only cats' });
+    await toggle.press('Space');
+    await page.locator('.watch-comparison[data-lost-found-model="ready"]').waitFor({ timeout: 300_000 });
+  }
   await page.getByRole('button', { name: 'Start watching', exact: true }).click({ timeout: 60_000 });
   await page.locator('.watch-frame[data-phase="live"]').waitFor({ timeout: 30_000 }).catch(async (err) => {
     const shown = await page.locator('.watch-frame__problem').first().textContent({ timeout: 2_000 }).catch(() => null);

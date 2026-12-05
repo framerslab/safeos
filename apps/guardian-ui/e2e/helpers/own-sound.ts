@@ -82,6 +82,7 @@ export const timesPlayed = (page: Page) =>
 export async function enrolPet(page: Page, name: string, photo: Buffer) {
   await page.getByText('Add New Subject to Watch').click();
   await expect(page.getByText('What are you looking for?')).toBeVisible();
+  await page.locator('[data-pet-kind] label').filter({ hasText: /^Another animal$/ }).click();
   await page.getByRole('button', { name: 'Continue', exact: true }).click();
   await page.getByPlaceholder('e.g., Max, Luna, Dad').fill(name);
   await page.locator('input[type="file"]').setInputFiles({ name: `${name.toLowerCase()}.png`, mimeType: 'image/png', buffer: photo });

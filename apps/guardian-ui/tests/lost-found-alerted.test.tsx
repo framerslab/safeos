@@ -9,10 +9,11 @@
  * already raised. A frame an earlier version saved keeps no `alerted` field.
  */
 import React from 'react';
-import { act, cleanup, render, screen, waitFor } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import MonitorPage from '@/app/monitor/page';
 import { getAllMatchFrames, getMatchFrame, saveMatchFrame, saveSubjectProfile, type MatchFrameDB } from '@/lib/client-db';
 import { kindOfAlert } from '@/lib/alert-pictures/rules';
+import type { DetectedObject, FrameGuide } from '@/lib/lost-found-frame-guide';
 import type { MatchResult } from '@/lib/subject-matcher';
 import {
   calculateAverageColor,
@@ -44,6 +45,18 @@ jest.mock('@/contexts/BackendStatusContext', () => ({
   useBackendStatus: () => ({ config: mockBackendConfig }),
 }));
 
+let mockModelReady = false;
+jest.mock('@/lib/detection-model', () => ({
+  ...jest.requireActual('@/lib/detection-model'),
+  useDetectionModelStatus: () => ({ status: mockModelReady ? 'ready' : 'idle', saved: mockModelReady }),
+}));
+const mockCatBox: DetectedObject = { class: 'cat', score: 0.9, bbox: [0, 0, 32, 32] };
+const mockReadBoxes = jest.fn<Promise<DetectedObject[]>, []>();
+jest.mock('@/lib/lost-found-photo', () => ({
+  ...jest.requireActual('@/lib/lost-found-photo'),
+  readBoxes: () => mockReadBoxes(),
+}));
+
 // The check's answers, one per check: a frame is recorded from 50 per cent and
 // raises the alert from the threshold the page gives the matcher.
 const mockResults: MatchResult[] = [];
@@ -57,6 +70,12 @@ const mockMatcher = {
   },
   processFrame() {
     mockMatcher.last = mockResults.shift() ?? null;
+    return mockMatcher.last;
+  },
+  captureFrame: () => ({ width: 64, height: 64 }),
+  processCaptured(guide: FrameGuide | null) {
+    mockMatcher.last = mockResults.shift() ?? null;
+    if (mockMatcher.last && guide?.kind) mockMatcher.last.kind = guide.kind;
     return mockMatcher.last;
   },
   getState: () => ({ consecutiveMatches: mockMatcher.last ? 1 : 0 }),
@@ -86,6 +105,7 @@ function pet(): SubjectProfile {
     id: 'pet-1',
     name: 'Mittens',
     type: 'pet',
+    petKind: 'cat',
     description: '',
     fingerprint: {
       id: 'pet-1',
@@ -143,14 +163,15 @@ async function twoChecks(high: string, low: string) {
   });
 }
 
-async function watchForPet() {
-  await saveSubjectProfile(pet());
+async function watchForPet(subject = pet()) {
+  await saveSubjectProfile({ ...subject, compareByKind: false });
   useOnboardingStore.setState({ lostFoundChosen: true });
   useLostFoundStore.setState({ chosenPetId: 'pet-1' });
-  render(<MonitorPage />);
+  const view = render(<MonitorPage />);
   await act(async () => {});
   await startMonitoring();
   await waitFor(() => expect(useLostFoundStore.getState().isWatching).toBe(true));
+  return view;
 }
 
 let originalImage: typeof window.Image;
@@ -163,6 +184,8 @@ beforeEach(() => {
   useSettingsStore.getState().updateGlobalSettings({ processingMode: 'local', analysisInterval: 1 });
   useSettingsStore.setState({ scenarioOverrides: {} });
   useOnboardingStore.setState({ selectedScenario: null, lostFoundChosen: false });
+  mockModelReady = false;
+  mockReadBoxes.mockReset().mockResolvedValue([mockCatBox]);
   mockResults.length = 0;
   mockMatcher.last = null;
   useLostFoundStore.setState({
@@ -326,4 +349,60 @@ it("a Lost and Found notification names the pet's colours, with no score and no 
       expect(words).not.toMatch(/detect|match|confidence|%/i);
     }
   }
+});
+
+
+it.each([false, true])('shows the watch words with the cat-only switch on = %s', async (enabled) => {
+  mockModelReady = true;
+  await watchForPet();
+  const toggle = screen.getByRole('switch', { name: 'Compare only cats' });
+  expect(toggle.getAttribute('aria-checked')).toBe('false');
+  toggle.focus();
+  expect(document.activeElement).toBe(toggle);
+  expect(toggle.tabIndex).toBe(0);
+  expect(screen.getByText('Compares only what the model names a cat, and leaves out people and other animals.')).toBeTruthy();
+
+  if (enabled) fireEvent.click(toggle);
+  await waitFor(() => expect(toggle.getAttribute('aria-checked')).toBe(String(enabled)));
+  expect(screen.getByText(/It can alert on an animal that looks alike/)).toBeTruthy();
+  expect(Boolean(screen.queryByText(/A cat the model does not name, as in low light, brings no possible sighting\./))).toBe(enabled);
+
+  mockResults.push(result('cat-in-view', 75));
+  await act(async () => { jest.advanceTimersByTime(500); });
+  const sighting = useMonitoringStore.getState().alerts.find((alert) => kindOfAlert(alert) === 'sighting');
+  expect(sighting?.message).toBe(enabled
+    ? 'A cat came into view. Could this be Mittens?'
+    : 'Could this be Mittens?');
+});
+
+
+it.each(['leaving the watch', 'switching streams'])('discards an old model read after %s', async (change) => {
+  let finishRead: (boxes: DetectedObject[]) => void = () => {};
+  mockReadBoxes.mockImplementation(() => new Promise((resolve) => { finishRead = resolve; }));
+  mockModelReady = true;
+  const { unmount } = await watchForPet();
+  const toggle = screen.getByRole('switch', { name: 'Compare only cats' });
+  fireEvent.click(toggle);
+  await waitFor(() => expect(toggle.getAttribute('aria-checked')).toBe('true'));
+  mockResults.push(result('old-camera-picture', 75));
+  await act(async () => { jest.advanceTimersByTime(500); });
+  expect(mockReadBoxes).toHaveBeenCalled();
+
+  if (change === 'leaving the watch') unmount();
+  else act(() => useMonitoringStore.getState().setStreamId('next-camera-stream'));
+  await act(async () => { finishRead([mockCatBox]); });
+
+  expect(sightings()).toEqual([]);
+});
+
+it('returns keyboard focus to the switch after choosing a kind for an older pet', async () => {
+  mockModelReady = true;
+  await watchForPet({ ...pet(), petKind: undefined });
+  fireEvent.click(screen.getByRole('switch', { name: 'Compare by animal kind' }));
+  const cat = screen.getByRole('button', { name: /^Cat$/ });
+  cat.focus();
+  fireEvent.click(cat);
+  const toggle = await screen.findByRole('switch', { name: 'Compare only cats' });
+  expect(toggle.getAttribute('aria-checked')).toBe('true');
+  expect(document.activeElement).toBe(toggle);
 });

@@ -438,7 +438,7 @@ export default function HistoryPage() {
         source: 'alert', id: alert.id, key: keyOf({ source: 'alert', id: alert.id }), timestamp,
         acknowledged: alert.acknowledged,
         severity: (alert.severity as Severity) || 'info',
-        kind: sighting ? sightingQuestion(petNameOf(alert)) : kind ? kindWords(kind) : alert.message,
+        kind: sighting ? sightingQuestion(petNameOf(alert), alert.subjectKind) : kind ? kindWords(kind) : alert.message,
         level: sighting ? '' : levelWords(alert.severity),
         description: '',
         show: sighting ? 'lost-found' : kind === 'motion' ? 'motion' : kind === 'sound' ? 'sound' : kind === 'picture-change' ? 'picture-change' : null,

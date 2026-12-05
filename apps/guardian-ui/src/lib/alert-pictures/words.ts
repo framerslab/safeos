@@ -130,8 +130,12 @@ export const PICTURE_DELETE_FAILED = 'The picture could not be deleted. Press De
 /** "Miso’s": the pet's name as its owner's. */
 export const possessive = (name: string): string => `${name}’s`;
 
-/** "Could this be Miso?" */
-export const sightingQuestion = (name: string): string => `Could this be ${name}?`;
+/**
+ * "Could this be Miso?", and for a dog or a cat whose own box was compared,
+ * "A cat came into view. Could this be Miso?"
+ */
+export const sightingQuestion = (name: string, kind?: 'dog' | 'cat' | null): string =>
+  kind ? `A ${kind} came into view. Could this be ${name}?` : `Could this be ${name}?`;
 
 /** The two lines under a sighting's question. */
 export const sightingLines = (name: string): [string, string] => [

@@ -602,6 +602,7 @@ async function measureLostFound(browser, cls, rate, name, watchDelay) {
     // Enrol one subject from that frame, through the form a person uses.
     await page.getByText('Add New Subject to Watch').click({ timeout: 120_000 });
     await page.getByText('What are you looking for?').waitFor({ timeout: 120_000 });
+    await page.locator('[data-pet-kind] label').filter({ hasText: /^Cat$/ }).click({ timeout: 120_000 });
     await page.getByRole('button', { name: 'Continue', exact: true }).click({ timeout: 120_000 });
     await page.getByPlaceholder('e.g., Max, Luna, Dad').fill('Kitten', { timeout: 120_000 });
     await page.locator('input[type="file"]').setInputFiles(path.resolve(subjectFile));

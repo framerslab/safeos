@@ -23,6 +23,7 @@ import { generateFingerprint, mergeFingerprints, type VisualFingerprint } from '
 import { useLostFoundStore, createSubjectProfile, type SubjectType } from '../stores/lost-found-store';
 import { saveSubjectProfile } from '../lib/client-db';
 import { createThumbnailFromSource } from '../lib/image-utils';
+import { PET_KINDS, type PetKind } from '../lib/lost-found-frame-guide';
 
 // =============================================================================
 // Types
@@ -66,6 +67,7 @@ interface ImagePreview {
 export function LostFoundSetup({ onComplete, onCancel }: LostFoundSetupProps) {
   const [step, setStep] = useState<'type' | 'upload' | 'configure' | 'processing'>('type');
   const [subjectType, setSubjectType] = useState<SubjectType>('pet');
+  const [petKind, setPetKind] = useState<PetKind | null>(null);
   const [name, setName] = useState('');
   const [description, setDescription] = useState('');
   const [images, setImages] = useState<ImagePreview[]>([]);
@@ -169,7 +171,8 @@ export function LostFoundSetup({ onComplete, onCancel }: LostFoundSetupProps) {
         subjectType,
         description.trim(),
         mergedFingerprint,
-        referenceImages
+        referenceImages,
+        subjectType === 'pet' && petKind ? petKind : undefined
       );
       
       // Save to store and IndexedDB
@@ -178,6 +181,7 @@ export function LostFoundSetup({ onComplete, onCancel }: LostFoundSetupProps) {
         id: subject.id,
         name: subject.name,
         type: subject.type,
+        ...(subject.petKind ? { petKind: subject.petKind } : {}),
         description: subject.description,
         fingerprint: subject.fingerprint,
         referenceImages: subject.referenceImages,
@@ -202,7 +206,7 @@ export function LostFoundSetup({ onComplete, onCancel }: LostFoundSetupProps) {
     } finally {
       setIsProcessing(false);
     }
-  }, [images, name, description, subjectType, addSubject, setActiveSubject, onComplete]);
+  }, [images, name, description, subjectType, petKind, addSubject, setActiveSubject, onComplete]);
 
   // Render step content
   const renderStep = () => {
@@ -237,7 +241,36 @@ export function LostFoundSetup({ onComplete, onCancel }: LostFoundSetupProps) {
                 onClick={() => setSubjectType('other')}
               />
             </div>
-            
+
+            {subjectType === 'pet' && (
+              <fieldset className="space-y-2" data-pet-kind="">
+                <legend className="type-label text-[var(--color-steel-50)] mb-2">What kind of animal?</legend>
+                <div className="grid grid-cols-3 gap-2">
+                  {PET_KINDS.map(({ kind, label }) => (
+                    <label
+                      key={kind}
+                      className={`flex min-h-[44px] cursor-pointer items-center justify-center rounded-lg border-2 px-2 py-2 text-center type-label text-[var(--color-steel-50)] border-[var(--color-steel-50)] transition-colors focus-within:outline focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-current ${
+                        petKind === kind ? 'bg-emerald-500/10 shadow-[inset_0_0_0_2px_currentColor]' : ''
+                      }`}
+                    >
+                      <input
+                        type="radio"
+                        name="pet-kind"
+                        value={kind}
+                        checked={petKind === kind}
+                        onChange={() => setPetKind(kind)}
+                        className="sr-only"
+                      />
+                      {label}
+                    </label>
+                  ))}
+                </div>
+                <p className="type-body text-[var(--color-steel-50)]">
+                  On the watch you can compare only dogs or only cats.
+                </p>
+              </fieldset>
+            )}
+
             <div className="flex justify-between pt-4">
               <button
                 onClick={onCancel}
@@ -247,7 +280,8 @@ export function LostFoundSetup({ onComplete, onCancel }: LostFoundSetupProps) {
               </button>
               <button
                 onClick={() => setStep('upload')}
-                className="type-key px-6 py-2 bg-emerald-600 hover:bg-emerald-500 text-white rounded-lg transition-colors"
+                disabled={subjectType === 'pet' && !petKind}
+                className="type-key px-6 py-2 bg-emerald-600 hover:bg-emerald-500 disabled:bg-[var(--color-steel-700)] disabled:text-[var(--color-steel-500)] text-white rounded-lg transition-colors"
               >
                 Continue
               </button>

@@ -166,7 +166,7 @@ function SightingWords({ alert, at, lines = false, children }: { alert: Alert; a
   const name = petNameOf(alert);
   return (
     <div className="alert-picture__words">
-      <p className="alert-picture__lead" data-lead="">{sightingQuestion(name)}</p>
+      <p className="alert-picture__lead" data-lead="">{sightingQuestion(name, alert.subjectKind)}</p>
       <p className="alert-picture__time">{timeWords(at)}</p>
       {lines && sightingLines(name).map((line) => <p key={line} className="alert-picture__quiet">{line}</p>)}
       {children}
@@ -249,7 +249,7 @@ function RowWords({ kind, at, alert, children }: { kind: AlertKind; at: number; 
     <div className="alert-picture__words">
       {kind === 'sighting' ? (
         // A sighting is asked about, with no level.
-        <p className="alert-picture__lead" data-lead="">{sightingQuestion(petNameOf(alert))}</p>
+        <p className="alert-picture__lead" data-lead="">{sightingQuestion(petNameOf(alert), alert.subjectKind)}</p>
       ) : (
         <p className="alert-picture__lead" data-lead="">
           <span className="alert-picture__kind">{kindWords(kind)}</span>{' '}

@@ -153,7 +153,7 @@ export default function HowItWorksPage() {
           <h3>The file and where it comes from</h3>
           <p>
             Both pages load the model through one loader, <Code file="~/src/lib/detection-model.ts" from={76} to={106} />,
-            and share it once it is loaded. The Motion and sound page and Lost and Found load no model. The download
+            and share it once it is loaded. Motion and sound and the default Lost and Found watch load no model. Lost and Found can use the shared model when you turn on its comparison switch. The download
             is a manifest of {N.manifestBytes} bytes and weight files of {N.weightsBytes} bytes, together{' '}
             {N.modelMb} MB (<Code file="~/src/lib/detection-model-facts.ts" from={13} to={28} />).
           </p>
