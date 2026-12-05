@@ -1,0 +1,113 @@
+{
+  "file": "animals-clip.mp4",
+  "bytes": 852759,
+  "sha256": "7b21a1197b920caa98f6b8f164ebd107d98b044aaeffe25e5ca7e0a4201345d8",
+  "seconds": 10.6,
+  "width": 640,
+  "height": 360,
+  "framesPerSecond": 15,
+  "picture": "H.264 High profile, 640 by 360 (16:9), 15 frames a second",
+  "sound": "none",
+  "made": "2026-12-04",
+  "shows": [
+    { "start": 0.0, "end": 3.5, "what": "An orange cat eats from a plate on a step, with a second cat lying behind it. Daylight." },
+    { "start": 3.5, "end": 7.0, "what": "A small long-haired dog walks to a pink bowl of dry food on a kitchen floor." },
+    { "start": 7.0, "end": 10.6, "what": "A cardinal and a downy woodpecker at a suet feeder in the snow." }
+  ],
+  "licence": {
+    "name": "Three sources, each under its own terms: Creative Commons Attribution 4.0 International (the cats) and the public domain (the dog and the birds)",
+    "shortName": "CC BY 4.0 and public domain",
+    "address": "https://creativecommons.org/licenses/by/4.0/",
+    "legalCode": "https://creativecommons.org/licenses/by/4.0/legalcode.en",
+    "readOn": "2026-12-04"
+  },
+  "sources": [
+    {
+      "role": "picture, 0.0 to 3.5 s",
+      "title": "Rury Feeds the Faculty of Biology Cats",
+      "author": "Joaquim Baeta",
+      "page": "https://commons.wikimedia.org/wiki/File:Rury_Feeds_the_Faculty_of_Biology_Cats.webm",
+      "file": "https://upload.wikimedia.org/wikipedia/commons/8/80/Rury_Feeds_the_Faculty_of_Biology_Cats.webm",
+      "date": "2022-01-04",
+      "licence": "CC BY 4.0",
+      "licenceAddress": "https://creativecommons.org/licenses/by/4.0/",
+      "statement": "Source: Own work. Author: Joaquim Baeta. The copyright holder publishes it under the Creative Commons Attribution 4.0 International license ({{self|cc-by-4.0}} on the file page).",
+      "original": {
+        "format": "VP9 1920x1080 at 25 frames a second, Opus stereo 48 kHz, 43.328 s",
+        "bytes": 56708607,
+        "sha256": "c6a85f6cab11597b548baa57a19d2ce6fb6e68b07451818d14f2890f4f86d29a",
+        "sha1": "f49d1c5b1d2f1880e3e3451349b9ad080e9728c7"
+      },
+      "used": "26.4 to 29.9 s of the original (3.5 s), one shot"
+    },
+    {
+      "role": "picture, 3.5 to 7.0 s",
+      "title": "Gisi-essen",
+      "author": "Priwo",
+      "page": "https://commons.wikimedia.org/wiki/File:Gisi-essen.webm",
+      "file": "https://upload.wikimedia.org/wikipedia/commons/9/9c/Gisi-essen.webm",
+      "date": "2012-03-18",
+      "licence": "Public domain",
+      "statement": "Source: video taken by Priwo. Author: Priwo. Permission: the author releases it into the public domain ({{PD-self}} on the file page).",
+      "original": {
+        "format": "VP8 1280x720 at 25 frames a second, Vorbis stereo 44.1 kHz, 23.72 s",
+        "bytes": 4792216,
+        "sha256": "42b7674b934d89601b183211b4225a7bd883e4ff759a46c3d9a0b65d09cce104",
+        "sha1": "42e29452ec34dbc11734521f5093be4236b2913a"
+      },
+      "used": "0.0 to 3.5 s of the original (3.5 s)"
+    },
+    {
+      "role": "picture, 7.0 to 10.6 s",
+      "title": "Busy Bird Feeder",
+      "author": "Courtney Celley, U.S. Fish and Wildlife Service, Midwest Region",
+      "page": "https://commons.wikimedia.org/wiki/File:Busy_Bird_Feeder_(31524812531).webm",
+      "file": "https://upload.wikimedia.org/wikipedia/commons/4/40/Busy_Bird_Feeder_%2831524812531%29.webm",
+      "flickr": "https://www.flickr.com/photos/usfwsmidwest/31524812531",
+      "date": "2016-12-14",
+      "licence": "Public domain",
+      "statement": "A work of the U.S. Fish and Wildlife Service, taken by its employee in the course of official duties, and so in the public domain in the United States ({{PD-USGov-FWS}} and a passed Flickr review on the file page).",
+      "original": {
+        "format": "VP9 1920x1080 at 29.97 frames a second, Opus stereo 48 kHz, 101.101 s",
+        "bytes": 66213184,
+        "sha256": "f135fc8059068aeac280a1115fc47120ff3ed8b9b95fe906c076c0cd15e0eaee",
+        "sha1": "2fec638eaada699dd8604a9f3b1fbc248ae4454b"
+      },
+      "used": "0.5 to 4.0 s of the original (3.5 s), cropped to a window 1344 by 756 from x=60, y=300"
+    }
+  ],
+  "changes": [
+    "Cut 3.5 s from each of the three originals, as each source's \"used\" says.",
+    "The feeder cropped to a 16:9 window 1344 by 756 from x=60, y=300.",
+    "Each part cut to 15 frames a second and scaled to 640 by 360.",
+    "The three parts joined in order: the cats, the dog, the birds.",
+    "Re-encoded as H.264 High profile at CRF 21; the sound of every source left out.",
+    "MP4 with the faststart flag; no metadata or chapters copied from the sources."
+  ],
+  "command": [
+    "#!/bin/zsh",
+    "# ffmpeg 8.1.1, from a folder holding the three originals under original/.",
+    "set -eu",
+    "CATS=original/Rury_Feeds_the_Faculty_of_Biology_Cats.webm",
+    "DOG=original/Gisi-essen.webm",
+    "BIRDS=\"original/Busy_Bird_Feeder_(31524812531).webm\"",
+    "X264=(-c:v libx264 -preset slow -profile:v high -crf 21 -g 30 -pix_fmt yuv420p -threads 1)",
+    "OUT=(-an -movflags +faststart -map_metadata -1 -map_chapters -1)",
+    "mkdir -p work",
+    "ffmpeg -nostdin -v error -y -ss 26.4 -t 3.5 -i \"$CATS\" -an -vf \"fps=15,scale=640:360:flags=area,setsar=1,format=yuv420p\" -c:v libx264 -qp 0 -preset ultrafast -threads 1 work/cat.mkv",
+    "ffmpeg -nostdin -v error -y -ss 0.0 -t 3.5 -i \"$DOG\" -an -vf \"fps=15,scale=640:360:flags=area,setsar=1,format=yuv420p\" -c:v libx264 -qp 0 -preset ultrafast -threads 1 work/dog.mkv",
+    "ffmpeg -nostdin -v error -y -ss 0.5 -t 3.5 -i \"$BIRDS\" -an -vf \"fps=15,crop=1344:756:60:300,scale=640:360:flags=area,setsar=1,format=yuv420p\" -c:v libx264 -qp 0 -preset ultrafast -threads 1 work/birds.mkv",
+    "ffmpeg -nostdin -v error -y -i work/cat.mkv -i work/dog.mkv -i work/birds.mkv -filter_complex \"[0:v][1:v][2:v]concat=n=3:v=1:a=0[v]\" -map \"[v]\" \"${X264[@]}\" \"${OUT[@]}\" animals-clip.mp4",
+    "rm -rf work"
+  ],
+  "credit": {
+    "long": "Animals clip: \"Rury Feeds the Faculty of Biology Cats\" by Joaquim Baeta (https://commons.wikimedia.org/wiki/File:Rury_Feeds_the_Faculty_of_Biology_Cats.webm), CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/); \"Gisi-essen\" by Priwo (https://commons.wikimedia.org/wiki/File:Gisi-essen.webm), public domain; \"Busy Bird Feeder\" by Courtney Celley, U.S. Fish and Wildlife Service (https://commons.wikimedia.org/wiki/File:Busy_Bird_Feeder_(31524812531).webm), public domain. Changed: 3.5 seconds cut from each, the feeder cropped, each scaled to 640 by 360 at 15 frames a second, joined and re-encoded with no sound.",
+    "short": "Clip: cats by Joaquim Baeta (CC BY 4.0), a dog by Priwo and birds by the U.S. Fish and Wildlife Service (public domain), from Wikimedia Commons; cut, scaled and joined.",
+    "links": [
+      { "words": "Joaquim Baeta", "href": "https://commons.wikimedia.org/wiki/File:Rury_Feeds_the_Faculty_of_Biology_Cats.webm" },
+      { "words": "CC BY 4.0", "href": "https://creativecommons.org/licenses/by/4.0/" },
+      { "words": "Priwo", "href": "https://commons.wikimedia.org/wiki/File:Gisi-essen.webm" },
+      { "words": "U.S. Fish and Wildlife Service", "href": "https://commons.wikimedia.org/wiki/File:Busy_Bird_Feeder_(31524812531).webm" }
+    ]
+  }
+}

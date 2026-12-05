@@ -7,7 +7,19 @@
  */
 export const HOME_RUN_SIZE = 'square' as const;
 
-export type RunId = 'lost-found' | 'watching' | 'alert';
+export type RunId = 'lost-found' | 'animals' | 'watching' | 'feeding-station' | 'alert';
+
+/**
+ * The runs the home page plays, in its order: Lost and Found's possible
+ * sighting, the Animals check naming a cat, a dog and birds, then Watching's
+ * motion alert. The feeding station's run plays on its use page alone.
+ */
+export const HOME_RUN_IDS: readonly RunId[] = ['lost-found', 'animals', 'watching'];
+
+/** The home page's runs from the manifest, in the home's order. */
+export function homeRuns<Run extends { id: RunId }>(runs: readonly Run[]): Run[] {
+  return HOME_RUN_IDS.flatMap((id) => runs.filter((run) => run.id === id));
+}
 export type RunSize = 'square' | 'wide';
 export type RunLook = 'light' | 'dark';
 
@@ -62,6 +74,9 @@ export interface RunVariant {
   motionOverAt?: number;
   pictureAt?: number;
   watchEvents?: { kind: string; at: string; clipAt: number }[];
+  /** The Animals runs: each kind the page named, at its first plate, and the kinds its visit list held. */
+  named?: { kind: string; at: number; clipAt: number }[];
+  visits?: string[];
 }
 
 export interface HomeRun {
@@ -80,6 +95,8 @@ export interface HomeRun {
   /** What the alert still shows, its text equivalent; with the alert stills only. */
   alertDescription?: string;
   visibleWords: string[];
+  /** The Animals runs: the kinds the page named on its live picture. */
+  named?: string[];
   variants: Record<RunSize, Record<RunLook, RunVariant>>;
 }
 
@@ -103,6 +120,7 @@ export const mediaPath = (file: RunFile) => '/' + file.path;
  */
 export const HOME_RUN_ALT: Partial<Record<RunId, string>> = {
   'lost-found': 'A possible sighting in SafeOS Lost and Found: a close-up from the camera beside Toffee’s saved photo of a kitten, over the words Could this be Toffee?',
+  animals: 'The SafeOS Animals page’s camera picture of an orange cat eating from a plate, a box around it with the word Cat on its plate.',
   watching: 'SafeOS watching a kitten that sits on a grey carpet and faces the camera, with the Motion and Sound meters under the picture both reading Quiet.',
 };
 

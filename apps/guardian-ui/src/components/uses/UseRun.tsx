@@ -21,6 +21,7 @@
 
 import { useEffect, useRef, useState } from 'react';
 import { mediaPath, type HomeRun, type RunLook, type RunSize, type RunVariant } from '@/lib/home-runs';
+import { RunCredit } from '@/components/home/RunCredit';
 import styles from './uses.module.css';
 
 type Intent = 'auto' | 'loop' | 'pause' | 'stop';
@@ -37,7 +38,7 @@ interface Environment {
 const looks = ['dark', 'light'] as const;
 const offlineMessage = 'The recording needs a connection. Its picture shows the moment.';
 const slowMessage = 'Press Play to load this recording.';
-const failedMessage = 'This recording did not load. Its picture shows the moment it records.';
+const failedMessage = 'This recording did not load. The words under it say what it shows.';
 const PASSES = 2;
 // From 1280 px the frame is about 730 px wide, wide enough for the wide
 // recordings' smallest words to show at 14 px.
@@ -289,6 +290,7 @@ export function UseRun({ run, wide = true }: UseRunProps) {
         </button>
         <div className={`home-run__caption ${styles.footCaption}`}>{run.description}</div>
       </div>
+      <RunCredit clip={run.clip} />
       <div className="home-run__status" role="status">
         {status && (
           <>

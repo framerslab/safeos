@@ -525,13 +525,6 @@ function pageWords(slug: UseSlug): UsePageWords {
           },
           { question: 'Is it free?', answer: [FREE_ANSWER] },
         ],
-        still: {
-          src: '/uses/wildlife-sighting.jpg',
-          width: 798,
-          height: 388,
-          alt: 'The Animals page’s camera picture of the kitten clip: a pale kitten sitting on a grey carpet.',
-          caption: 'The kitten clip in the Animals page’s camera picture, while it watches.',
-        },
         socialCard: card('feeding-station', 'The Animals page’s camera picture of the kitten clip: a pale kitten sitting on a grey carpet.'),
         more: [
           { text: 'The object-detection model in your browser', href: '/how-it-works/#models' },

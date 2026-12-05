@@ -59,7 +59,7 @@ export const USES: readonly Use[] = [
   entry('pet-out', 'A pet while you are out', 'monitor', 'pet', 'Set it up for your pet', 'paw', 'watching'),
   entry('elderly-parent', 'An elderly parent', 'monitor', 'elderly', 'Set it up together', 'armchair', 'watching'),
   entry('lost-pet', 'A lost pet near home', 'lost-found', null, 'Set it up for a lost pet', 'pin', 'lost-found'),
-  entry('feeding-station', 'Strays at a food bowl', 'wildlife', null, 'Set it up for a feeding station', 'bowl', null),
+  entry('feeding-station', 'Strays at a food bowl', 'wildlife', null, 'Set it up for a feeding station', 'bowl', 'feeding-station'),
   entry('wildlife', 'Backyard wildlife', 'wildlife', null, 'Set it up for wildlife', 'bird', null),
 ];
 

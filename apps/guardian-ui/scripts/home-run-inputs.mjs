@@ -15,7 +15,11 @@ const routes = {
   watching: ['monitor'],
   alert: ['monitor'],
   'lost-found': ['monitor', 'lost-found'],
+  animals: ['wildlife'],
+  'feeding-station': ['wildlife'],
 };
+// Each run's own clip, by its run, with its record beside it.
+const ownClips = { animals: 'public/home/animals-clip.', 'feeding-station': 'public/home/feeding-station-clip.' };
 const common = [
   'src/app/layout.tsx',
   'src/app/globals.css',
@@ -118,6 +122,7 @@ export function recordingInputs(ids) {
     if (name.startsWith(appFile('public/home/sample-clip.'))
       || (ids.includes('lost-found') && name.startsWith(appFile('public/home/lost-found/')))
       || (ids.includes('alert') && name.startsWith(appFile('public/home/runs/garden.')))
+      || ids.some((id) => ownClips[id] && name.startsWith(appFile(ownClips[id])))
       || (name.startsWith(appFile('src/')) && /\.(woff2?|ttf|otf)$/.test(name))) add(name);
   }
   const commands = readFileSync(path.join(repo, workflow), 'utf8')
@@ -130,10 +135,12 @@ export function recordingInputs(ids) {
   return { inputDigest: hash.digest('hex'), inputs: Object.fromEntries(inputs) };
 }
 
-// The home page's order: Lost and Found first, then Watching. The garden alert
-// run, when it is recorded, follows them.
-const ordered = ['lost-found', 'watching', 'alert'];
-const launch = ['lost-found', 'watching'];
+// The runs' order: the home page's three, Lost and Found, Animals and Watching, then the feeding
+// station's, which its use page plays. The garden alert run, when it is recorded, follows them.
+const ordered = ['lost-found', 'animals', 'watching', 'feeding-station', 'alert'];
+const launch = ['lost-found', 'animals', 'watching', 'feeding-station'];
+// The kinds each Animals run must name, each on its plate, and list in its visits: no other.
+const animalKinds = { animals: ['Bird', 'Cat', 'Dog'], 'feeding-station': ['Cat'] };
 const sizes = ['square', 'wide'];
 const looks = ['dark', 'light'];
 const mediaPrefix = 'home/runs/';
@@ -155,7 +162,7 @@ export function verifyBundle(directory) {
   assert.ok(manifest.browser && manifest.encoder, 'Missing recording tool versions');
   const ids = manifest.runs.map(({ id }) => id);
   assert.equal(new Set(ids).size, ids.length, 'Duplicate run ID: ' + ids.join(', '));
-  assert.ok(ids.length >= 2 && ids.length <= 3, 'Expected two or three runs');
+  assert.ok(ids.length >= launch.length && ids.length <= ordered.length, `Expected ${launch.length} to ${ordered.length} runs`);
   for (const id of launch) assert.ok(ids.includes(id), 'Missing required run: ' + id);
   assert.deepEqual(ids, ordered.filter((id) => ids.includes(id)), 'Runs are outside the published order');
   assert.equal(new Set(manifest.runs.map(({ key }) => key)).size, ids.length, 'Run keys must be unique');
@@ -164,7 +171,7 @@ export function verifyBundle(directory) {
   const paths = new Set([mediaPrefix + 'runs.json']);
   const clipPaths = new Set();
   for (const clip of manifest.clips) {
-    assert.match(clip.path, /^home\/(?:sample-clip(?:\.wide)?\.mp4|runs\/garden\.mp4)$/);
+    assert.match(clip.path, /^home\/(?:(?:sample-clip(?:\.wide)?|animals-clip|feeding-station-clip)\.mp4|runs\/garden\.mp4)$/);
     assert.match(clip.sha256, hex);
     assert.ok(clip.credit?.trim(), 'Clip needs a credit: ' + clip.path);
     assert.equal(sha256(readFileSync(path.join(folder, clip.path))), clip.sha256, 'Clip hash mismatch: ' + clip.path);
@@ -272,6 +279,15 @@ export function verifyBundle(directory) {
             label + ': missing the motion alert from the kitten walking past');
           assert.ok(pictureAt >= variant.eventAt && run.seconds - pictureAt >= 2.5,
             label + ': the motion picture must stay in frame for at least 2.5 seconds');
+        }
+        if (animalKinds[id]) {
+          const { named, visits, pictureAt } = variant;
+          // Each kind named on its plate while the clip played, and listed in the visits held at the end.
+          assert.deepEqual(named?.map(({ kind }) => kind).sort(), animalKinds[id], label + ': the kinds named on the live picture');
+          assert.deepEqual([...new Set(visits ?? [])].sort(), animalKinds[id], label + ': the kinds in the visit list');
+          assert.ok(named.every(({ kind }) => !/\d|%/.test(kind)), label + ': a plate holds a number');
+          assert.ok(pictureAt > variant.eventAt && run.seconds - pictureAt >= 2.5,
+            label + ': the visits must be held in frame for 2.5 seconds at the end');
         }
         if (id === 'lost-found') {
           const { eventAt, pictureAt, watchEvents } = variant;

@@ -24,6 +24,8 @@ export function launchSampleDevice(video, audio, channel, scale) {
     args: [
       ...(scale ? [`--force-device-scale-factor=${scale}`] : []),
       '--enable-blink-features=NoIdleEncodingForWebTests',
+      // The Animals runs' model runs on WebGL; with no graphics card Chromium draws it in software.
+      '--enable-unsafe-swiftshader',
       '--use-fake-device-for-media-stream',
       '--use-fake-ui-for-media-stream',
       `--use-file-for-fake-video-capture=${path.resolve(video)}`,

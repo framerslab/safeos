@@ -1,0 +1,63 @@
+{
+  "file": "feeding-station-clip.mp4",
+  "bytes": 710318,
+  "sha256": "a93c27ea5df1e34bb8d5d35776ac9598ee971d2c4e15eb0c097af7a11929f450",
+  "seconds": 9.93,
+  "width": 640,
+  "height": 360,
+  "framesPerSecond": 15,
+  "picture": "H.264 High profile, 640 by 360 (16:9), 15 frames a second",
+  "sound": "none",
+  "made": "2026-12-04",
+  "shows": [
+    { "start": 0.0, "end": 9.93, "what": "Outside in daylight, a white cat with calico patches eats from a bowl on the ground, with an orange cat at a second bowl behind it. One shot." }
+  ],
+  "licence": {
+    "name": "Creative Commons Attribution 4.0 International",
+    "shortName": "CC BY 4.0",
+    "address": "https://creativecommons.org/licenses/by/4.0/",
+    "legalCode": "https://creativecommons.org/licenses/by/4.0/legalcode.en",
+    "readOn": "2026-12-04"
+  },
+  "sources": [
+    {
+      "role": "picture",
+      "title": "Rury Feeds the Faculty of Biology Cats",
+      "author": "Joaquim Baeta",
+      "page": "https://commons.wikimedia.org/wiki/File:Rury_Feeds_the_Faculty_of_Biology_Cats.webm",
+      "file": "https://upload.wikimedia.org/wikipedia/commons/8/80/Rury_Feeds_the_Faculty_of_Biology_Cats.webm",
+      "date": "2022-01-04",
+      "licence": "CC BY 4.0",
+      "licenceAddress": "https://creativecommons.org/licenses/by/4.0/",
+      "statement": "Source: Own work. Author: Joaquim Baeta. The copyright holder publishes it under the Creative Commons Attribution 4.0 International license ({{self|cc-by-4.0}} on the file page).",
+      "original": {
+        "format": "VP9 1920x1080 at 25 frames a second, Opus stereo 48 kHz, 43.328 s",
+        "bytes": 56708607,
+        "sha256": "c6a85f6cab11597b548baa57a19d2ce6fb6e68b07451818d14f2890f4f86d29a",
+        "sha1": "f49d1c5b1d2f1880e3e3451349b9ad080e9728c7"
+      },
+      "used": "10.0 to 19.9 s of the original (9.9 s), one shot"
+    }
+  ],
+  "changes": [
+    "Cut to 10.0 to 19.9 s of the original.",
+    "Cut to 15 frames a second and scaled to 640 by 360.",
+    "Re-encoded as H.264 High profile at CRF 21; the original's sound left out.",
+    "MP4 with the faststart flag; no metadata or chapters copied from the source."
+  ],
+  "command": [
+    "#!/bin/zsh",
+    "# ffmpeg 8.1.1, from a folder holding the original under original/.",
+    "set -eu",
+    "CATS=original/Rury_Feeds_the_Faculty_of_Biology_Cats.webm",
+    "ffmpeg -nostdin -v error -y -ss 10.0 -t 9.9 -i \"$CATS\" -vf \"fps=15,scale=640:360:flags=area,setsar=1,format=yuv420p\" -c:v libx264 -preset slow -profile:v high -crf 21 -g 30 -pix_fmt yuv420p -threads 1 -an -movflags +faststart -map_metadata -1 -map_chapters -1 feeding-station-clip.mp4"
+  ],
+  "credit": {
+    "long": "Feeding station clip: \"Rury Feeds the Faculty of Biology Cats\" by Joaquim Baeta (https://commons.wikimedia.org/wiki/File:Rury_Feeds_the_Faculty_of_Biology_Cats.webm), CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/). Changed: cut to 10.0 to 19.9 seconds, scaled to 640 by 360 at 15 frames a second and re-encoded with no sound.",
+    "short": "Clip: cats by Joaquim Baeta (CC BY 4.0), from Wikimedia Commons; cut and scaled.",
+    "links": [
+      { "words": "Joaquim Baeta", "href": "https://commons.wikimedia.org/wiki/File:Rury_Feeds_the_Faculty_of_Biology_Cats.webm" },
+      { "words": "CC BY 4.0", "href": "https://creativecommons.org/licenses/by/4.0/" }
+    ]
+  }
+}
