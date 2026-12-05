@@ -270,11 +270,11 @@ export function useWatchFor(watching: boolean): WatchFor {
   // The page's title names the way.
   useEffect(() => {
     const before = document.title;
-    document.title = TITLES[way];
+    document.title = animals && !motion && !lostFound ? 'Animals | SafeOS' : TITLES[way];
     return () => {
       document.title = before;
     };
-  }, [way]);
+  }, [way, animals, motion, lostFound]);
 
   // Set by a choice the person makes on Watch for; one made before the
   // address is read stands over what the address names.
@@ -562,7 +562,7 @@ export function WatchForChooser({ watchFor, end, afterBar, animalOptions, compar
             {animals && animalOptions}
           </div>
           <div className="watch-for__check-row">
-            <WatchSwitch name="Lost and Found" line={pet ? comparesLine(pet.name) : NO_PET_LINE}
+            <WatchSwitch name="Lost and Found" line={pet ? comparesLine(pet.name) : 'Compares what the camera sees with your pet’s photos, by colour and shape.'}
               on={lost} only={only && lost} toggle={watchFor.toggleLostFound} />
             {lost && <WatchForPet watchFor={watchFor} layout="row" comparisonStatus={comparisonStatus} />}
             {petsRead === 'failed' && lostFoundChosen && <p className="watch-pet__failed">{READ_FAILED}</p>}

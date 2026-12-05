@@ -190,7 +190,7 @@ export default function MonitorPage() {
   } | null>(null);
   const videoRef = useRef<HTMLVideoElement | null>(null);
   const animalWatch = useAnimalWatch(watchFor.animals, captureRequested, videoRef);
-  const growAlerts = watchFor.motion && (!watchFor.animals || watchFor.growLouder);
+  const growAlerts = watchFor.motion && watchFor.growLouder;
   const matcherRef = useRef(getSubjectMatcher());
 
   // Settings store for security modes/presets
@@ -477,7 +477,7 @@ export default function MonitorPage() {
     (message: WSMessage) => {
       switch (message.type) {
         case 'stream-started':
-          if (useSettingsStore.getState().globalSettings.processingMode === 'local' || !captureRequestedRef.current || !videoRef.current) break;
+          if (!watchFor.motion || useSettingsStore.getState().globalSettings.processingMode === 'local' || !captureRequestedRef.current || !videoRef.current) break;
           setStreaming(true);
           setStreamId(message.payload?.streamId);
           break;
@@ -489,7 +489,7 @@ export default function MonitorPage() {
           // Only the running watch's own alerts sound: a late alert of a watch that has ended is
           // listed, new and silent.
           const streamId = message.payload?.streamId || '';
-          const raised = captureRequestedRef.current && streamId !== '' && streamId === useMonitoringStore.getState().streamId;
+          const raised = watchFor.motion && captureRequestedRef.current && streamId !== '' && streamId === useMonitoringStore.getState().streamId;
           addAlert({
             id: message.payload?.id || newAlertId('server'),
             streamId,
@@ -507,7 +507,7 @@ export default function MonitorPage() {
           break;
       }
     },
-    [setStreaming, setStreamId, addAlert]
+    [watchFor.motion, setStreaming, setStreamId, addAlert]
   );
 
   const { sendMessage, isConnected: wsConnected, connect: reconnect } = useWebSocket(
@@ -590,8 +590,6 @@ export default function MonitorPage() {
   const framePhase: FramePhase = captureRequested
     ? (!videoSeen ? 'starting' : isStreaming ? 'live' : 'paused')
     : cameraFailure ? 'failed' : stoppedAt !== null ? 'stopped' : 'off';
-
-  // On a phone while watching, Stop watching is followed by the alert list and
 
   // Another camera chosen after a failure is the way out of it: the frame
   // offers Start watching again. One chosen while watching starts its meters
@@ -1122,7 +1120,8 @@ export default function MonitorPage() {
       renotify: true,
       requireInteraction,
       data: { title, severity },
-      vibrate: severity === 'critical' ? [250, 100, 250, 100, 250] : severity === 'high' ? [200, 80, 200] : undefined,
+      silent: useSettingsStore.getState().globalMute || undefined,
+      vibrate: useSettingsStore.getState().globalMute ? undefined : severity === 'critical' ? [250, 100, 250, 100, 250] : severity === 'high' ? [200, 80, 200] : undefined,
     }));
   };
 
@@ -1641,8 +1640,8 @@ export default function MonitorPage() {
         acknowledged: false,
       });
 
-      getSoundManager().playForTrigger('inactivity_alert', { critical: soundSeverity === 'critical' });
-      getSoundManager().playForSeverity(soundSeverity, { loop: false });
+      if (growAlerts) getSoundManager().playForTrigger('inactivity_alert', { critical: soundSeverity === 'critical' });
+      if (growAlerts || !useSettingsStore.getState().globalMute) getSoundManager().playForSeverity(soundSeverity, { loop: false });
 
       if ('vibrate' in navigator && (severity === 'high' || severity === 'critical')) {
         navigator.vibrate(severity === 'critical' ? [250, 100, 250, 100, 250] : [200, 80, 200]);
@@ -1653,7 +1652,8 @@ export default function MonitorPage() {
           body: `No motion detected for ${minutes} minute${minutes === 1 ? '' : 's'}`,
           tag: `safeos-inactivity-${now}`,
           requireInteraction: severity === 'high' || severity === 'critical',
-          vibrate: severity === 'critical' ? [250, 100, 250, 100, 250] : severity === 'high' ? [200, 80, 200] : undefined,
+          silent: useSettingsStore.getState().globalMute || undefined,
+      vibrate: useSettingsStore.getState().globalMute ? undefined : severity === 'critical' ? [250, 100, 250, 100, 250] : severity === 'high' ? [200, 80, 200] : undefined,
           data: { severity, minutes },
         });
       }
@@ -1663,6 +1663,7 @@ export default function MonitorPage() {
   }, [
     isStreaming,
     detectionFeatureSettings.inactivityMonitoringEnabled,
+    growAlerts,
     detectionFeatureSettings.inactivityAlertMinutes,
     detectionFeatureSettings.inactivitySeverity,
     currentPreset.motionDetectionEnabled,
@@ -1736,7 +1737,7 @@ export default function MonitorPage() {
         });
       }}
     >
-      <h1 className="sr-only">Motion and sound</h1>
+      <h1 className="sr-only">{watchFor.animals && !watchFor.motion ? 'Animals' : 'Motion and sound'}</h1>
 
       <div className="watch-grid__bar">
         <WatchForChooser

@@ -872,21 +872,13 @@ describe('the public pages say what the software does', () => {
     expect(missing).toEqual([]);
   });
 
-  it('every paragraph that names the keys that start Animals and People names Download detection model', () => {
-    // Start Monitoring on Animals is disabled and Start watching on People refuses
-    // until the detection model is ready (wildlife/page.tsx, security/page.tsx),
-    // and a device that has not saved it shows Download detection model
-    // (ModelDownloadProgress.tsx). Each paragraph here sits on one line.
-    const naming = [app('src', 'app', 'help', 'page.tsx'), app('src', 'app', 'faq', 'questions.ts'), QUICKSTART];
-    const all = naming.flatMap((f) =>
-      fs.readFileSync(f, 'utf8').split('\n')
-        .map((line, i) => ({ where: `${rel(f)}:${i + 1}`, text: line.replace(/\*\*/g, '') })));
-    // People's key reads Start watching; the old ARM SYSTEM is named nowhere.
-    expect(all.filter(({ text }) => /ARM SYSTEM/.test(text)).map(({ where }) => where)).toEqual([]);
-    const lines = all.filter(({ text }) => /Start Monitoring on Animals/.test(text));
-    expect(lines.length).toBeGreaterThanOrEqual(naming.length);
-    const missing = lines.filter(({ text }) => !/Download detection model/.test(text)).map(({ where }) => where);
-    expect(missing).toEqual([]);
+  it('Help and the FAQ name the download and the watch that Animals opens', () => {
+    for (const f of [app('src', 'app', 'help', 'page.tsx'), app('src', 'app', 'faq', 'questions.ts')]) {
+      const words = fs.readFileSync(f, 'utf8');
+      expect(words).toContain('Animals opens the watch with Motion and sound off.');
+      expect(words).toContain('Download the model');
+      expect(words).not.toContain('Start Monitoring on Animals');
+    }
   });
 
   it('the README names the cloud models the server selects', () => {

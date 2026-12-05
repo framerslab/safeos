@@ -200,7 +200,7 @@ it('a Lost and Found watch writes the pet it looks for', async () => {
   useOnboardingStore.setState({ lostFoundChosen: true });
   useLostFoundStore.setState({ activeSubject: pet('pet-1'), chosenPetId: 'pet-1' });
   render(<MonitorPage />);
-  await screen.findByRole('radio', { name: 'Lost and Found', checked: true });
+  await screen.findByRole('switch', { name: 'Lost and Found', checked: true });
   await act(async () => {});
   await startMonitoring();
   await waitFor(() => expect(useLostFoundStore.getState().isWatching).toBe(true));

@@ -47,7 +47,7 @@ it('a comparison keeps no frame of its own, in memory or in the store, also afte
   useOnboardingStore.setState({ lostFoundChosen: true });
   useLostFoundStore.setState({ activeSubject: subject, chosenPetId: subject.id, settings: { ...DEFAULT_SETTINGS, scanGridSize: 2, minConfidenceForRecord: 0, alertSound: false, alertNotification: false, adaptiveLighting: false, motionPriority: false } });
   const camera = render(<MonitorPage />);
-  await screen.findByRole('radio', { name: 'Lost and Found', checked: true });
+  await screen.findByRole('switch', { name: 'Lost and Found', checked: true });
   fireEvent.click(screen.getByRole('button', { name: 'Start watching' }));
   await waitFor(() => expect(useLostFoundStore.getState().isWatching).toBe(true));
   // A check that scores is reported; the watch keeps no frame for it. A sighting's picture is the alert's own.

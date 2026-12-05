@@ -36,7 +36,7 @@ function withKeptPicture({ frameData, ...visit }: AnimalDetection): AnimalDetect
   return picture ? { ...visit, frameData: picture } : visit;
 }
 
-function alertForVisits(started: AnimalDetection[], settings: AnimalAlertSettings) {
+function alertForVisits(started: AnimalDetection[], settings: AnimalAlertSettings, stillWatching: () => boolean) {
   const audible = started.filter((visit) => sounds(visit.type, settings));
   if (!audible.length) return;
   const names = listOf(audible.map(({ displayName }) => displayName.toLowerCase()));
@@ -47,7 +47,7 @@ function alertForVisits(started: AnimalDetection[], settings: AnimalAlertSetting
     if (settings.alertMode === 'voice' || settings.alertMode === 'both') {
       const tts = getTTSManager();
       void tts.initialize().then(() => {
-        if (!useSettingsStore.getState().globalMute) tts.speak(words);
+        if (stillWatching() && !useSettingsStore.getState().globalMute) tts.speak(words);
       }).catch(() => {});
     } else {
       getSoundManager().playForSeverity('low', { loop: false, volume });
@@ -60,6 +60,10 @@ function alertForVisits(started: AnimalDetection[], settings: AnimalAlertSetting
 
 export function useAnimalWatch(enabled: boolean, watching: boolean, videoRef: RefObject<HTMLVideoElement | null>) {
   const model = useDetectionModel(enabled);
+  const muted = useSettingsStore((state) => state.globalMute);
+  useEffect(() => {
+    if (enabled && muted) getTTSManager().stop();
+  }, [enabled, muted]);
   const history = useAnimalAlertStore((state) => state.detectionHistory);
   const [visitIds, setVisitIds] = useState<ReadonlySet<string>>(() => new Set());
   const [inView, setInView] = useState<ReadonlySet<string>>(() => new Set());
@@ -155,7 +159,7 @@ export function useAnimalWatch(enabled: boolean, watching: boolean, videoRef: Re
           setVisitIds((ids) => new Set([...ids, ...added.map(({ id }) => id)]));
           setInView(new Set([...visits.values()].map(({ id }) => id)));
         }
-        if (started.length) alertForVisits(started, useAnimalAlertStore.getState().settings);
+        if (started.length) alertForVisits(started, useAnimalAlertStore.getState().settings, () => active && video === videoRef.current && frameSource === video.srcObject);
       } finally {
         busy.current = false;
       }
