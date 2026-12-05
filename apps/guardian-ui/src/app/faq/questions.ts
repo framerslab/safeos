@@ -259,7 +259,7 @@ export const FAQ_GROUPS: FaqGroup[] = [
       {
         question: 'Does Lost and Found need an AI model?',
         answer: [
-          'No. By default it compares the colours and outline of the camera’s picture and your pet’s photos in the browser. This downloads no model and runs on any device that runs the page. ',
+          'No. With the switch off, it downloads nothing. The browser compares the colours and outline of the camera’s picture and your pet’s photos on any device that runs the page. ',
           { href: GUIDE_PAGE.lostAndFoundNoModel, text: 'Lost and Found with no AI model' },
           ' shows how the comparison works and what it cannot do. You can turn on Compare only cats, Compare only dogs or Leave people out on the watch. The switch starts off. Turning it on uses the shared model.',
         ],

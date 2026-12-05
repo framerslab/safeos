@@ -91,7 +91,9 @@ export async function prepareComparisonFingerprint(
   const fingerprints: VisualFingerprint[] = [];
   for (const photo of photos) {
     const prepared = await preparePetPhoto(photo, kind);
-    if (prepared.outcome === 'kept') fingerprints.push(await generateFingerprint(prepared.src, name));
+    if (prepared.outcome === 'kept') {
+      fingerprints.push(await generateFingerprint(prepared.src, name, { ignoreMaskedPixels: true }));
+    }
   }
   return mergeFingerprints(fingerprints);
 }

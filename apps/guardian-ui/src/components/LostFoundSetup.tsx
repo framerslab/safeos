@@ -244,15 +244,13 @@ export function LostFoundSetup({ onComplete, onCancel }: LostFoundSetupProps) {
 
             {subjectType === 'pet' && (
               <fieldset className="space-y-2" data-pet-kind="">
-                <legend className="type-label text-white mb-2">What kind of animal?</legend>
+                <legend className="type-label text-[var(--color-steel-50)] mb-2">What kind of animal?</legend>
                 <div className="grid grid-cols-3 gap-2">
                   {PET_KINDS.map(({ kind, label }) => (
                     <label
                       key={kind}
-                      className={`flex min-h-[44px] cursor-pointer items-center justify-center rounded-lg border-2 px-2 py-2 text-center type-label transition-colors focus-within:outline focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-emerald-400 ${
-                        petKind === kind
-                          ? 'border-emerald-500 bg-emerald-500/10 text-white'
-                          : 'border-[var(--color-steel-600)] text-[var(--color-steel-300)] hover:border-[var(--color-steel-500)]'
+                      className={`flex min-h-[44px] cursor-pointer items-center justify-center rounded-lg border-2 px-2 py-2 text-center type-label text-[var(--color-steel-50)] border-[var(--color-steel-50)] transition-colors focus-within:outline focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-current ${
+                        petKind === kind ? 'bg-emerald-500/10 shadow-[inset_0_0_0_2px_currentColor]' : ''
                       }`}
                     >
                       <input
@@ -267,7 +265,7 @@ export function LostFoundSetup({ onComplete, onCancel }: LostFoundSetupProps) {
                     </label>
                   ))}
                 </div>
-                <p className="type-word text-[var(--color-steel-400)]">
+                <p className="type-body text-[var(--color-steel-50)]">
                   On the watch you can compare only dogs or only cats.
                 </p>
               </fieldset>

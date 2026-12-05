@@ -417,7 +417,7 @@ export const GUIDES: readonly Guide[] = [
     kind: 'Article',
     title: 'Lost pet camera with no AI model: how Lost and Found works',
     description:
-      'Lost and Found in SafeOS Guardian compares a camera’s picture with the colours and outline of your pet’s photos. At its default setting it downloads no model and runs on any device.',
+      'SafeOS Guardian compares the colours and outline of the camera’s picture with your pet’s photos. Lost and Found downloads no model by default.',
     h1: 'Lost and Found with no AI model: colours and outline, on any device',
     lead: [
       'Lost and Found needs no AI model. It compares the colours and outline of the camera’s picture with the photos you add, using arithmetic in the browser, so it runs on any device that runs the page, an older or low-cost Android phone among them.',

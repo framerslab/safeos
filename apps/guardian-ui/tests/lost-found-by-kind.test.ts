@@ -157,15 +157,22 @@ describe('a hidden part of a photo', () => {
   };
 
   it('draws no outline where it meets the rest', () => {
-    expect(extractEdgeStrengths(masked(), 8).every((strength) => strength === 0)).toBe(true);
+    expect(extractEdgeStrengths(masked(), 8, true).every((strength) => strength === 0)).toBe(true);
   });
 
   it('counts as neither subject nor background in the size', () => {
-    expect(estimateSizeRatio(masked())).toBe(0);
+    expect(estimateSizeRatio(masked(), true)).toBe(0);
+  });
+
+  it('keeps the default comparison of a photo with transparent pixels', () => {
+    const pixels = masked();
+    expect(extractEdgeStrengths(pixels, 8).some((strength) => strength > 0)).toBe(true);
+    expect(estimateSizeRatio(pixels)).toBeCloseTo(900 / 4096);
+    expect(extractColorHistogram(pixels, 16)[0].percentage).toBeCloseTo((4096 - 900) / 4096 * 100);
   });
 
   it('leaves the colours’ shares to the pixels that show', () => {
-    const histogram = extractColorHistogram(masked(), 16);
+    const histogram = extractColorHistogram(masked(), 16, true);
     expect(histogram).toHaveLength(1);
     expect(histogram[0].percentage).toBeCloseTo(100);
   });
