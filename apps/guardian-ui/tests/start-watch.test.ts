@@ -160,7 +160,7 @@ it("opens Motion and sound's page for Motion and sound and for Lost and Found", 
     startAddress({ way: 'lost-found', pet: mittens }),
     startAddress({ way: 'security' }),
     startAddress({ way: 'wildlife' }),
-  ]).toEqual(['/monitor/', '/monitor/', '/security/', '/wildlife/']);
+  ]).toEqual(['/monitor/', '/monitor/', '/security/', '/monitor/?way=animals']);
 });
 
 it("asks for the camera and the microphone once, holds them, and opens the way's page", async () => {
@@ -199,7 +199,7 @@ it('opens People or Wildlife at their own question when the model is not on this
   await expect(startWatch({ way: 'security' }, go)).resolves.toBe('needs-model');
   await expect(startWatch({ way: 'wildlife' }, go)).resolves.toBe('needs-model');
 
-  expect(go.mock.calls).toEqual([['/security/'], ['/wildlife/']]);
+  expect(go.mock.calls).toEqual([['/security/'], ['/monitor/?way=animals']]);
   expect(opened).not.toHaveBeenCalled();
   expect(takeStart('security')).toBeNull();
   expect(takeStart('wildlife')).toBeNull();

@@ -448,6 +448,14 @@ export function usePhoneWatch(): boolean {
 // Glyphs
 // =============================================================================
 
+function CheckGlyph() {
+  return (
+    <svg className="watch-for__check" width="16" height="16" viewBox="0 0 16 16" aria-hidden="true" focusable="false">
+      <path d="M3 8.5l3.2 3L13 4.5" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
+    </svg>
+  );
+}
+
 function ProblemGlyph() {
   return (
     <svg className="watch-pet__problem" width="12" height="12" viewBox="0 0 12 12" aria-hidden="true" focusable="false">
@@ -528,42 +536,46 @@ export function WatchForChooser({ watchFor, end, afterBar, animalOptions, compar
   const only = Number(motion) + Number(animals) + Number(lost) === 1;
   return (
     <section aria-labelledby="watch-for-heading" className="watch-for">
-      <KeyRow className="watch-bar">
-        <h2 id="watch-for-heading" className="watch-for__heading">Watch for</h2>
-        {end && <span className="watch-bar__end">{end}</span>}
-      </KeyRow>
-      {afterBar}
-      <div role="group" aria-labelledby="watch-for-heading" className="watch-for__options watch-for__checks">
-        <div className="watch-for__check-row">
-          <WatchSwitch name="Motion and sound" line={motionTurnedOff ? MOTION_OFF_LINE : MOTION_LINE}
-            on={motion} only={only && motion} toggle={watchFor.toggleMotion} />
-          {motion && animals && (
-            <div className="watch-for__nested">
-              <WatchSwitch name="Grow louder until seen" on={growLouder} toggle={watchFor.toggleGrowLouder}
-                line={growLouder
-                  ? 'A movement or sound left unseen grows louder, and at Emergency it sounds even while alerts are muted.'
-                  : 'Each movement or sound is kept with its picture and sounds once.'} />
-            </div>
-          )}
-        </div>
-        <div className="watch-for__check-row">
-          <WatchSwitch name="Animals" line={ANIMALS_LINE} on={animals} only={only && animals} toggle={watchFor.toggleAnimals} />
-          {animals && animalOptions}
-        </div>
-        <div className="watch-for__check-row">
-          <WatchSwitch name="Lost and Found" line={pet ? comparesLine(pet.name) : NO_PET_LINE}
-            on={lost} only={only && lost} toggle={watchFor.toggleLostFound} />
-          {lost && <WatchForPet watchFor={watchFor} layout="row" comparisonStatus={comparisonStatus} />}
-          {petsRead === 'failed' && lostFoundChosen && <p className="watch-pet__failed">{READ_FAILED}</p>}
-        </div>
+      <div className="watch-for__top">
+        <KeyRow className="watch-bar">
+          <h2 id="watch-for-heading" className="watch-for__heading">Watch for</h2>
+          {end && <span className="watch-bar__end">{end}</span>}
+        </KeyRow>
+        {afterBar}
       </div>
-      <div className="watch-for__limits">
-        <p>It sees only where there is light enough for the camera, and the alert sounds on this device.</p>
-        {animals && <p>Animals names 10 kinds and never which animal of a kind.</p>}
-        {lost && <p>{LIMITS_LINE}</p>}
-        <Link href="/faq/" className="link-row">What it cannot do</Link>
+      <div className="watch-for__configuration">
+        <div role="group" aria-labelledby="watch-for-heading" className="watch-for__options watch-for__checks">
+          <div className="watch-for__check-row">
+            <WatchSwitch name="Motion and sound" line={motionTurnedOff ? MOTION_OFF_LINE : MOTION_LINE}
+              on={motion} only={only && motion} toggle={watchFor.toggleMotion} />
+            {motion && animals && (
+              <div className="watch-for__nested">
+                <WatchSwitch name="Grow louder until seen" on={growLouder} toggle={watchFor.toggleGrowLouder}
+                  line={growLouder
+                    ? 'A movement or sound left unseen grows louder, and at Emergency it sounds even while alerts are muted.'
+                    : 'Each movement or sound is kept with its picture and sounds once.'} />
+              </div>
+            )}
+          </div>
+          <div className="watch-for__check-row">
+            <WatchSwitch name="Animals" line={ANIMALS_LINE} on={animals} only={only && animals} toggle={watchFor.toggleAnimals} />
+            {animals && animalOptions}
+          </div>
+          <div className="watch-for__check-row">
+            <WatchSwitch name="Lost and Found" line={pet ? comparesLine(pet.name) : NO_PET_LINE}
+              on={lost} only={only && lost} toggle={watchFor.toggleLostFound} />
+            {lost && <WatchForPet watchFor={watchFor} layout="row" comparisonStatus={comparisonStatus} />}
+            {petsRead === 'failed' && lostFoundChosen && <p className="watch-pet__failed">{READ_FAILED}</p>}
+          </div>
+        </div>
+        <div className="watch-for__limits">
+          <p>It sees only where there is light enough for the camera, and the alert sounds on this device.</p>
+          {animals && <p>Animals names 10 kinds and never which animal of a kind.</p>}
+          {lost && <p>{LIMITS_LINE}</p>}
+          <Link href="/faq/" className="link-row">What it cannot do</Link>
+        </div>
+        <div role="status" aria-live="polite" className="sr-only">{motionTurnedOff ? 'Motion and sound turned off' : status}</div>
       </div>
-      <div role="status" aria-live="polite" className="sr-only">{motionTurnedOff ? 'Motion and sound turned off' : status}</div>
     </section>
   );
 }

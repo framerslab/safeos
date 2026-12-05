@@ -64,6 +64,8 @@ export function useAnimalWatch(enabled: boolean, watching: boolean, videoRef: Re
   const [visitIds, setVisitIds] = useState<ReadonlySet<string>>(() => new Set());
   const [inView, setInView] = useState<ReadonlySet<string>>(() => new Set());
   const [checks, setChecks] = useState(0);
+  const [failed, setFailed] = useState(false);
+  const [attempt, setAttempt] = useState(0);
   const [boxes, setBoxes] = useState<NamedBox[]>([]);
   const running = enabled && watching && model.status === 'ready';
   const busy = useRef(false);
@@ -81,6 +83,9 @@ export function useAnimalWatch(enabled: boolean, watching: boolean, videoRef: Re
     let source: MediaProvider | null = null;
     const visits: OpenVisits = new Map();
     const detector = getAnimalDetector();
+    const watchStore = useAnimalAlertStore.getState();
+    watchStore.setMonitoring(true);
+    setFailed(false);
     const flush = () => {
       useAnimalAlertStore.getState().extendVisits([...visits.values()].map(({ id, lastSeen }) => ({ id, at: lastSeen })), { force: true });
       visits.clear();
@@ -88,7 +93,13 @@ export function useAnimalWatch(enabled: boolean, watching: boolean, videoRef: Re
     };
     let lastNamed = 0;
     let ready = false;
-    void detector.initialize().then(() => { ready = active; }).catch(() => { ready = false; });
+    const initialize = () => {
+      ready = false;
+      void detector.initialize().then(() => { ready = active; }).catch(() => {
+        if (active) setFailed(true);
+      });
+    };
+    initialize();
 
     const timer = window.setInterval(async () => {
       if (Date.now() - lastNamed > NAMED_BOX_HOLD_MS) setBoxes((shown) => shown.length ? [] : shown);
@@ -104,8 +115,7 @@ export function useAnimalWatch(enabled: boolean, watching: boolean, videoRef: Re
         flush();
         setBoxes([]);
         detector.dispose();
-        ready = false;
-        void detector.initialize().then(() => { ready = active; }).catch(() => { ready = false; });
+        initialize();
         source = video.srcObject;
         return;
       }
@@ -113,14 +123,14 @@ export function useAnimalWatch(enabled: boolean, watching: boolean, videoRef: Re
       const frameSource = source;
       detector.updateConfig({
         confidenceThreshold: store.settings.confidenceThreshold,
-        motionThreshold: store.settings.motionThreshold,
+        motionThreshold: visits.size ? 0 : store.settings.motionThreshold,
         captureFrames: useAlertPicturesStore.getState().keep,
       });
       busy.current = true;
       try {
         const result = await detector.processFrame(video);
         if (!active || video !== videoRef.current || frameSource !== video.srcObject || !result) return;
-        setChecks((count) => count + 1);
+        setChecks(1);
         if (!result.animals.length) return;
         lastNamed = Date.now();
         setBoxes(namedBoxes(
@@ -156,17 +166,21 @@ export function useAnimalWatch(enabled: boolean, watching: boolean, videoRef: Re
       window.clearInterval(timer);
       flush();
       setBoxes([]);
-      useAnimalAlertStore.getState().clearCurrentDetections();
+      watchStore.clearCurrentDetections();
+      watchStore.setMonitoring(false);
+      getTTSManager().stop();
       detector.dispose();
     };
-  }, [running, videoRef]);
+  }, [running, videoRef, attempt]);
 
-  return { model, inView, checks, boxes: running ? boxes : [], visits: history.filter(({ id }) => visitIds.has(id)) };
+  return { model, failed: running && failed, retry: () => setAttempt(attempt + 1), inView, checks, boxes: running ? boxes : [], visits: history.filter(({ id }) => visitIds.has(id)) };
 }
 
-export function AnimalWatchOptions({ model, onDecline }: {
+export function AnimalWatchOptions({ model, failed, onRetry, onDecline }: {
   model: ReturnType<typeof useDetectionModel>;
-  onDecline?: () => void;
+  failed: boolean;
+  onRetry: () => void;
+  onDecline: () => void;
 }) {
   const id = useId();
   const settings = useAnimalAlertStore((state) => state.settings);
@@ -195,12 +209,19 @@ export function AnimalWatchOptions({ model, onDecline }: {
   return (
     <div className="watch-for__nested">
       <div className="watch-model" data-animal-model={model.status}>
-        {model.status === 'ready' ? (
+        {failed ? (
+          <div className="watch-action-row">
+            <p role="alert">Animals could not start its check on this device.</p>
+            <button type="button" className="key key--outline" onClick={onRetry}>Try again</button>
+          </div>
+        ) : model.status === 'ready' ? (
           <p role="status">{model.saved
             ? 'Model saved on this device'
             : <>This browser has no room for the model. <Link href="/settings/data/">Clear space in Settings, Data.</Link></>}</p>
         ) : model.status === 'loading' ? (
-          <p role="status">Downloading the model ({MODEL_SIZE_MB} MB)</p>
+          <p role="status">{model.downloadedBytes
+            ? `Downloading the model: ${(model.downloadedBytes / 1_000_000).toFixed(1)} of ${MODEL_SIZE_MB} MB`
+            : 'Loading the model'}</p>
         ) : (
           <>
             <p>Animals uses an {MODEL_SIZE_MB} MB model from Google’s storage. Google sees this device’s address when it downloads.</p>
@@ -212,7 +233,7 @@ export function AnimalWatchOptions({ model, onDecline }: {
                   {model.status === 'error' ? 'Try again' : `Download the model, ${MODEL_SIZE_MB} MB`}
                 </button>
               ) : <Link href="/setup/" className="key key--outline">Complete setup to download</Link>}
-              <button type="button" className="key key--outline" aria-disabled={!onDecline} onClick={onDecline}>Not now</button>
+              <button type="button" className="key key--outline" onClick={onDecline}>Not now</button>
             </div>
           </>
         )}

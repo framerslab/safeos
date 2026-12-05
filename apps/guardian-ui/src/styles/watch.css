@@ -93,8 +93,8 @@ html:has(.watch) {
     grid-template-rows: auto auto auto auto auto 1fr auto;
     grid-template-areas:
       "bar bar"
-      "nap side"
-      "frame side"
+      "nap checks"
+      "frame checks"
       "wait side"
       "controls side"
       "statement side"
@@ -119,8 +119,8 @@ html:has(.watch) {
     grid-template-rows: auto auto auto auto 1fr auto auto;
     grid-template-areas:
       "bar bar"
-      "nap side"
-      "frame side"
+      "nap checks"
+      "frame checks"
       "wait side"
       "controls side"
       ". statement"
@@ -741,4 +741,26 @@ html.light .watch .watch-camera select {
   display: block;
   height: 1.5rem;
   background: var(--color-steel-800);
+}
+
+@media (min-width: 64em) {
+  .watch-grid__bar,
+  .watch-grid__bar .watch-for {
+    display: contents;
+  }
+
+  .watch-for__top {
+    grid-area: bar;
+  }
+
+  .watch-for__configuration {
+    grid-area: checks;
+    align-self: start;
+    min-width: 0;
+  }
+
+  .watch-grid__side .watch-list__body {
+    max-height: 54vh;
+    overflow-y: auto;
+  }
 }

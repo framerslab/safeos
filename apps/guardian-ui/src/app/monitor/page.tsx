@@ -671,7 +671,7 @@ export default function MonitorPage() {
         return;
       }
       // Watch for runs the way the dashboard's key named.
-      useOnboardingStore.getState().setLostFoundChosen(lostFound);
+      if (start.way !== 'wildlife') useOnboardingStore.getState().setLostFoundChosen(lostFound);
       pendingStart.current = null;
       // On a device that has not answered the notice about alert pictures it opens first; Go
       // back closes the camera the dashboard opened for this start, and ends the pet's watch
@@ -701,7 +701,7 @@ export default function MonitorPage() {
   // Starting, a camera that failed, another tab, or leaving the page.
   useEffect(() => {
     if (!captureRequested) return;
-    const endAnnounce = announceWatch(watchedPet ? 'lost-found' : 'monitor', () => stopStreamRef.current());
+    const endAnnounce = announceWatch(watchedPet ? 'lost-found' : watchFor.animals && !watchFor.motion ? 'wildlife' : 'monitor', () => stopStreamRef.current());
     return () => {
       endAnnounce();
       dropStart();
@@ -1744,7 +1744,10 @@ export default function MonitorPage() {
           comparisonStatus={comparisonStatus}
           end={<MuteAlerts muted={globalMute} onToggle={toggleGlobalMute} />}
           afterBar={<MutedLine muted={globalMute} emergencyOverride={growAlerts} />}
-          animalOptions={watchFor.animals && <AnimalWatchOptions model={animalWatch.model} onDecline={watchFor.declineAnimals} />}
+          animalOptions={watchFor.animals && (
+            <AnimalWatchOptions model={animalWatch.model} failed={animalWatch.failed}
+              onRetry={animalWatch.retry} onDecline={watchFor.declineAnimals} />
+          )}
         />
       </div>
 
