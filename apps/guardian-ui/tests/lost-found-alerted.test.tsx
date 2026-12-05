@@ -399,7 +399,7 @@ it('returns keyboard focus to the switch after choosing a kind for an older pet'
   mockModelReady = true;
   await watchForPet({ ...pet(), petKind: undefined });
   fireEvent.click(screen.getByRole('switch', { name: 'Compare by animal kind' }));
-  const cat = screen.getByRole('button', { name: 'Cat', exact: true });
+  const cat = screen.getByRole('button', { name: /^Cat$/ });
   cat.focus();
   fireEvent.click(cat);
   const toggle = await screen.findByRole('switch', { name: 'Compare only cats' });
