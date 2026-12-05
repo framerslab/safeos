@@ -1499,10 +1499,11 @@ async function checkHomeUseSetup(browser, baseUrl) {
   // watching says what setup says and offers Open setup with the way named;
   // setup's two steps with the camera left off end on the dashboard, and its
   // Start watching opens that way's page. Lost and Found's setup shows A lost
-  // pet chosen with no press; wildlife's is answered A pet.
-  for (const [start, line, way, choose] of [
-    ['Set it up for a lost pet', 'Start watching uses Lost and Found. Add your pet’s photos first.', 'lost-found', null],
-    ['Set it up for wildlife', 'Start watching uses Animals.', 'wildlife', 'A pet'],
+  // pet chosen with no press; wildlife's is answered A pet. Animals runs on
+  // the watch, so its Start watching opens /monitor/?way=animals.
+  for (const [start, line, way, choose, opens] of [
+    ['Set it up for a lost pet', 'Start watching uses Lost and Found. Add your pet’s photos first.', 'lost-found', null, '/lost-found/'],
+    ['Set it up for wildlife', 'Start watching uses Animals.', 'wildlife', 'A pet', '/monitor/?way=animals'],
   ]) {
     const context = await cameraContext(browser, {
       viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, colorScheme: 'light',
@@ -1543,10 +1544,10 @@ async function checkHomeUseSetup(browser, baseUrl) {
       const said = page.locator('#dash-line');
       await said.filter({ hasText: line }).waitFor({ timeout: 10_000 });
       await Promise.all([
-        page.waitForURL((url) => url.pathname === `/${way}/`, { timeout: 20_000 }),
+        page.waitForURL((url) => url.pathname + url.search === opens, { timeout: 20_000 }),
         page.locator('.dash-key-place').getByRole('button', { name: 'Start watching', exact: true }).click({ timeout: 10_000 }),
       ]);
-      console.log(`checked home start: ${start} led to the dashboard ("${line}"), with no camera to Open setup, and from setup's end its Start watching to /${way}/`);
+      console.log(`checked home start: ${start} led to the dashboard ("${line}"), with no camera to Open setup, and from setup's end its Start watching to ${opens}`);
     } catch (err) {
       failures += 1;
       console.error(`failed home setup: ${err.message}`);

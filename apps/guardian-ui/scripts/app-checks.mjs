@@ -3564,8 +3564,9 @@ export async function checkApp(browser, baseUrl, outDir) {
       await watchRead(page);
       const counted = await firstScreen(page);
       // The frame's four corner ticks are its drawing, as the dashboard's drawn
-      // frame is; a fully clear colour paints nothing.
-      counted.boxes = counted.boxes.filter((box) => box !== 'i.');
+      // frame is; a fully clear colour paints nothing. A switch's knob is the
+      // switch's own state, counted with its control, not a box of its own.
+      counted.boxes = counted.boxes.filter((box) => box !== 'i.' && box !== 'span.watch-switch__track::before');
       counted.colours = counted.colours.filter((colour) => !/^rgba\(.*,\s*0\)$/.test(colour));
       check(counted.controls.length <= 12, `the first screen holds ${counted.controls.length} controls, over 12: ${counted.controls.map((name) => `"${name}"`).join(', ')}`);
       check(counted.styles.length <= 8, `the first screen sets its words in ${counted.styles.length} styles, over 8: ${counted.styles.join('; ')}`);

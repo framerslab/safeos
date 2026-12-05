@@ -49,10 +49,13 @@ function standInCamera(way) {
       customMessages: [],
     } } }));
   } else {
+    // The watch's Animals check alerts only for the kinds chosen to sound;
+    // the zebra is chosen, so its visit hands the browser a notification.
+    // The base build's Wildlife page reads no such list and notifies anyway.
     localStorage.setItem('safeos-animal-alerts', JSON.stringify({ version: 0, state: { settings: {
       alertMode: 'silent', flashScreen: false, browserNotifications: true, confidenceThreshold: 0.5,
       largeAnimalAlertEnabled: true, cautionAlertEnabled: true, motionThreshold: 0.01,
-      captureFrames: false, maxStoredFrames: 100,
+      captureFrames: false, maxStoredFrames: 100, soundingKinds: ['zebra'],
     } } }));
   }
   Object.defineProperty(navigator.mediaDevices, 'getUserMedia', { value: async () => {

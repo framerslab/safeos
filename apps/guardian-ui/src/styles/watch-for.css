@@ -110,7 +110,8 @@ html.light .watch-switch__track {
 .watch-for__nested {
   font-size: var(--type-word-size);
   line-height: var(--type-word-line);
-  color: var(--color-steel-200);
+  /* Sentences in the watch read at 12:1 or more in both looks. */
+  color: var(--color-steel-50);
 }
 
 .watch-for__limits p {
