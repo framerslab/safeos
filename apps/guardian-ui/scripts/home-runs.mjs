@@ -40,6 +40,23 @@ const clips = await Promise.all(clipPaths.map(async (clip) => {
   };
 }));
 const source = recordingInputs(recipes.map(({ id }) => id));
+// The object-detection model the feeding station's run loads, from the address the app names
+// (lib/detection-model-facts.ts): fetched once from its host, then handed to each new device as it was.
+const modelHost = 'storage.googleapis.com';
+const modelFiles = new Map();
+async function serveModel(route) {
+  const url = route.request().url();
+  let file = modelFiles.get(url);
+  if (!file) {
+    const response = await route.fetch();
+    assert.ok(response.ok(), `The model file ${url} answered ${response.status()}`);
+    const headers = Object.fromEntries(Object.entries(response.headers())
+      .filter(([name]) => !['content-encoding', 'content-length', 'transfer-encoding'].includes(name.toLowerCase())));
+    file = { status: response.status(), headers, body: await response.body() };
+    modelFiles.set(url, file);
+  }
+  await route.fulfill(file);
+}
 for (const [name, oid] of Object.entries(source.inputs)) console.log(`${oid}  ${name}`);
 
 function watchWords(page, crop) {
@@ -67,7 +84,9 @@ async function recordVariant(browser, recipe, view, avif) {
     colorScheme: view.look,
     timezoneId: 'UTC',
     locale: 'en-US',
+    agreeToModel: Boolean(recipe.model),
   }, recipe.settings ?? recordingSettings);
+  if (recipe.model) await context.route((url) => url.host === modelHost, serveModel);
   const shown = await context.newPage();
   const page = lateAnswers ? await answerLate(context, shown, lateAnswers) : shown;
   page.setDefaultTimeout(4000);
@@ -130,6 +149,8 @@ async function recordVariant(browser, recipe, view, avif) {
         motionOverAt: outputTime(cut.motionOverAt, cut),
       } : {}),
       ...(cut.pictureAt ? { pictureAt: outputTime(cut.pictureAt, cut) } : {}),
+      // The kinds the Animals page named, each at its first plate, and the kinds its visit list held.
+      ...(cut.named ? { named: cut.named, visits: cut.visits } : {}),
       ...(cut.watchEvents ? {
         watchEvents: cut.watchEvents.map(({ kind, at, clipAt }) => ({ kind, at, clipAt })),
       } : {}),
@@ -250,6 +271,7 @@ async function recordSet(browsers, recipe, avif) {
     id, key, route, state, clip, ...(recipe.photos ? { photos: recipe.photos } : {}), ...(enrolled ? { enrolled } : {}), seconds, description, longDescription,
     ...(recipe.alertStill ? { alertDescription: recipe.alertStill.description } : {}),
     eventAt: first.eventAt, posterAt: first.posterAt, visibleWords: first.words.map(({ word }) => word),
+    ...(first.named ? { named: first.named.map(({ kind }) => kind) } : {}),
     ...(first.meterPeaks ? { meterPeaks: first.meterPeaks } : {}), variants,
   };
 }
@@ -260,6 +282,16 @@ function sampleInput(recipe) {
     const microphone = path.join(workspace, `${recipe.id}.wav`);
     ffmpeg(['-f', 'lavfi', '-i', 'anullsrc=r=48000:cl=mono', '-t', '30', '-c:a', 'pcm_s16le', microphone]);
     return [video, microphone];
+  }
+  if (recipe.clip !== sampleClip && !recipe.inputOffset) {
+    // A clip of its own, with no sound: the camera plays it from its start and keeps its last frame
+    // until the run has ended, so it never loops back to its first animal; the microphone hears silence.
+    const input = fileURLToPath(new URL(recipe.clip, publicRoot));
+    const camera = path.join(workspace, `${recipe.id}.y4m`);
+    const microphone = path.join(workspace, `${recipe.id}.wav`);
+    ffmpeg(['-i', input, '-an', '-vf', 'tpad=stop_mode=clone:stop_duration=8', '-pix_fmt', 'yuv420p', camera]);
+    ffmpeg(['-f', 'lavfi', '-i', 'anullsrc=r=48000:cl=mono', '-t', '30', '-c:a', 'pcm_s16le', microphone]);
+    return [camera, microphone];
   }
   if (!recipe.inputOffset) return [video, audio];
   assert.equal(clips.find(({ path }) => path === recipe.clip)?.clipOffset, recipe.inputOffset);

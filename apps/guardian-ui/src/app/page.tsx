@@ -2,8 +2,9 @@
  * SafeOS Guardian - Home Page
  *
  * The page a first-time visitor reads before letting a browser tool use a
- * camera: what it is, recorded runs of it watching a room, where it stops,
- * what sets off an alert and where the alert goes, then the way into setup.
+ * camera: what it is, recorded runs of it at work (Lost and Found and
+ * Watching), where it stops, what sets off an alert, what people set it up for,
+ * then one closing block with the price, the QR code and the way into setup.
  * The words, links and each run's first poster are in the served HTML, so the page reads
  * before any script runs and when a script fails; nothing on it asks for a
  * permission, and it requests nothing from another company.
@@ -16,7 +17,7 @@ import { HomeRuns } from '@/components/home/HomeRuns';
 import { HomePosterSave } from '@/components/home/HomePosterSave';
 import { HomeDetection } from '@/components/home/HomeDetection';
 import { HomeStart } from '@/components/home/HomeStart';
-import { HomeUses, HomeHow, HomeFree, HomeClosing } from '@/components/home/HomeSections';
+import { HomeUses, HomeClosing } from '@/components/home/HomeSections';
 import { Brand, HomeLockup } from '@/components/home/Brand';
 import { HOME_DESCRIPTION, HOME_HEADLINE, HOME_JOBS, HOME_LEAD, HOME_TITLE, SITE_NAME, pageMetadata, socialImage } from '@/lib/page-metadata';
 import { COCO_ANIMAL_CLASSES } from '@/lib/animal-kinds';
@@ -185,13 +186,11 @@ export default function HomePage() {
       <div className="home-wrap">
         <div className="tick-rule" aria-hidden="true" />
       </div>
-      <HomeHow siteAddress={`${SITE_URL}/`} />
       <HomeUses />
       <div className="home-wrap">
         <div className="tick-rule" aria-hidden="true" />
       </div>
-      <HomeFree />
-      <HomeClosing />
+      <HomeClosing siteAddress={`${SITE_URL}/`} />
     </main>
   );
 }

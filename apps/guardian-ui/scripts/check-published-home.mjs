@@ -3,7 +3,7 @@ import { createHash } from 'node:crypto';
 import { readFile } from 'node:fs/promises';
 import { setTimeout as wait } from 'node:timers/promises';
 import { chromium } from '@playwright/test';
-import { RUNS_NAME, waitForPlaying } from './home-run-checks.mjs';
+import { RUNS_NAME, homeRunsOf, waitForPlaying } from './home-run-checks.mjs';
 
 const address = 'https://safeos.sh/';
 const expected = process.argv[2];
@@ -35,12 +35,16 @@ async function deliveredMedia(request) {
   return answers.filter(Boolean);
 }
 
-// Each run plays in its own player once that player is in view.
+// Each run plays in the frame that shows it once that frame is in view: from 768 px its own frame,
+// on a phone the one frame, once its step key is pressed.
 async function decoded(page, region, id, file) {
-  const player = region.locator('[data-player="' + id + '"]');
+  const step = region.locator('.home-run[data-place="phone"] [data-step="' + id + '"]:visible');
+  if (await step.count() && (await step.getAttribute('aria-pressed')) !== 'true') await step.click();
+  const player = region.locator('.home-run[data-player="' + id + '"]:visible');
   await player.scrollIntoViewIfNeeded();
   await page.waitForFunction(({ id, url }) => {
-    const movie = document.querySelector('[data-player="' + id + '"] video');
+    const shown = [...document.querySelectorAll('.home-run[data-player="' + id + '"]')].find((element) => element.getClientRects().length > 0);
+    const movie = shown?.querySelector('video');
     return movie?.currentSrc === url && movie.videoWidth > 0 && !movie.paused;
   }, { id, url: new URL('/' + file.path, address).href }, { timeout: 15000 });
   assert.equal(await player.locator('video').evaluate((movie) => movie.muted), true, id + ' must play muted');
@@ -99,9 +103,11 @@ try {
         if (matchingManifest && served === expected && !mediaErrors.length) {
           const look = width === 390 ? 'light' : 'dark';
           const region = page.getByRole('region', { name: RUNS_NAME, exact: true });
-          const players = await region.locator('[data-player]').evaluateAll((list) => list.map((player) => player.dataset.player));
-          assert.deepEqual(players, manifest.runs.map(({ id }) => id), 'Published home must show every run in its own player');
-          for (const run of manifest.runs) await decoded(page, region, run.id, run.variants.square[look].video);
+          const homeRuns = homeRunsOf(manifest.runs);
+          const shown = await region.locator('.home-run:visible').evaluateAll((list) => list.map((player) => player.dataset.runs));
+          assert.deepEqual(shown, width >= 768 ? homeRuns.map(({ id }) => id) : [homeRuns.map(({ id }) => id).join(' ')],
+            'Published home must show its runs, one frame each from 768 px and one frame for both on a phone');
+          for (const run of homeRuns) await decoded(page, region, run.id, run.variants.square[look].video);
           await page.evaluate(() => window.scrollTo({ top: 0, behavior: 'instant' }));
           const lockup = page.locator('.home-lockup[role="img"][aria-label="SafeOS Guardian"]');
           assert.equal(await lockup.count(), 1, 'Published home must serve the Guardian lockup');

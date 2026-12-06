@@ -1,20 +1,23 @@
 'use client';
 
 import Link from 'next/link';
-import { useEffect, useRef, useState, type CSSProperties } from 'react';
-import { HOME_RUN_SIZE, mediaPath, runAlt, type HomeRun, type RunId, type RunLook } from '@/lib/home-runs';
+import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from 'react';
+import { HOME_RUN_SIZE, homeRuns, mediaPath, runAlt, type HomeRun, type RunId, type RunLook } from '@/lib/home-runs';
 import { startHref } from '@/lib/app-routes';
+import { RunCredit } from './RunCredit';
 
-type Intent = 'auto' | 'play' | 'pause';
+type Intent = 'auto' | 'play' | 'pause' | 'ended';
 type Connection = EventTarget & { effectiveType?: string; saveData?: boolean };
 type Environment = { look: RunLook; reduced: boolean; limited: boolean; online: boolean; visible: boolean };
+/** Where a player shows: on a phone alone (one frame with every run), or from 768 px beside the other. */
+type Place = 'phone' | 'wide';
 
 const looks = ['dark', 'light'] as const;
 const offlineMessage = 'This recording needs a connection. Its picture shows the moment it records.';
-const slowMessage = 'Press Play example to load this recording.';
-const failedMessage = 'This recording did not load. Its picture shows the moment it records.';
+const slowMessage = 'Press Play to load this recording.';
+const failedMessage = 'This recording did not load. The words under it say what it shows.';
 
-// Each run's start call, under its own player. Each opens the dashboard, the
+// Each run's start call, at the end of its caption. Each opens the dashboard, the
 // app's hub, with the way named: its Start watching then uses that way and,
 // on a device whose setup is not done, asks for the camera there.
 const calls: Partial<Record<RunId, { href: string; words: string }>> = {
@@ -77,6 +80,14 @@ function Trouble() {
   );
 }
 
+function Arrow({ back }: { back?: boolean }) {
+  return (
+    <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false">
+      <path d={back ? 'M15 5 8 12l7 7' : 'M9 5l7 7-7 7'} fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
+    </svg>
+  );
+}
+
 const attribute = (value: string) => value.replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;');
 
 function posterTemplate(entry: HomeRun) {
@@ -94,27 +105,42 @@ function posterTemplate(entry: HomeRun) {
     + attribute(runAlt(entry)) + '" width="' + fallback.width + '" height="' + fallback.height + '"></picture>';
 }
 
-// One run's player: its own Play example or Pause key at the top of its frame, then
-// its poster and its muted looping video under the key, then its title with
-// its call, then its caption. Every corner of both recordings holds words in
-// some frame, so the key stands above the recording and covers none of it.
-function RunPlayer({ run, environment }: { run: HomeRun; environment?: Environment }) {
+const posterVariables = (run: HomeRun) => Object.fromEntries(looks.map((look) => [
+  '--run-' + look, 'url("' + mediaPath(run.variants[HOME_RUN_SIZE][look].poster.webp) + '")',
+])) as CSSProperties;
+
+interface PlayerProps {
+  runs: HomeRun[];
+  place: Place;
+  environment?: Environment;
+}
+
+// One player: the recording, square, in its corner ticks; under it one row with
+// its Play or Pause key, then its step keys (a run's title where it plays one
+// run), with Previous run and Next run beside them while the keys cannot all
+// stand whole; then the caption of the run on screen with its call; then the
+// status line. A player of two or more runs plays them in turn, once, and then
+// offers Play again.
+function RunPlayer({ runs, place, environment }: PlayerProps) {
   const [inView, setInView] = useState(false);
   const [intent, setIntent] = useState<Intent>('auto');
+  const [current, setCurrent] = useState(0);
   const [attached, setAttached] = useState<string>();
   const [frame, setFrame] = useState<string>();
   const [error, setError] = useState<string>();
   const [posterError, setPosterError] = useState<string>();
   const [posterReady, setPosterReady] = useState<string>();
   const [playTriedOffline, setPlayTriedOffline] = useState(false);
+  const [crowded, setCrowded] = useState(false);
   const box = useRef<HTMLDivElement>(null);
   const movie = useRef<HTMLVideoElement>(null);
+  const strip = useRef<HTMLDivElement>(null);
+  const run = runs[current];
+  const stepped = runs.length > 1;
   const call = calls[run.id];
-  const titleId = 'home-run-title-' + run.id;
-  const descriptionId = 'home-run-description-' + run.id;
-  const firstPoster = Object.fromEntries(looks.map((look) => [
-    '--run-' + look, 'url("' + mediaPath(run.variants[HOME_RUN_SIZE][look].poster.webp) + '")',
-  ])) as CSSProperties;
+  const prefix = 'home-run-' + place + '-';
+  const titleId = prefix + 'title-' + run.id;
+  const descriptionId = prefix + 'description-' + run.id;
   const variant = environment && run.variants[HOME_RUN_SIZE][environment.look];
   const poster = variant?.poster;
   const videoUrl = variant && mediaPath(variant.video);
@@ -128,9 +154,6 @@ function RunPlayer({ run, environment }: { run: HomeRun; environment?: Environme
   const allowed = Boolean(environment?.online && environment.visible && inView && (intent === 'play'
     || (intent === 'auto' && !environment.reduced && !environment.limited)));
   const starting = allowed && !failed && !showFrame;
-  // The key follows the video: a run held by the viewport or a hidden page
-  // offers Play example, and one press plays it. Its name holds the key's
-  // words whole, then the example it plays ("Play example: Watching").
   const playing = allowed && !failed;
   const title = run.key;
   const alt = runAlt(run);
@@ -143,6 +166,33 @@ function RunPlayer({ run, environment }: { run: HomeRun; environment?: Environme
     observer.observe(element);
     return () => observer.disconnect();
   }, []);
+
+  // The arrows show only while the step keys cannot all stand whole beside the Play key.
+  useLayoutEffect(() => {
+    const element = strip.current;
+    if (!element) return;
+    const measure = () => setCrowded(element.scrollWidth > element.clientWidth + 1);
+    measure();
+    if (typeof ResizeObserver === 'undefined') return;
+    const observer = new ResizeObserver(measure);
+    observer.observe(element);
+    for (const key of Array.from(element.children)) observer.observe(key);
+    return () => observer.disconnect();
+  }, [runs.length]);
+
+  // The key of the run on screen stays in view in its row.
+  useEffect(() => {
+    const element = strip.current;
+    const key = element?.children[current] as HTMLElement | undefined;
+    if (!element || !key || !crowded) return;
+    const left = key.offsetLeft - element.offsetLeft;
+    const right = left + key.offsetWidth;
+    const target = left < element.scrollLeft ? left : right > element.scrollLeft + element.clientWidth
+      ? right - element.clientWidth : element.scrollLeft;
+    if (target !== element.scrollLeft) {
+      element.scrollTo({ left: target, behavior: environment?.reduced ? 'auto' : 'smooth' });
+    }
+  }, [current, crowded, environment?.reduced]);
 
   useEffect(() => {
     const element = movie.current;
@@ -180,6 +230,23 @@ function RunPlayer({ run, environment }: { run: HomeRun; environment?: Environme
     return () => { current = false; };
   }, [allowed, failed, shownMovie, videoUrl]);
 
+  function choose(index: number) {
+    if (index === current || index < 0 || index >= runs.length) return;
+    if (intent === 'ended') setIntent('pause');
+    setCurrent(index);
+  }
+
+  // A player of several runs moves to the next when one ends; after the last it
+  // rests on the first run's picture and offers Play again.
+  function ended() {
+    if (current < runs.length - 1) {
+      setCurrent(current + 1);
+      return;
+    }
+    setIntent('ended');
+    setCurrent(0);
+  }
+
   function toggle() {
     if (!environment?.online) {
       setPlayTriedOffline(true);
@@ -202,15 +269,13 @@ function RunPlayer({ run, environment }: { run: HomeRun; environment?: Environme
 
   const status = playTriedOffline && environment?.online === false ? offlineMessage
     : failed ? failedMessage : environment?.limited && intent !== 'play' ? slowMessage : '';
+  const keyWords = playing ? 'Pause' : intent === 'ended' ? 'Play again' : 'Play';
   return (
-    <div className="home-run" role="group" aria-labelledby={titleId} data-player={run.id} ref={box}
-      data-paused={intent === 'pause' || environment?.visible === false || undefined}>
-      <div className="home-run__frame" style={firstPoster} data-enhanced={Boolean(environment)}
+    <div className="home-run" role="group" aria-labelledby={titleId} data-player={run.id} data-place={place}
+      data-runs={runs.map(({ id }) => id).join(' ')} ref={box}
+      data-paused={intent === 'pause' || intent === 'ended' || environment?.visible === false || undefined}>
+      <div className="home-run__frame" style={posterVariables(run)} data-enhanced={Boolean(environment)}
         data-offline={environment?.online === false || undefined} data-loading={starting || undefined}>
-        <button type="button" className="home-run__toggle" disabled={!environment} onClick={toggle}
-          aria-label={playing ? 'Pause ' + title : 'Play example: ' + title}>
-          {playing ? 'Pause' : 'Play example'}
-        </button>
         <div className="home-run__screen">
           {!environment && <div role="img" aria-label={alt} className="home-run__first-poster" />}
           {poster && (
@@ -220,44 +285,75 @@ function RunPlayer({ run, environment }: { run: HomeRun; environment?: Environme
                 onLoad={() => setPosterReady(posterKey)} onError={() => setPosterError(posterKey)} />
             </picture>
           )}
-          <video key={videoUrl ?? 'initial'} ref={movie} muted playsInline loop preload="none"
+          <video key={videoUrl ?? 'initial'} ref={movie} muted playsInline loop={!stepped} preload="none"
             aria-label={alt} aria-describedby={descriptionId} hidden={!showFrame}
             src={shownMovie ? videoUrl : undefined}
             onPlaying={() => setFrame(videoUrl)}
+            onEnded={stepped ? ended : undefined}
             onError={() => { if (shownMovie) setError(videoUrl); }}
           />
           {posterFailed && !showFrame && <Trouble />}
         </div>
         <span className="corner-ticks" aria-hidden="true"><i /><i /><i /><i /></span>
       </div>
-      <div className="home-run__head">
-        <p className="home-run__title" id={titleId}>{title}</p>
-        {call && <Link href={call.href} className="home-run__call">{call.words}</Link>}
+      <div className="home-run__row">
+        <button type="button" className="home-run__toggle" disabled={!environment} onClick={toggle}
+          aria-label={keyWords === 'Play again' ? 'Play again: ' + runs[0].key : keyWords + ' ' + title}>
+          {keyWords}
+        </button>
+        <div className="home-run__steps" ref={strip} {...(stepped ? { role: 'group', 'aria-label': 'Recorded runs' } : {})}>
+          {stepped ? runs.map((entry, index) => (
+            <button key={entry.id} type="button" className="home-run__step" aria-pressed={index === current}
+              id={index === current ? titleId : undefined} data-step={entry.id} disabled={!environment}
+              onClick={() => choose(index)}>
+              {entry.key}
+            </button>
+          )) : (
+            <p className="home-run__step home-run__title" id={titleId}>{title}</p>
+          )}
+        </div>
+        {stepped && crowded && (
+          <div className="home-run__arrows">
+            <button type="button" className="home-run__arrow" aria-label="Previous run" disabled={current === 0}
+              onClick={() => choose(current - 1)}><Arrow back /></button>
+            <button type="button" className="home-run__arrow" aria-label="Next run" disabled={current === runs.length - 1}
+              onClick={() => choose(current + 1)}><Arrow /></button>
+          </div>
+        )}
       </div>
       <p className="home-run__caption">
         <span data-run-caption>{run.description}</span>
         {notes[run.id] && <>{' '}<span data-run-note>{notes[run.id]}</span></>}
+        {call && <>{' '}<Link href={call.href} className="home-run__call">{call.words}</Link></>}
       </p>
+      <RunCredit clip={run.clip} />
       <div className="home-run__status" role="status">
         {status && <>{failed && <Trouble />}<span>{status}</span></>}
       </div>
       <ol id={descriptionId} hidden>
         {run.longDescription.map((sentence) => <li key={sentence}>{sentence}</li>)}
       </ol>
-      <template data-run-poster={run.id} dangerouslySetInnerHTML={{ __html: posterTemplate(run) }} />
+      {runs.map((entry) => (
+        <template key={entry.id} data-run-poster={entry.id} dangerouslySetInnerHTML={{ __html: posterTemplate(entry) }} />
+      ))}
     </div>
   );
 }
 
-// Both runs at once, in the manifest's order: Lost and Found, then Watching.
-// From 768 px they stand side by side; under it they stack. Each has its own
-// key and plays by itself.
+// The home's two runs. On a phone one frame plays both, Lost and Found first,
+// with a step key each. From 768 px two frames stand side by side: Lost and
+// Found on the left and Watching on the right, each with its title in its key's
+// row. Each frame has its own key and plays by itself.
 export function HomeRuns({ runs }: { runs: HomeRun[] }) {
   const environment = useRunEnvironment();
+  const home = homeRuns(runs);
+  const [first, ...rest] = home;
   return (
     <section className="home-runs" aria-label="Recorded runs of SafeOS Guardian">
       <div className="home-runs__pair">
-        {runs.map((run) => <RunPlayer key={run.id} run={run} environment={environment} />)}
+        <RunPlayer runs={home} place="phone" environment={environment} />
+        <RunPlayer runs={[first]} place="wide" environment={environment} />
+        <RunPlayer runs={rest} place="wide" environment={environment} />
       </div>
     </section>
   );

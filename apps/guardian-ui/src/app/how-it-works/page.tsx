@@ -4,7 +4,7 @@
  * One article on how SafeOS watches a room in the browser of the device that
  * watches: the object-detection model People and Wildlife run, the motion
  * and sound checks, Lost and Found's comparison of a pet's photos, what works
- * offline and where things are kept, what the optional server adds, and how
+ * offline and where things are kept, what a server you run adds, and how
  * the code is built and tested. Each section opens with a short answer, then
  * its diagram and the list that says the diagram in words, then the details,
  * the code at pinned commits and its limits. Every number is read from the app's
@@ -41,7 +41,7 @@ const SECTIONS = [
   { id: 'motion-and-sound', title: 'How the motion and sound checks work' },
   { id: 'lost-and-found', title: 'How Lost and Found compares a pet’s photos' },
   { id: 'offline-and-storage', title: 'What works offline, and where things are kept' },
-  { id: 'server', title: 'What the optional server adds' },
+  { id: 'server', title: 'What a server you run adds' },
   { id: 'built-and-tested', title: 'How it is built and tested' },
 ] as const;
 

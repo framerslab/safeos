@@ -65,7 +65,8 @@ export function wideView(id) {
   // Lost and Found's entry holds its words in half the crop's width. A 640 px
   // window at 3× shows them a fifth larger in the home's frame than 768 px at 2.5×.
   if (id === 'lost-found') return { width: 640, height: 640, scale: 3 };
-  if (id === 'watching') return { width: 768, height: 548, scale: 2.5 };
+  // Watching and the feeding station's run keep their 768 by 480 crop under the app's fixed header.
+  if (['watching', 'feeding-station'].includes(id)) return { width: 768, height: 548, scale: 2.5 };
   return { width: 768, height: 480, scale: 2.5 };
 }
 
@@ -508,7 +509,9 @@ export async function encodeVariant({ frames, cut, view, crop, directory, outDir
   // The square file has the tighter transfer cap. A movie is encoded once more
   // when it leaves too little of the first download for its poster.
   const movieBudget = Math.min(budget.video, budget.first - budget.poster);
-  for (const crf of [26, view.size === 'square' ? 32 : 30]) {
+  // A recording of a camera's own picture (the feeding station's run) holds more detail than one of the app's
+  // words, so it may need a third, lower quality to stay in its budget.
+  for (const crf of view.size === 'square' ? [26, 32, 38] : [26, 30, 36]) {
     ffmpeg(['-f', 'concat', '-safe', '0', '-i', concat,
       '-vf', [...filters, `fps=${FPS}`, 'format=yuv420p'].join(','),
       '-t', String(view.seconds), '-an', '-c:v', 'libx264', '-profile:v', 'high', '-crf', String(crf),

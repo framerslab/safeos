@@ -3,15 +3,16 @@
 // scripts/capture-pictures.mjs runs it for the pull request's own build when
 // the home page is among the routes. Each block walks one part of the page as
 // a visitor would: the page before any script runs, the header, the look
-// switch, the headline, the start key, the recorded runs, the five uses, how it
-// works, what stays on the device, the free part, the footer and
-// what a search result or a shared link shows. It also saves the page from
+// switch, the headline, the start key, the recorded runs, the six uses, how it
+// works, what stays on the device, the closing block with the price and the QR
+// code, the footer and what a search result or a shared link shows. It also saves the page from
 // top to bottom at 820 and 1920 pixels in both looks. Every finding is
 // printed, and the count of findings is returned; any finding fails the run.
 import { writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { barredWording, homeWordingInputs } from './home-wording.cjs';
 import { checkPublicChrome, starsHanded } from './public-chrome-checks.mjs';
+import { homeRunsOf } from './home-run-checks.mjs';
 
 const LOOKS = ['light', 'dark'];
 // The H1 and the title say different things: the H1 the lost pet and the old
@@ -228,7 +229,7 @@ export function readStrokes(base64) {
 const paint = () => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
 
 export async function loadHomeQr(page) {
-  const qr = page.locator('#one-device .home-qr img');
+  const qr = page.locator('#start .home-qr img');
   // The exported page keeps its lazy image; the camera captures the whole
   // document at once and needs the image painted even beyond the viewport.
   await qr.evaluate((image) => { image.loading = 'eager'; });
@@ -242,7 +243,7 @@ export async function loadHomeQr(page) {
 }
 
 export async function screenshotWithHomeQr(page, options) {
-  const qr = await page.locator('#one-device .home-qr img').evaluate((image, { clip, scale }) => {
+  const qr = await page.locator('#start .home-qr img').evaluate((image, { clip, scale }) => {
     const rect = image.getBoundingClientRect();
     const density = scale === 'css' ? 1 : window.devicePixelRatio;
     return {
@@ -339,8 +340,9 @@ function pageWordBoxes(disclosure) {
       const meaningful = /[\p{L}\p{N}]/u.test(label);
       for (const rect of rects) {
         if (rect.width < 1 || rect.height < 1) continue;
-        // A player's title names its run, so the sampler can find each title's letters.
-        const runTitle = element.closest('.home-run__title') ? element.closest('[data-player]')?.dataset.player : null;
+        // A frame's title, or a phone frame's step key, names its run, so the sampler can find each title's letters.
+        const runTitle = element.closest('[data-step]')?.dataset.step
+          ?? (element.closest('.home-run__title') ? element.closest('[data-player]')?.dataset.player : null);
         boxes.push({
           name: label, type: meaningful ? body ? 'body' : 'label' : 'glyph',
           ...(runTitle ? { runTitle } : {}),
@@ -367,9 +369,9 @@ function pageWordBoxes(disclosure) {
   return { scale: window.devicePixelRatio, width: document.documentElement.clientWidth, height: document.documentElement.scrollHeight, boxes };
 }
 
-// Reads the calls under the recorded runs as a visitor sees them: each
-// player's call on the row of its title, under its frame, and the sentence on
-// People with its link, once under both players.
+// Reads the calls under the recorded runs as a visitor sees them: each shown
+// frame's call at the end of its caption, under the frame's key row. The
+// frames that are not displayed at the page's width are left out.
 function readCalls() {
   const region = document.querySelector('.home-runs');
   const line = region.querySelector('.home-run__people');
@@ -384,17 +386,20 @@ function readCalls() {
       href: link.getAttribute('href'),
       ...box(link),
       targets: [...link.getClientRects()].map((rect) => rect.height),
+      lines: link.getClientRects().length,
       size: parseFloat(style.fontSize), weight: style.fontWeight, ink: style.color,
       underline: style.textDecorationLine, underlineColour: style.textDecorationColor, underlineThickness: style.textDecorationThickness,
-      cut: link.scrollWidth > link.clientWidth + 1 || link.scrollHeight > link.clientHeight + 1,
     };
   };
-  const players = [...region.querySelectorAll('[data-player]')].map((player) => {
+  const players = [...region.querySelectorAll('.home-run')].filter((player) => player.getClientRects().length > 0).map((player) => {
     const call = player.querySelector('.home-run__call');
+    const caption = player.querySelector('.home-run__caption');
     return {
       id: player.dataset.player,
       call: call ? read(call) : null,
-      title: box(player.querySelector('.home-run__title')),
+      inCaption: Boolean(call && caption?.contains(call)),
+      row: box(player.querySelector('.home-run__row')),
+      caption: box(caption),
       frame: box(player.querySelector('.home-run__frame')),
       captionInk: getComputedStyle(player.querySelector('[data-run-caption]')).color,
       bottom: player.getBoundingClientRect().bottom,
@@ -419,7 +424,6 @@ function readCalls() {
   };
 }
 
-// Measure the words themselves so inline link boxes cannot hide uneven line spacing.
 function readLines(selector) {
   const root = document.querySelector(selector);
   const lines = new Map();
@@ -445,7 +449,9 @@ export async function checkHomePage(browser, baseUrl, outDir) {
   const runResponse = await fetch(new URL('/home/runs/runs.json', baseUrl));
   if (!runResponse.ok) throw Error('The exported home has no run manifest');
   const runRecord = await runResponse.json();
-  const firstRun = runRecord.runs[0];
+  // The home page's runs; the manifest also holds the feeding station's, which its use page plays.
+  const homeRuns = homeRunsOf(runRecord.runs);
+  const firstRun = homeRuns[0];
   const fail = (message) => problems.push(message);
   const expect = (ok, message) => { if (!ok) fail(message); };
 
@@ -554,11 +560,12 @@ export async function checkHomePage(browser, baseUrl, outDir) {
           footerStart: document.querySelector('footer nav a')?.textContent.trim(),
           background: getComputedStyle(document.body).backgroundColor,
           opacity,
-          posters: [...document.querySelectorAll('.home-run__first-poster')].map((poster) => getComputedStyle(poster).backgroundImage),
-          labels: [...document.querySelectorAll('.home-runs .home-run__title')].filter(visible).map((title) => title.textContent.trim()),
+          // On a phone one frame shows, at the first run, with a step key for each run.
+          posters: [...document.querySelectorAll('.home-run__first-poster')].filter(visible).map((poster) => getComputedStyle(poster).backgroundImage),
+          labels: [...document.querySelectorAll('.home-runs .home-run__step')].filter(visible).map((title) => title.textContent.trim()),
           captions: [...document.querySelectorAll('.home-runs [data-run-caption]')].filter(visible).map((caption) => caption.textContent.trim()),
-          calls: [...document.querySelectorAll('.home-run__call')]
-            .map((link) => `${link.textContent.trim()} ${link.getAttribute('href')}${visible(link) ? '' : ' (not shown)'}`),
+          calls: [...document.querySelectorAll('.home-run__call')].filter((link) => link.getClientRects().length > 0)
+            .map((link) => `${link.textContent.trim()} ${link.getAttribute('href')}`),
           people: document.querySelector('.home-run__people')?.textContent.replace(/\s+/g, ' ').trim(),
           jobs: [...document.querySelectorAll('.home-first .home-jobs a')]
             .map((link) => `${link.textContent.trim()} ${link.getAttribute('href')}${visible(link) ? '' : ' (not shown)'}`),
@@ -568,18 +575,18 @@ export async function checkHomePage(browser, baseUrl, outDir) {
       expect(seen.h1 && seen.lead === LEAD && seen.benefits === 0 && seen.statement, `first visit, scripts off, ${look}: the headline, lead or statement is missing, or the benefits show`);
       expect(/^\/setup\/?$/.test(seen.start || '') && seen.startWords === 'Start setup', `first visit, scripts off, ${look}: the start key is "${seen.startWords}" to ${seen.start}`);
       expect(seen.line && seen.lineUnderStatement, `first visit, scripts off, ${look}: "${NEEDS_SCRIPT}" does not show under the statement`);
-      expect(seen.sections === 4, `first visit, scripts off, ${look}: ${seen.sections} part headings show, expected 4`);
+      expect(seen.sections === 3, `first visit, scripts off, ${look}: ${seen.sections} part headings show, expected 3`);
       expect(seen.footer, `first visit, scripts off, ${look}: the footer's links do not show`);
       expect(seen.menuTag === 'A' && seen.menu === '#site-links', `header, scripts off, ${look}: Menu is a ${seen.menuTag} to ${seen.menu}, not a link to the footer's links`);
       expect(!seen.switchShown, `look switch, scripts off, ${look}: a look switch is shown`);
       expect(seen.footerStart === 'Start setup', `footer, scripts off, ${look}: the footer's start link reads "${seen.footerStart}"`);
       expect(seen.background === PAGE_COLOURS[look], `first visit, scripts off, ${look}: the page is ${seen.background}, not ${PAGE_COLOURS[look]}`);
       expect(seen.opacity === 1, `first visit, scripts off, ${look}: the headline's opacity is ${seen.opacity}`);
-      expect(seen.posters.length === runRecord.runs.length && runRecord.runs.every((run, index) => seen.posters[index]?.includes(run.variants.square[look].poster.webp.path)),
-        'Scripts off: each player shows its own poster in ' + look + ': ' + seen.posters.join(', '));
-      expect(seen.labels.join(',') === runRecord.runs.map(({ key }) => key).join(','), 'Scripts off: every run title shows: ' + seen.labels.join(', '));
-      expect(seen.captions.join(' | ') === runRecord.runs.map(({ description }) => description).join(' | '), 'Scripts off: every run caption shows');
-      expect(seen.calls.join(' | ') === CALLS.map(([words, way]) => `${words} /dashboard/?way=${way}`).join(' | ')
+      expect(seen.posters.length === 1 && seen.posters[0].includes(firstRun.variants.square[look].poster.webp.path),
+        'Scripts off: the phone\'s frame shows the first run\'s poster in ' + look + ': ' + seen.posters.join(', '));
+      expect(seen.labels.join(',') === homeRuns.map(({ key }) => key).join(','), 'Scripts off: a step key shows for every run: ' + seen.labels.join(', '));
+      expect(seen.captions.join(' | ') === firstRun.description, 'Scripts off: the first run\'s caption shows: ' + seen.captions.join(' | '));
+      expect(seen.calls.join(' | ') === `${CALLS[0][0]} /dashboard/?way=${CALLS[0][1]}`
         && seen.people === undefined, `calls, scripts off, ${look}: the links are ${seen.calls.join(' | ')} and the People line reads "${seen.people}"`);
       expect(seen.jobs.join(' | ') === JOBS.map(([words, href]) => `${words} ${href}`).join(' | '),
         `jobs, scripts off, ${look}: the jobs read ${seen.jobs.join(' | ')}`);
@@ -800,7 +807,7 @@ export async function checkHomePage(browser, baseUrl, outDir) {
         });
         readability.push(...variant);
         const titled = new Set(variant.flatMap(({ boxes }) => boxes.map(({ runTitle }) => runTitle)));
-        expect(runRecord.runs.every(({ id }) => titled.has(id)), `readability at ${width} px, ${look}: missing a player title's visible letters`);
+        expect(homeRuns.every(({ id }) => titled.has(id)), `readability at ${width} px, ${look}: missing a player title's visible letters`);
         const disclosureIds = await page.locator('.home-detection__card').evaluateAll((cards) => cards.map((card) => card.dataset.card));
         const measured = new Set(variant.filter((entry) => entry.boxes.some((box) => box.type === 'body'))
           .map(({ disclosure }) => disclosure));
@@ -821,7 +828,7 @@ export async function checkHomePage(browser, baseUrl, outDir) {
         reducedMotion: 'reduce', serviceWorkers: 'block' }, async (page) => {
         await visit(page);
         await page.evaluate(() => document.fonts.ready);
-        for (const run of runRecord.runs) {
+        for (const run of homeRuns) {
           const variant = run.variants.square[look];
           const posterWords = variant.words.map(({ word }) => word).join(' ');
           if (run.id === 'lost-found') {
@@ -832,9 +839,15 @@ export async function checkHomePage(browser, baseUrl, outDir) {
             expect(posterWords.includes('Motion') && posterWords.includes('Sound'),
               'Watching poster omits a meter at ' + width + ' px, ' + look);
           }
-          const poster = page.locator(`[data-player="${run.id}"] .home-run__poster img`);
+          // On a phone the one frame shows a run at its step key.
+          if (width < 768) {
+            const step = page.locator(`.home-run[data-place="phone"] [data-step="${run.id}"]`);
+            if ((await step.getAttribute('aria-pressed')) !== 'true') await step.click();
+          }
+          const poster = page.locator(`.home-run[data-player="${run.id}"]:visible`).locator('.home-run__poster img');
           await page.waitForFunction(({ id, name }) => {
-            const image = document.querySelector(`[data-player="${id}"] .home-run__poster img`);
+            const shown = [...document.querySelectorAll(`.home-run[data-player="${id}"]`)].find((element) => element.getClientRects().length > 0);
+            const image = shown?.querySelector('.home-run__poster img');
             return image?.complete && image.naturalWidth > 0 && new URL(image.currentSrc).pathname.startsWith(name);
           }, { id: run.id, name: '/' + variant.poster.webp.path.replace(/\.webp$/, '') }, { timeout: 15000 });
           await poster.evaluate((image) => image.decode());
@@ -890,18 +903,27 @@ export async function checkHomePage(browser, baseUrl, outDir) {
           .map((element) => { const box = element.getBoundingClientRect(); return Math.round(box.top + box.height / 2); });
         const cut = [...document.querySelectorAll('main a.key, main .link-row, main .home-run__call, main summary')].filter((element) => element.scrollWidth > element.clientWidth + 1).map((element) => element.textContent.trim());
         const wordmark = bar.querySelector('.wordmark');
-        const heads = [...document.querySelectorAll('.home-run__head')].map((row) => [row.querySelector('.home-run__title'), row.querySelector('.home-run__call')]
-          .map((element) => element.getBoundingClientRect()));
+        // Each shown frame: its key row one row, and its call whole on the screen at the end of its caption.
+        const frames = [...document.querySelectorAll('.home-runs .home-run')].filter((player) => player.getClientRects().length > 0);
         return {
-          calls: heads.length === 2 && heads.every(([title, call]) => ((call.top < title.bottom && title.top < call.bottom) || call.top >= title.bottom - 0.5)
-            && call.height >= 43.5 && call.left >= -0.5 && call.right <= document.documentElement.clientWidth + 0.5),
+          calls: frames.length >= 1 && frames.every((player) => {
+            const parts = [...player.querySelector('.home-run__row').children].filter((part) => part.getClientRects().length > 0)
+              .map((part) => part.getBoundingClientRect().top);
+            const call = player.querySelector('.home-run__call');
+            const box = call.getBoundingClientRect();
+            return parts.every((top) => Math.abs(top - parts[0]) < 1) && call.getClientRects().length === 1
+              && box.left >= -0.5 && box.right <= document.documentElement.clientWidth + 0.5;
+          }),
           rows: new Set(tops).size,
           over: bar.scrollWidth > bar.clientWidth + 1,
           menu: !!document.querySelector('.site-header__menu-key')?.getBoundingClientRect().width,
           cut,
           diagramStacks: [...document.querySelectorAll('.home-diagram__band')].every(stacked),
           cardsStack: stacked(document.querySelector('.home-detection__cards')),
-          deviceStacks: stacked(document.querySelector('.home-how')),
+          closingInside: [...document.querySelectorAll('#start a, #start img')].every((element) => {
+            const box = element.getBoundingClientRect();
+            return box.left >= -0.5 && box.right <= document.documentElement.clientWidth + 0.5;
+          }),
           wordmark: !!wordmark && wordmark.getBoundingClientRect().width > 0 && getComputedStyle(wordmark).visibility !== 'hidden',
         };
       });
@@ -913,10 +935,10 @@ export async function checkHomePage(browser, baseUrl, outDir) {
       else console.log(`header, larger text at ${width} px: the wordmark is ${row.wordmark ? 'in' : 'out of'} the row`);
       expect(row.diagramStacks, `larger text at ${width} px: diagram has not stacked`);
       expect(row.cardsStack, `larger text at ${width} px: the six cards have not stacked`);
-      expect(row.deviceStacks, `larger text at ${width} px: the device section has not stacked`);
+      expect(row.closingInside, `larger text at ${width} px: a link, key or the QR code of the closing block runs off the screen`);
       if (width === 820) expect(row.menu, 'header, larger text at 820 px: the links did not move into the Menu');
       expect(row.cut.length === 0, `larger text at ${width} px: cut labels: ${row.cut.join(', ')}`);
-      expect(row.calls, `calls, larger text at ${width} px: a call under a recorded run is neither on its title's row nor under it, whole on the screen`);
+      expect(row.calls, `calls, larger text at ${width} px: a frame's key row wraps or its call is not whole on the screen`);
       await page.screenshot({ path: path.join(outDir, `home-larger-text-${width}-light.png`) });
     });
   }
@@ -1131,7 +1153,7 @@ export async function checkHomePage(browser, baseUrl, outDir) {
       await page.getByText('Setup is done on this device.', { exact: true }).waitFor({ timeout: 10_000 });
       const seen = await page.evaluate(() => ({
         first: [...document.querySelectorAll('.home-first a')].map((a) => `${a.textContent.trim()} ${a.getAttribute('href')}`),
-        closing: document.querySelector('.home-closing a')?.textContent.trim(),
+        closing: document.querySelector('.home-closing a.key--start')?.textContent.trim(),
         footer: document.querySelector('footer nav a')?.textContent.trim(),
         header: document.querySelector('.site-header__start')?.textContent.trim(),
         menu: document.querySelector('#site-menu a')?.textContent.trim(),
@@ -1273,14 +1295,15 @@ export async function checkHomePage(browser, baseUrl, outDir) {
   }
 
   // ---------------------------------------------------------------------------
-  // Both demos at once: Lost and Found, then Watching, each its own player.
+  // The two runs: Lost and Found, then Watching.
   // ---------------------------------------------------------------------------
 
-  // Each player has its title, its video and its own Play or Pause key inside
-  // its frame, 44 px or more. From 768 px they stand side by side, Lost and
-  // Found on the left; under 768 px they stack, Lost and Found on top. No step
-  // key switches runs. Each plays its own square recording, muted, once it is
-  // in view.
+  // From 768 px each run has a frame of its own, Lost and Found on the left,
+  // with its title on the row under its recording; on a phone one frame holds
+  // both, with a step key each on that row, the run on screen pressed. Each
+  // frame's Play or Pause key stands at the start of that row, 44 px or more,
+  // under the recording. Each run plays its own square recording, muted, once
+  // its frame is in view; on a phone the second plays at its step key.
   for (const width of [390, 1280]) {
     for (const look of LOOKS) {
       await open({ name: 'both demos', width, height: width >= 768 ? 800 : 844, look,
@@ -1295,18 +1318,22 @@ export async function checkHomePage(browser, baseUrl, outDir) {
           };
           return {
             steps: section.querySelectorAll('[data-run]').length,
-            players: [...section.querySelectorAll('[role="group"][data-player]')].map((player) => {
+            players: [...section.querySelectorAll('[role="group"][data-player]')].filter((player) => player.getClientRects().length > 0).map((player) => {
               const frame = player.querySelector('.home-run__frame');
-              const key = frame?.querySelector('button');
+              const row = player.querySelector('.home-run__row');
+              const key = row?.querySelector('.home-run__toggle');
               const recording = player.querySelector('.home-run__screen') ?? frame;
               const title = document.getElementById(player.getAttribute('aria-labelledby') ?? '');
               const titleStyle = title && getComputedStyle(title);
               return {
                 id: player.dataset.player,
+                runs: player.dataset.runs,
                 title: title?.textContent.trim(),
                 titleShown: Boolean(title && title.getBoundingClientRect().height > 0 && titleStyle.visibility !== 'hidden'),
                 titleSize: titleStyle ? parseFloat(titleStyle.fontSize) : 0,
+                stepKeys: [...(row?.querySelectorAll('button.home-run__step') ?? [])].map((step) => `${step.textContent.trim()} ${step.getAttribute('aria-pressed')}`),
                 videos: frame?.querySelectorAll('video').length ?? 0,
+                keysInFrame: frame?.querySelectorAll('button, a').length ?? 0,
                 frame: box(frame),
                 recording: box(recording),
                 key: key ? { words: key.textContent.trim(), label: key.getAttribute('aria-label'), ...box(key) } : null,
@@ -1315,46 +1342,46 @@ export async function checkHomePage(browser, baseUrl, outDir) {
             sideways: document.documentElement.scrollWidth - document.documentElement.clientWidth,
           };
         });
-        expect(seen.steps === 0, `both demos ${at}: the player holds ${seen.steps} step keys`);
-        expect(seen.players.map(({ id }) => id).join(',') === runRecord.runs.map(({ id }) => id).join(','),
-          `both demos ${at}: the players are ${seen.players.map(({ id }) => id).join(', ') || 'missing'}`);
-        const [lostFound, watching] = seen.players;
-        if (lostFound?.frame && watching?.frame) {
-          if (width >= 768) {
+        expect(seen.steps === 0, `both demos ${at}: the region holds ${seen.steps} [data-run] sections`);
+        const ids = homeRuns.map(({ id }) => id);
+        if (width >= 768) {
+          expect(seen.players.map(({ runs }) => runs).join(',') === ids.join(','),
+            `both demos ${at}: the frames play ${seen.players.map(({ runs }) => runs).join(', ') || 'nothing'}`);
+          const [lostFound, watching] = seen.players;
+          if (lostFound?.frame && watching?.frame) {
             expect(lostFound.frame.right <= watching.frame.left && Math.abs(lostFound.frame.top - watching.frame.top) < 1,
               `both demos ${at}: Lost and Found and Watching are not side by side, Lost and Found on the left`);
-          } else {
-            expect(lostFound.frame.bottom <= watching.frame.top && Math.abs(lostFound.frame.left - watching.frame.left) < 1,
-              `both demos ${at}: Lost and Found and Watching are not stacked, Lost and Found on top`);
           }
+        } else {
+          expect(seen.players.length === 1 && seen.players[0].runs === ids.join(' '),
+            `both demos ${at}: the phone shows ${seen.players.map(({ runs }) => runs).join(', ') || 'nothing'}`);
+          expect(seen.players[0]?.stepKeys.join(', ') === homeRuns.map(({ key }, index) => `${key} ${index === 0}`).join(', '),
+            `both demos ${at}: the step keys read ${seen.players[0]?.stepKeys.join(', ')}`);
         }
         for (const player of seen.players) {
-          const run = runRecord.runs.find(({ id }) => id === player.id);
+          const run = homeRuns.find(({ id }) => id === player.id);
           expect(player.titleShown && player.title === run?.key && player.titleSize >= 14,
             `both demos ${at}: ${player.id} shows the title "${player.title}" at ${player.titleSize} px`);
-          expect(player.videos === 1 && player.frame?.width > 0 && player.frame.height > 0,
-            `both demos ${at}: ${player.id} has ${player.videos} videos in a frame of ${player.frame?.width} by ${player.frame?.height} px`);
-          const { key, frame } = player;
-          expect(key && frame && key.left >= frame.left - 0.5 && key.right <= frame.right + 0.5
-            && key.top >= frame.top - 0.5 && key.bottom <= frame.bottom + 0.5 && key.width >= 43.5 && key.height >= 43.5
-            && ((key.words === 'Play example' && key.label === `Play example: ${player.title}`)
-              || (key.words === 'Pause' && key.label === `Pause ${player.title}`)),
-          `both demos ${at}: ${player.id}'s key is ${JSON.stringify(key)} in a frame at ${JSON.stringify(frame)}`);
-          // Every corner of both recordings holds words in some frame, so the
-          // key covers no part of the recording at all.
-          const { recording } = player;
-          expect(key && recording && (key.bottom <= recording.top + 0.5 || key.top >= recording.bottom - 0.5
-            || key.right <= recording.left + 0.5 || key.left >= recording.right - 0.5),
-          `both demos ${at}: ${player.id}'s key at ${JSON.stringify(key)} covers its recording at ${JSON.stringify(recording)}`);
+          expect(player.videos === 1 && player.keysInFrame === 0 && player.frame?.width > 0 && player.frame.height > 0,
+            `both demos ${at}: ${player.id} has ${player.videos} videos and ${player.keysInFrame} keys in a frame of ${player.frame?.width} by ${player.frame?.height} px`);
+          const { key, frame, recording } = player;
+          expect(key && frame && key.top >= frame.bottom - 0.5 && key.left >= frame.left - 0.5 && key.width >= 43.5 && key.height >= 43.5
+            && ['Play', 'Pause'].includes(key.words) && key.label === `${key.words} ${player.title}`,
+          `both demos ${at}: ${player.id}'s key is ${JSON.stringify(key)} under a frame at ${JSON.stringify(frame)}`);
           expect(recording && Math.abs(recording.width - recording.height) < 1,
             `both demos ${at}: ${player.id}'s recording is ${recording?.width} by ${recording?.height} px, not square`);
         }
         expect(seen.sideways <= 0, `both demos ${at}: the page scrolls sideways`);
-        for (const run of runRecord.runs) {
-          await region.locator(`[data-player="${run.id}"]`).scrollIntoViewIfNeeded().catch(() => {});
+        for (const run of homeRuns) {
+          if (width < 768) {
+            const step = region.locator(`.home-run[data-place="phone"] [data-step="${run.id}"]`);
+            if ((await step.getAttribute('aria-pressed')) !== 'true') await step.click();
+          }
+          await region.locator(`.home-run[data-player="${run.id}"]:visible`).scrollIntoViewIfNeeded().catch(() => {});
           const file = '/' + run.variants.square[look].video.path;
           const playing = await page.waitForFunction(({ id, file }) => {
-            const movie = document.querySelector(`[data-player="${id}"] video`);
+            const shown = [...document.querySelectorAll(`.home-run[data-player="${id}"]`)].find((element) => element.getClientRects().length > 0);
+            const movie = shown?.querySelector('video');
             return Boolean(movie && !movie.hidden && movie.muted && movie.readyState >= 2 && !movie.paused
               && movie.currentTime > 0.2 && new URL(movie.currentSrc, location.href).pathname === file);
           }, { id: run.id, file }, { timeout: 15_000 }).then(() => true, () => false);
@@ -1380,17 +1407,20 @@ export async function checkHomePage(browser, baseUrl, outDir) {
         await visit(page);
         const expectedPoster = '/' + firstRun.variants.square[look].poster.webp.path;
         await page.waitForFunction((url) => {
-          const image = document.querySelector('.home-run__poster img');
+          const image = [...document.querySelectorAll('.home-run__poster img')].find((element) => element.getClientRects().length > 0);
           return image?.currentSrc.endsWith(url) && image.complete && image.naturalWidth > 0;
         }, expectedPoster);
         const seen = await page.evaluate(() => {
           const h1 = document.querySelector('h1');
           const style = getComputedStyle(h1);
-          const box = (selector) => document.querySelector(selector)?.getBoundingClientRect();
-          const image = document.querySelector('.home-run__poster img');
+          // The runs' parts are read from the frames shown at this width: on a phone one frame holds
+          // both runs, from 768 px each run has its own; the others are not displayed.
+          const shownAll = (selector) => [...document.querySelectorAll(selector)].filter((element) => element.getClientRects().length > 0);
+          const box = (selector) => (selector.includes('home-run') ? shownAll(selector)[0] : document.querySelector(selector))?.getBoundingClientRect();
+          const image = shownAll('.home-run__poster img')[0];
           const frame = box('.home-run__frame');
           const recording = box('.home-run__screen') ?? frame;
-          const caption = document.querySelector('[data-run-caption]');
+          const caption = shownAll('[data-run-caption]')[0];
           const captionHeight = caption.getBoundingClientRect().height;
           const captionStyle = getComputedStyle(caption);
           const order = ['h1', '.home-lead', '.home-first a.key--start', '.home-statement', '.home-run__frame'];
@@ -1410,7 +1440,7 @@ export async function checkHomePage(browser, baseUrl, outDir) {
             caption: caption.textContent.trim(),
             captionLines: Math.round(captionHeight / parseFloat(captionStyle.lineHeight)),
             captionBottom: caption.getBoundingClientRect().bottom,
-            headBottom: box('.home-run__head').bottom,
+            rowBottom: box('.home-run__row').bottom,
             order: order.map((selector) => Math.round(box(selector).top)),
             bottoms: order.map((selector) => Math.round(box(selector).bottom)),
             lefts: { text: box('.home-first__text').left, textRight: box('.home-first__text').right, capture: frame.left, captureRight: frame.right, wrap: box('.home-first__grid').left, wrapRight: box('.home-first__grid').right },
@@ -1427,12 +1457,13 @@ export async function checkHomePage(browser, baseUrl, outDir) {
                 width: row?.getBoundingClientRect().width ?? 0,
               };
             })(),
-            steps: Array.from(document.querySelectorAll('.home-runs .home-run__title'), (title) => title.textContent.trim()),
-            captions: Array.from(document.querySelectorAll('.home-runs [data-run-caption]'), (element) => ({
+            // Each run's name in the shown frames: from 768 px each frame's title, on a phone its step keys.
+            steps: shownAll('.home-runs .home-run__step').map((title) => title.textContent.trim()),
+            captions: shownAll('.home-runs [data-run-caption]').map((element) => ({
               lines: Math.round(element.getBoundingClientRect().height / parseFloat(getComputedStyle(element).lineHeight)),
               bottom: element.getBoundingClientRect().bottom + scrollY,
             })),
-            frames: Array.from(document.querySelectorAll('.home-runs .home-run__frame'), (element) => element.getBoundingClientRect().width),
+            frames: shownAll('.home-runs .home-run__frame').map((element) => element.getBoundingClientRect().width),
             playerFollowsSetup: Boolean(document.querySelector('.home-first__start').compareDocumentPosition(document.querySelector('.home-runs')) & Node.DOCUMENT_POSITION_FOLLOWING),
             key: { width: key.getBoundingClientRect().width, height: key.getBoundingClientRect().height, column: box('.home-first__start').width, colour: keyStyle.color, fill: keyStyle.backgroundColor, href: key.getAttribute('href') },
             statementSize: parseFloat(getComputedStyle(document.querySelector('.home-statement')).fontSize),
@@ -1441,7 +1472,7 @@ export async function checkHomePage(browser, baseUrl, outDir) {
             ratio: recording.width / recording.height,
             width: frame.width,
             height: frame.height,
-            ticks: document.querySelector('.home-run__frame').querySelectorAll('.corner-ticks i').length,
+            ticks: shownAll('.home-run__frame')[0].querySelectorAll('.corner-ticks i').length,
             groups: ['nav .look-switch', 'nav .site-header__menu-key', '.home-first__start a.key', '.home-run__toggle']
               .filter((selector) => box(selector)?.width > 0).length,
             screen: window.innerHeight,
@@ -1468,7 +1499,7 @@ export async function checkHomePage(browser, baseUrl, outDir) {
         if (width < 768) expect(Math.abs(seen.pair.width - seen.key.column) < 0.5, `start key ${at}: the key row is ${seen.pair.width} px wide in a ${seen.key.column} px column`);
         else expect(seen.pair.width < seen.key.column - 40, `start key ${at}: the key row is as wide as its column`);
         expect(seen.caption === firstRun.description && seen.poster === RUN_ALTS[firstRun.id], firstRun.key + ' needs its caption and its poster\'s own text ' + at);
-        expect(seen.steps.join(',') === runRecord.runs.map(({ key }) => key).join(','), 'Run order ' + at + ': ' + seen.steps);
+        expect(seen.steps.join(',') === homeRuns.map(({ key }) => key).join(','), 'Run order ' + at + ': ' + seen.steps);
         expect(seen.playerFollowsSetup, 'The player must follow setup in the page ' + at);
         expect(seen.ticks === 4, 'Recording corner ticks ' + at + ': ' + seen.ticks);
         expect(Math.abs(seen.ratio - 1) < 0.005, 'Recording aspect ratio ' + at + ': ' + seen.ratio);
@@ -1483,9 +1514,10 @@ export async function checkHomePage(browser, baseUrl, outDir) {
           expect(Math.abs(seen.tops.capture - seen.tops.text) < 1, 'The recordings and lockup must start level ' + at);
         }
         // Side by side from 768 px: two frames of one width, each as wide as
-        // half the players' column.
+        // half the players' column; on a phone one frame as wide as the column.
         const wanted = { 320: 288, 390: 358, 768: 340, 1280: 333, 1440: 365.67, 1920: 403 }[width];
-        expect(seen.frames.length === 2 && Math.abs(seen.frames[0] - seen.frames[1]) < 1, 'Recording widths ' + at + ': ' + seen.frames.join(', '));
+        expect(width >= 768 ? seen.frames.length === 2 && Math.abs(seen.frames[0] - seen.frames[1]) < 1 : seen.frames.length === 1,
+          'Recording widths ' + at + ': ' + seen.frames.join(', '));
         if (wanted) expect(Math.abs(seen.width - wanted) < 1, 'Recording width ' + at + ': ' + seen.width + ' px, expected ' + wanted);
         // A 1280 by 853 screen shows the key row without scrolling, the four jobs under it.
         if (width === 1280) expect(seen.bottoms[2] <= 853, `start key ${at}: the key row ends at ${seen.bottoms[2]} px, under a 853 px first screen`);
@@ -1498,7 +1530,7 @@ export async function checkHomePage(browser, baseUrl, outDir) {
         if (width >= 1280) {
           expect(seen.captions.every(({ bottom }) => bottom <= seen.screen), 'First-screen captions ' + at + ': ' + JSON.stringify(seen.captions));
         }
-        expect(seen.captions.length === 2 && seen.captions.every(({ lines }) => lines >= 1 && lines <= 3), 'Caption lines ' + at + ': ' + JSON.stringify(seen.captions));
+        expect(seen.captions.length === (width >= 768 ? 2 : 1) && seen.captions.every(({ lines }) => lines >= 1 && lines <= 3), 'Caption lines ' + at + ': ' + JSON.stringify(seen.captions));
         if (width === 320) expect((await sidewaysScroll(page)) <= 0, 'The first screen scrolls sideways ' + at);
       });
     }
@@ -1510,38 +1542,38 @@ export async function checkHomePage(browser, baseUrl, outDir) {
   // The calls beside the recorded runs
   // ---------------------------------------------------------------------------
 
-  // Each run's call directly under its own player, on the row of the
-  // player's title or, when that row is too short for both, on the line
-  // under the title, at the frame's right edge; then one sentence on People
-  // with its link under both players. Each call is 44 px tall in the ink with the look's green under
-  // it, no step key shows, and nothing scrolls sideways.
+  // Each shown frame's call at the end of its caption, under the frame's key
+  // row, whole on one line: from 768 px "Watch for your lost pet" under Lost
+  // and Found and "Start watching" under Watching; on a phone the call of the
+  // run on screen. Each call is a 44 px target in the ink at the bold weight
+  // with the look's green under it, and nothing scrolls sideways.
   for (const width of [320, 360, 390, 430, 480, 768, 1280]) {
     for (const look of LOOKS) {
       await open({ name: 'calls beside the runs', width, height: width >= 768 ? 800 : 844, look, reducedMotion: 'reduce' }, async (page) => {
         await visit(page);
         const at = `at ${width} px, ${look}`;
         const seen = await page.evaluate(readCalls);
-        const wanted = CALLS.map(([words, way]) => `${words} /dashboard/?way=${way}`).join(' | ');
+        const shownCalls = width >= 768 ? CALLS : CALLS.slice(0, 1);
+        const wanted = shownCalls.map(([words, way]) => `${words} /dashboard/?way=${way}`).join(' | ');
         const got = seen.calls.map(({ words, href }) => `${words} ${href}`).join(' | ');
         expect(got === wanted, `calls ${at}: the calls read ${got || 'nothing'}`);
-        expect(seen.players.map(({ id }) => id).join(',') === runRecord.runs.map(({ id }) => id).join(','), `calls ${at}: the players are ${seen.players.map(({ id }) => id).join(', ')}`);
-        for (const { id, call, title, frame } of seen.players) {
+        expect(seen.players.map(({ id }) => id).join(',') === (width >= 768 ? homeRuns : homeRuns.slice(0, 1)).map(({ id }) => id).join(','),
+          `calls ${at}: the frames shown are ${seen.players.map(({ id }) => id).join(', ')}`);
+        for (const { id, call, inCaption, row, caption, frame } of seen.players) {
           if (!call) continue;
-          expect(call.top >= frame.bottom - 0.5 && title.top >= frame.bottom - 0.5, `calls ${at}: ${id}'s call or title starts above its frame's foot`);
-          expect((call.top < title.bottom && title.top < call.bottom && title.right <= call.left + 0.5)
-            || Math.abs(call.top - title.bottom) <= 0.5,
-          `calls ${at}: ${id}'s call is neither on its title's row nor on the line under it`);
-          expect(Math.abs(title.left - frame.left) < 1 && Math.abs(call.right - frame.right) < 1,
-            `calls ${at}: ${id}'s row does not run from its frame's left edge to its right edge`);
+          expect(inCaption && caption.top >= row.bottom - 0.5 && row.top >= frame.bottom - 0.5,
+            `calls ${at}: ${id}'s call is not in its caption under its key row: ${JSON.stringify({ row, caption, frame })}`);
+          expect(call.left >= frame.left - 0.5 && call.right <= frame.right + 0.5,
+            `calls ${at}: ${id}'s call runs past its frame's edges: ${JSON.stringify({ call, frame })}`);
         }
         for (const call of seen.calls) {
-          expect(call.targets.length >= 1 && call.targets.every((height) => height >= 43.5) && call.bottom - call.top >= 43.5,
+          expect(call.targets.length >= 1 && call.targets.every((height) => height >= 43.5),
             `calls ${at}: "${call.words}" is ${call.targets.join(', ')} px tall, expected 44 px`);
           expect(call.size >= 16 && call.weight === '700' && call.ink === INK[look],
             `calls ${at}: "${call.words}" is ${call.size} px at weight ${call.weight} in ${call.ink}`);
           expect(call.underline === 'underline' && call.underlineColour === SOLID_KEY[look].fill && call.underlineThickness === '2px',
             `calls ${at}: "${call.words}" has ${call.underline} ${call.underlineThickness} in ${call.underlineColour} under it`);
-          expect(!call.cut && call.left >= 0 && call.right <= width, `calls ${at}: "${call.words}" is cut or runs off the screen`);
+          expect(call.lines === 1 && call.left >= 0 && call.right <= width, `calls ${at}: "${call.words}" breaks over ${call.lines} lines or runs off the screen`);
         }
         // The line on People and Wildlife under the runs is gone: the four jobs under the lead say it.
         expect(!seen.line, `People line ${at}: still shows "${seen.line?.words}"`);
@@ -1596,6 +1628,8 @@ export async function checkHomePage(browser, baseUrl, outDir) {
       await open({ name: `calls, ${state}, "${words}"`, width: 390 }, async (page) => {
         await visit(page);
         if (setupDone) await page.getByText('Setup is done on this device.', { exact: true }).waitFor({ timeout: 10_000 });
+        // On a phone the one frame shows Watching's call at Watching's step key.
+        if (way === 'monitor') await page.locator('.home-run[data-place="phone"] [data-step="watching"]').click();
         const call = page.locator('.home-runs').getByRole('link', { name: words, exact: true });
         const href = await call.getAttribute('href');
         expect(href === `/dashboard/?way=${way}`, `calls, ${state}: "${words}" opens ${href}`);
@@ -1679,13 +1713,13 @@ export async function checkHomePage(browser, baseUrl, outDir) {
         const seen = await page.evaluate(() => {
           const rect = (selector) => document.querySelector(selector).getBoundingClientRect();
           const fill = (selector) => getComputedStyle(document.querySelector(selector)).backgroundColor;
-          const deviceWrap = document.querySelector('#one-device .home-wrap');
-          const deviceWrapStyle = getComputedStyle(deviceWrap);
           return {
-            deviceWidth: deviceWrap.clientWidth - parseFloat(deviceWrapStyle.paddingLeft) - parseFloat(deviceWrapStyle.paddingRight),
-            qr: rect('.home-qr img'),
-            qrBox: rect('.home-qr'),
-            steps: rect('.home-steps'),
+            qr: rect('#start .home-qr img'),
+            qrBox: rect('#start .home-qr'),
+            words: rect('#start .home-closing__words'),
+            price: rect('#start .home-closing__price'),
+            side: rect('#start .home-closing__side'),
+            keys: [...document.querySelectorAll('#start .home-closing__side .key-pair > a')].map((key) => key.getBoundingClientRect().top),
             centeredCode: (() => {
               const range = document.createRange();
               range.selectNodeContents(document.querySelector('.home-detection__code a'));
@@ -1693,14 +1727,7 @@ export async function checkHomePage(browser, baseUrl, outDir) {
               const cards = rect('.home-detection__cards');
               return Math.abs(text.left + text.width / 2 - cards.left - cards.width / 2) < 1;
             })(),
-            panel: rect('.home-how'),
-            panelFill: fill('.home-how'),
-            panelBorder: parseFloat(getComputedStyle(document.querySelector('.home-how')).borderTopWidth),
-            server: rect('.home-how__note'),
-            serverRule: parseFloat(getComputedStyle(document.querySelector('.home-how__note')).borderTopWidth),
-            panelFills: ['#free', '.home-closing', 'footer'].map((selector) => {
-              return selector === '.home-closing' ? getComputedStyle(document.querySelector(selector).closest('section')).backgroundColor : fill(selector);
-            }),
+            panelFills: ['#start', 'footer'].map(fill),
             benefits: [...document.querySelectorAll('.home-benefit')].map((item) => {
               const style = getComputedStyle(item);
               return { fill: style.backgroundColor, edge: style.borderTopWidth };
@@ -1712,27 +1739,21 @@ export async function checkHomePage(browser, baseUrl, outDir) {
             })),
           };
         });
-        expect(Math.abs(seen.qr.width - 200) < 0.5, `device ${at}: the QR code is ${seen.qr.width} px wide`);
-        expect(width < 768 ? seen.qrBox.top >= seen.steps.bottom : seen.qrBox.left >= seen.steps.right,
-          `device ${at}: the QR placement is wrong`);
-        expect(seen.centeredCode, `detection code ${at}: the link is not centred under the cards`);
+        // The closing block: on a phone one column, the QR code centred under the words; from 768 px
+        // the words on the left and the QR code and the keys on the right. The two keys stand on one row.
+        expect(Math.abs(seen.qr.width - 200) < 0.5, `closing ${at}: the QR code is ${seen.qr.width} px wide`);
+        expect(width < 768 ? seen.qrBox.top >= seen.words.bottom - 0.5 : seen.side.left >= seen.words.right - 0.5 && seen.qrBox.top < seen.words.bottom,
+          `closing ${at}: the QR code is not ${width < 768 ? 'under' : 'beside'} the words: ${JSON.stringify({ qr: seen.qrBox, words: seen.words })}`);
+        expect(Math.abs(seen.qr.left + seen.qr.width / 2 - (seen.side.left + seen.side.width / 2)) < 1, `closing ${at}: the QR code is off-centre in its column`);
         if (width === 390) {
-          expect(Math.abs(seen.qr.left + seen.qr.width / 2 - width / 2) < 1, `device ${at}: the QR is off-centre`);
+          expect(Math.abs(seen.qr.left + seen.qr.width / 2 - width / 2) < 1, `closing ${at}: the QR is off-centre`);
         }
-        if (width >= 1280) {
-          const columnGap = width >= 1440 ? 32 : 24;
-          expect(Math.abs(seen.panel.width - (seen.deviceWidth * 2 - columnGap) / 3) < 1 &&
-            Math.abs(seen.panel.left + seen.panel.width / 2 - width / 2) < 1,
-          `device ${at}: expected eight centred columns, got ${seen.panel.width}px`);
-          expect(seen.panelFill === PANEL_COLOURS[look] && seen.panelBorder > 0 && seen.serverRule > 0 &&
-            seen.server.top >= Math.max(seen.qrBox.bottom, seen.steps.bottom) &&
-            seen.server.left > seen.panel.left && seen.server.right < seen.panel.right && seen.server.bottom < seen.panel.bottom,
-          `device ${at}: the steps, QR and server rule should share the panel`);
-        }
+        expect(seen.keys.length === 2 && Math.abs(seen.keys[0] - seen.keys[1]) < 1, `closing ${at}: the two keys do not stand on one row: ${seen.keys.join(', ')}`);
+        expect(seen.centeredCode, `detection code ${at}: the link is not centred under the cards`);
         expect(seen.panelFills.every((fill) => fill === PANEL_COLOURS[look]), `bands ${at}: wrong surface colours`);
         expect(seen.benefits.length === 0, `benefits ${at}: ${seen.benefits.length} benefit panels show, expected none`);
         for (const key of seen.controls) expect(key.height >= key.minimum - 0.5, `${at}: "${key.name}" is ${key.height} px tall, expected ${key.minimum}`);
-        for (const selector of ['.home-use:has(#lost-pet) p', '.home-free__words p:first-child']) {
+        for (const selector of ['.home-use:has(#lost-pet) p', '.home-closing__words p:nth-of-type(3)']) {
           const lines = await page.evaluate(readLines, selector);
           const leading = await page.locator(selector).evaluate((p) => parseFloat(getComputedStyle(p).fontSize) * 1.55);
           const gaps = lines.slice(1).map(({ top }, index) => top - lines[index].top);
@@ -1774,10 +1795,16 @@ export async function checkHomePage(browser, baseUrl, outDir) {
         model: text(document.querySelector('[data-card="people"] .home-detection__tags')),
         wildlifeModel: text(document.querySelector('[data-card="wildlife"] .home-detection__tags')),
         useLinks: [...document.querySelectorAll('#uses .home-use__key')].map((link) => link.getAttribute('href')),
-        noteLink: document.querySelector('.home-how__note a').href,
         codeLink: document.querySelector('.home-detection__code a').href,
-        qr: document.querySelector('.home-qr img').alt,
-        closing: [...document.querySelectorAll('.home-closing h2, .home-closing p, .home-closing a')].map(text),
+        qr: document.querySelector('#start .home-qr img').alt,
+        qrLine: text(document.querySelector('#start .home-qr figcaption')),
+        closing: {
+          heading: text(document.querySelector('#start h2')),
+          price: text(document.querySelector('#start .home-closing__price')),
+          lines: [...document.querySelectorAll('#start .home-closing__words > p')].slice(0, 2).map(text),
+          links: [...document.querySelectorAll('#start .home-closing__links a')].map(text),
+          keys: [...document.querySelectorAll('#start .home-closing__side .key-pair > a')].map((key) => `${text(key)} ${key.getAttribute('href')}`),
+        },
         footer: [...document.querySelectorAll('.site-footer__groups > div')].map((group) => `${text(group.querySelector('h2'))}: ${[...group.querySelectorAll('a')].map((a) => `${text(a)} ${a.getAttribute('href')}${a.target ? ` ${a.target}` : ''}`).join(' | ')}`),
         brand: [...document.querySelectorAll('.site-footer__brand p')].map(text),
         last: text(document.querySelector('.site-footer__last')),
@@ -1785,14 +1812,21 @@ export async function checkHomePage(browser, baseUrl, outDir) {
       };
     });
     const same = (got, want, what) => expect(JSON.stringify(got) === JSON.stringify(want), `${what}: ${JSON.stringify(got)}`);
-    same(seen.h2s, [WAYS_HEADING, 'One device does the watching and the alerting', 'What people set it up for', 'Free on safeos.sh, with the code in the open'], 'home section order');
+    same(seen.h2s, [WAYS_HEADING, 'What people set it up for', 'Start with the device you have'], 'home section order');
     same(seen.benefits, [], 'benefit headings');
     expect(/^COCO-SSD on TensorFlow\.js · \d+\.\d+ MB, after you agree$/.test(seen.model) && seen.wildlifeModel === seen.model, `model card tags: ${seen.model}, ${seen.wildlifeModel}`);
     same(seen.useLinks, ['monitor&use=baby', 'monitor&use=pet', 'monitor&use=elderly', 'lost-found', 'wildlife', 'wildlife'].map((way) => `/dashboard/?way=${way}`), 'home use card destinations');
-    expect(seen.noteLink === 'https://github.com/framerslab/safeos/blob/master/docs/DEPLOYMENT.md#option-b-full-stack-deployment', `server guide: ${seen.noteLink}`);
     expect(seen.codeLink === 'https://github.com/framerslab/safeos/tree/master/apps/guardian-ui/src/lib', `detection code: ${seen.codeLink}`);
-    expect(seen.qr === 'QR code for https://safeos.sh/', `device: QR alternative text is "${seen.qr}"`);
-    same(seen.closing, ['No account and no paid plan.', 'Setup has 2 short steps and asks for the camera at step 1.', 'Start setup', 'How it works'], 'closing block');
+    // The QR code is named by the address it opens, which its line repeats in words.
+    expect(seen.qr === 'QR code for safeos.sh', `closing: QR alternative text is "${seen.qr}"`);
+    expect(seen.qrLine === 'Open safeos.sh on the device that will watch. safeos.sh', `closing: the QR code's line reads "${seen.qrLine}"`);
+    same(seen.closing, {
+      heading: 'Start with the device you have',
+      price: 'Free on safeos.sh, with the code in the open',
+      lines: ['No account and no paid plan.', 'Setup has 2 short steps and asks for the camera at step 1.'],
+      links: ['The MIT License', 'How to run your own copy', 'The offline check that runs before each deploy', 'How SafeOS works, in detail', 'All questions and answers'],
+      keys: ['Start setup /setup/', 'View on GitHub https://github.com/framerslab/safeos'],
+    }, 'closing block');
     const slashless = (line) => line.replace(/(\/[a-z-]+)\/(?= |$)/g, '$1');
     same(seen.footer.map(slashless), [
       'Use it: Start setup /setup',
@@ -1948,9 +1982,9 @@ export async function checkHomePage(browser, baseUrl, outDir) {
     await page.waitForFunction(() => document.querySelector('.home-run__poster img')?.naturalWidth > 0);
     const seen = await page.evaluate(() => {
       const image = document.querySelector('.home-run__poster img');
-      return { h1: document.querySelector('h1')?.textContent.trim(), capture: !!image && image.complete && image.naturalWidth > 0, steps: document.querySelectorAll('ol.home-steps > li').length };
+      return { h1: document.querySelector('h1')?.textContent.trim(), capture: !!image && image.complete && image.naturalWidth > 0, closing: document.querySelector('#start .home-closing__price')?.textContent.trim() };
     });
-    expect(plain(seen.h1) === HEADLINE && seen.steps === 3, 'offline: the page does not show from the installed copy');
+    expect(plain(seen.h1) === HEADLINE && seen.closing === 'Free on safeos.sh, with the code in the open', 'offline: the page does not show from the installed copy');
     expect(seen.capture, 'Offline: the first poster does not show from the installed copy');
     await page.locator('.home-detection__card > summary').nth(3).click();
     expect(await page.locator('.home-detection__card').nth(3).evaluate((details) => details.open), 'disclosures, offline: a card does not open');

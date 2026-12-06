@@ -129,3 +129,31 @@ it('shows the alert still of the screen\'s own size and look once its script has
   expect(image?.getAttribute('src')).toBe('/home/runs/watching-wide-light-alert.webp');
   expect(view.container.querySelector('[data-run="watching"] picture')).toBeNull();
 });
+
+it('shows the feeding station run\'s poster with Play under reduced motion, and plays it only when pressed', async () => {
+  const feeding = manifest.runs.find(({ id }) => id === 'feeding-station') as HomeRun;
+  expect(feeding.clip).toBe('home/feeding-station-clip.mp4');
+  expect(feeding.description).toBe('Cats at a food bowl: the Animals check says cat for each and keeps one entry a visit.');
+  jest.spyOn(window, 'matchMedia').mockImplementation((query: string) => ({
+    matches: query === '(prefers-reduced-motion: reduce)',
+    media: query,
+    addEventListener: jest.fn(),
+    removeEventListener: jest.fn(),
+  }) as unknown as MediaQueryList);
+  document.documentElement.className = 'light';
+  const view = render(<UseRun run={feeding} />);
+  await act(async () => seen?.([{ intersectionRatio: 1 }]));
+  const video = view.container.querySelector('video') as HTMLVideoElement;
+  expect(video.hasAttribute('src')).toBe(false);
+  expect(play).not.toHaveBeenCalled();
+  const image = view.container.querySelector('[data-run="feeding-station"] img');
+  expect(image?.getAttribute('src')).toBe('/' + feeding.variants.square.light.poster.webp.path);
+  expect(image?.getAttribute('alt')).toBe(feeding.description);
+  const key = screen.getByRole('button', { name: 'Play the recording' });
+  expect(key.textContent).toBe('Play');
+  await act(async () => {
+    fireEvent.click(key);
+  });
+  expect(video.getAttribute('src')).toBe('/' + feeding.variants.square.light.video.path);
+  expect(play).toHaveBeenCalled();
+});

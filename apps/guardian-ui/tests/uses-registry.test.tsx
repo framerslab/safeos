@@ -315,3 +315,38 @@ describe('the use pages say how long an alert\'s picture stays', () => {
     expect(missing).toEqual([]);
   });
 });
+
+describe('the feeding station page plays its recorded run', () => {
+  const usePage = async (slug: string) => {
+    // eslint-disable-next-line @typescript-eslint/no-var-requires
+    const UsePage = require('@/app/uses/[slug]/page').default as (props: { params: Promise<{ slug: string }> }) => Promise<React.ReactElement>;
+    return served(renderToStaticMarkup(await UsePage({ params: Promise.resolve({ slug }) })));
+  };
+
+  it('serves the Animals page\'s run at a food bowl: its poster, its Play key at the start of the caption\'s row, and its clip\'s credit', async () => {
+    const page = await usePage('feeding-station');
+    const run = page.querySelector('section[data-run="feeding-station"]');
+    expect(run).not.toBeNull();
+    // The served first picture is the run's own poster, the caption its text; no captured still stands in.
+    const poster = run?.querySelector('img');
+    expect(poster?.getAttribute('src')).toBe('/home/runs/feeding-station-square-dark.webp');
+    expect(poster?.getAttribute('alt')).toBe('Cats at a food bowl: the Animals check says cat for each and keeps one entry a visit.');
+    expect(page.querySelector('img[src="/uses/wildlife-sighting.jpg"]')).toBeNull();
+    const key = run?.querySelector('button');
+    expect([words(key), key?.getAttribute('aria-label')]).toEqual(['Play', 'Play the recording']);
+    const caption = key?.nextElementSibling;
+    expect(words(caption)).toBe('Cats at a food bowl: the Animals check says cat for each and keeps one entry a visit.');
+    const credit = run?.querySelector('[data-run-credit]');
+    expect(words(credit)).toBe('Clip: cats by Joaquim Baeta (CC BY 4.0), from Wikimedia Commons; cut and scaled.');
+    expect(Array.from(credit?.querySelectorAll('a') ?? [], (link) => link.getAttribute('href'))).toEqual([
+      'https://commons.wikimedia.org/wiki/File:Rury_Feeds_the_Faculty_of_Biology_Cats.webm',
+      'https://creativecommons.org/licenses/by/4.0/',
+    ]);
+    // What the run shows, in words, for a reader who cannot see it.
+    expect(Array.from(run?.querySelectorAll('ol[hidden] li') ?? [], words)).toEqual([
+      'The Animals page watches a clip of a white and calico cat eating from a bowl on the ground, with an orange cat at a second bowl behind it.',
+      'The camera picture shows a box on each cat the model names, its plate saying Cat. No box carries a number.',
+      'Once the clip has played, the watch is stopped and the page scrolls to Recent visits: one entry, Cat, with the time it came into view.',
+    ]);
+  });
+});

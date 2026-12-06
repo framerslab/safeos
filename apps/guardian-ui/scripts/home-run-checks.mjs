@@ -2,39 +2,48 @@ import assert from 'node:assert/strict';
 import { readFile, rm, writeFile } from 'node:fs/promises';
 import { expect } from '@playwright/test';
 
-// The home page's demos: Lost and Found and Watching, each in its own player
-// (a group named by its title) inside this region. Each plays its own square
-// recording, muted and looping, once a quarter of it is in view, and has its
-// own Play or Pause key inside its frame.
+// The home page's recorded runs: Lost and Found and Watching, inside this
+// region. On a phone one frame (a group named by the run on screen) plays both
+// in turn, with a step key each on the row under it; from 768 px each run has
+// a frame of its own, which loops it, with its title on that row. Each frame's
+// Play or Pause key stands on that row, under the recording. A frame plays
+// once a quarter of it is in view. The manifest also holds the feeding
+// station's run, which its use page plays.
 export const RUNS_NAME = 'Recorded runs of SafeOS Guardian';
-const PLAYER = (id) => '[data-player="' + id + '"]';
+export const HOME_RUN_IDS = ['lost-found', 'watching'];
+export const homeRunsOf = (runs) => HOME_RUN_IDS.flatMap((id) => runs.filter((run) => run.id === id));
+const PLAYER = (id) => '.home-run[data-player="' + id + '"]';
+const PHONE = '.home-run[data-place="phone"]';
 
+// The frame that shows a run at the page's width: the others are not displayed.
 export async function waitForPlaying(page, id, after = 0, timeout = 5000) {
   await page.waitForFunction(({ selector, after }) => {
-    const movie = document.querySelector(`${selector} video`);
+    const shown = [...document.querySelectorAll(selector)].find((element) => element.getClientRects().length > 0);
+    const movie = shown?.querySelector('video');
     return movie?.readyState >= 2 && movie.currentTime > after && !movie.paused;
   }, { selector: PLAYER(id), after }, { timeout });
 }
 
 const region = (page) => page.getByRole('region', { name: RUNS_NAME, exact: true });
-const player = (page, id) => region(page).locator(PLAYER(id));
+const player = (page, id) => region(page).locator(PLAYER(id) + ':visible');
 const toggle = (page, id) => player(page, id).locator('.home-run__toggle');
 const isPaused = (page, id) => player(page, id).locator('video').evaluate((movie) => movie.paused || !movie.hasAttribute('src'));
 
 async function waitForPoster(page, id, look, format = 'webp') {
   await page.waitForFunction(({ selector, id, look, format }) => {
-    const image = document.querySelector(selector + ' .home-run__poster img');
+    const shown = [...document.querySelectorAll(selector)].find((element) => element.getClientRects().length > 0);
+    const image = shown?.querySelector('.home-run__poster img');
     return image?.currentSrc.endsWith('/' + id + '-square-' + look + '.' + format)
       && image.complete && image.naturalWidth > 0;
   }, { selector: PLAYER(id), id, look, format }, { timeout: 15000 });
 }
 
-// The key's words and its name: the name holds the words "Play example" whole,
-// then the example it plays ("Play example: Watching"), so a person who says
-// the words on the key reaches it; "Pause" names the run ("Pause Watching").
-const playName = (title) => 'Play example: ' + title;
-const keyFor = (name, title) => name === 'Play'
-  ? { label: playName(title), text: 'Play example' }
+// The key's words and its name: the words, then the run on screen
+// ("Play Watching", "Pause Watching"); after a phone's frame has played both
+// runs, "Play again" with the first run's name ("Play again: Lost and Found").
+const playName = (title) => 'Play ' + title;
+const keyFor = (name, title) => name === 'Play again'
+  ? { label: 'Play again: ' + title, text: name }
   : { label: name + ' ' + title, text: name };
 
 async function toggleReads(page, id, title, name, reason) {
@@ -77,9 +86,10 @@ const installedPosters = (page, paths, cacheName) => expect.poll(() => page.eval
   return (await Promise.all(paths.map((url) => store.match(url)))).every(Boolean);
 }, { paths, cacheName }), { timeout: 45000 }).toBe(true);
 
-// Both players play at once on a desktop screen, each its own recording; one
-// player's key pauses and plays that player alone.
-export async function checkHomeRuns(browser, baseUrl, runs) {
+// Both frames play at once on a desktop screen, each its own recording; one
+// frame's key pauses and plays that frame alone.
+export async function checkHomeRuns(browser, baseUrl, manifestRuns) {
+  const runs = homeRunsOf(manifestRuns);
   const context = await browser.newContext({
     viewport: { width: 1440, height: 900 },
     colorScheme: 'dark',
@@ -118,14 +128,15 @@ export async function checkHomeRuns(browser, baseUrl, runs) {
   }
 }
 
-export async function checkRunPolicies(browser, baseUrl, runs) {
+export async function checkRunPolicies(browser, baseUrl, manifestRuns) {
+  const runs = homeRunsOf(manifestRuns);
   const issues = [];
   const home = new URL('/', baseUrl).href;
   const ids = runs.map((run) => run.id);
   const [opening, following] = runs;
   const file = (id, look, format = 'webp') => '/home/runs/' + id + '-square-' + look + '.' + format;
-  // The saved pictures: each run's square posters, and Watching's square alert stills.
-  const paths = runs.flatMap(({ variants }) => ['dark', 'light'].flatMap((look) => [variants.square[look].poster.webp, variants.square[look].alert?.webp]
+  // The saved pictures: each run's square posters, the feeding station's too, and Watching's square alert stills.
+  const paths = manifestRuns.flatMap(({ variants }) => ['dark', 'light'].flatMap((look) => [variants.square[look].poster.webp, variants.square[look].alert?.webp]
     .filter(Boolean).map((file) => '/' + file.path)));
   const inContext = async (name, options, check) => {
     const context = await browser.newContext({
@@ -182,19 +193,21 @@ export async function checkRunPolicies(browser, baseUrl, runs) {
       const log = mediaLog(context, page);
       await open(page);
       await page.waitForFunction(() => Boolean(navigator.serviceWorker.controller), null, { timeout: 45000 });
-      for (const id of ids) await waitForPoster(page, id, 'dark');
-      for (const run of runs) await player(page, run.id).getByRole('button', { name: playName(run.key), exact: true }).waitFor();
+      // On a phone one frame shows the first run, with its Play key on the row under it.
+      await waitForPoster(page, opening.id, 'dark');
+      await player(page, opening.id).getByRole('button', { name: playName(opening.key), exact: true }).waitFor();
       if (restriction !== 'reduce') {
-        for (const id of ids) await player(page, id).getByText('Press Play example to load this recording.', { exact: true }).waitFor();
+        await player(page, opening.id).getByText('Press Play to load this recording.', { exact: true }).waitFor();
       }
-      assert.deepEqual(sorted(log.document), sorted(ids.map((id) => file(id, 'dark'))));
+      assert.ok(log.document.includes(file(opening.id, 'dark')) && log.document.every((url) => ids.some((id) => url === file(id, 'dark'))),
+        'Only the square posters may load before Play: ' + JSON.stringify(log.document));
       assert.deepEqual(log.worker, []);
       // On a phone the four jobs stand above the runs, so the first run is brought into view, where
       // a run plays, before its key is pressed.
       await player(page, opening.id).evaluate((element) => element.scrollIntoView({ block: 'center' }));
       await player(page, opening.id).getByRole('button', { name: playName(opening.key), exact: true }).click();
       await waitForPlaying(page, opening.id, 0, 15000);
-      assert.deepEqual(sorted(log.document), sorted([...ids.map((id) => file(id, 'dark')), file(opening.id, 'dark', 'mp4')]),
+      assert.deepEqual(log.document.filter((url) => url.endsWith('.mp4')), [file(opening.id, 'dark', 'mp4')],
         'Play must load its own recording alone');
       assert.deepEqual(log.worker, []);
       assert.equal(await page.evaluate(async (movie) => Boolean(await caches.match(movie)), file(opening.id, 'dark', 'mp4')), false);
@@ -223,7 +236,7 @@ export async function checkRunPolicies(browser, baseUrl, runs) {
         await installedPosters(page, paths);
         await context.setOffline(true);
         await page.reload({ waitUntil: 'load' });
-        for (const id of ids) await waitForPoster(page, id, look);
+        for (const id of width === 390 ? [opening.id] : ids) await waitForPoster(page, id, look);
         await toggle(page, opening.id).click();
         const message = 'This recording needs a connection. Its picture shows the moment it records.';
         await player(page, opening.id).getByRole('status').filter({ hasText: message }).waitFor();
@@ -370,7 +383,7 @@ export async function checkRunPolicies(browser, baseUrl, runs) {
       else await route.continue().catch(() => {});
     });
     await open(page);
-    await player(page, id).getByText('This recording did not load. Its picture shows the moment it records.', { exact: true }).waitFor({ timeout: 15000 });
+    await player(page, id).getByText('This recording did not load. The words under it say what it shows.', { exact: true }).waitFor({ timeout: 15000 });
     await toggleReads(page, id, title, 'Play', 'A failed recording offers Play');
     await waitForPlaying(page, opening.id, 0, 15000).catch(() => { throw Error('One failed recording must leave the other playing'); });
     blocked = false;
@@ -381,7 +394,7 @@ export async function checkRunPolicies(browser, baseUrl, runs) {
     await toggleReads(page, id, title, 'Pause', 'A recording loaded again offers Pause');
   });
 
-  // Each recording loops: past its end it starts again and plays on.
+  // From 768 px each frame loops its recording: past its end it starts again and plays on.
   await inContext('each recording loops', { serviceWorkers: 'block' }, async (page) => {
     await open(page);
     for (const id of ids) {
@@ -430,7 +443,7 @@ export async function checkRunPolicies(browser, baseUrl, runs) {
       await frame.and(page.locator('[data-loading="true"]')).waitFor();
       assert.equal(await frame.locator('img').isVisible(), true);
       release();
-      await player(page, opening.id).getByText('This recording did not load. Its picture shows the moment it records.', { exact: true }).waitFor();
+      await player(page, opening.id).getByText('This recording did not load. The words under it say what it shows.', { exact: true }).waitFor();
       assert.equal(await frame.locator('.home-run__problem').count(), 0);
       assert.deepEqual(await frame.boundingBox(), before);
       assert.equal(await frame.locator('img').isVisible(), true, 'The failed recording keeps its picture');
@@ -454,24 +467,49 @@ export async function checkRunPolicies(browser, baseUrl, runs) {
     assert.equal(await player(page, id).locator('[data-run-caption]').textContent(), following.description);
   });
 
-  // At every width each player's call stands on its title's row, or whole on
-  // the line under it when the row is too short for both, at its frame's
-  // right edge; the key in each frame is 44 px or more and covers no part of the
-  // recording, nothing is under 14 px and the page does not scroll sideways.
-  // From 768 px the players stand side by side, their titles level and their
-  // captions level; under it they stack, Lost and Found first. Every corner of both recordings holds words in some frame
-  // (Lost and Found's "Watch for" and "Mute alerts" in its first two seconds,
-  // Watching's "Alerts" from its alert on, words at both feet), and the
-  // recorder keeps the words of the held moment alone, so the key is read
-  // against the recording's whole box: a key outside it covers no word of any
-  // frame. Each title and each call stands on one line: its words are at most
-  // 1.6 times its line-height tall. The words are measured, not the box, as
-  // the call's box is 44 px tall at any line count. Every check at a width is
-  // read before the width fails, and the failure names each one that did not
-  // hold, so a wrapped call still reads as a wrap when it also unlevels the
-  // titles.
+  // On a phone one frame plays the two runs in turn, once: Lost and Found,
+  // then Watching, each pressing its step key as it comes on screen; after the
+  // last the frame rests on Lost and Found's picture and its key reads Play
+  // again. A press on a step key shows that run.
+  await inContext('a phone\'s frame plays both runs in turn, then offers Play again', {
+    viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, serviceWorkers: 'block',
+  }, async (page) => {
+    await open(page);
+    const frame = region(page).locator(PHONE);
+    await frame.evaluate((element) => element.scrollIntoView({ block: 'center' }));
+    const steps = () => frame.locator('.home-run__step').evaluateAll((keys) => keys.map((key) => key.textContent.trim() + ' ' + key.getAttribute('aria-pressed')));
+    await waitForPlaying(page, opening.id, 0, 15000);
+    assert.equal(await frame.locator('video').evaluate((movie) => movie.loop), false, 'The phone\'s frame loops a run');
+    assert.deepEqual(await steps(), [opening.key + ' true', following.key + ' false'], 'The step keys while ' + opening.key + ' plays');
+    await page.waitForFunction((selector) => document.querySelector(selector)?.dataset.player === 'watching', PHONE, { timeout: (opening.seconds + 6) * 1000 })
+      .catch(() => { throw Error(opening.key + ' must hand on to ' + following.key + ' when it ends'); });
+    await waitForPlaying(page, following.id, 0, 15000);
+    assert.deepEqual(await steps(), [opening.key + ' false', following.key + ' true'], 'The step keys while ' + following.key + ' plays');
+    await toggleReads(page, following.id, following.key, 'Pause', following.key + ' offers Pause while it plays');
+    await page.waitForFunction((selector) => document.querySelector(selector + ' .home-run__toggle')?.textContent.trim() === 'Play again',
+      PHONE, { timeout: (following.seconds + 6) * 1000 }).catch(() => { throw Error('After ' + following.key + ' the frame must offer Play again'); });
+    await toggleReads(page, opening.id, opening.key, 'Play again', 'The rested frame names its first run');
+    assert.equal(await isPaused(page, opening.id), true, 'The rested frame plays on');
+    await toggle(page, opening.id).click();
+    await waitForPlaying(page, opening.id, 0, 15000).catch(() => { throw Error('Play again must play ' + opening.key); });
+    // A press on Watching's step key shows Watching at once.
+    await frame.locator('[data-step="watching"]').click();
+    await waitForPlaying(page, following.id, 0, 15000).catch(() => { throw Error('The step key must show ' + following.key); });
+    assert.equal(await frame.locator('video').evaluate((movie, ending) => movie.currentSrc.endsWith(ending), file(following.id, 'dark', 'mp4')), true,
+      'The step key must play its own recording');
+  });
+
+  // At every width each shown frame's key row is one row of 44 px keys under
+  // its recording: the Play or Pause key, then the run's title (from 768 px) or
+  // the step keys (on a phone), with Previous run and Next run while the step
+  // keys cannot all stand whole. The key covers no part of the recording,
+  // which is square and as wide as its frame. Each caption ends with its
+  // run's call, whole on the screen. From 768 px the two frames stand side by
+  // side, their rows and captions level; on a phone one frame shows. Nothing
+  // is under 14 px and the page does not scroll sideways. Every check at a
+  // width is read before the width fails.
   for (const width of [320, 360, 390, 430, 480, 768, 820, 1024, 1280, 1440, 1920]) {
-    await inContext('both players at ' + width + ' px', {
+    await inContext('the frames at ' + width + ' px', {
       viewport: { width, height: width < 768 ? 844 : 900 }, isMobile: width < 768, hasTouch: width < 768,
       reducedMotion: 'reduce', serviceWorkers: 'block',
     }, async (page) => {
@@ -482,12 +520,6 @@ export async function checkRunPolicies(browser, baseUrl, runs) {
           const rect = element.getBoundingClientRect();
           return { left: rect.left, right: rect.right, top: rect.top, bottom: rect.bottom, width: rect.width, height: rect.height };
         };
-        const words = (element) => {
-          const range = document.createRange();
-          range.selectNodeContents(element);
-          const { height } = range.getBoundingClientRect();
-          return { words: element.textContent.trim(), height, line: parseFloat(getComputedStyle(element).lineHeight) };
-        };
         const small = [];
         const walker = document.createTreeWalker(section, NodeFilter.SHOW_TEXT);
         for (let node = walker.nextNode(); node; node = walker.nextNode()) {
@@ -497,53 +529,68 @@ export async function checkRunPolicies(browser, baseUrl, runs) {
           if (size < 14) small.push(node.textContent.trim().slice(0, 30) + ' ' + size);
         }
         return {
-          players: [...section.querySelectorAll('[data-player]')].map((player) => ({
-            id: player.dataset.player,
-            frame: box(player.querySelector('.home-run__frame')),
-            recording: box(player.querySelector('.home-run__screen') ?? player.querySelector('.home-run__frame')),
-            key: box(player.querySelector('.home-run__toggle')),
-            title: box(player.querySelector('.home-run__title')),
-            call: box(player.querySelector('.home-run__call')),
-            caption: box(player.querySelector('[data-run-caption]')),
-            lines: [words(player.querySelector('.home-run__title')), words(player.querySelector('.home-run__call'))],
-          })),
+          players: [...section.querySelectorAll('.home-run')].filter((player) => player.getClientRects().length > 0).map((player) => {
+            const row = player.querySelector('.home-run__row');
+            return {
+              id: player.dataset.player,
+              place: player.dataset.place,
+              runs: player.dataset.runs,
+              frame: box(player.querySelector('.home-run__frame')),
+              recording: box(player.querySelector('.home-run__screen')),
+              row: box(row),
+              // The row's parts: the key, the step keys' strip (or the run's title), the arrows.
+              rowKeys: [...row.children, ...row.querySelectorAll('.home-run__arrow')].filter((element) => element.getClientRects().length > 0
+                && !element.classList.contains('home-run__arrows'))
+                .map((element) => ({ part: element.className, ...box(element) })),
+              steps: { scroll: row.querySelector('.home-run__steps').scrollWidth, width: row.querySelector('.home-run__steps').clientWidth },
+              arrows: row.querySelectorAll('.home-run__arrow').length,
+              key: box(player.querySelector('.home-run__toggle')),
+              caption: box(player.querySelector('.home-run__caption')),
+              call: box(player.querySelector('.home-run__call')),
+              callLines: player.querySelector('.home-run__call').getClientRects().length,
+            };
+          }),
           small,
           page: document.documentElement.scrollWidth,
         };
       });
-      assert.deepEqual(seen.players.map(({ id }) => id), ids, 'The players at ' + width + ' px');
       const failed = [];
       const check = (ok, message) => { if (!ok) failed.push(message); };
-      const [left, right] = seen.players;
       if (width >= 768) {
-        check(left.frame.right <= right.frame.left && Math.abs(left.frame.top - right.frame.top) < 1
-          && Math.abs(left.frame.width - right.frame.width) < 1,
-        'The players are not side by side at ' + width + ' px: ' + JSON.stringify([left.frame, right.frame]));
-        check(Math.abs(left.title.top - right.title.top) < 1 && Math.abs(left.caption.top - right.caption.top) < 1,
-          'The titles or the captions of the two players are not level at ' + width + ' px: '
-          + JSON.stringify({ titles: [left.title, right.title], captions: [left.caption, right.caption] }));
-      } else {
-        check(left.frame.bottom <= right.frame.top && Math.abs(left.frame.left - right.frame.left) < 1,
-          'The players are not stacked at ' + width + ' px: ' + JSON.stringify([left.frame, right.frame]));
-      }
-      for (const { id, frame, recording, key, title, call, lines } of seen.players) {
-        for (const line of lines) {
-          check(line.line > 0 && line.height > 0 && line.height <= line.line * 1.6,
-            id + ': "' + line.words + '" is not one line at ' + width + ' px: ' + JSON.stringify(line));
+        check(seen.players.map(({ place, runs }) => place + ' ' + runs).join(', ') === ids.map((id) => 'wide ' + id).join(', '),
+          'The frames at ' + width + ' px: ' + JSON.stringify(seen.players.map(({ place, runs }) => [place, runs])));
+        const [left, right] = seen.players;
+        if (left && right) {
+          check(left.frame.right <= right.frame.left && Math.abs(left.frame.top - right.frame.top) < 1
+            && Math.abs(left.frame.width - right.frame.width) < 1,
+          'The frames are not side by side at ' + width + ' px: ' + JSON.stringify([left.frame, right.frame]));
+          check(Math.abs(left.row.top - right.row.top) < 1 && Math.abs(left.caption.top - right.caption.top) < 1,
+            'The key rows or the captions of the two frames are not level at ' + width + ' px: '
+            + JSON.stringify({ rows: [left.row, right.row], captions: [left.caption, right.caption] }));
         }
-        check(key.left >= frame.left && key.right <= frame.right && key.top >= frame.top && key.bottom <= frame.bottom
-          && key.width >= 43.5 && key.height >= 43.5, id + "'s key is not a 44 px key inside its frame at " + width + ' px: ' + JSON.stringify(key));
+      } else {
+        check(seen.players.map(({ place, runs }) => place + ' ' + runs).join(', ') === 'phone ' + ids.join(' '),
+          'The frame at ' + width + ' px: ' + JSON.stringify(seen.players.map(({ place, runs }) => [place, runs])));
+      }
+      for (const { id, place, frame, recording, row, rowKeys, steps, arrows, key, caption, call, callLines } of seen.players) {
+        const name = place + ' ' + id;
+        check(key.width >= 43.5 && key.height >= 43.5 && key.top >= frame.bottom - 0.5,
+          name + "'s key is not a 44 px key under its frame at " + width + ' px: ' + JSON.stringify({ key, frame }));
         check(key.bottom <= recording.top + 0.5 || key.top >= recording.bottom - 0.5
           || key.right <= recording.left + 0.5 || key.left >= recording.right - 0.5,
-        id + "'s key covers its recording at " + width + ' px: ' + JSON.stringify({ key, recording }));
+        name + "'s key covers its recording at " + width + ' px: ' + JSON.stringify({ key, recording }));
         check(Math.abs(recording.width - recording.height) < 1 && Math.abs(recording.width - frame.width) < 1,
-          id + "'s recording is not a square as wide as its frame at " + width + ' px: ' + JSON.stringify({ recording, frame }));
-        const beside = call.top < title.bottom && title.top < call.bottom && title.right <= call.left + 0.5;
-        const under = call.top >= title.bottom - 0.5 && call.top <= title.bottom + 0.5;
-        check((beside || under) && Math.abs(call.right - frame.right) < 1,
-          id + "'s call is neither on its title's row nor on the line under it, at its frame's right edge, at " + width + ' px: ' + JSON.stringify([title, call, frame]));
-        check(title.top >= frame.bottom - 0.5, id + "'s title is not under its frame at " + width + ' px');
-        check(call.height >= 43.5 && call.left >= 0 && call.right <= width, id + "'s call is cut or under 44 px at " + width + ' px');
+          name + "'s recording is not a square as wide as its frame at " + width + ' px: ' + JSON.stringify({ recording, frame }));
+        // One row: every key level, each 44 px tall, inside the frame's width.
+        check(rowKeys.length >= 2 && rowKeys.every((one) => Math.abs(one.top - rowKeys[0].top) < 1 && one.height >= 43.5
+          && one.left >= frame.left - 0.5 && one.right <= frame.right + 0.5),
+        name + "'s key row is not one row of 44 px keys inside its frame at " + width + ' px: ' + JSON.stringify(rowKeys));
+        check(row.height < 44 * 1.6, name + "'s key row wraps at " + width + ' px: ' + JSON.stringify(row));
+        // The arrows show while, and only while, the step keys cannot all stand whole.
+        check(place === 'phone' ? (arrows === 2) === (steps.scroll > steps.width + 1) : arrows === 0,
+          name + ' shows ' + arrows + ' arrows with step keys ' + steps.scroll + ' px wide in ' + steps.width + ' px at ' + width + ' px');
+        check(caption.top >= row.bottom - 0.5 && callLines === 1 && call.left >= 0 && call.right <= width,
+          name + "'s call is not whole at the end of its caption under the key row at " + width + ' px: ' + JSON.stringify({ row, caption, call, callLines }));
       }
       check(seen.small.length === 0, 'Words under 14 px at ' + width + ' px: ' + JSON.stringify(seen.small));
       check(seen.page === width, 'The page scrolls sideways at ' + width + ' px: ' + seen.page);
@@ -551,49 +598,54 @@ export async function checkRunPolicies(browser, baseUrl, runs) {
     });
   }
 
-  // Larger text: each call stands on its title's row or on the line under
-  // it, and nothing scrolls sideways.
-  await inContext('larger text keeps each call on its title row or under it', {
+  // Larger text: each shown frame's key row stays one row, its call stays
+  // whole on the screen, and nothing scrolls sideways.
+  await inContext('larger text keeps each key row one row and each call whole', {
     viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, reducedMotion: 'reduce', serviceWorkers: 'block',
   }, async (page) => {
     await open(page);
     await page.addStyleTag({ content: 'html { font-size: 200% !important; }' });
     await page.waitForTimeout(300);
-    const rows = await region(page).evaluate((section) => [...section.querySelectorAll('.home-run__head')].map((row) => {
-      const [title, call] = [row.querySelector('.home-run__title'), row.querySelector('.home-run__call')].map((element) => element.getBoundingClientRect());
-      return { shared: call.top < title.bottom && title.top < call.bottom, under: call.top >= title.bottom - 0.5, right: call.right };
+    const rows = await region(page).evaluate((section) => [...section.querySelectorAll('.home-run')].filter((player) => player.getClientRects().length > 0).map((player) => {
+      const keys = [...player.querySelectorAll('.home-run__row button, .home-run__row p')].filter((element) => element.getClientRects().length > 0)
+        .map((element) => element.getBoundingClientRect().top);
+      const call = player.querySelector('.home-run__call').getBoundingClientRect();
+      return { level: keys.every((top) => Math.abs(top - keys[0]) < 1), callRight: call.right, callLeft: call.left };
     }));
-    assert.ok(rows.length === 2 && rows.every(({ shared, under, right }) => (shared || under) && right <= 390.5), 'At 200 per cent: ' + JSON.stringify(rows));
+    assert.ok(rows.length === 1 && rows.every(({ level, callRight, callLeft }) => level && callLeft >= -0.5 && callRight <= 390.5), 'At 200 per cent: ' + JSON.stringify(rows));
     assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), 390, 'The page scrolls sideways at larger text');
   });
 
-  // Tab goes through each player in turn: its key, then its call; then it
-  // leaves the runs. Each stop in the runs shows whole with its ring.
-  await inContext('each 320 px Tab stop shows whole, a player at a time', {
+  // Tab goes through the phone's frame in the screen's order: its key, the
+  // step keys, Next run while the arrows show, then the call at the end of the
+  // caption; then it leaves the runs. Each stop shows whole with its ring.
+  await inContext('each 320 px Tab stop shows whole, in the row\'s order', {
     viewport: { width: 320, height: 844 }, isMobile: true, hasTouch: true, reducedMotion: 'reduce', serviceWorkers: 'block',
   }, async (page) => {
     await open(page);
     await toggle(page, opening.id).and(page.locator(':enabled')).waitFor();
+    const arrows = await region(page).locator(PHONE + ' .home-run__arrow').count();
+    const wanted = ['Play ' + opening.id, ...runs.map(({ key }) => key + ' ' + opening.id), ...(arrows ? ['Next run ' + opening.id] : []),
+      'Watch for your lost pet ' + opening.id];
     await toggle(page, opening.id).focus();
     const stops = [];
-    for (let step = 0; step < 5; step += 1) {
+    for (let step = 0; step <= wanted.length; step += 1) {
       if (step) await page.keyboard.press('Tab');
       stops.push(await page.evaluate(() => {
         const element = document.activeElement;
         const box = element.getBoundingClientRect();
         return {
-          words: element.textContent.trim(), player: element.closest('[data-player]')?.dataset.player ?? null,
+          words: element.textContent.trim() || element.getAttribute('aria-label'), player: element.closest('[data-player]')?.dataset.player ?? null,
           inRegion: Boolean(element.closest('.home-runs')), ring: getComputedStyle(element).outlineStyle,
           left: box.left, right: box.right,
         };
       }));
     }
-    assert.deepEqual(stops.slice(0, 4).map(({ words, player }) => words + ' ' + player), [
-      'Play example ' + opening.id, 'Watch for your lost pet ' + opening.id, 'Play example ' + following.id, 'Start watching ' + following.id,
-    ], 'The Tab stops: ' + JSON.stringify(stops));
-    assert.ok(!stops[4].inRegion && stops[4].player === null, 'Tab leaves the runs after the second call: ' + JSON.stringify(stops[4]));
+    assert.deepEqual(stops.slice(0, wanted.length).map(({ words, player }) => words + ' ' + player), wanted, 'The Tab stops: ' + JSON.stringify(stops));
+    const after = stops[wanted.length];
+    assert.ok(!after.inRegion && after.player === null, 'Tab leaves the runs after the call: ' + JSON.stringify(after));
     // The first stop takes focus from the script; the ring is read on the stops Tab reaches.
-    for (const [index, stop] of stops.slice(0, 4).entries()) {
+    for (const [index, stop] of stops.slice(0, wanted.length).entries()) {
       assert.ok(stop.inRegion && (index === 0 || stop.ring === 'solid') && stop.left >= 0 && stop.right <= 320,
         stop.words + ' on focus: ' + JSON.stringify(stop));
     }

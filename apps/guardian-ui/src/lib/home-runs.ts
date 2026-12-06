@@ -1,3 +1,5 @@
+import type { UseRunId } from './uses';
+
 /**
  * The recording size the home page plays. Its two players stand side by side
  * from 768 px, where a player is at most about 470 px wide; the wide
@@ -7,7 +9,20 @@
  */
 export const HOME_RUN_SIZE = 'square' as const;
 
-export type RunId = 'lost-found' | 'watching' | 'alert';
+/** A recorded run: the home page's two, the use pages' own (keyed by the use's slug) and the alert still's. */
+export type RunId = 'lost-found' | 'watching' | UseRunId | 'alert';
+
+/**
+ * The runs the home page plays, in its order: Lost and Found's possible
+ * sighting, then Watching's motion alert. The feeding station's run plays on
+ * its use page alone.
+ */
+export const HOME_RUN_IDS: readonly RunId[] = ['lost-found', 'watching'];
+
+/** The home page's runs from the manifest, in the home's order. */
+export function homeRuns<Run extends { id: RunId }>(runs: readonly Run[]): Run[] {
+  return HOME_RUN_IDS.flatMap((id) => runs.filter((run) => run.id === id));
+}
 export type RunSize = 'square' | 'wide';
 export type RunLook = 'light' | 'dark';
 
@@ -62,6 +77,9 @@ export interface RunVariant {
   motionOverAt?: number;
   pictureAt?: number;
   watchEvents?: { kind: string; at: string; clipAt: number }[];
+  /** The Animals runs: each kind the page named, at its first plate, and the kinds its visit list held. */
+  named?: { kind: string; at: number; clipAt: number }[];
+  visits?: string[];
 }
 
 export interface HomeRun {
@@ -80,6 +98,8 @@ export interface HomeRun {
   /** What the alert still shows, its text equivalent; with the alert stills only. */
   alertDescription?: string;
   visibleWords: string[];
+  /** The Animals runs: the kinds the page named on its live picture. */
+  named?: string[];
   variants: Record<RunSize, Record<RunLook, RunVariant>>;
 }
 

@@ -6,6 +6,7 @@ import { copyFileSync, cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync,
 import os from 'node:os';
 import path from 'node:path';
 import { after, test } from 'node:test';
+import { createHash } from 'node:crypto';
 import { fileURLToPath } from 'node:url';
 import { checkFlashFrames, encodeAlertStill, spool } from './home-run-frames.mjs';
 import { checkHeldAlert, checkHeldEntry } from './home-run-held.mjs';
@@ -183,8 +184,8 @@ test('the held check runs from a folder whose name has a space', () => {
   assert.match(result.stderr, /no-public/);
 });
 
-test('the Lost and Found run enrols photo 1 alone, plays the sample clip and comes first of two', () => {
-  assert.deepEqual(recipes.map(({ id }) => id), ['lost-found', 'watching']);
+test('the Lost and Found run enrols photo 1 alone, plays the sample clip and comes first', () => {
+  assert.deepEqual(recipes.map(({ id }) => id), ['lost-found', 'watching', 'feeding-station']);
   assert.deepEqual(omittedRuns.map(({ id }) => id), ['alert']);
   const run = recipes.find(({ id }) => id === 'lost-found');
   assert.equal(run.key, 'Lost and Found');
@@ -216,6 +217,33 @@ test('the Lost and Found run enrols photo 1 alone, plays the sample clip and com
   spans.slice(1).forEach(([from], index) => assert.equal(from, spans[index][1]));
   assert.equal(spans.at(-1)[1], run.seconds);
   assert.ok(run.seconds >= 6 && run.seconds <= 9, 'A run lasts 6 to 9 seconds');
+});
+
+test('the feeding station\'s run watches a clip of its own on the Animals page, with its source and licence', () => {
+  const publicDir = path.join(scripts, '..', 'public');
+  for (const [id, clip, kinds] of [
+    ['feeding-station', 'home/feeding-station-clip.mp4', ['Cat']],
+  ]) {
+    const run = recipes.find((recipe) => recipe.id === id);
+    assert.equal(run.route, '/wildlife/');
+    assert.equal(run.clip, clip);
+    assert.equal(run.model, true, id + ' loads the object-detection model');
+    // The caption keeps two lines at 320 px, as the home's checks require, and names what the clip shows.
+    assert.ok(run.description.length <= 87, id + ': the caption is longer than the Watching run’s');
+    assert.doesNotMatch([run.key, run.description, ...run.longDescription].join(' '), barredWording);
+    for (const kind of kinds) assert.match(run.longDescription.join(' '), new RegExp('\\b' + kind + '\\b'));
+    const record = JSON.parse(readFileSync(path.join(publicDir, clip.replace(/\.mp4$/, '.json')), 'utf8'));
+    const bytes = readFileSync(path.join(publicDir, clip));
+    assert.equal(record.bytes, bytes.length, clip + ': its record’s byte count');
+    assert.equal(record.sha256, createHash('sha256').update(bytes).digest('hex'), clip + ': its record’s SHA-256');
+    assert.equal(record.sound, 'none');
+    // Each source is a page on Wikimedia Commons or a YouTube video its uploader marks CC BY.
+    assert.ok(record.sources.length >= 1 && record.sources.every((source) => ['CC BY 4.0', 'CC BY 3.0', 'CC BY', 'Public domain'].includes(source.licence)
+      && source.author && /^https:\/\/(?:commons\.wikimedia\.org\/wiki\/File:|www\.youtube\.com\/watch\?v=[\w-]{11}$)/.test(source.page)
+      && /^[a-f0-9]{40}$/.test(source.original.sha1)),
+    clip + ': each source names its author, its page and a licence a public repository may carry');
+    assert.ok(/\bCC BY\b/.test(record.credit.long) && record.credit.short.startsWith('Clip: '), clip + ': its credit');
+  }
 });
 
 test('a variant whose camera starts slowly is recorded again, at most twice, and any other failure is not', async () => {
