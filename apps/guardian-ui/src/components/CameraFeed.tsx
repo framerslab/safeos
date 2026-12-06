@@ -716,16 +716,20 @@ export function CameraFeed({
       {/* Status indicators */}
       {cameraActive && !videoPaused && !error && (
         <>
-          {/* Recording indicator */}
-          <div {...{ [LIVE_MARK]: '' }} className="absolute top-4 left-4 flex items-center gap-2 px-3 py-1.5 bg-slate-900/60 rounded-full backdrop-blur-sm">
-            <div className="w-2 h-2 rounded-full bg-red-500 animate-pulse" />
-            <span className="type-word text-white">LIVE</span>
-          </div>
+          {/* LIVE and the meters share one row across the picture's top: on a narrow picture the
+              meters' bars grow shorter, so neither covers the other. The row itself takes no press. */}
+          <div className="absolute top-4 left-4 right-4 flex items-center justify-between gap-2 pointer-events-none">
+            {/* Recording indicator */}
+            <div {...{ [LIVE_MARK]: '' }} className="pointer-events-auto shrink-0 flex items-center gap-2 px-3 py-1.5 bg-slate-900/60 rounded-full backdrop-blur-sm">
+              <div className="w-2 h-2 rounded-full bg-red-500 animate-pulse" />
+              <span className="type-word text-white">LIVE</span>
+            </div>
 
-          {/* Motion indicator */}
-          <div {...{ [LIVE_MARK]: '' }} className="absolute top-4 right-4 flex items-center gap-2">
-            <MotionIndicator score={motionScore} threshold={motionThreshold} />
-            <AudioIndicator level={audioLevel} threshold={audioThreshold} hasCrying={hasCrying} listening={audioEnabled && !microphoneUnavailable} />
+            {/* Motion indicator */}
+            <div {...{ [LIVE_MARK]: '' }} className="pointer-events-auto min-w-0 flex items-center gap-2">
+              <MotionIndicator score={motionScore} threshold={motionThreshold} />
+              <AudioIndicator level={audioLevel} threshold={audioThreshold} hasCrying={hasCrying} listening={audioEnabled && !microphoneUnavailable} />
+            </div>
           </div>
 
           {/* Debug overlay */}
@@ -790,7 +794,7 @@ function MotionIndicator({ score, threshold }: MotionIndicatorProps) {
         <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z" />
         <circle cx="12" cy="12" r="3" />
       </svg>
-      <div className="w-16 h-1.5 bg-slate-600 rounded-full overflow-hidden">
+      <div className="w-16 min-w-6 h-1.5 bg-slate-600 rounded-full overflow-hidden">
         <div
           className={`h-full ${isActive ? 'bg-orange-400' : 'bg-emerald-400'} transition-all duration-200`}
           style={{ width: `${Math.min(score, 100)}%` }}
@@ -836,7 +840,7 @@ function AudioIndicator({ level, threshold, hasCrying, listening }: AudioIndicat
           <path d="M19.07 4.93a10 10 0 0 1 0 14.14M15.54 8.46a5 5 0 0 1 0 7.07" />
         </svg>
       )}
-      <div className="w-12 h-1.5 bg-slate-600 rounded-full overflow-hidden">
+      <div className="w-12 min-w-6 h-1.5 bg-slate-600 rounded-full overflow-hidden">
         <div
           className={`h-full ${hasCrying ? 'bg-red-400' : isActive ? 'bg-orange-400' : 'bg-emerald-400'} transition-all duration-100`}
           style={{ width: `${Math.min(level, 100)}%` }}
