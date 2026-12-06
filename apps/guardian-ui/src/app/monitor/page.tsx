@@ -190,7 +190,9 @@ export default function MonitorPage() {
   } | null>(null);
   const videoRef = useRef<HTMLVideoElement | null>(null);
   const animalWatch = useAnimalWatch(watchFor.animals, captureRequested, videoRef);
-  const growAlerts = watchFor.motion && watchFor.growLouder;
+  // Grow louder until seen is Motion and sound's choice only beside Animals;
+  // alone or beside Lost and Found it grows louder as it always has.
+  const growAlerts = watchFor.motion && (watchFor.growLouder || !watchFor.animals);
   const matcherRef = useRef(getSubjectMatcher());
 
   // Settings store for security modes/presets
