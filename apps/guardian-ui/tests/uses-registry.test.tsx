@@ -346,7 +346,7 @@ describe('the feeding station page plays its recorded run', () => {
     expect(Array.from(run?.querySelectorAll('ol[hidden] li') ?? [], words)).toEqual([
       'The Animals page watches a clip of a white and calico cat eating from a bowl on the ground, with an orange cat at a second bowl behind it.',
       'The camera picture shows a box on each cat the model names, its plate saying Cat. No box carries a number.',
-      'The page scrolls to Recent visits: one entry, Cat, with the time it came into view.',
+      'Once the clip has played, the watch is stopped and the page scrolls to Recent visits: one entry, Cat, with the time it came into view.',
     ]);
   });
 });

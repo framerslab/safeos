@@ -1085,6 +1085,17 @@ function animalsRun({ kinds, posterKind, clipSeconds }) {
       `The Animals page must name ${kinds.join(', ')} and no other kind: ${JSON.stringify(seen)}`);
     assert.ok(poster, `No frame held the ${posterKind} plate with its words: ${JSON.stringify(seen)}; attempts ${JSON.stringify(attempts.slice(-6))}`);
 
+    // The clip has played: the watch is stopped, as a person stops it, so the camera's held last frame
+    // is not checked on while the visits are held.
+    const stopped = await page.evaluate(() => {
+      const key = [...document.querySelectorAll('button')].find((button) => button.textContent.trim() === 'Stop Monitoring');
+      key?.click();
+      return Boolean(key);
+    });
+    assert.ok(stopped, 'The Animals page has no Stop Monitoring key');
+    await page.waitForFunction(() => [...document.querySelectorAll('button')].some((button) => button.textContent.trim() === 'Start Monitoring'),
+      null, { timeout: 6 * SECOND });
+
     // The visits: the list comes into the crop in one jump and stays.
     await scrollSubject(page, ANIMALS_VISITS, crop.y + 8, 0);
     const keep = await page.evaluate(({ visits, room }) => {
@@ -1099,6 +1110,8 @@ function animalsRun({ kinds, posterKind, clipSeconds }) {
     const checkVisits = async () => {
       const boxes = await Promise.all(keep.map((selector) => page.locator(selector).first().boundingBox()));
       assert.ok(boxes.every((box) => fits(box, crop)), 'The visits left the frame: ' + JSON.stringify({ boxes, crop }));
+      const held = (await readAnimals(page)).visits;
+      assert.deepEqual([...new Set(held)].sort(), [...kinds].sort(), `A visit of another kind came in while the visits were held: ${JSON.stringify(held)}`);
       await whole('The held visits');
     };
     await checkVisits();
@@ -1186,7 +1199,7 @@ export const recipes = [
     longDescription: [
       'The Animals page watches a clip of a white and calico cat eating from a bowl on the ground, with an orange cat at a second bowl behind it.',
       'The camera picture shows a box on each cat the model names, its plate saying Cat. No box carries a number.',
-      'The page scrolls to Recent visits: one entry, Cat, with the time it came into view.',
+      'Once the clip has played, the watch is stopped and the page scrolls to Recent visits: one entry, Cat, with the time it came into view.',
     ],
     prepare: prepareAnimals,
     record: animalsRun({ kinds: ['Cat'], posterKind: 'Cat', clipSeconds: 9.9 }),

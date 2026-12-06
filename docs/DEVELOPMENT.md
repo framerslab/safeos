@@ -814,8 +814,9 @@ The Animals page (`/wildlife/`) loads the object-detection model the app
 names, fetched once from its host and handed to each new device as it was,
 with its movement line at the least a person can set; the run presses Start
 Monitoring, reads the plates on the live picture while the clip plays, takes
-its poster from the first frame whose words hold a Cat plate, then brings
-Recent visits into the crop and holds it for at least 2.5 seconds. It must
+its poster from the first frame whose words hold a Cat plate, then, once the
+clip has played, stops the watch, brings Recent visits into the crop and holds
+it for at least 2.5 seconds with no visit of another kind coming in. It must
 name Cat and no other kind, on its plates and in its visit list
 (`animalKinds` in `scripts/home-run-inputs.mjs`); a plate holds the kind's
 name and no number. A plate takes no press, so while the poster's words are
