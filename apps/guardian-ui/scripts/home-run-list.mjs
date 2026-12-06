@@ -1034,14 +1034,17 @@ async function checkCameraMarks(page) {
     };
     return {
       picture: box(movie),
-      marks: [...movie.parentElement.querySelectorAll('[data-live-mark]')].map((mark) => ({
-        name: mark.textContent.trim()
-          || [...mark.querySelectorAll('[role="status"]')].map((meter) => meter.getAttribute('aria-label')).join(' and '),
-        ...box(mark),
-      })),
+      // Each piece as drawn: the LIVE mark, and each meter on its own, since a meter can run past the
+      // row that holds the two.
+      marks: [...movie.parentElement.querySelectorAll('[data-live-mark]')].flatMap((mark) => {
+        const meters = [...mark.querySelectorAll('[role="status"]')];
+        return meters.length > 0
+          ? meters.map((meter) => ({ name: meter.getAttribute('aria-label'), ...box(meter) }))
+          : [{ name: mark.textContent.trim(), ...box(mark) }];
+      }),
     };
   }, ANIMALS_VIDEO);
-  assert.ok(marks.length >= 2, `The camera shows ${marks.length} of its marks, not LIVE and its meters`);
+  assert.ok(marks.length >= 3, `The camera shows ${marks.length} of its marks, not LIVE and its two meters`);
   const px = (value) => value.toFixed(1);
   for (const mark of marks) {
     assert.ok(mark.left >= picture.left - 0.5 && mark.right <= picture.right + 0.5
