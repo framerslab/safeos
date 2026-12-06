@@ -1007,6 +1007,22 @@ async function plateWords(page, crop) {
   return checkCropWords(read, { poster: true });
 }
 
+// The words two readings of the crop agree on: each word that is not a plate where both readings hold
+// it, and of each kind's plates as many as both readings hold, from the first; or none, when a word
+// that is not a plate differs.
+function agreedWords(first, second, kinds) {
+  const plate = ({ word }) => kinds.includes(word);
+  const same = (a, b) => a.word === b.word && Math.abs(a.x - b.x) < 1 && Math.abs(a.y - b.y) < 1;
+  const others = first.filter((word) => !plate(word));
+  const secondOthers = second.filter((word) => !plate(word));
+  if (others.length !== secondOthers.length || others.some((word, index) => !same(word, secondOthers[index]))) return null;
+  const plates = kinds.flatMap((kind) => {
+    const count = Math.min(...[first, second].map((reading) => reading.filter(({ word }) => word === kind).length));
+    return first.filter(({ word }) => word === kind).slice(0, count);
+  });
+  return first.filter((word) => !plate(word) || plates.includes(word));
+}
+
 // The run of one clip on the Animals page, naming `kinds` and no other. The poster is the first frame
 // that holds the plate of `posterKind`, its words read with it.
 function animalsRun({ kinds, posterKind, clipSeconds }) {
@@ -1041,33 +1057,28 @@ function animalsRun({ kinds, posterKind, clipSeconds }) {
     const attempts = [];
     const watching = () => (reading.clipAt < clipSeconds - 0.05 && reading.at < start + clipSeconds + 0.5)
       || (!poster && reading.at < start + clipSeconds + 2.5);
-    while (watching()) {
-      for (const plate of reading.plates) {
+    // Each kind on a plate, at its first showing; no plate holds a number.
+    const note = (seenNow) => {
+      for (const plate of seenNow.plates) {
         assert.doesNotMatch(plate, /\d|%/, `A plate on the live picture holds a number: ${plate}`);
-        if (!named.has(plate)) named.set(plate, { kind: plate, at: reading.at, clipAt: Number(reading.clipAt.toFixed(3)) });
+        if (!named.has(plate)) named.set(plate, { kind: plate, at: seenNow.at, clipAt: Number(seenNow.clipAt.toFixed(3)) });
       }
-      if (!poster && reading.plates.includes(posterKind)) {
-        // The words must be the frame's own: a plate can go between a frame and the words read with it.
-        // A reading that finds a word cut at the crop's edge is passed over for a later frame.
-        // The page's checks come every two seconds or so and redraw the plates. Two readings with the
-        // same words keep the first's; otherwise the words kept are those both hold at one place, and
-        // any other word that differs fails the attempt.
+    };
+    while (watching()) {
+      note(reading);
+      // The page's checks come every two seconds or so and redraw the plates, moving them as the
+      // animals move and adding or dropping one, so a frame's words are those two readings around it
+      // agree on: every word that is not a plate where it stood, and as many plates of each kind as
+      // both readings hold. Up to three attempts follow each other while a plate shows.
+      for (let attempt = 0; !poster && attempt < 3 && reading.plates.includes(posterKind); attempt += 1) {
         const failed = (cause) => ({ cause: String(cause?.message ?? cause).split('\n')[0].slice(0, 160) });
         const candidate = await plateWords(page, crop).catch(failed);
         const frame = Array.isArray(candidate) ? await nextFrameAfter(await browserTime(page)) : null;
         const confirmed = frame ? await plateWords(page, crop).catch(failed) : null;
-        const same = (a, b) => a.word === b.word && Math.abs(a.x - b.x) < 1 && Math.abs(a.y - b.y) < 1;
-        const both = Array.isArray(confirmed) ? candidate.filter((word) => confirmed.some((other) => same(word, other))) : [];
-        const differing = Array.isArray(confirmed)
-          ? [...candidate.filter((word) => !both.includes(word)), ...confirmed.filter((word) => !both.some((other) => same(word, other)))] : [];
-        const text = (entries) => entries.map(({ word }) => word).join(' ');
-        if (frame && Array.isArray(confirmed) && text(candidate) === text(confirmed) && candidate.some(({ word }) => word === posterKind)) {
+        const agreed = Array.isArray(confirmed) ? agreedWords(candidate, confirmed, kinds) : null;
+        if (frame && agreed?.some(({ word }) => word === posterKind)) {
           poster = frame;
-          words = candidate;
-        } else if (frame && Array.isArray(confirmed) && differing.every(({ word }) => kinds.includes(word))
-          && both.some(({ word }) => word === posterKind)) {
-          poster = frame;
-          words = both;
+          words = agreed;
         } else {
           attempts.push({
             at: Number((reading.at - start).toFixed(2)),
@@ -1075,6 +1086,8 @@ function animalsRun({ kinds, posterKind, clipSeconds }) {
             frame: Boolean(frame),
             ...(Array.isArray(confirmed) ? { confirmed: confirmed.map(({ word }) => word).join(' ') } : { confirmed }),
           });
+          reading = await readAnimals(page);
+          note(reading);
         }
       }
       await sleepUntil(page, reading.at, 0.1);
