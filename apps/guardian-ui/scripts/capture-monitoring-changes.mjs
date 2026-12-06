@@ -214,7 +214,18 @@ try {
   ]) {
     await capture('wildlife-motion', view, scheme, async (page) => {
       await open(page, '/wildlife/');
-      await page.getByRole('button', { name: 'Settings', exact: true }).click();
+      const legacySettings = page.getByRole('button', { name: 'Settings', exact: true });
+      const animals = page.getByRole('switch', { name: 'Animals', exact: true });
+      await expect(legacySettings.or(animals)).toBeVisible();
+      if (await animals.isVisible()) {
+        await expect(animals).toBeChecked();
+        await page.getByRole('switch', { name: 'Motion and sound', exact: true }).click();
+        const grow = page.getByRole('switch', { name: 'Grow louder until seen', exact: true });
+        await expect(grow).toBeVisible();
+        await expect(grow).not.toBeChecked();
+        return grow;
+      }
+      await legacySettings.click();
       // The settings sheet's heading: Animals settings, Wildlife Settings on a build before the rename.
       await page.getByRole('heading', { name: /^(Animals settings|Wildlife Settings)$/ }).waitFor();
       return page.locator('input[type="range"][min="5"][max="50"]').locator('..');

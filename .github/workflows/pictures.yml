@@ -281,6 +281,7 @@ jobs:
             ${{ runner.temp }}/pictures/wildlife-kept-*.png
             ${{ runner.temp }}/pictures/wildlife-notification-*.png
             ${{ runner.temp }}/pictures/wildlife-visit-*.png
+            ${{ runner.temp }}/pictures/watch-animals-visit-*.png
             ${{ runner.temp }}/pictures/wildlife-caution-*.png
             ${{ runner.temp }}/pictures/*-keys-320-light.png
             ${{ runner.temp }}/pictures/site-header-1024-*.png

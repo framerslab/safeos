@@ -378,7 +378,36 @@ jobs:
         # The Ubuntu runner already supplies the shared browser libraries.
         run: npx playwright install chromium
 
+      - name: Walk and capture the shared watch
+        id: shared-watch
+        shell: bash
+        env:
+          PLAYWRIGHT_BASE_URL: http://127.0.0.1:4173
+        run: |
+          python3 -m http.server 4173 --bind 127.0.0.1 --directory out >/tmp/shared-watch-http.log 2>&1 &
+          server_pid=$!
+          trap 'kill "$server_pid"' EXIT
+          for i in $(seq 1 30); do
+            curl -sf http://127.0.0.1:4173/ >/dev/null && break
+            sleep 1
+          done
+          npx playwright test e2e/watch-for.spec.ts --grep 'one camera for the watch checks' \
+            --project=chromium --retries=0 --output="$RUNNER_TEMP/shared-watch-results" \
+            --reporter=list | tee "$RUNNER_TEMP/shared-watch-report.txt"
+
+      - name: Upload the shared watch pictures
+        if: ${{ success() || steps.shared-watch.conclusion == 'failure' }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: shared-watch-pictures
+          path: |
+            ${{ runner.temp }}/shared-watch-results/**/one-watch-*.png
+            ${{ runner.temp }}/shared-watch-report.txt
+          if-no-files-found: warn
+          retention-days: 14
+
       - name: Serve the site and run the test
+        if: ${{ success() || steps.shared-watch.conclusion == 'failure' }}
         id: walks
         env:
           PLAYWRIGHT_BASE_URL: http://127.0.0.1:4173
@@ -393,7 +422,7 @@ jobs:
             e2e/lost-found-sound.spec.ts e2e/lost-found-sound-stop.spec.ts e2e/sound-pitch-range.spec.ts e2e/watch-for.spec.ts \
             e2e/watch-for-pet-change.spec.ts e2e/lost-found-sighting.spec.ts e2e/lost-found-words.spec.ts \
             e2e/github-link-new-tab.spec.ts e2e/people-live-view.spec.ts e2e/people-keep-pictures-off.spec.ts \
-            --project=chromium
+            --project=chromium --grep-invert 'one camera for the watch checks'
 
       # Every page's type against the roles (e2e/type-system.spec.ts): each
       # page at 320, 390, 768, 1280 and 1440 px in both looks, on a first visit and

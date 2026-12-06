@@ -12,7 +12,7 @@
  * - a loop that a motion or sound alert plays too keeps playing when the
  *   Lost & Found watch ends and monitoring goes on;
  * - the same loop stops when the watch stops;
- * - and it stops with the watch after Watch for moved to Motion and sound
+ * - and it stops with the watch after Lost and Found was turned off
  *   while it played;
  * - Silent quiet hours that begin while the watch runs keep the next match
  *   from playing the sound at once, without waiting for the app's periodic
@@ -105,7 +105,7 @@ test('a loop that a motion or sound alert plays too keeps playing when the Lost 
   const before = await ownSoundCounts(page);
   expect(before.passes, 'the loop plays').toBeGreaterThan(0);
 
-  await page.getByRole('radiogroup', { name: 'Watch for' }).getByRole('radio', { name: 'Motion and sound' }).click();
+  await page.getByRole('group', { name: 'Watch for' }).getByRole('switch', { name: 'Lost and Found', exact: true }).click();
   await expect(page.getByRole('button', { name: 'Stop watching', exact: true })).toBeVisible();
   await page.waitForTimeout(3_000);
   expect((await ownSoundCounts(page)).pauses, 'the loop the motion or sound alert plays is not stopped').toBe(before.pauses);
@@ -131,7 +131,7 @@ test('a loop that a motion or sound alert plays too stops when the watch stops',
     .toBeGreaterThan(before.pauses);
 });
 
-test('a loop that a motion or sound alert plays too, left playing when Watch for moves to Motion and sound, stops when the watch stops', async ({ page, context }) => {
+test('a loop that a motion or sound alert plays too, left playing when Lost and Found is turned off, stops when the watch stops', async ({ page, context }) => {
   test.setTimeout(240_000);
   await setUpDevice(context, { use: 'pet', settings: monitorSettings });
   await countOwnSoundPasses(page);
@@ -147,7 +147,7 @@ test('a loop that a motion or sound alert plays too, left playing when Watch for
   expect(before.passes, 'the loop plays').toBeGreaterThan(0);
 
   // Lost & Found lets go of the loop; the motion or sound alert still plays it.
-  await page.getByRole('radiogroup', { name: 'Watch for' }).getByRole('radio', { name: 'Motion and sound' }).click();
+  await page.getByRole('group', { name: 'Watch for' }).getByRole('switch', { name: 'Lost and Found', exact: true }).click();
   await expect(page.getByRole('button', { name: 'Stop watching', exact: true })).toBeVisible();
   await page.waitForTimeout(3_000);
   const switched = await ownSoundCounts(page);

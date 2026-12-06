@@ -23,7 +23,7 @@
  */
 
 import Link from 'next/link';
-import { useCallback, useEffect, useRef, useState, type KeyboardEvent as ReactKeyboardEvent, type ReactNode } from 'react';
+import { useCallback, useEffect, useId, useRef, useState, type KeyboardEvent as ReactKeyboardEvent, type ReactNode } from 'react';
 import { LostFoundComparison, type ComparisonStatus } from './LostFoundComparison';
 import { KeyRow } from '../KeyRow';
 import { useOnboardingStore } from '../../stores/onboarding-store';
@@ -40,16 +40,13 @@ import { possessive } from '../../lib/alert-pictures/words';
 
 export type WatchWay = 'motion_sound' | 'lost_found';
 
-const WAYS: Array<{ way: WatchWay; label: string }> = [
-  { way: 'motion_sound', label: 'Motion and sound' },
-  { way: 'lost_found', label: 'Lost and Found' },
-];
-
 const TITLES: Record<WatchWay, string> = {
   motion_sound: 'Motion and sound | SafeOS',
   lost_found: 'Lost and Found | SafeOS',
 };
 
+const ANIMALS_LINE = 'Names 10 kinds of animal and keeps one entry a visit.';
+const MOTION_OFF_LINE = 'Turned off with Animals. Turn it on to keep movement and sound alerts too.';
 const MOTION_LINE = 'Sounds an alert on this device when something moves or makes a sound.';
 const LIMITS_LINE = 'It can alert on an animal that looks alike. It works best in daylight, with a pet whose colours stand out.';
 const NO_PET_LINE = 'Save a few photos of your pet to compare with what the camera sees.';
@@ -59,7 +56,7 @@ export const NO_PET_FRAME_LINE = 'Without a saved pet, it watches for motion and
 
 export { possessive };
 const comparesLine = (name: string) =>
-  `Compares what the camera sees with ${possessive(name)} photos, by colour and shape. Motion and sound alerts go on too.`;
+  `Compares what the camera sees with ${possessive(name)} photos, by colour and shape.`;
 const photoCount = (count: number) => (count === 1 ? '1 photo' : `${count} photos`);
 const savedPhoto = (name: string, index: number, count: number) => `${name}, saved photo ${index} of ${count}`;
 const clock = () => new Intl.DateTimeFormat(undefined, { timeStyle: 'short' }).format(new Date());
@@ -76,6 +73,15 @@ export interface WatchFor {
   /** The stored choice, which the error row answers to. */
   lostFoundChosen: boolean;
   chooseWay: (way: WatchWay) => void;
+  motion: boolean;
+  animals: boolean;
+  growLouder: boolean;
+  motionTurnedOff: boolean;
+  toggleMotion: () => void;
+  toggleAnimals: () => void;
+  declineAnimals: () => void;
+  toggleLostFound: () => void;
+  toggleGrowLouder: () => void;
   pets: SubjectProfileDB[];
   petsRead: PetsRead;
   /** The pet the watch compares with: the one chosen, or the newest saved. */
@@ -119,7 +125,24 @@ export function useWatchFor(watching: boolean): WatchFor {
   // The stored choice is this browser's; the page's first render, before it
   // is read, matches the built page, with Motion and sound.
   const [mounted, setMounted] = useState(false);
-  useEffect(() => setMounted(true), []);
+  const [animals, setAnimals] = useState(false);
+  const [motionChosen, setMotion] = useState(true);
+  const [growLouder, setGrowLouder] = useState(true);
+  const [motionTurnedOff, setMotionTurnedOff] = useState(false);
+  const [suppressStoredPet, setSuppressStoredPet] = useState(false);
+  const [checkChanges, setCheckChanges] = useState(0);
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    const animalsEntry = params.get('way') === 'animals';
+    setAnimals(animalsEntry || params.get('animals') === '1');
+    setMotion(params.has('motion') ? params.get('motion') === '1' : !animalsEntry);
+    setGrowLouder(params.has('grow') ? params.get('grow') === '1' : !animalsEntry);
+    setSuppressStoredPet(animalsEntry);
+    setMounted(true);
+  }, []);
+  useEffect(() => {
+    if (watching) setMotionTurnedOff(false);
+  }, [watching]);
 
   const lostFoundStored = useOnboardingStore((state) => state.lostFoundChosen);
   const setLostFoundChosen = useOnboardingStore((state) => state.setLostFoundChosen);
@@ -200,8 +223,10 @@ export function useWatchFor(watching: boolean): WatchFor {
     });
   }, [activeSubject]);
 
-  const lostFoundChosen = mounted && lostFoundStored;
+  const lostFoundChosen = mounted && !suppressStoredPet && lostFoundStored;
   const way: WatchWay = lostFoundChosen && petsRead !== 'failed' ? 'lost_found' : 'motion_sound';
+  const lostFound = way === 'lost_found';
+  const motion = motionChosen || (!animals && !lostFound);
   // The pet chosen here or on the Lost & Found page; until one is, the newest
   // saved pet. A thing saved there is the watch's only once it is chosen.
   const pet = pets.find((saved) => saved.id === chosenPetId) ?? pets.find((saved) => saved.type === 'pet') ?? null;
@@ -245,11 +270,11 @@ export function useWatchFor(watching: boolean): WatchFor {
   // The page's title names the way.
   useEffect(() => {
     const before = document.title;
-    document.title = TITLES[way];
+    document.title = animals && !motion && !lostFound ? 'Animals | SafeOS' : TITLES[way];
     return () => {
       document.title = before;
     };
-  }, [way]);
+  }, [way, animals, motion, lostFound]);
 
   // Set by a choice the person makes on Watch for; one made before the
   // address is read stands over what the address names.
@@ -261,10 +286,42 @@ export function useWatchFor(watching: boolean): WatchFor {
     (next: WatchWay) => {
       choseRef.current = true;
       setChoices((count) => count + 1);
+      setSuppressStoredPet(false);
       setLostFoundChosen(next === 'lost_found');
     },
     [setLostFoundChosen]
   );
+  const toggleMotion = () => {
+    if (motion && !animals && !lostFound) return;
+    setMotion(!motion);
+    setMotionTurnedOff(false);
+    setCheckChanges((count) => count + 1);
+  };
+  const toggleAnimals = () => {
+    if (animals && !motion && !lostFound) return;
+    if (!animals && motion) {
+      setMotion(false);
+      setMotionTurnedOff(true);
+    }
+    setAnimals(!animals);
+    setCheckChanges((count) => count + 1);
+  };
+  const declineAnimals = () => {
+    // Not now gives back the Motion and sound check that turning Animals on took away.
+    if (motionTurnedOff || (!lostFound && !motion)) setMotion(true);
+    setAnimals(false);
+    setMotionTurnedOff(false);
+    setCheckChanges((count) => count + 1);
+  };
+  const toggleLostFound = () => {
+    if (lostFound && !motion && !animals) return;
+    chooseWay(lostFound ? 'motion_sound' : 'lost_found');
+    setCheckChanges((count) => count + 1);
+  };
+  const toggleGrowLouder = () => {
+    setGrowLouder(!growLouder);
+    setCheckChanges((count) => count + 1);
+  };
   const choosePet = useCallback(
     (id: string) => {
       const chosen = pets.find((saved) => saved.id === id);
@@ -313,25 +370,32 @@ export function useWatchFor(watching: boolean): WatchFor {
   const choicesSeenRef = useRef(0);
   useEffect(() => {
     if (!addressRead) return;
-    const named = way === 'lost_found' ? `lost-found:${petId ?? ''}` : 'monitor';
+    const named = lostFound ? `lost-found:${petId ?? ''}` : animals ? 'animals' : 'monitor';
     const chose = choices !== choicesSeenRef.current;
     choicesSeenRef.current = choices;
     const params = new URLSearchParams(window.location.search);
     const inAddress = params.get('way') === 'lost-found'
       ? `lost-found:${params.get('pet') ?? ''}`
-      : params.get('way') === 'monitor' ? 'monitor' : null;
+      : params.get('way') === 'monitor' || params.get('way') === 'animals' ? params.get('way') : null;
     const unchanged = writtenRef.current === null || writtenRef.current === named;
-    if (unchanged && !(chose && inAddress !== null && inAddress !== named)) {
+    if (!checkChanges && unchanged && !(chose && inAddress !== null && inAddress !== named)) {
       writtenRef.current = named;
       return;
     }
     writtenRef.current = named;
     params.delete('way');
     params.delete('pet');
-    params.set('way', way === 'lost_found' ? 'lost-found' : 'monitor');
-    if (way === 'lost_found' && petId) params.set('pet', petId);
+    const addressWay = lostFound ? 'lost-found' : animals ? 'animals' : 'monitor';
+    params.set('way', addressWay);
+    if (lostFound && petId) params.set('pet', petId);
+    if (animals && lostFound) params.set('animals', '1');
+    else params.delete('animals');
+    if (motion !== (addressWay !== 'animals')) params.set('motion', motion ? '1' : '0');
+    else params.delete('motion');
+    if (growLouder !== (addressWay !== 'animals')) params.set('grow', growLouder ? '1' : '0');
+    else params.delete('grow');
     window.history.replaceState(window.history.state, '', `${window.location.pathname}?${params.toString()}${window.location.hash}`);
-  }, [addressRead, way, petId, choices]);
+  }, [addressRead, lostFound, petId, choices, animals, motion, growLouder, checkChanges]);
 
   const photosSaved = useCallback((saved: SubjectProfileDB) => {
     setPets((held) => held.map((record) => (record.id === saved.id ? saved : record)));
@@ -339,7 +403,10 @@ export function useWatchFor(watching: boolean): WatchFor {
 
   const petsMarker = useCallback(() => readUnderRef.current, []);
 
-  return { way, lostFoundChosen, chooseWay, pets, petsRead, pet, choosePet, comparing, status, photosSaved, petsMarker };
+  return {
+    way, lostFoundChosen, chooseWay, pets, petsRead, pet, choosePet, comparing, status, photosSaved, petsMarker,
+    motion, animals, growLouder, motionTurnedOff, toggleMotion, toggleAnimals, declineAnimals, toggleLostFound, toggleGrowLouder,
+  };
 }
 
 const WIDE = '(min-width: 1024px)';
@@ -427,81 +494,90 @@ function EmptyPhoto() {
 
 interface ChooserProps {
   watchFor: WatchFor;
-  watching: boolean;
-  /** From 1024 px the pet card heads the right column instead of the pet row. */
-  wide: boolean;
-  /** The keys at the end of the bar's row (the watch's Mute alerts). */
   end?: ReactNode;
-  /** What stands under the bar's row, outside it (the muted line). */
   afterBar?: ReactNode;
+  animalOptions?: ReactNode;
   comparisonStatus?: ComparisonStatus;
 }
 
-/**
- * The heading "Watch for", its two options, the chosen option's line and,
- * below 1024 px, the pet row. Its polite status reads the comparison's start
- * and stop.
- */
-export function WatchForChooser({ watchFor, watching, wide, end, afterBar, comparisonStatus }: ChooserProps) {
-  const { way, chooseWay, pet, petsRead, lostFoundChosen, status } = watchFor;
-  const line = way === 'motion_sound' ? MOTION_LINE : pet ? comparesLine(pet.name) : null;
-  // The built page has the options under the row; they move into it from
-  // 1024 px once the page runs, so the first render matches the built page.
-  const [mounted, setMounted] = useState(false);
-  useEffect(() => setMounted(true), []);
-  const inRow = wide && mounted;
-
-  const options = (
-        <div role="radiogroup" aria-labelledby="watch-for-heading" className="watch-for__options">
-          {WAYS.map(({ way: option, label }) => {
-            const chosen = way === option;
-            return (
-              <label key={option} className="watch-for__option" data-chosen={chosen ? 'true' : undefined}>
-                <input
-                  type="radio"
-                  name="watch-for"
-                  value={option}
-                  checked={chosen}
-                  onChange={() => chooseWay(option)}
-                  // A press keeps the option also when it shows checked while the
-                  // stored choice differs (after a failed read of the saved pets).
-                  onClick={() => chooseWay(option)}
-                />
-                {chosen && <CheckGlyph />}
-                <span>{label}</span>
-              </label>
-            );
-          })}
-        </div>
+export function WatchSwitch({ name, line, on, only, toggle }: {
+  name: string;
+  line?: string;
+  on: boolean;
+  only?: boolean;
+  toggle: () => void;
+}) {
+  const nameId = useId();
+  const lineId = useId();
+  return (
+    <button
+      type="button"
+      role="switch"
+      aria-checked={on}
+      aria-disabled={only || undefined}
+      aria-labelledby={nameId}
+      aria-describedby={line || only ? lineId : undefined}
+      className="watch-switch"
+      onClick={only ? undefined : toggle}
+    >
+      <span>
+        <span id={nameId} className="watch-switch__name">{name}</span>
+        {(line || only) && <span id={lineId} className="watch-switch__line">
+          {line && <span>{line}</span>}
+          {only && <span className="watch-switch__only">One check stays on.</span>}
+        </span>}
+      </span>
+      <span className="watch-switch__track" aria-hidden="true" />
+    </button>
   );
+}
 
-  // The bar is one row at every width: the heading, from 1024 px the two
-  // options, then the end keys. It scrolls inside itself, with its arrow
-  // keys, when larger text makes it wider than the column.
+export function WatchForChooser({ watchFor, end, afterBar, animalOptions, comparisonStatus }: ChooserProps) {
+  const { way, pet, petsRead, lostFoundChosen, status, motion, animals, growLouder, motionTurnedOff } = watchFor;
+  const lost = way === 'lost_found';
+  const only = Number(motion) + Number(animals) + Number(lost) === 1;
   return (
     <section aria-labelledby="watch-for-heading" className="watch-for">
-      <KeyRow className="watch-bar">
-        <h2 id="watch-for-heading" className="watch-for__heading">Watch for</h2>
-        {inRow && options}
-        {end && <span className="watch-bar__end">{end}</span>}
-      </KeyRow>
-      {afterBar}
-      {!inRow && options}
-
-      {line && <p className={`watch-for__line${watching ? ' watch-for__line--watching' : ''}`}>{line}</p>}
-
-      {way === 'lost_found' && !wide && <WatchForPet watchFor={watchFor} layout="row" comparisonStatus={comparisonStatus} />}
-
-      {petsRead === 'failed' && lostFoundChosen && (
-        <div className="watch-pet watch-pet--row">
-          <p className="watch-pet__failed">
-            <ProblemGlyph />
-            <span>{READ_FAILED}</span>
-          </p>
+      <div className="watch-for__top">
+        <KeyRow className="watch-bar">
+          <h2 id="watch-for-heading" className="watch-for__heading">Watch for</h2>
+          {end && <span className="watch-bar__end">{end}</span>}
+        </KeyRow>
+        {afterBar}
+      </div>
+      <div className="watch-for__configuration">
+        <div role="group" aria-labelledby="watch-for-heading" className="watch-for__options watch-for__checks">
+          <div className="watch-for__check-row">
+            <WatchSwitch name="Motion and sound" line={motionTurnedOff ? MOTION_OFF_LINE : MOTION_LINE}
+              on={motion} only={only && motion} toggle={watchFor.toggleMotion} />
+            {motion && animals && (
+              <div className="watch-for__nested">
+                <WatchSwitch name="Grow louder until seen" on={growLouder} toggle={watchFor.toggleGrowLouder}
+                  line={growLouder
+                    ? 'A movement or sound left unseen grows louder, and at Emergency it sounds even while alerts are muted.'
+                    : 'Each movement or sound is kept with its picture and sounds once.'} />
+              </div>
+            )}
+          </div>
+          <div className="watch-for__check-row">
+            <WatchSwitch name="Animals" line={ANIMALS_LINE} on={animals} only={only && animals} toggle={watchFor.toggleAnimals} />
+            {animals && animalOptions}
+          </div>
+          <div className="watch-for__check-row">
+            <WatchSwitch name="Lost and Found" line={pet ? comparesLine(pet.name) : 'Compares what the camera sees with your pet’s photos, by colour and shape.'}
+              on={lost} only={only && lost} toggle={watchFor.toggleLostFound} />
+            {lost && <WatchForPet watchFor={watchFor} layout="row" comparisonStatus={comparisonStatus} />}
+            {petsRead === 'failed' && lostFoundChosen && <p className="watch-pet__failed">{READ_FAILED}</p>}
+          </div>
         </div>
-      )}
-
-      <div role="status" aria-live="polite" className="sr-only">{status}</div>
+        <div className="watch-for__limits">
+          <p>It sees only where there is light enough for the camera, and the alert sounds on this device.</p>
+          {animals && <p>Animals names 10 kinds and never which animal of a kind.</p>}
+          {lost && <p>{LIMITS_LINE}</p>}
+          <Link href="/faq/" className="link-row">What it cannot do</Link>
+        </div>
+        <div role="status" aria-live="polite" className="sr-only">{motionTurnedOff ? 'Motion and sound turned off' : status}</div>
+      </div>
     </section>
   );
 }
@@ -604,8 +680,7 @@ export function WatchForPet({ watchFor, layout, comparisonStatus = 'loading' }: 
         />
       )}
       <p className="watch-pet__limits">
-        {LIMITS_LINE}
-        {kind && ` A ${kind} the model does not name, as in low light, brings no possible sighting.`}
+        {kind && `A ${kind} the model does not name, as in low light, brings no possible sighting.`}
       </p>
       {choosing && (
         <ChoosePet pets={pets} chosenId={pet.id} onChoose={choosePet} onClose={close} />

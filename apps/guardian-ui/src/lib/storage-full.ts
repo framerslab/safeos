@@ -17,6 +17,7 @@ let full = false;
 const listeners = new Set<() => void>();
 // The keys whose last write through guardedStorage the browser refused.
 const refusedKeys = new Set<string>();
+const refusedReads = new Set<string>();
 const refusalListeners = new Set<() => void>();
 
 /** True for the error a browser raises when this site's storage is full. */
@@ -50,6 +51,11 @@ export function onWriteRefused(listener: () => void): () => void {
   };
 }
 
+/** True when this visit's last read of the persisted store failed. */
+export function lastReadRefused(name: string): boolean {
+  return refusedReads.has(name);
+}
+
 export function onStorageFull(listener: () => void): () => void {
   listeners.add(listener);
   return () => {
@@ -61,8 +67,11 @@ export function onStorageFull(listener: () => void): () => void {
 export const guardedStorage: StateStorage = {
   getItem: (name) => {
     try {
-      return window.localStorage.getItem(name);
+      const value = window.localStorage.getItem(name);
+      refusedReads.delete(name);
+      return value;
     } catch {
+      refusedReads.add(name);
       return null;
     }
   },
@@ -90,4 +99,5 @@ export const guardedStorage: StateStorage = {
 export function forgetStorageFull(): void {
   full = false;
   refusedKeys.clear();
+  refusedReads.clear();
 }

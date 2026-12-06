@@ -9,16 +9,16 @@ import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-libra
 import MonitorPage from '@/app/monitor/page';
 import { readSavedPets } from '@/lib/client-db';
 import SecurityPage from '@/app/security/page';
-import WildlifePage from '@/app/wildlife/page';
 import { announceWatch } from '@/lib/tab-channel';
 import { showBrowserNotification } from '@/lib/browser-notification';
+import { clockTime } from '@/lib/clock-time';
 import { timeWords } from '@/lib/alert-pictures/words';
 import { getPersonDetector } from '@/lib/person-detection';
 import { getTTSManager, PRESET_MESSAGES } from '@/lib/tts-alerts';
 import { forgetVisit } from '@/lib/visit-store';
 import { readLastWay, readWatchSession } from '@/lib/watch-session';
 import { raisedByThisWatch } from '@/lib/watch-sound';
-import { getAnimalDetector, type AnimalDetection, type DangerLevel } from '@/lib/animal-detection';
+import { getAnimalDetector, type AnimalDetection } from '@/lib/animal-detection';
 import {
   calculateAverageColor,
   estimateSizeRatio,
@@ -163,7 +163,7 @@ beforeEach(() => {
   });
   browser = installCameraBrowser();
 });
-afterEach(() => { cleanup(); jest.useRealTimers(); jest.restoreAllMocks(); });
+afterEach(() => { cleanup(); window.history.replaceState(null, '', '/'); jest.useRealTimers(); jest.restoreAllMocks(); });
 
 it('a Motion and sound watch writes its way and its start when the camera shows a picture', async () => {
   render(<MonitorPage />);
@@ -201,7 +201,7 @@ it('a Lost and Found watch writes the pet it looks for', async () => {
   useOnboardingStore.setState({ lostFoundChosen: true });
   useLostFoundStore.setState({ activeSubject: pet('pet-1'), chosenPetId: 'pet-1' });
   render(<MonitorPage />);
-  await screen.findByRole('radio', { name: 'Lost and Found', checked: true });
+  await screen.findByRole('switch', { name: 'Lost and Found', checked: true });
   await act(async () => {});
   await startMonitoring();
   await waitFor(() => expect(useLostFoundStore.getState().isWatching).toBe(true));
@@ -287,19 +287,22 @@ it('People writes its way when it is armed and its end when it is disarmed', asy
 });
 
 it('Wildlife writes its way when its watch starts and its end when it stops', async () => {
-  render(<WildlifePage />);
+  window.history.replaceState(null, '', '/monitor/?way=animals');
+  render(<MonitorPage />);
   await act(async () => {});
-  act(() => useAnimalAlertStore.getState().setMonitoring(true));
+  await startMonitoring();
   expect(readLastWay()).toEqual({ way: 'wildlife' });
   expect(readWatchSession()).toMatchObject({ endedAt: null });
-  act(() => useAnimalAlertStore.getState().setMonitoring(false));
+  fireEvent.click(screen.getByRole('button', { name: 'Stop watching' }));
   expect(readWatchSession()?.endedAt).toEqual(expect.any(Number));
 });
 
 it("another tab's takeover ends Wildlife's watch in full", async () => {
   useAnimalAlertStore.setState({ isMonitoring: true, currentDetections: [sighting()] });
-  render(<WildlifePage />);
+  window.history.replaceState(null, '', '/monitor/?way=animals');
+  render(<MonitorPage />);
   await act(async () => {});
+  await startMonitoring();
   const stop = stopGivenFor('wildlife');
   expect(stop).toBeDefined();
   act(() => stop!());
@@ -308,8 +311,7 @@ it("another tab's takeover ends Wildlife's watch in full", async () => {
   expect(store.currentDetections).toEqual([]);
   expect(speech().stop).toHaveBeenCalled();
   expect(mockEndAnnounce).toHaveBeenCalledTimes(1);
-  // The page is still on screen, ready to start again.
-  expect(screen.getByRole('button', { name: 'Start Monitoring' })).toBeTruthy();
+  expect(screen.getByRole('button', { name: 'Start watching' })).toBeTruthy();
 });
 
 const notifications = () => jest.mocked(showBrowserNotification).mock.calls;
@@ -438,72 +440,28 @@ const zebra = (): AnimalDetection => ({
 async function wildlifeInView() {
   const animal = zebra();
   useAnimalAlertStore.setState({
-    settings: { ...DEFAULT_ANIMAL_SETTINGS, alertMode: 'silent', flashScreen: false },
+    settings: { ...DEFAULT_ANIMAL_SETTINGS, alertMode: 'sound', flashScreen: false },
   });
   jest.mocked(getAnimalDetector().processFrame).mockResolvedValueOnce({
     animals: [animal], largeAnimals: [], smallAnimals: [], dangerousAnimals: [], processingTimeMs: 18,
   });
   allowNotifications();
-  render(<WildlifePage />);
+  window.history.replaceState(null, '', '/monitor/?way=animals');
+  render(<MonitorPage />);
   await act(async () => {});
-  await act(async () => useAnimalAlertStore.getState().setMonitoring(true));
+  await startMonitoring();
   await act(async () => { jest.advanceTimersByTime(1_000); });
   return animal;
 }
 
-it('shows a zebra sighting without a score beside its name', async () => {
+it('names a zebra visit and notification without a score', async () => {
   const animal = await wildlifeInView();
-  const sightings = screen.getAllByText('Zebra', { exact: true });
-  expect(sightings).toHaveLength(2);
-  for (const name of sightings) {
-    const words = name.parentElement?.textContent ?? '';
-    expect(words).not.toMatch(barredWording);
-    expect(words).toContain(timeWords(animal.timestamp));
-  }
-});
-
-it('names no part of Wildlife with a score or a barred word while its camera runs', async () => {
-  await wildlifeInView();
-  for (const text of homeWordingInputs(document.querySelector('video')!.closest('main')!)) expect(text).not.toMatch(barredWording);
-  expect(screen.getByRole('status', { name: /movement/i })).toBeTruthy();
-});
-
-it('names the sightings it keeps until Clear All without saying the animal is in view', async () => {
-  await wildlifeInView();
-  // The zebra leaves: the checks that follow see no animal, and its card stays.
-  await act(async () => { jest.advanceTimersByTime(5_000); });
-  expect(useAnimalAlertStore.getState().currentDetections).toHaveLength(1);
-  const clear = screen.getByRole('button', { name: 'Clear All' });
-  const heading = clear.parentElement?.querySelector('h3');
-  expect(heading?.textContent?.trim()).toBe('Sightings to clear');
-  expect(heading?.textContent).not.toMatch(/in view/i);
-});
-
-it("Wildlife's notification names the animal and gives the time", async () => {
-  const animal = await wildlifeInView();
+  const entry = screen.getByRole('article', { name: /^Zebra,/ });
+  const words = entry.textContent ?? '';
+  expect(words).not.toMatch(barredWording);
+  expect(words).toContain(clockTime(animal.timestamp));
   expect(notifications()).toHaveLength(1);
   const [title, options] = notifications()[0];
   expect(`${title} ${options?.body}`).not.toMatch(barredWording);
-  expect(options?.body).toBe(`Zebra in view at ${timeWords(animal.timestamp)}.`);
+  expect(options?.body).toBe(`Zebra at ${clockTime(animal.timestamp)}.`);
 });
-
-it('shows the Wildlife alert line as a plain number', async () => {
-  render(<WildlifePage />);
-  await act(async () => {});
-  fireEvent.click(screen.getByRole('button', { name: 'Settings' }));
-  const slider = screen.getAllByRole('slider')[0];
-  expect(slider.parentElement?.textContent).not.toMatch(/%/);
-  expect(slider.parentElement?.textContent).toContain('50');
-});
-
-it.each<DangerLevel>(['medium', 'none', 'low', 'high', 'extreme'])(
-  'gives a %s animal no danger word: the Animals page rates no animal',
-  async (level) => {
-    useAnimalAlertStore.setState({ currentDetections: [{ ...zebra(), dangerLevel: level }] });
-    render(<WildlifePage />);
-    await act(async () => {});
-    const page = document.body.textContent ?? '';
-    expect(page).not.toMatch(/\bdanger|\b(high|low) risk|caution|\bwarning\b/i);
-    expect(screen.getAllByText('Zebra', { exact: true }).length).toBeGreaterThan(0);
-  }
-);

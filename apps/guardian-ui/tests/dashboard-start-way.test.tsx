@@ -337,7 +337,7 @@ describe("a new device's key", () => {
   it.each([
     ['monitor', 'pet', '/monitor/'],
     ['security', 'security', '/security/'],
-    ['wildlife', 'security', '/wildlife/'],
+    ['wildlife', 'security', '/monitor/?way=animals'],
   ])('for ?way=%s records the use %s and starts the way', async (way, use, page) => {
     getUserMedia.mockResolvedValue(stream().value);
     opened(`/dashboard/?way=${way}`);

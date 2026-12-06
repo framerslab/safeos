@@ -663,7 +663,7 @@ describe('what people set it up for', () => {
       `Point a phone at the bowl. It names each cat or dog that comes to eat, among the ${COCO_ANIMAL_CLASSES.length} kinds of animal it knows, and keeps one entry a visit, with its picture unless you turn that off.`,
     ]);
     expect(body(5)).toEqual([
-      `Point a phone at a feeder or the yard. The Animals page names birds, cats and dogs among ${COCO_ANIMAL_CLASSES.length} kinds of animal and keeps one entry a visit, with its picture unless you turn that off.`,
+      `Point a phone at a feeder or the yard. The Animals check names birds, cats and dogs among ${COCO_ANIMAL_CLASSES.length} kinds of animal and keeps one entry a visit, with its picture unless you turn that off.`,
     ]);
   });
 

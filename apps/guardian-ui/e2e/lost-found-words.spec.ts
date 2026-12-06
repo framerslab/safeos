@@ -276,9 +276,9 @@ test('the watch names the pet it compares with no score, bar or count', async ({
 
   // The pet's card beside the picture keeps its photos and limits, and adds
   // no reading, list of sightings or link.
-  const card = page.locator('.watch-pet--card');
+  const card = page.locator('.watch-pet--row');
   await expect(card).toBeVisible();
-  const cardWords = await readWords(page, '.watch-pet--card');
+  const cardWords = await readWords(page, '.watch-pet--row');
   expect(cardWords).not.toMatch(/%|Quiet|Over the line|Colours and shape now|Recent possible sightings|Saved pictures/);
   await page.screenshot({ path: testInfo.outputPath('lost-found-watch-words-1280.png'), fullPage: true });
 });
@@ -464,9 +464,9 @@ test('no Lost and Found screen says match, detected, confidence, accurate or lik
   await openWatch(page);
   await expect(page.locator('.watch-meter--pet').getByText('Comparing with Stripes’s photos', { exact: true }))
     .toBeVisible({ timeout: 60_000 });
-  await expect(page.locator('.watch-pet--card')).toBeVisible();
+  await expect(page.locator('.watch-pet--row')).toBeVisible();
   await holdsNoBarredWord('the pet’s meter on the watch', '.watch-meter--pet');
-  await holdsNoBarredWord('the pet’s card on the watch', '.watch-pet--card');
+  await holdsNoBarredWord('the pet’s card on the watch', '.watch-pet--row');
   const dialog = page.getByRole('alertdialog', { name: QUESTION });
   await expect(dialog).toBeVisible({ timeout: 60_000 });
   await holdsNoBarredWord('the full-screen pictures', '[role="alertdialog"]');

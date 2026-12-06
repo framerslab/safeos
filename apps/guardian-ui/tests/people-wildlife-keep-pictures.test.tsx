@@ -10,7 +10,7 @@
 import React from 'react';
 import { act, cleanup, render } from '@testing-library/react';
 import SecurityPage from '@/app/security/page';
-import WildlifePage from '@/app/wildlife/page';
+import MonitorPage from '@/app/monitor/page';
 import { saveIntrusionFrame } from '@/lib/client-db';
 import { getPersonDetector } from '@/lib/person-detection';
 import { getAnimalDetector, type AnimalDetection } from '@/lib/animal-detection';
@@ -20,7 +20,7 @@ import { useAlertPicturesStore } from '@/stores/alert-pictures-store';
 import { DEFAULT_SECURITY_SETTINGS, useSecurityStore } from '@/stores/security-store';
 import { DEFAULT_ANIMAL_SETTINGS, useAnimalAlertStore } from '@/stores/animal-alert-store';
 import { useMonitoringStore } from '@/stores/monitoring-store';
-import { installCameraBrowser } from './helpers/camera-browser';
+import { installCameraBrowser, startMonitoring } from './helpers/camera-browser';
 
 jest.mock('@/lib/browser-notification', () => ({ showBrowserNotification: jest.fn() }));
 jest.mock('next/navigation', () => ({
@@ -94,7 +94,7 @@ beforeEach(() => {
   });
   installCameraBrowser();
 });
-afterEach(() => { cleanup(); jest.useRealTimers(); jest.restoreAllMocks(); });
+afterEach(() => { cleanup(); window.history.replaceState(null, '', '/'); jest.useRealTimers(); jest.restoreAllMocks(); });
 
 function choose(keep: boolean) {
   useAlertPicturesStore.setState({ keep, noticeAnswered: true, deleteAfterDays: 3 });
@@ -131,8 +131,8 @@ async function peopleAlert() {
 
 const fox = (): AnimalDetection => ({
   id: 'fox-1',
-  type: 'fox',
-  displayName: 'Fox',
+  type: 'cat',
+  displayName: 'Cat',
   sizeCategory: 'medium',
   dangerLevel: 'low',
   confidence: 0.9,
@@ -147,9 +147,10 @@ async function wildlifeSighting() {
   jest.mocked(getAnimalDetector().processFrame).mockReset().mockResolvedValueOnce({
     animals: [sighting], largeAnimals: [], smallAnimals: [], dangerousAnimals: [], processingTimeMs: 12, frameData: PICTURE,
   });
-  render(<WildlifePage />);
+  window.history.replaceState(null, '', '/monitor/?way=animals');
+  render(<MonitorPage />);
   await act(async () => {});
-  await act(async () => useAnimalAlertStore.getState().setMonitoring(true));
+  await startMonitoring();
   await act(async () => { jest.advanceTimersByTime(WILDLIFE_INTERVAL_MS); });
   await act(async () => {});
   return sighting;
@@ -173,7 +174,7 @@ describe('with Keep alert pictures off', () => {
     const sighting = await wildlifeSighting();
     const history = useAnimalAlertStore.getState().detectionHistory;
     expect(history).toHaveLength(1);
-    expect(history[0]).toMatchObject({ id: sighting.id, type: 'fox', timestamp: sighting.timestamp });
+    expect(history[0]).toMatchObject({ id: sighting.id, type: 'cat', timestamp: sighting.timestamp });
     expect(history[0].frameData).toBeUndefined();
     expect(storedWords()).not.toContain('data:image');
   });

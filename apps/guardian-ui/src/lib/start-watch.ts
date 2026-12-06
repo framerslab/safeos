@@ -172,7 +172,7 @@ export function startLine(choice: StartChoice): string {
 /** The address the press opens: /monitor/ for Motion and sound and for Lost and Found with its pet, the Lost and Found page while no pet is saved, else the way's own page. */
 export function startAddress(choice: StartChoice): string {
   if (choice.way === 'lost-found' && !choice.pet) return '/lost-found/';
-  return choice.way === 'security' ? '/security/' : choice.way === 'wildlife' ? '/wildlife/' : '/monitor/';
+  return choice.way === 'security' ? '/security/' : choice.way === 'wildlife' ? '/monitor/?way=animals' : '/monitor/';
 }
 
 export type StartOutcome = 'opened' | 'needs-model' | 'needs-pet' | 'blocked' | 'in-use' | 'failed' | 'stopped';

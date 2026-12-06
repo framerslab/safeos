@@ -12,23 +12,26 @@ import { act, cleanup, fireEvent, render, screen, within } from '@testing-librar
 import MonitorPage from '@/app/monitor/page';
 import { useMonitoringStore } from '@/stores/monitoring-store';
 import { useOnboardingStore } from '@/stores/onboarding-store';
-import { useSettingsStore } from '@/stores/settings-store';
+import { DEFAULT_ALERT_ESCALATION_LEVELS, useSettingsStore } from '@/stores/settings-store';
 import { useCameraStore } from '@/stores/camera-store';
 import { BrowserTrack, installCameraBrowser, startMonitoring } from './helpers/camera-browser';
 import { clockTime } from '@/lib/clock-time';
 import { PixelDetectionEngine } from '@/lib/pixel-detection';
+import { getSoundManager } from '@/lib/sound-manager';
 
 jest.mock('next/navigation', () => ({ useSearchParams: () => new URLSearchParams() }));
 const mockBackendConfig = { wsUrl: 'wss://monitor.example.test' };
 let mockConnected = false;
 // The server's health as the check reads it; 'connecting' while a check waits.
 let mockApi = 'disconnected';
+let mockReadablePets = false;
 // A read of the saved alerts a test holds until it settles it; null reads them as the app does.
 const mockAlertRead: { held: Promise<never[]> | null } = { held: null };
 jest.mock('@/lib/client-db', () => {
   const actual = jest.requireActual('@/lib/client-db');
   return {
     ...actual,
+    readSavedPets: () => mockReadablePets ? Promise.resolve([]) : actual.readSavedPets(),
     getCachedMonitoringAlerts: (...args: unknown[]) => mockAlertRead.held ?? actual.getCachedMonitoringAlerts(...args),
   };
 });
@@ -813,4 +816,144 @@ it('offers Deep Sleep Most Sensitive among the presets under Show settings', asy
   expect(screen.getByRole('button', { name: 'Infant' })).toBeTruthy();
   fireEvent.click(screen.getByRole('button', { name: 'Deep sleep' }));
   expect(useSettingsStore.getState().activePresetId).toBe('deep_sleep_minimal');
+});
+
+const check = (name: string) => screen.getByRole('switch', { name });
+const checked = (name: string) => check(name).getAttribute('aria-checked');
+
+describe('watch checks', () => {
+  beforeEach(() => {
+    mockReadablePets = true;
+    window.history.replaceState(null, '', '/monitor/');
+    useOnboardingStore.setState({ lostFoundChosen: false });
+  });
+
+  afterEach(() => {
+    mockReadablePets = false;
+    window.history.replaceState(null, '', '/');
+  });
+
+  it('opens a regular watch with one check on and leaves at least one check on', async () => {
+    render(<MonitorPage />);
+    await act(async () => {});
+    expect(checked('Motion and sound')).toBe('true');
+    expect(checked('Animals')).toBe('false');
+    expect(checked('Lost and Found')).toBe('false');
+    fireEvent.click(check('Motion and sound'));
+    expect(checked('Motion and sound')).toBe('true');
+    expect(screen.getByText('One check stays on.')).toBeTruthy();
+    fireEvent.click(check('Lost and Found'));
+    expect(checked('Lost and Found')).toBe('true');
+    expect(checked('Motion and sound')).toBe('true');
+    fireEvent.click(check('Motion and sound'));
+    expect(checked('Motion and sound')).toBe('false');
+    fireEvent.click(check('Motion and sound'));
+    fireEvent.click(check('Lost and Found'));
+    expect(checked('Lost and Found')).toBe('false');
+    fireEvent.click(check('Animals'));
+    fireEvent.click(check('Motion and sound'));
+    fireEvent.click(check('Animals'));
+    expect(checked('Animals')).toBe('false');
+  });
+
+  it('turns motion and sound off when Animals is turned on and names the change', async () => {
+    render(<MonitorPage />);
+    await act(async () => {});
+    fireEvent.click(check('Animals'));
+    expect(checked('Animals')).toBe('true');
+    expect(checked('Motion and sound')).toBe('false');
+    expect(screen.getByText('Turned off with Animals. Turn it on to keep movement and sound alerts too.')).toBeTruthy();
+    expect(screen.getAllByRole('status').some((status) => status.textContent === 'Motion and sound turned off')).toBe(true);
+    expect(screen.queryByRole('switch', { name: 'Grow louder until seen' })).toBeNull();
+    expect(screen.getByText('Alerts are muted. New alerts show here without a sound.', { exact: true })).toBeTruthy();
+    fireEvent.click(check('Motion and sound'));
+    expect(checked('Motion and sound')).toBe('true');
+    expect(checked('Grow louder until seen')).toBe('true');
+    expect(screen.queryByText(/^Turned off with Animals/)).toBeNull();
+    expect(screen.getByText('Alerts are muted. New alerts show here without a sound. One left unanswered until it reaches Emergency sounds its alarm.')).toBeTruthy();
+    fireEvent.click(check('Grow louder until seen'));
+    expect(checked('Grow louder until seen')).toBe('false');
+    expect(screen.getByText('Alerts are muted. New alerts show here without a sound.', { exact: true })).toBeTruthy();
+  });
+
+  it('turns Motion and sound back on when Not now leaves the Animals check that turned it off', async () => {
+    render(<MonitorPage />);
+    await act(async () => {});
+    fireEvent.click(check('Lost and Found'));
+    expect(checked('Lost and Found')).toBe('true');
+    fireEvent.click(check('Animals'));
+    expect(checked('Motion and sound')).toBe('false');
+    fireEvent.click(screen.getByRole('button', { name: 'Not now' }));
+    expect(checked('Animals')).toBe('false');
+    expect(checked('Lost and Found')).toBe('true');
+    expect(checked('Motion and sound')).toBe('true');
+    expect(screen.queryByText(/^Turned off with Animals/)).toBeNull();
+  });
+
+  it('opens the Animals address without motion and sound or a growing alarm', async () => {
+    window.history.replaceState(null, '', '/monitor/?way=animals');
+    useOnboardingStore.setState({ lostFoundChosen: true });
+    render(<MonitorPage />);
+    await act(async () => {});
+    expect(checked('Animals')).toBe('true');
+    expect(checked('Motion and sound')).toBe('false');
+    expect(checked('Lost and Found')).toBe('false');
+    expect(screen.getByText('Your browser will ask you to allow the camera.')).toBeTruthy();
+    fireEvent.click(check('Motion and sound'));
+    expect(checked('Grow louder until seen')).toBe('false');
+  });
+
+  it('keeps a muted motion alert below Emergency when the growing alarm is off', async () => {
+    window.history.replaceState(null, '', '/monitor/?way=animals');
+    useSettingsStore.setState({ globalMute: true, alertEscalationLevels: DEFAULT_ALERT_ESCALATION_LEVELS });
+    const play = jest.spyOn(getSoundManager(), 'play');
+    render(<MonitorPage />);
+    await act(async () => {});
+    fireEvent.click(check('Motion and sound'));
+    expect(checked('Grow louder until seen')).toBe('false');
+    await startMonitoring();
+
+    await act(async () => {
+      useMonitoringStore.getState().addAlert({
+        id: 'watch-motion-without-escalation', streamId: 'local', kind: 'motion',
+        timestamp: new Date().toISOString(), severity: 'low', message: 'A movement came into view',
+        acknowledged: false,
+      }, { raised: true });
+      jest.advanceTimersByTime(8 * 60_000);
+    });
+
+    expect(document.querySelector('[data-alert-card]')).toBeTruthy();
+    expect(play.mock.calls.some(([type]) => type === 'emergency')).toBe(false);
+  });
+
+  // Grow louder until seen belongs to Motion and sound beside Animals. Once
+  // Animals is off, Motion and sound grows louder as it does alone, though the
+  // watch opened for animals had the switch off.
+  it('grows a muted motion alert to Emergency once Animals is turned off on a watch opened for animals', async () => {
+    window.history.replaceState(null, '', '/monitor/?way=animals');
+    useSettingsStore.setState({ globalMute: true, alertEscalationLevels: DEFAULT_ALERT_ESCALATION_LEVELS });
+    const play = jest.spyOn(getSoundManager(), 'play').mockImplementation(() => 'stand-in-sound');
+    render(<MonitorPage />);
+    await act(async () => {});
+    fireEvent.click(check('Motion and sound'));
+    expect(checked('Grow louder until seen')).toBe('false');
+    fireEvent.click(check('Animals'));
+    expect(checked('Animals')).toBe('false');
+    expect(checked('Motion and sound')).toBe('true');
+    expect(screen.queryByRole('switch', { name: 'Grow louder until seen' })).toBeNull();
+    expect(screen.getByText('Alerts are muted. New alerts show here without a sound. One left unanswered until it reaches Emergency sounds its alarm.')).toBeTruthy();
+    await startMonitoring();
+
+    await act(async () => {
+      useMonitoringStore.getState().addAlert({
+        id: 'watch-motion-alone-escalates', streamId: 'local', kind: 'motion',
+        timestamp: new Date().toISOString(), severity: 'low', message: 'A movement came into view',
+        acknowledged: false,
+      }, { raised: true });
+      jest.advanceTimersByTime(8 * 60_000);
+    });
+
+    expect(play.mock.calls.some(([type]) => type === 'emergency')).toBe(true);
+  });
+
 });

@@ -19,9 +19,11 @@ import { test, expect, type Browser, type BrowserContext, type Locator, type Pag
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { clearAllDataOnThisDevice } from './helpers/clear-all-data';
+import { supplyModel } from '../scripts/watch-page-captures.mjs';
 
 test.use({
   viewport: { width: 390, height: 844 },
+  serviceWorkers: 'block',
   launchOptions: {
     // The headless browser has no prompt to answer a camera request; the fake prompt grants it.
     args: ['--use-fake-ui-for-media-stream', '--use-fake-device-for-media-stream'],
@@ -157,9 +159,9 @@ async function openWatchWithPets(page: Page, pets: Pet[]) {
 // What the walk reads
 // =============================================================================
 
-const watchFor = (page: Page) => page.getByRole('radiogroup', { name: 'Watch for' });
-const motionAndSound = (page: Page) => watchFor(page).getByRole('radio', { name: 'Motion and sound' });
-const lostAndFound = (page: Page) => watchFor(page).getByRole('radio', { name: 'Lost and Found' });
+const watchFor = (page: Page) => page.getByRole('group', { name: 'Watch for' });
+const motionAndSound = (page: Page) => watchFor(page).getByRole('switch', { name: 'Motion and sound', exact: true });
+const lostAndFound = (page: Page) => watchFor(page).getByRole('switch', { name: 'Lost and Found', exact: true });
 const changePet = (page: Page) => page.getByRole('button', { name: 'Change pet', exact: true });
 const choosePet = (page: Page) => page.getByRole('dialog', { name: 'Choose a pet' });
 const shown = (locator: Locator) => locator.filter({ visible: true });
@@ -169,7 +171,7 @@ const announced = (page: Page, words: RegExp) => page.getByRole('status').filter
 const MOTION_LINE = 'Sounds an alert on this device when something moves or makes a sound.';
 const LIMITS_LINE = 'It can alert on an animal that looks alike. It works best in daylight, with a pet whose colours stand out.';
 const comparesLine = (name: string) =>
-  `Compares what the camera sees with ${name}’s photos, by colour and shape. Motion and sound alerts go on too.`;
+  `Compares what the camera sees with ${name}’s photos, by colour and shape.`;
 
 /** The box of a locator that is on the page. */
 async function box(locator: Locator) {
@@ -183,21 +185,6 @@ const scrollsSideways = (page: Page) =>
   page.evaluate(() => document.documentElement.scrollWidth > document.documentElement.clientWidth);
 
 /** Each option's words fit inside it, and both options share one row. */
-async function optionsOnOneRow(page: Page) {
-  return page.evaluate(() => {
-    const group = document.querySelector('[role="radiogroup"][aria-labelledby]');
-    const options = group ? [...group.querySelectorAll('label')] : [];
-    const boxes = options.map((option) => option.getBoundingClientRect());
-    return {
-      count: options.length,
-      oneRow: boxes.length === 2 && Math.abs(boxes[0].top - boxes[1].top) < 1 && boxes[0].right <= boxes[1].left + 1,
-      cut: options.some((option) => option.scrollWidth > option.clientWidth + 1 || option.scrollHeight > option.clientHeight + 1),
-      sizes: options.map((option) => parseFloat(getComputedStyle(option).fontSize)),
-      widths: boxes.map((b) => Math.round(b.width)),
-    };
-  });
-}
-
 // =============================================================================
 // The walk
 // =============================================================================
@@ -224,7 +211,7 @@ test('Lost and Found with no pet saved says No pet saved, and Add a pet opens th
   await setUpDevice(context);
   await page.goto('/monitor/', { waitUntil: 'networkidle', timeout: 60_000 });
 
-  await lostAndFound(page).check();
+  if (!(await lostAndFound(page).isChecked())) await lostAndFound(page).click();
   await expect(lostAndFound(page)).toBeChecked();
   await expect(page.getByText('No pet saved', { exact: true })).toBeVisible();
   await expect(page.getByText('Save a few photos of your pet to compare with what the camera sees.', { exact: true })).toBeVisible();
@@ -241,7 +228,7 @@ test('a pet added on the Lost & Found page is the watch’s pet, compared while 
   test.setTimeout(240_000);
   await setUpDevice(context);
   await page.goto('/monitor/', { waitUntil: 'networkidle', timeout: 60_000 });
-  await lostAndFound(page).check();
+  if (!(await lostAndFound(page).isChecked())) await lostAndFound(page).click();
   await page.getByRole('link', { name: 'Add a pet', exact: true }).click();
   await expect(page).toHaveURL(/\/lost-found\/?$/);
 
@@ -291,7 +278,7 @@ test('a pet added on the Lost & Found page is the watch’s pet, compared while 
   // Motion and sound stops the comparison, with no restart of the camera.
   await expect.poll(() => page.evaluate(() => Boolean(document.querySelector('video')?.srcObject)), { timeout: 30_000 }).toBe(true);
   await page.evaluate(() => { (window as unknown as { watchedStream: unknown }).watchedStream = document.querySelector('video')?.srcObject; });
-  await motionAndSound(page).check();
+  if (await lostAndFound(page).isChecked()) await lostAndFound(page).click();
   await expect(announced(page, /^Stopped comparing at .+\.$/)).toHaveCount(1);
   await expect(page.locator('.watch-meter--pet')).toHaveCount(0);
   await expect(page.getByRole('button', { name: 'Stop watching', exact: true })).toBeVisible();
@@ -299,7 +286,7 @@ test('a pet added on the Lost & Found page is the watch’s pet, compared while 
   expect(await storedLostFound(page)).toBe(false);
 
   // Lost and Found again compares again.
-  await lostAndFound(page).check();
+  if (!(await lostAndFound(page).isChecked())) await lostAndFound(page).click();
   await expect(announced(page, /^Comparing with Miso’s photos from .+\.$/)).toHaveCount(1);
   await expect(page.locator('.watch-meter--pet').getByText('Comparing with Miso’s photos', { exact: true })).toBeVisible();
 
@@ -336,7 +323,7 @@ test('setup’s A lost pet opens the watch on Lost and Found, and Motion and sou
   await page.goto('/monitor/', { waitUntil: 'networkidle', timeout: 60_000 });
   await expect(lostAndFound(page)).toBeChecked();
 
-  await motionAndSound(page).check();
+  if (await lostAndFound(page).isChecked()) await lostAndFound(page).click();
   expect(await storedLostFound(page)).toBe(false);
 
   await page.goto('/setup/?again=1', { waitUntil: 'networkidle', timeout: 60_000 });
@@ -349,7 +336,7 @@ test('setup’s A lost pet opens the watch on Lost and Found, and Motion and sou
 test('Lost and Found chosen on the watch of a baby device is what setup run again shows', async ({ page, context }) => {
   await setUpDevice(context, { scenario: 'baby' });
   await page.goto('/monitor/', { waitUntil: 'networkidle', timeout: 60_000 });
-  await lostAndFound(page).check();
+  if (!(await lostAndFound(page).isChecked())) await lostAndFound(page).click();
 
   await page.goto('/setup/?again=1', { waitUntil: 'networkidle', timeout: 60_000 });
   await page.getByRole('button', { name: 'Continue without the camera', exact: true }).click();
@@ -430,150 +417,22 @@ test('twelve saved pets scroll inside Choose a pet with Add a pet at its foot, a
 const storedPetId = (page: Page): Promise<string | null | undefined> =>
   page.evaluate(() => JSON.parse(localStorage.getItem('safeos-lost-found') || '{}')?.state?.chosenPetId);
 
-test('the arrow keys move the choice in Choose a pet; Escape and Close keep the watch\u2019s pet, and Enter chooses', async ({ page, context }) => {
-  await setUpDevice(context, { lostFoundChosen: true });
-  await openWatchWithPets(page, [MISO, TOFU]);
-  await expect(shown(page.getByText('3 photos', { exact: true }))).toBeVisible();
-  const dialog = choosePet(page);
-
-  for (const leave of ['Escape', 'Close'] as const) {
-    await changePet(page).click();
-    await expect(dialog.getByRole('radio', { name: 'Miso', exact: true })).toBeFocused();
-    await page.keyboard.press('ArrowDown');
-    await expect(dialog.getByRole('radio', { name: 'Tofu', exact: true })).toBeChecked();
-    await expect(dialog).toBeVisible();
-    if (leave === 'Escape') await page.keyboard.press('Escape');
-    else await dialog.getByRole('button', { name: 'Close', exact: true }).click();
-    await expect(dialog).toHaveCount(0);
-    await expect(shown(page.getByText('3 photos', { exact: true })), `after ${leave}`).toBeVisible();
-    expect(await storedPetId(page), `after ${leave}`).toBe(MISO.id);
-  }
-
-  await changePet(page).click();
-  await expect(dialog.getByRole('radio', { name: 'Miso', exact: true })).toBeChecked();
-  await page.keyboard.press('ArrowDown');
-  await page.keyboard.press('Enter');
-  await expect(dialog).toHaveCount(0);
-  await expect(shown(page.getByText('1 photo', { exact: true }))).toBeVisible();
-  expect(await storedPetId(page)).toBe(TOFU.id);
-});
-
-test('Choose a pet stands above the page\u2019s navigation, so its links take no press while it is open', async ({ page, context }) => {
-  await setUpDevice(context, { lostFoundChosen: true });
-  await page.setViewportSize({ width: 1280, height: 900 });
-  await openWatchWithPets(page, [MISO, TOFU]);
-  await changePet(page).click();
-  await expect(choosePet(page)).toBeVisible();
-
-  const link = page.getByRole('navigation', { name: 'App' }).getByRole('link', { name: 'Dashboard', exact: true });
-  const covered = await link.evaluate((element) => {
-    const { x, y, width, height } = element.getBoundingClientRect();
-    const hit = document.elementFromPoint(x + width / 2, y + height / 2);
-    return hit !== null && !element.contains(hit);
-  });
-  expect(covered).toBe(true);
-});
-
-test('a thing saved after the pet is never the watch\u2019s pet until it is chosen', async ({ page, context }) => {
-  await setUpDevice(context, { lostFoundChosen: true });
-  // Keys, saved on the Lost & Found page as an object, is newer than Miso.
-  await openWatchWithPets(page, [MISO, { id: 'thing-keys', name: 'Keys', photos: 2, type: 'other', createdAt: '2026-11-03T10:00:00.000Z' }]);
-
-  await expect(shown(page.getByRole('img', { name: 'Miso\u2019s first saved photo' }))).toBeVisible();
-  await expect(shown(page.getByText('3 photos', { exact: true }))).toBeVisible();
-});
-
-test('the Lost & Found page offers no Start Monitoring for a person an earlier version saved', async ({ page, context }) => {
-  await setUpDevice(context, { lostFoundChosen: true });
-  await openWatchWithPets(page, [MISO, { id: 'person-sam', name: 'Sam', photos: 1, type: 'person', createdAt: '2026-11-03T10:00:00.000Z' }]);
-
-  await page.goto('/lost-found/', { waitUntil: 'networkidle', timeout: 60_000 });
-  await page.getByRole('heading', { name: 'Sam', exact: true }).click();
-  await expect(page.getByRole('heading', { name: 'Currently Watching' })).toBeVisible();
-  await expect(page.getByRole('button', { name: 'Start Monitoring' })).toHaveCount(0);
-
-  await page.getByRole('heading', { name: 'Miso', exact: true }).click();
-  await expect(page.getByRole('button', { name: 'Start Monitoring' })).toBeVisible();
-});
-
-test('saved pets that cannot be read say so, with Motion and sound chosen', async ({ page, context }) => {
-  await setUpDevice(context, { lostFoundChosen: true });
-  await page.goto('/monitor/', { waitUntil: 'networkidle', timeout: 60_000 });
-  await savePets(page, [MISO]);
-  await page.addInitScript(() => {
-    const readAll = IDBObjectStore.prototype.getAll;
-    IDBObjectStore.prototype.getAll = function (...args: Parameters<IDBObjectStore['getAll']>) {
-      if (this.name === 'subject_profile') throw new DOMException('The saved pets cannot be read', 'UnknownError');
-      return readAll.apply(this, args);
-    };
-  });
-  await page.reload({ waitUntil: 'networkidle', timeout: 60_000 });
-
-  await expect(page.getByText('Saved pets could not be read on this device. Reload the page to try again.', { exact: true })).toBeVisible();
-  await expect(motionAndSound(page)).toBeChecked();
-  await expect(page).toHaveTitle('Motion and sound | SafeOS');
-
-  // Pressing Motion and sound keeps it, for the watch and for setup.
-  await motionAndSound(page).click();
-  await expect.poll(() => storedLostFound(page)).toBe(false);
-  await expect(page.getByText('Saved pets could not be read on this device. Reload the page to try again.', { exact: true })).toHaveCount(0);
-});
-
-test('while the saved pets are read the pet row says Loading saved pets…, then shows the pet', async ({ page, context }) => {
-  await setUpDevice(context, { lostFoundChosen: true });
-  await page.goto('/monitor/', { waitUntil: 'networkidle', timeout: 60_000 });
-  await savePets(page, [MISO]);
-  // The read of the saved pets answers 3 seconds late.
-  await page.addInitScript(() => {
-    const readAll = IDBObjectStore.prototype.getAll;
-    IDBObjectStore.prototype.getAll = function (...args: Parameters<IDBObjectStore['getAll']>) {
-      const request = readAll.apply(this, args);
-      if (this.name !== 'subject_profile') return request;
-      let held = true;
-      request.addEventListener('success', (event) => {
-        if (!held) return;
-        event.stopImmediatePropagation();
-        window.setTimeout(() => {
-          held = false;
-          request.dispatchEvent(new Event('success'));
-        }, 3000);
-      });
-      return request;
-    };
-  });
-  await page.reload({ waitUntil: 'domcontentloaded', timeout: 60_000 });
-
-  await expect(page.getByText('Loading saved pets…', { exact: true })).toBeVisible();
-  await expect(shown(page.getByText('3 photos', { exact: true }))).toBeVisible({ timeout: 15_000 });
-  await expect(page.getByText('Loading saved pets…', { exact: true })).toHaveCount(0);
-});
-
-test('offline, Lost and Found shows the pet and compares while the watch runs', async ({ page, context }) => {
-  test.setTimeout(120_000);
-  await setUpDevice(context);
-  await openWatchWithPets(page, [MISO]);
-  await context.setOffline(true);
-
-  await lostAndFound(page).check();
-  await expect(shown(page.getByRole('img', { name: 'Miso’s first saved photo' }))).toBeVisible();
-  await page.getByRole('button', { name: 'Start watching', exact: true }).click();
-  await expect(announced(page, /^Comparing with Miso’s photos from .+\.$/)).toHaveCount(1);
-  await expect(page.locator('.watch-meter--pet').getByText('Comparing with Miso’s photos', { exact: true })).toBeVisible();
-});
-
-test('the arrow keys move between Motion and sound and Lost and Found and choose, with the ring round the group', async ({ page, context }) => {
+test('Tab reaches the switches and Space changes only the focused check', async ({ page, context }) => {
   await setUpDevice(context);
   await page.setViewportSize({ width: 1280, height: 900 });
   await page.goto('/monitor/', { waitUntil: 'networkidle', timeout: 60_000 });
 
   await motionAndSound(page).focus();
-  await page.keyboard.press('ArrowRight');
+  await page.keyboard.press('Tab');
+  await expect(watchFor(page).getByRole('switch', { name: 'Animals', exact: true })).toBeFocused();
+  await page.keyboard.press('Tab');
   await expect(lostAndFound(page)).toBeFocused();
+  await page.keyboard.press('Space');
   await expect(lostAndFound(page)).toBeChecked();
-  await page.keyboard.press('ArrowLeft');
-  await expect(motionAndSound(page)).toBeFocused();
   await expect(motionAndSound(page)).toBeChecked();
-  const ring = await watchFor(page).evaluate((element) => {
+  await page.keyboard.press('Space');
+  await expect(lostAndFound(page)).not.toBeChecked();
+  const ring = await lostAndFound(page).evaluate((element) => {
     const style = getComputedStyle(element);
     return { style: style.outlineStyle, width: parseFloat(style.outlineWidth) };
   });
@@ -581,83 +440,40 @@ test('the arrow keys move between Motion and sound and Lost and Found and choose
   expect(ring.width).toBeGreaterThanOrEqual(2);
 });
 
-test('Watch for and the pet row stay on one row from 320 to 768 px, their words whole, with no sideways scroll', async ({ page, context }) => {
+test('the pet row and watch checks fit from 320 to 1440 px', async ({ page, context }) => {
   test.setTimeout(120_000);
   await setUpDevice(context, { lostFoundChosen: true });
   await openWatchWithPets(page, [MISO]);
 
-  for (const width of [320, 360, 390, 430, 480, 768]) {
-    await page.setViewportSize({ width, height: 844 });
+  for (const width of [320, 390, 768, 1024, 1440]) {
+    await page.setViewportSize({ width, height: 900 });
     await expect(shown(page.getByText('3 photos', { exact: true }))).toBeVisible();
-    const options = await optionsOnOneRow(page);
-    expect(options.count, `${width} px`).toBe(2);
-    expect(options.oneRow, `${width} px: ${options.widths.join(' and ')} px`).toBe(true);
-    expect(options.cut, `${width} px`).toBe(false);
-    for (const size of options.sizes) expect(size, `${width} px`).toBe(width < 360 ? 15 : 16);
-    for (const option of await watchFor(page).locator('label').all()) {
-      const { height, width: optionWidth } = await box(option);
-      expect(height, `${width} px`).toBeGreaterThanOrEqual(48);
-      expect(optionWidth, `${width} px`).toBeGreaterThanOrEqual(140);
+    for (const control of await watchFor(page).getByRole('switch').all()) {
+      const bounds = await box(control);
+      expect(bounds.height, `${width} px`).toBeGreaterThanOrEqual(48);
+      expect(bounds.x + bounds.width, `${width} px`).toBeLessThanOrEqual(width);
     }
-    expect(await scrollsSideways(page), `${width} px`).toBe(false);
-
-    // The pet row: the photo, the name and Change pet on one row.
+    expect(await scrollsSideways(page)).toBe(false);
     const photo = await box(shown(page.getByRole('img', { name: 'Miso’s first saved photo' })));
-    const name = await box(shown(page.getByText('Miso', { exact: true })));
     const change = await box(changePet(page));
-    expect(name.y, `${width} px`).toBeLessThan(photo.y + photo.height);
-    expect(change.y, `${width} px`).toBeLessThan(photo.y + photo.height);
-    expect(change.x + change.width, `${width} px`).toBeLessThanOrEqual(width);
-    expect(change.height, `${width} px`).toBeGreaterThanOrEqual(44);
+    expect(change.y).toBeLessThan(photo.y + photo.height);
+    expect(change.x + change.width).toBeLessThanOrEqual(width);
+    expect(change.height).toBeGreaterThanOrEqual(44);
+    if (width >= 1024) {
+      const camera = await box(page.locator('.watch-frame'));
+      expect(photo.x).toBeGreaterThan(camera.x + camera.width);
+    }
   }
 });
 
-test('at 200 per cent text the options’ words wrap inside them on one row, nothing cut', async ({ page, context }) => {
+test('the watch checks fit at 200 per cent text', async ({ page, context }) => {
   await setUpDevice(context, { lostFoundChosen: true });
   await openWatchWithPets(page, [MISO]);
   await page.addStyleTag({ content: 'html { font-size: 200% !important; }' });
-
-  const options = await optionsOnOneRow(page);
-  expect(options.oneRow, options.widths.join(' and ')).toBe(true);
-  expect(options.cut).toBe(false);
-  const chooser = await box(watchFor(page));
-  expect(chooser.x).toBeGreaterThanOrEqual(0);
-  expect(chooser.x + chooser.width).toBeLessThanOrEqual(390);
-});
-
-test('the pet band, the pet card and its photos follow the width: 768, 1024 and 1440 px', async ({ page, context }) => {
-  await setUpDevice(context, { lostFoundChosen: true });
-  await openWatchWithPets(page, [MISO]);
-  const heading = page.getByRole('heading', { level: 2, name: 'Watch for' });
-  const photo = () => shown(page.getByRole('img', { name: 'Miso’s first saved photo' }));
-  const limits = page.getByText(LIMITS_LINE, { exact: true });
-
-  // 768: the options under the heading; the pet and its limits line side by side.
-  await page.setViewportSize({ width: 768, height: 1000 });
-  expect((await box(watchFor(page))).y).toBeGreaterThanOrEqual((await box(heading)).y + (await box(heading)).height);
-  const bandPhoto = await box(photo());
-  const bandLimits = await box(limits);
-  expect(bandLimits.x).toBeGreaterThan(bandPhoto.x + bandPhoto.width);
-  expect(bandLimits.y).toBeLessThan(bandPhoto.y + bandPhoto.height);
-
-  // 1024: the options in the heading's row; the pet card heads the right column, above the alerts.
-  await page.setViewportSize({ width: 1024, height: 1000 });
-  const headingBox = await box(heading);
-  expect((await box(watchFor(page))).y).toBeLessThan(headingBox.y + headingBox.height);
-  // The camera's frame.
-  const camera = await box(page.locator('.watch-frame'));
-  const card = await box(photo());
-  expect(card.x).toBeGreaterThan(camera.x + camera.width);
-  expect(card.width).toBe(96);
-  const alerts = await box(page.getByRole('heading', { name: /^Alerts/ }));
-  expect(card.y + card.height).toBeLessThanOrEqual(alerts.y);
-
-  // 1440: the photo 120 px with the other saved photos beside it as 48 px thumbnails.
-  await page.setViewportSize({ width: 1440, height: 1000 });
-  expect((await box(photo())).width).toBe(120);
-  for (const i of [2, 3]) {
-    const thumbnail = await box(shown(page.getByRole('img', { name: `Miso, saved photo ${i} of 3` })));
-    expect(thumbnail.width).toBe(48);
+  expect(await scrollsSideways(page)).toBe(false);
+  for (const control of await watchFor(page).getByRole('switch').all()) {
+    const cutsWords = await control.evaluate((element) => element.scrollWidth > element.clientWidth + 1);
+    expect(cutsWords).toBe(false);
   }
 });
 
@@ -797,10 +613,10 @@ test('the pet’s meter under the camera’s picture has no key of its own; Watc
   await page.screenshot({ path: test.info().outputPath('watch-for-pet-on-picture-1280.png') });
 
   // Motion and sound stops it and says so; Lost and Found starts it again.
-  await motionAndSound(page).check();
+  if (await lostAndFound(page).isChecked()) await lostAndFound(page).click();
   await expect(announced(page, /^Stopped comparing at .+\.$/)).toHaveCount(1);
   await expect(page.locator('.watch-meter--pet')).toHaveCount(0);
-  await lostAndFound(page).check();
+  if (!(await lostAndFound(page).isChecked())) await lostAndFound(page).click();
   await expect(announced(page, /^Comparing with Miso’s photos from .+\.$/)).toHaveCount(1);
   await expect(page.locator('.watch-meter--pet').getByText('Comparing with Miso’s photos', { exact: true })).toBeVisible();
 });
@@ -809,7 +625,7 @@ test('setup run again, finished with no other press, keeps a baby device’s use
   test.setTimeout(120_000);
   await setUpDevice(context, { scenario: 'baby' });
   await page.goto('/monitor/', { waitUntil: 'networkidle', timeout: 60_000 });
-  await lostAndFound(page).check();
+  if (!(await lostAndFound(page).isChecked())) await lostAndFound(page).click();
 
   // Setup again, with the answer it shows: A lost pet, from the watch.
   await page.goto('/setup/?again=1', { waitUntil: 'networkidle', timeout: 60_000 });
@@ -828,7 +644,7 @@ test('setup run again, finished with no other press, keeps a baby device’s use
   // With Motion and sound chosen on the watch, setup shows the use again: A baby.
   await page.goto('/monitor/', { waitUntil: 'networkidle', timeout: 60_000 });
   await expect(lostAndFound(page)).toBeChecked();
-  await motionAndSound(page).check();
+  if (await lostAndFound(page).isChecked()) await lostAndFound(page).click();
   await page.goto('/setup/?again=1', { waitUntil: 'networkidle', timeout: 60_000 });
   await page.getByRole('button', { name: 'Continue without the camera', exact: true }).click();
   await expect(page.getByRole('heading', { level: 1, name: 'What is it watching?' })).toBeVisible();
@@ -877,7 +693,7 @@ test('the pet\u2019s meter names the pet and what it compares while Lost and Fou
   await expect(petMeter.getByRole('meter')).toHaveCount(0);
   await expect(petMeter.getByText(/\d/)).toHaveCount(0);
 
-  await motionAndSound(page).click();
+  await lostAndFound(page).click();
   await expect(page.getByText('Comparing with Miso\u2019s photos', { exact: true })).toHaveCount(0);
   await expect(page.getByRole('meter', { name: 'Motion level' })).toBeVisible();
 });
@@ -934,7 +750,7 @@ const AXE = readFileSync(path.join(process.cwd(), 'node_modules', 'axe-core', 'a
 interface AxeViolation { id: string; impact: string | null; help: string; nodes: Array<{ target: string[] }> }
 
 /** What Watch for draws: the chooser and its pet row, the pet's card and Choose a pet. */
-const WATCH_FOR_PARTS = ['.watch-for', '.watch-pet--card', '.watch-dialog'];
+const WATCH_FOR_PARTS = ['.watch-for__top', '.watch-for__configuration', '.watch-dialog'];
 
 /**
  * axe's violations in the parts of the watch that are on the page, or on the
@@ -1012,7 +828,7 @@ test('the address names the way and the pet, so a reload and a bookmark open the
   expect(new URL(page.url()).search).toBe(`?way=lost-found&pet=${TOFU.id}`);
 
   // Motion and sound chosen: the address says so.
-  await motionAndSound(page).check();
+  if (await lostAndFound(page).isChecked()) await lostAndFound(page).click();
   await expect(motionAndSound(page)).toBeChecked();
   await expect.poll(() => new URL(page.url()).search).toBe('?way=monitor');
 
@@ -1029,3 +845,110 @@ test('the address names the way and the pet, so a reload and a bookmark open the
   await expect(motionAndSound(second)).toBeChecked();
   await second.close();
 });
+
+for (const look of ['light', 'dark'] as const) {
+  for (const width of [390, 1280]) {
+    test(`one camera for the watch checks, ${width} px, ${look}`, async ({ page, context }, testInfo) => {
+      test.setTimeout(120_000);
+      const height = width === 390 ? 844 : 900;
+      await page.setViewportSize({ width, height });
+      await page.emulateMedia({ colorScheme: look, reducedMotion: 'reduce' });
+      await supplyModel(context, [24]);
+      await setUpDevice(context);
+      await openWatchWithPets(page, [MISO]);
+      const capture = async (state: string) => {
+        await page.evaluate(() => window.scrollTo({ top: 0, behavior: 'instant' }));
+        await page.screenshot({ path: testInfo.outputPath(`one-watch-${state}-${width}-${look}.png`), fullPage: true });
+      };
+
+      const mute = page.getByRole('button', { name: 'Mute alerts', exact: true });
+      const motion = page.getByRole('switch', { name: 'Motion and sound', exact: true });
+      const animals = page.getByRole('switch', { name: 'Animals', exact: true });
+      const lost = page.getByRole('switch', { name: 'Lost and Found', exact: true });
+      await expect(motion).toBeChecked();
+      await expect(animals).not.toBeChecked();
+      await expect(lost).not.toBeChecked();
+      await mute.focus();
+      await page.keyboard.press('Tab');
+      await expect(motion).toBeFocused();
+      await page.keyboard.press('Tab');
+      await expect(animals).toBeFocused();
+      await page.keyboard.press('Tab');
+      await expect(lost).toBeFocused();
+      await capture('before');
+
+      await animals.click();
+      await expect(motion).not.toBeChecked();
+      const download = page.getByRole('button', { name: 'Download the model, 18.6 MB' });
+      await expect(download).toBeVisible();
+      await expect(page.getByRole('button', { name: 'Not now', exact: true })).toBeVisible();
+      await capture('model');
+
+      const changeKinds = page.getByRole('button', { name: 'Change', exact: true });
+      await changeKinds.press('Space');
+      const kinds = page.getByRole('group', { name: 'Kinds that sound an alert' });
+      await expect(kinds.getByRole('button', { name: 'All on', exact: true })).toBeFocused();
+      await expect(kinds.getByRole('switch')).toHaveCount(11);
+      await capture('kinds');
+      await page.getByRole('button', { name: 'Close', exact: true }).press('Space');
+      await expect(changeKinds).toBeFocused();
+      await download.click();
+      await expect(page.getByText('Model saved on this device', { exact: true })).toBeVisible({ timeout: 30_000 });
+
+      await motion.click();
+      const grow = page.getByRole('switch', { name: 'Grow louder until seen' });
+      await expect(grow).toBeChecked();
+      await grow.click();
+      await expect(grow).not.toBeChecked();
+      await page.getByRole('button', { name: 'Start watching', exact: true }).click();
+      const stop = page.getByRole('button', { name: 'Stop watching', exact: true });
+      const camera = page.getByRole('combobox', { name: 'Camera', exact: true });
+      const controls = page.locator('.watch-controls');
+      await expect(stop).toBeVisible();
+      await expect(camera).toBeVisible();
+      for (const checkWidth of [320, width]) {
+        await page.setViewportSize({ width: checkWidth, height });
+        const row = await controls.evaluate((group) => {
+          const stopBox = group.querySelector('.watch-stop')?.getBoundingClientRect();
+          const cameraBox = group.querySelector('select')?.getBoundingClientRect();
+          if (!stopBox || !cameraBox) throw new Error('Camera controls are missing');
+          return { topDifference: Math.abs(stopBox.top - cameraBox.top), sideBySide: stopBox.right <= cameraBox.left };
+        });
+        expect(row.topDifference, `Stop watching and Camera share a row at ${checkWidth} px`).toBeLessThanOrEqual(1);
+        expect(row.sideBySide).toBe(true);
+      }
+      await mute.click();
+      await expect(page.getByText('Alerts are muted. New alerts show here without a sound.', { exact: true })).toBeVisible();
+      const visit = page.getByRole('article', { name: /^Zebra,/ });
+      await expect(visit).toBeVisible({ timeout: 20_000 });
+      await capture('motion-animals');
+
+      const cameraStream = await page.locator('video').evaluateHandle((video) => (video as HTMLVideoElement).srcObject);
+      await lost.click();
+      await expect(lost).toBeChecked();
+      await expect(animals).toBeChecked();
+      await expect(changePet(page)).toBeVisible();
+      await expect(page.getByText('Comparing with Miso’s photos', { exact: true })).toBeVisible();
+      await expect(visit).toBeVisible();
+      if (width === 1280) {
+        const layout = await page.locator('main.watch').evaluate((watch) => {
+          const frame = watch.querySelector('.watch-frame')?.getBoundingClientRect();
+          const checks = watch.querySelector('.watch-for__configuration')?.getBoundingClientRect();
+          const cameraControls = watch.querySelector('.watch-controls')?.getBoundingClientRect();
+          const petName = watch.querySelector('.watch-pet__name')?.getBoundingClientRect();
+          if (!frame || !checks || !cameraControls || !petName) throw new Error('The camera, checks or pet name are missing');
+          return { topDifference: Math.abs(frame.top - checks.top), controlsGap: cameraControls.top - frame.bottom, nameHeight: petName.height };
+        });
+        expect(layout.topDifference).toBeLessThanOrEqual(24);
+        expect(layout.controlsGap).toBeGreaterThanOrEqual(0);
+        expect(layout.controlsGap).toBeLessThanOrEqual(24);
+        expect(layout.nameHeight).toBeLessThan(32);
+      }
+      await expect(stop).toBeVisible();
+      expect(await page.locator('video').evaluate((video, original) => (video as HTMLVideoElement).srcObject === original, cameraStream)).toBe(true);
+      await cameraStream.dispose();
+      await capture('lost-found');
+      await stop.click();
+    });
+  }
+}

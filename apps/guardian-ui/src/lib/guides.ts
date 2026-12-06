@@ -767,14 +767,14 @@ export const GUIDES: readonly Guide[] = [
     name: 'Animals',
     group: 'Ways to watch',
     kind: 'HowTo',
-    title: 'Animals: which kinds of animal it names, by size',
-    description: `How the Animals page works in SafeOS Guardian: the ${N.animals} kinds of animal its model names, a switch for each size, and one entry and one alert a visit.`,
-    h1: 'Animals: choose which sizes of animal alert',
+    title: 'Animals: choose which kinds sound an alert',
+    description: `Use the Animals check in SafeOS Guardian, choose which of the ${N.animals} kinds sound an alert and keep one entry per visit.`,
+    h1: 'Animals: choose which kinds sound an alert',
     lead: [
-      'The Animals page runs an object-detection model in the browser that names ', N.animals,
-      ' kinds of animal, and alerts once when one comes into view. A switch for each size, large, medium and small, chooses which alert, and each visit keeps its picture while ', KEEP_SWITCH, ' is on.',
+      'The Animals check runs an object-detection model in the browser that names ', N.animals,
+      ' kinds of animal, and alerts once when one comes into view. Choose which kinds sound. Each visit keeps its picture while ', KEEP_SWITCH, ' is on.',
     ],
-    summary: 'The ten kinds of animal, a switch for each size, and one entry and one alert a visit.',
+    summary: 'Ten kinds of animal, a sound choice for each kind and one entry per visit.',
     stepsTitle: 'How to set up Animals',
     still: {
       src: '/uses/wildlife-sighting.jpg',
@@ -786,21 +786,21 @@ export const GUIDES: readonly Guide[] = [
     socialCard: { src: '/uses/wildlife-card.jpg', alt: 'The Animals page’s camera picture of the kitten clip: a pale kitten sitting on a grey carpet.' },
     steps: [
       {
-        head: ['Choose Animals on the dashboard and press Start watching.'],
-        body: ['On a device that has not saved the detection model, that takes you to the Animals page.'],
+        head: ['Choose Animals on the dashboard.'],
+        body: ['The watch opens with Motion and sound off.'],
       },
-      DOWNLOAD_MODEL,
+      { head: ['Download the model if the watch offers it.'], body: ['The model is ', N.modelMb, ' MB. Google sees this device’s address when it downloads.'] },
       {
-        head: ['Set the three size switches.'],
-        body: ['Large animals covers horses, cows, elephants, bears, zebras and giraffes, Medium animals dogs and sheep, and Small animals cats and birds. All three start on.'],
+        head: ['Choose which kinds sound an alert.'],
+        body: ['Press Change to see the ten kinds. Turn a kind off to keep its visits quietly.'],
       },
       {
-        head: ['Press Start Monitoring.'],
+        head: ['Press Start watching.'],
         body: ['Each visit is one entry in this browser, with the time the animal came into view and, past a minute, how long it stayed, up to ', N.maxWildlife, ' by default, and its picture while ', KEEP_SWITCH, ' is on. A kind seen again within a minute goes on the same visit.'],
       },
       {
         head: ['Listen for the alert.'],
-        body: ['The alert sounds once a visit, at its start. Alert Mode on the Animals page sets what you hear: voice, sound, both or silent. It starts on voice, which says the animal and the time it came into view, and plays no alert sound. With sound or both, every kind plays the same tone.'],
+        body: ['The alert sounds once at the start of a visit. Say the kind aloud speaks the kind and time in place of the tone. Mute alerts keeps visits without sound.'],
       },
     ],
     limits: [
@@ -813,7 +813,7 @@ export const GUIDES: readonly Guide[] = [
     questions: [
       {
         question: 'Why did a cat or a bird not alert?',
-        answer: ['Small animals may be off, the cat or bird may still be on a visit whose last sighting was less than a minute before, or it was too small or too far away to start the model.'],
+        answer: ['The kind may be quiet, its visit may still be going on, or the animal may be too small or far away for the model.'],
       },
       {
         question: 'Does it need a connection?',

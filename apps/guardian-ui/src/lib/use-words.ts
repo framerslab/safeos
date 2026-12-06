@@ -152,7 +152,7 @@ export const USES_PAGE = {
   /** The picture of a shared link to /uses/: the three use pages' camera pictures side by side, with no words in it. */
   socialCard: {
     src: '/uses/uses-card.jpg',
-    alt: 'The kitten clip three times, side by side: in SafeOS’s camera picture, in Lost and Found’s with a box around a possible sighting, and on the Animals page.',
+    alt: 'The kitten clip three times, side by side: in SafeOS’s camera picture, in Lost and Found’s with a box around a possible sighting, and on the watch.',
   } satisfies UseSocialCard,
 };
 
@@ -553,7 +553,7 @@ function pageWords(slug: UseSlug): UsePageWords {
         description: `Use an old phone, tablet or laptop as a backyard wildlife camera: SafeOS names ${N.animals} kinds of animal, birds among them, and keeps one entry a visit.`,
         h1: 'Use an old phone as a backyard wildlife camera',
         lead: [
-          'To use an old phone, tablet or laptop as a backyard wildlife camera, point it at a feeder or a path. SafeOS’s Animals page uses an object-detection model to name ', N.animals,
+          'To use an old phone, tablet or laptop as a backyard wildlife camera, point it at a feeder or a path. The Animals check uses a model to name ', N.animals,
           ' kinds of animal, birds, cats and dogs among them, and keeps one entry a visit with its picture in your browser unless you turn that off.',
         ],
         limit: ['It names only those ', N.animals, '. Another animal may be marked as a cat or a dog, or not at all.'],
@@ -621,7 +621,7 @@ function pageWords(slug: UseSlug): UsePageWords {
         ],
         card: [
           [
-            'Point a phone at a feeder or the yard. The Animals page names birds, cats and dogs among ', N.animals,
+            'Point a phone at a feeder or the yard. The Animals check names birds, cats and dogs among ', N.animals,
             ' kinds of animal and keeps one entry a visit, with its picture unless you turn that off.',
           ],
         ],

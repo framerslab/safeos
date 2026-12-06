@@ -24,10 +24,13 @@ it('keeps detection weights for a fresh offline page and shares them across dete
   globalThis.fetch = jest.fn().mockRejectedValue(new Error('Offline'));
   finishSetup();
   localStorage.setItem('safeos-detection-model-consent', '1');
-  const Wildlife = require('@/app/wildlife/page').default;
-  render(<Wildlife />);
-  await agreeIfOffered();
-  await waitFor(() => expect(screen.getByText('Model saved')).toBeTruthy());
+  const { AnimalWatchOptions } = require('@/components/monitor/AnimalWatch');
+  const { useDetectionModel } = require('@/lib/detection-model');
+  const Animals = () => (
+    <AnimalWatchOptions model={useDetectionModel()} failed={false} onRetry={() => {}} onDecline={() => {}} />
+  );
+  render(<Animals />);
+  await waitFor(() => expect(screen.getByText('Model saved on this device')).toBeTruthy());
   expect(globalThis.fetch).not.toHaveBeenCalled();
 });
 
