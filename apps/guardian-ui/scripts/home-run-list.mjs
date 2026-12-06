@@ -1023,6 +1023,40 @@ function agreedWords(first, second, kinds) {
   return first.filter((word) => !plate(word) || plates.includes(word));
 }
 
+// The camera's own marks over its picture, LIVE and the two meters, each whole inside the picture and
+// none over another, at the width the run is recorded.
+async function checkCameraMarks(page) {
+  const { picture, marks } = await page.evaluate((video) => {
+    const movie = document.querySelector(video);
+    const box = (element) => {
+      const rect = element.getBoundingClientRect();
+      return { left: rect.left, top: rect.top, right: rect.right, bottom: rect.bottom };
+    };
+    return {
+      picture: box(movie),
+      marks: [...movie.parentElement.querySelectorAll('[data-live-mark]')].map((mark) => ({
+        name: mark.textContent.trim()
+          || [...mark.querySelectorAll('[role="status"]')].map((meter) => meter.getAttribute('aria-label')).join(' and '),
+        ...box(mark),
+      })),
+    };
+  }, ANIMALS_VIDEO);
+  assert.ok(marks.length >= 2, `The camera shows ${marks.length} of its marks, not LIVE and its meters`);
+  const px = (value) => value.toFixed(1);
+  for (const mark of marks) {
+    assert.ok(mark.left >= picture.left - 0.5 && mark.right <= picture.right + 0.5
+      && mark.top >= picture.top - 0.5 && mark.bottom <= picture.bottom + 0.5,
+    `The camera's mark "${mark.name}" (x ${px(mark.left)} to ${px(mark.right)}) runs past its picture (x ${px(picture.left)} to ${px(picture.right)})`);
+  }
+  for (const [index, mark] of marks.entries()) {
+    for (const other of marks.slice(index + 1)) {
+      const apart = mark.right <= other.left + 0.5 || other.right <= mark.left + 0.5
+        || mark.bottom <= other.top + 0.5 || other.bottom <= mark.top + 0.5;
+      assert.ok(apart, `The camera's mark "${mark.name}" (x ${px(mark.left)} to ${px(mark.right)}) covers "${other.name}" (x ${px(other.left)} to ${px(other.right)})`);
+    }
+  }
+}
+
 // The run of one clip on the Animals page, naming `kinds` and no other. The poster is the first frame
 // that holds the plate of `posterKind`, its words read with it.
 function animalsRun({ kinds, posterKind, clipSeconds }) {
@@ -1042,6 +1076,7 @@ function animalsRun({ kinds, posterKind, clipSeconds }) {
     }, ANIMALS_VIDEO, { timeout: 6 * SECOND }).catch((cause) => {
       throw Object.assign(new Error('The camera did not show its picture within 6 s of Start Monitoring', { cause }), { slowStart: true });
     });
+    await checkCameraMarks(page);
     const first = await readAnimals(page);
     assert.ok(first.clipAt < 1.5, `The camera started ${first.clipAt.toFixed(2)} s into the clip`);
     const start = first.at;

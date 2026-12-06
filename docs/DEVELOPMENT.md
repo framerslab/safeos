@@ -813,7 +813,9 @@ plays the clip from its start and keeps its last frame to the end of the run.
 The Animals page (`/wildlife/`) loads the object-detection model the app
 names, fetched once from its host and handed to each new device as it was,
 with its movement line at the least a person can set; the run presses Start
-Monitoring, reads the plates on the live picture while the clip plays, takes
+Monitoring, fails when the camera's own marks (LIVE and the two meters) run
+past the picture or one covers another at the width it records, reads the
+plates on the live picture while the clip plays, takes
 its poster from the first frame whose words hold a Cat plate, then, once the
 clip has played, stops the watch, brings Recent visits into the crop and holds
 it for at least 2.5 seconds with no visit of another kind coming in. It must
