@@ -876,6 +876,20 @@ describe('watch checks', () => {
     expect(screen.getByText('Alerts are muted. New alerts show here without a sound.', { exact: true })).toBeTruthy();
   });
 
+  it('turns Motion and sound back on when Not now leaves the Animals check that turned it off', async () => {
+    render(<MonitorPage />);
+    await act(async () => {});
+    fireEvent.click(check('Lost and Found'));
+    expect(checked('Lost and Found')).toBe('true');
+    fireEvent.click(check('Animals'));
+    expect(checked('Motion and sound')).toBe('false');
+    fireEvent.click(screen.getByRole('button', { name: 'Not now' }));
+    expect(checked('Animals')).toBe('false');
+    expect(checked('Lost and Found')).toBe('true');
+    expect(checked('Motion and sound')).toBe('true');
+    expect(screen.queryByText(/^Turned off with Animals/)).toBeNull();
+  });
+
   it('opens the Animals address without motion and sound or a growing alarm', async () => {
     window.history.replaceState(null, '', '/monitor/?way=animals');
     useOnboardingStore.setState({ lostFoundChosen: true });
