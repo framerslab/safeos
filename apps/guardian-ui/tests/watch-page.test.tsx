@@ -912,4 +912,34 @@ describe('watch checks', () => {
     expect(play.mock.calls.some(([type]) => type === 'emergency')).toBe(false);
   });
 
+  // Grow louder until seen belongs to Motion and sound beside Animals. Once
+  // Animals is off, Motion and sound grows louder as it does alone, though the
+  // watch opened for animals had the switch off.
+  it('grows a muted motion alert to Emergency once Animals is turned off on a watch opened for animals', async () => {
+    window.history.replaceState(null, '', '/monitor/?way=animals');
+    useSettingsStore.setState({ globalMute: true, alertEscalationLevels: DEFAULT_ALERT_ESCALATION_LEVELS });
+    const play = jest.spyOn(getSoundManager(), 'play').mockImplementation(() => 'stand-in-sound');
+    render(<MonitorPage />);
+    await act(async () => {});
+    fireEvent.click(check('Motion and sound'));
+    expect(checked('Grow louder until seen')).toBe('false');
+    fireEvent.click(check('Animals'));
+    expect(checked('Animals')).toBe('false');
+    expect(checked('Motion and sound')).toBe('true');
+    expect(screen.queryByRole('switch', { name: 'Grow louder until seen' })).toBeNull();
+    expect(screen.getByText('Alerts are muted. New alerts show here without a sound. One left unanswered until it reaches Emergency sounds its alarm.')).toBeTruthy();
+    await startMonitoring();
+
+    await act(async () => {
+      useMonitoringStore.getState().addAlert({
+        id: 'watch-motion-alone-escalates', streamId: 'local', kind: 'motion',
+        timestamp: new Date().toISOString(), severity: 'low', message: 'A movement came into view',
+        acknowledged: false,
+      }, { raised: true });
+      jest.advanceTimersByTime(8 * 60_000);
+    });
+
+    expect(play.mock.calls.some(([type]) => type === 'emergency')).toBe(true);
+  });
+
 });
