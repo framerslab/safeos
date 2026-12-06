@@ -307,7 +307,8 @@ export function useWatchFor(watching: boolean): WatchFor {
     setCheckChanges((count) => count + 1);
   };
   const declineAnimals = () => {
-    if (!lostFound && !motion) setMotion(true);
+    // Not now gives back the Motion and sound check that turning Animals on took away.
+    if (motionTurnedOff || (!lostFound && !motion)) setMotion(true);
     setAnimals(false);
     setMotionTurnedOff(false);
     setCheckChanges((count) => count + 1);
