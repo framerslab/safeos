@@ -786,11 +786,11 @@ function MotionIndicator({ score, threshold }: MotionIndicatorProps) {
 
   return (
     <div
-      className={`px-3 py-1.5 ${color} rounded-full backdrop-blur-sm flex items-center gap-2`}
+      className={`min-w-0 px-3 py-1.5 ${color} rounded-full backdrop-blur-sm flex items-center gap-2`}
       role="status"
       aria-label={isActive ? 'Movement in the picture' : 'Little or no movement in the picture'}
     >
-      <svg className="w-5 h-5 text-white" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
+      <svg className="shrink-0 w-5 h-5 text-white" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
         <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z" />
         <circle cx="12" cy="12" r="3" />
       </svg>
@@ -821,12 +821,12 @@ function AudioIndicator({ level, threshold, hasCrying, listening }: AudioIndicat
 
   return (
     <div
-      className={`px-3 py-1.5 ${color} rounded-full backdrop-blur-sm flex items-center gap-2`}
+      className={`min-w-0 px-3 py-1.5 ${color} rounded-full backdrop-blur-sm flex items-center gap-2`}
       role="status"
       aria-label={hasCrying ? 'Sounds like crying' : !listening ? 'Microphone off' : isActive ? 'Sound in the room' : 'Little or no sound in the room'}
     >
       {hasCrying ? (
-        <svg className="w-5 h-5 text-white" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
+        <svg className="shrink-0 w-5 h-5 text-white" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
           <circle cx="12" cy="12" r="10" />
           <path d="M8 15h8" />
           <line x1="9" y1="9" x2="9.01" y2="9" />
@@ -835,7 +835,7 @@ function AudioIndicator({ level, threshold, hasCrying, listening }: AudioIndicat
           <path d="M16 9v2" />
         </svg>
       ) : (
-        <svg className="w-5 h-5 text-white" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
+        <svg className="shrink-0 w-5 h-5 text-white" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
           <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5" />
           <path d="M19.07 4.93a10 10 0 0 1 0 14.14M15.54 8.46a5 5 0 0 1 0 7.07" />
         </svg>
