@@ -129,6 +129,9 @@ export function useWatchFor(watching: boolean): WatchFor {
   const [motionChosen, setMotion] = useState(true);
   const [growLouder, setGrowLouder] = useState(true);
   const [motionTurnedOff, setMotionTurnedOff] = useState(false);
+  // Set while Motion and sound is off because Animals turned it off; Not now
+  // gives it back. Starting the watch clears only the line, not this.
+  const restoreMotionRef = useRef(false);
   const [suppressStoredPet, setSuppressStoredPet] = useState(false);
   const [checkChanges, setCheckChanges] = useState(0);
   useEffect(() => {
@@ -295,6 +298,7 @@ export function useWatchFor(watching: boolean): WatchFor {
     if (motion && !animals && !lostFound) return;
     setMotion(!motion);
     setMotionTurnedOff(false);
+    restoreMotionRef.current = false;
     setCheckChanges((count) => count + 1);
   };
   const toggleAnimals = () => {
@@ -302,15 +306,17 @@ export function useWatchFor(watching: boolean): WatchFor {
     if (!animals && motion) {
       setMotion(false);
       setMotionTurnedOff(true);
+      restoreMotionRef.current = true;
     }
     setAnimals(!animals);
     setCheckChanges((count) => count + 1);
   };
   const declineAnimals = () => {
     // Not now gives back the Motion and sound check that turning Animals on took away.
-    if (motionTurnedOff || (!lostFound && !motion)) setMotion(true);
+    if (restoreMotionRef.current || (!lostFound && !motion)) setMotion(true);
     setAnimals(false);
     setMotionTurnedOff(false);
+    restoreMotionRef.current = false;
     setCheckChanges((count) => count + 1);
   };
   const toggleLostFound = () => {

@@ -1407,7 +1407,7 @@ export default function MonitorPage() {
       getSoundManager().playForTrigger('motion_detected', { critical: severity === 'critical' });
       playMovementSound(severity);
     } else if (!useSettingsStore.getState().globalMute) {
-      getSoundManager().playForSeverity(severity, { loop: false });
+      playMovementSound(severity);
     }
     maybeHaptic(severity);
     void maybeNotify({
@@ -1576,7 +1576,7 @@ export default function MonitorPage() {
       getSoundManager().playForTrigger('motion_detected', { critical: severity === 'critical' });
       playMovementSound(severity);
     } else if (!useSettingsStore.getState().globalMute) {
-      getSoundManager().playForSeverity(severity, { loop: false });
+      playMovementSound(severity);
     }
     maybeHaptic(severity);
     void maybeNotify({

@@ -14,6 +14,8 @@ let agreed = false;
 // Set when the browser refuses to store a model response during this load.
 let storageRefused = false;
 let downloadedBytes = 0;
+// Counts the loads begun, so a shard of an earlier load reports no progress.
+let loadAttempt = 0;
 const MODEL_ROUTE = 'safeos-model://coco-ssd-v1';
 export { MODEL_CACHE };
 let routerRegistered = false;
@@ -42,6 +44,7 @@ function refuseStorage(error: unknown) {
 // says the model is not saved instead of reporting a failed download.
 const cachedModelFetch: typeof fetch = async (input, init) => {
   const url = typeof input === 'string' ? input : input instanceof URL ? input.href : input.url;
+  const attempt = loadAttempt;
   let cache: Cache | null = null;
   try {
     if (typeof caches === 'undefined') throw new Error('Cache Storage is unavailable.');
@@ -54,8 +57,12 @@ const cachedModelFetch: typeof fetch = async (input, init) => {
   }
   const response = await fetch(input, init);
   if (!response.ok) throw new Error(`Model download returned HTTP ${response.status}.`);
-  downloadedBytes += Number(response.headers?.get('content-length')) || 0;
-  update('loading');
+  // TensorFlow fetches the shards in parallel: one that arrives after a sibling
+  // failed leaves the error (and its retry) in place.
+  if (attempt === loadAttempt && state.status === 'loading') {
+    downloadedBytes += Number(response.headers?.get('content-length')) || 0;
+    update('loading');
+  }
   if (cache) {
     try { await cache.put(url, response.clone()); } catch (error) { refuseStorage(error); }
   }
@@ -82,6 +89,7 @@ export function loadDetectionModel(): Promise<ObjectDetection> {
   if (loading) return loading;
   storageRefused = false;
   downloadedBytes = 0;
+  loadAttempt += 1;
   update('loading');
   loading = (async () => {
     try {
