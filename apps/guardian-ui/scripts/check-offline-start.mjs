@@ -46,9 +46,12 @@ try {
   await context.setOffline(true);
   const offlinePage = await context.newPage();
   await offlinePage.goto(base + '/wildlife/');
-  await offlinePage.getByRole('button', { name: 'Settings', exact: true }).click();
-  await expect(offlinePage.getByRole('heading', { name: 'Animals settings', exact: true })).toBeVisible();
-  console.log('Previously unopened Animals page starts and responds offline.');
+  await expect(offlinePage).toHaveURL(base + '/monitor/?way=animals');
+  await expect(offlinePage.getByRole('switch', { name: 'Animals', exact: true })).toBeChecked();
+  await expect(offlinePage.getByRole('switch', { name: 'Motion and sound', exact: true })).not.toBeChecked();
+  await offlinePage.getByRole('button', { name: 'Change', exact: true }).click();
+  await expect(offlinePage.getByRole('group', { name: 'Kinds that sound an alert' }).getByRole('switch')).toHaveCount(11);
+  console.log('The old Animals address opens the watch and its controls offline.');
 } finally {
   await browser.close();
   await new Promise(resolve => server.close(resolve));

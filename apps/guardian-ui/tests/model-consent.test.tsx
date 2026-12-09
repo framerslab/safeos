@@ -5,9 +5,9 @@ import { prepareBrowser, finishSetup, agreeIfOffered, MODEL_URL } from './helper
 
 afterEach(cleanup);
 
-it.each(['security', 'wildlife'])('%s waits for setup and explicit model agreement', async route => {
+it('People waits for setup and explicit model agreement', async () => {
   const { network, getUserMedia } = prepareBrowser();
-  const Page = require(`@/app/${route}/page`).default;
+  const Page = require('@/app/security/page').default;
   const view = render(<Page />);
   await act(async () => {});
   expect(network.mock.calls.filter(([url]) => String(url) === MODEL_URL)).toHaveLength(0);
@@ -37,4 +37,21 @@ it('People cannot start watching until the detection model is ready', async () =
   fireEvent.click(screen.getByRole('button', { name: 'Start watching' }));
   await act(async () => {});
   expect(store.getState().armingState).not.toBe('disarmed');
+});
+
+it('Animals offers its download before setup and asks for neither the model nor camera until a press', async () => {
+  const { network, getUserMedia } = prepareBrowser();
+  const { AnimalWatchOptions } = require('@/components/monitor/AnimalWatch');
+  const { useDetectionModel } = require('@/lib/detection-model');
+  const Animals = () => (
+    <AnimalWatchOptions model={useDetectionModel({ requiresSetup: false })} failed={false}
+      onDecline={() => {}} onRetry={() => {}} />
+  );
+  render(<Animals />);
+  await act(async () => {});
+  expect(network.mock.calls.filter(([url]) => String(url) === MODEL_URL)).toHaveLength(0);
+  expect(getUserMedia).not.toHaveBeenCalled();
+  await agreeIfOffered();
+  await waitFor(() => expect(screen.getByText('Model saved on this device')).toBeTruthy());
+  expect(getUserMedia).not.toHaveBeenCalled();
 });

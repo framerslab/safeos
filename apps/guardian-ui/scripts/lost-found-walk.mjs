@@ -125,10 +125,19 @@ function photoType(file) {
  * Returns the time it did, in milliseconds since 1970. A camera that
  * does not start throws with the app's own words for what failed.
  */
-export async function startWatch(page, { compareByKind = false } = {}) {
+export async function startWatch(page, { compareByKind = false, animals = false } = {}) {
   await page.getByRole('button', { name: 'Start Monitoring' }).first().click({ timeout: 60_000 });
   // The Lost & Found page opens the watch with its way and pet in the address.
   await page.waitForURL(/\/monitor\/(\?.*)?$/, { timeout: 60_000 });
+  if (animals) {
+    const lost = page.getByRole('switch', { name: 'Lost and Found', exact: true });
+    await lost.and(page.locator('[aria-checked="true"]')).waitFor({ timeout: 60_000 });
+    await page.getByRole('switch', { name: 'Animals', exact: true }).click();
+    await lost.and(page.locator('[aria-checked="true"]')).waitFor();
+    // The comparison on the baseline build also runs with motion and sound.
+    await page.getByRole('switch', { name: 'Motion and sound', exact: true }).click();
+    await page.locator('[data-animal-model="ready"]').waitFor({ timeout: 300_000 });
+  }
   if (compareByKind) {
     const toggle = page.getByRole('switch', { name: 'Compare only cats' });
     await toggle.press('Space');

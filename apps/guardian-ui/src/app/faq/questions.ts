@@ -112,7 +112,7 @@ export const FAQ_GROUPS: FaqGroup[] = [
       {
         question: 'How do I set up my first watch?',
         answer: [
-          'Open safeos.sh and press a call such as Watch for your lost pet or Start watching. It opens the dashboard with that way. On a new device, its Start watching asks for the camera and the microphone, saves setup with the answer that fits the way and starts it. Start setup takes two steps instead: turn on the camera, then say what the device is watching (a pet, a baby, an elderly relative, an empty place or a lost pet). Its last key opens the dashboard, whose Start watching starts the way you came for, or Lost and Found for a lost pet. Animals and People wait for the detection model: on a device that has not saved it, Start watching opens that page, where you press Download detection model first, then Start watching on People and Start Monitoring on Animals. With no pet saved, Start watching opens the Lost and Found page: add your pet’s photos and press Start Monitoring, then Start watching. You can change sensitivity in Settings at any time. The ',
+          'Open safeos.sh and press a call such as Watch for your lost pet or Start watching. It opens the dashboard with that way. On a new device, its Start watching asks for the camera and the microphone, saves setup with the answer that fits the way and starts it. Start setup takes two steps instead: turn on the camera, then say what the device is watching (a pet, a baby, an elderly relative, an empty place or a lost pet). Its last key opens the dashboard, whose Start watching starts the way you came for, or Lost and Found for a lost pet. People waits for its model. On its page, press Download detection model, then Start watching. Animals opens the watch with Motion and sound off. Press Download the model if the watch offers it. With no pet saved, Start watching opens the Lost and Found page: add your pet’s photos and press Start Monitoring, then Start watching. You can change sensitivity in Settings at any time. The ',
           { href: '/how-it-works/', text: 'overview of How it works' },
           ' shows what each page does.',
         ],
@@ -175,7 +175,7 @@ export const FAQ_GROUPS: FaqGroup[] = [
       {
         question: 'Which animals does SafeOS name?',
         answer: [
-          `The ${N.animals} animals the model knows: ${listOf(N.animalNames)}. COCO-SSD knows ${N.classes} classes of object, and the Animals page keeps these ${N.animals}. ${NO_OTHER_NAME} `,
+          `The ${N.animals} animals the model knows: ${listOf(N.animalNames)}. COCO-SSD knows ${N.classes} classes of object, and the Animals check uses these ${N.animals}. ${NO_OTHER_NAME} `,
           { href: '/how-it-works/#models', text: 'The model on How it works' },
           ' shows where the list comes from. To watch a feeder or a path, ',
           { href: USE_PAGE.wildlife, text: 'set up an old phone as a backyard wildlife camera' },
@@ -185,7 +185,7 @@ export const FAQ_GROUPS: FaqGroup[] = [
       {
         question: 'Can I watch a feeding station for strays?',
         answer: [
-          `Yes, on your own porch or yard. The Animals page names cats and dogs among the ${N.animals} kinds it knows and keeps one entry a visit, with its time, how long it stayed and its picture while Keep alert pictures is on. Its alert sounds once a visit, on the device that watches. `,
+          `Yes, on your own porch or yard. The Animals check names cats and dogs among the ${N.animals} kinds it knows and keeps one entry a visit, with its time, how long it stayed and its picture while Keep alert pictures is on. Its alert sounds once a visit, on the device that watches. `,
           { href: USE_PAGE.feedingStation, text: 'Set up an old phone at a feeding station' },
           ' for the steps.',
         ],
@@ -282,8 +282,8 @@ export const FAQ_GROUPS: FaqGroup[] = [
       {
         question: 'Where are my alerts, pictures and pet photos kept, and for how long?',
         answer: [
-          'In this browser: your settings and the Animals page’s visits, with their pictures, in its localStorage; alerts, alert pictures, Lost and Found’s sightings and People’s pictures in its IndexedDB; People’s alerts and your pet’s photos in both; the app’s files and the detection model in its Cache Storage. ',
-          `Alert pictures are deleted after ${N.keepDays} days unless you choose ${listOf(N.keepChoices, 'or')} days or to keep them, and the browser holds up to ${N.maxPeoplePictures} People alerts and, by default, ${N.maxWildlife} visits on the Animals page. `,
+          'In this browser: your settings and Animals visits, with their pictures, in its localStorage; alerts, alert pictures, Lost and Found’s sightings and People’s pictures in its IndexedDB; People’s alerts and your pet’s photos in both; the app’s files and the detection model in its Cache Storage. ',
+          `Alert pictures are deleted after ${N.keepDays} days unless you choose ${listOf(N.keepChoices, 'or')} days or to keep them, and the browser holds up to ${N.maxPeoplePictures} People alerts and, by default, ${N.maxWildlife} Animals visits. `,
           { href: '/blog/how-a-pwa-works-offline/', text: 'How a PWA works offline' },
           ' says what a browser may delete.',
         ],

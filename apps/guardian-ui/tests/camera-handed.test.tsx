@@ -14,7 +14,6 @@ import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testi
 import MonitorPage from '@/app/monitor/page';
 import LostFoundPage from '@/app/lost-found/page';
 import SecurityPage from '@/app/security/page';
-import WildlifePage from '@/app/wildlife/page';
 import { dropStart, holdStart } from '@/lib/camera-handoff';
 import { cameraConstraints } from '@/lib/camera-constraints';
 import { getSubjectProfile, saveSubjectProfile, type SubjectProfileDB } from '@/lib/client-db';
@@ -194,6 +193,7 @@ beforeEach(() => {
 });
 
 afterEach(() => {
+  window.history.replaceState(null, '', '/');
   cleanup();
   useCameraStore.setState({ deviceId: '' });
   jest.useRealTimers();
@@ -335,11 +335,12 @@ it('People starts its wait from a start and its feed takes the held camera as th
 
 it('Wildlife starts from a start with the held camera', async () => {
   holdStart({ way: 'wildlife' }, browser.stream);
-  render(<WildlifePage />);
+  window.history.replaceState(null, '', '/monitor/?way=animals');
+  render(<MonitorPage />);
   await act(async () => {});
   await act(async () => {});
   expect(useAnimalAlertStore.getState().isMonitoring).toBe(true);
-  expect(screen.getByText('LIVE')).toBeTruthy();
+  expect(screen.getByRole('button', { name: 'Stop watching' })).toBeTruthy();
   expect(browser.getUserMedia).not.toHaveBeenCalled();
 });
 
@@ -607,10 +608,11 @@ it("each way's own start key asks first while another tab watches", async () => 
   expect(useSecurityStore.getState().armingState).toBe('disarmed');
   cleanup();
 
-  render(<WildlifePage />);
+  window.history.replaceState(null, '', '/monitor/?way=animals');
+  render(<MonitorPage />);
   await act(async () => {});
   await act(async () => {});
-  await asks(screen.getByRole('button', { name: 'Start Monitoring' }));
+  await asks(screen.getByRole('button', { name: 'Start watching' }), 'Keep the other tab');
   expect(useAnimalAlertStore.getState().isMonitoring).toBe(false);
 });
 
@@ -699,21 +701,20 @@ it('a takeover while People waits for its model arms nothing when the model is r
   expect(browser.getUserMedia).not.toHaveBeenCalled();
 });
 
-it('Wildlife started from the dashboard ends its watch and closes the camera when its animal check cannot start', async () => {
+it('the Animals watch keeps the camera open when its check cannot start', async () => {
   const detector = getAnimalDetector() as unknown as { initialize: () => Promise<void> };
   const working = detector.initialize;
   detector.initialize = () => Promise.reject(new Error('No graphics backend'));
   try {
     const release = jest.fn();
     holdStart({ way: 'wildlife' }, browser.stream, release);
-    render(<WildlifePage />);
+    window.history.replaceState(null, '', '/monitor/?way=animals');
+    render(<MonitorPage />);
     await act(async () => {});
     await act(async () => {});
 
-    expect(useAnimalAlertStore.getState().isMonitoring).toBe(false);
-    expect(screen.queryByText('Monitoring Active')).toBeNull();
-    expect(browser.video.stop).toHaveBeenCalled();
-    expect(release).toHaveBeenCalledTimes(1);
+    expect(screen.getByRole('button', { name: 'Stop watching' })).toBeTruthy();
+    expect(browser.video.stop).not.toHaveBeenCalled();
     expect(screen.getByText(/Animals could not start its check/)).toBeTruthy();
   } finally {
     detector.initialize = working;
@@ -722,17 +723,18 @@ it('Wildlife started from the dashboard ends its watch and closes the camera whe
 
 it('Wildlife ends its watch when the camera is lost, and its start key starts it again', async () => {
   holdStart({ way: 'wildlife' }, browser.stream);
-  render(<WildlifePage />);
+  window.history.replaceState(null, '', '/monitor/?way=animals');
+  render(<MonitorPage />);
   await act(async () => {});
   await act(async () => {});
-  expect(screen.getByText('LIVE')).toBeTruthy();
+  expect(screen.getByRole('button', { name: 'Stop watching' })).toBeTruthy();
 
   act(() => browser.video.end());
   await act(async () => {});
 
   expect(useAnimalAlertStore.getState().isMonitoring).toBe(false);
   expect(screen.queryByText('Monitoring Active')).toBeNull();
-  expect(screen.getByRole('button', { name: 'Start Monitoring' })).toBeTruthy();
+  expect(screen.getByRole('button', { name: 'Start watching' })).toBeTruthy();
 });
 
 it('a held camera that is not the camera now chosen is closed, and the chosen one is asked for', async () => {

@@ -1035,7 +1035,7 @@ async function captureLostAndFoundWatch(browser, baseUrl, outDir) {
             await page.reload({ waitUntil: 'networkidle', timeout: 60_000 });
           }
           if (process.env.PICTURE_VERSION === 'after') {
-            const lostAndFound = page.getByRole('radiogroup', { name: 'Watch for' }).getByRole('radio', { name: 'Lost and Found' });
+            const lostAndFound = page.getByRole('group', { name: 'Watch for' }).getByRole('switch', { name: 'Lost and Found', exact: true });
             await lostAndFound.waitFor({ state: 'attached', timeout: 20_000 });
             if (!(await lostAndFound.isChecked())) throw new Error('Lost and Found is not checked');
             const shown = pets === 'pet' ? page.getByText('3 photos', { exact: true }) : page.getByText('No pet saved', { exact: true });
@@ -1396,7 +1396,7 @@ async function checkModeLinks(browser, baseUrl, outDir) {
     { name: 'Motion and sound', path: '/monitor' },
     { name: 'Lost and Found', path: '/lost-found' },
     { name: 'People', path: '/security' },
-    { name: 'Animals', path: '/wildlife' },
+    { name: 'Animals', path: '/monitor', search: '?way=animals' },
   ];
   const problems = [];
   const bare = (href) => (href || '').replace(/\/$/, '');
@@ -1416,9 +1416,14 @@ async function checkModeLinks(browser, baseUrl, outDir) {
             continue;
           }
           await Promise.all([
-            page.waitForURL((url) => bare(url.pathname) === way.path, { timeout: 15_000 }),
+            page.waitForURL((url) => bare(url.pathname) === way.path && (!way.search || url.search === way.search), { timeout: 15_000 }),
             row.click(),
           ]);
+          if (way.search === '?way=animals') {
+            const animals = page.getByRole('switch', { name: 'Animals', exact: true });
+            await animals.waitFor();
+            if (!(await animals.isChecked())) throw new Error('Animals is off');
+          }
           await page.getByRole('heading', { level: 1, name: way.name, exact: true }).waitFor({ timeout: 20_000 });
           console.log(`checked the ${way.name} row at ${size.width} px: it opens ${new URL(page.url()).pathname}`);
         } catch (err) {
@@ -1494,10 +1499,11 @@ async function checkHomeUseSetup(browser, baseUrl) {
   // watching says what setup says and offers Open setup with the way named;
   // setup's two steps with the camera left off end on the dashboard, and its
   // Start watching opens that way's page. Lost and Found's setup shows A lost
-  // pet chosen with no press; wildlife's is answered A pet.
-  for (const [start, line, way, choose] of [
-    ['Set it up for a lost pet', 'Start watching uses Lost and Found. Add your pet’s photos first.', 'lost-found', null],
-    ['Set it up for wildlife', 'Start watching uses Animals.', 'wildlife', 'A pet'],
+  // pet chosen with no press; wildlife's is answered A pet. Animals runs on
+  // the watch, so its Start watching opens /monitor/?way=animals.
+  for (const [start, line, way, choose, opens] of [
+    ['Set it up for a lost pet', 'Start watching uses Lost and Found. Add your pet’s photos first.', 'lost-found', null, '/lost-found/'],
+    ['Set it up for wildlife', 'Start watching uses Animals.', 'wildlife', 'A pet', '/monitor/?way=animals'],
   ]) {
     const context = await cameraContext(browser, {
       viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, colorScheme: 'light',
@@ -1538,10 +1544,10 @@ async function checkHomeUseSetup(browser, baseUrl) {
       const said = page.locator('#dash-line');
       await said.filter({ hasText: line }).waitFor({ timeout: 10_000 });
       await Promise.all([
-        page.waitForURL((url) => url.pathname === `/${way}/`, { timeout: 20_000 }),
+        page.waitForURL((url) => url.pathname + url.search === opens, { timeout: 20_000 }),
         page.locator('.dash-key-place').getByRole('button', { name: 'Start watching', exact: true }).click({ timeout: 10_000 }),
       ]);
-      console.log(`checked home start: ${start} led to the dashboard ("${line}"), with no camera to Open setup, and from setup's end its Start watching to /${way}/`);
+      console.log(`checked home start: ${start} led to the dashboard ("${line}"), with no camera to Open setup, and from setup's end its Start watching to ${opens}`);
     } catch (err) {
       failures += 1;
       console.error(`failed home setup: ${err.message}`);

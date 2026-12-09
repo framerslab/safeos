@@ -872,21 +872,13 @@ describe('the public pages say what the software does', () => {
     expect(missing).toEqual([]);
   });
 
-  it('every paragraph that names the keys that start Animals and People names Download detection model', () => {
-    // Start Monitoring on Animals is disabled and Start watching on People refuses
-    // until the detection model is ready (wildlife/page.tsx, security/page.tsx),
-    // and a device that has not saved it shows Download detection model
-    // (ModelDownloadProgress.tsx). Each paragraph here sits on one line.
-    const naming = [app('src', 'app', 'help', 'page.tsx'), app('src', 'app', 'faq', 'questions.ts'), QUICKSTART];
-    const all = naming.flatMap((f) =>
-      fs.readFileSync(f, 'utf8').split('\n')
-        .map((line, i) => ({ where: `${rel(f)}:${i + 1}`, text: line.replace(/\*\*/g, '') })));
-    // People's key reads Start watching; the old ARM SYSTEM is named nowhere.
-    expect(all.filter(({ text }) => /ARM SYSTEM/.test(text)).map(({ where }) => where)).toEqual([]);
-    const lines = all.filter(({ text }) => /Start Monitoring on Animals/.test(text));
-    expect(lines.length).toBeGreaterThanOrEqual(naming.length);
-    const missing = lines.filter(({ text }) => !/Download detection model/.test(text)).map(({ where }) => where);
-    expect(missing).toEqual([]);
+  it('Help and the FAQ name the download and the watch that Animals opens', () => {
+    for (const f of [app('src', 'app', 'help', 'page.tsx'), app('src', 'app', 'faq', 'questions.ts')]) {
+      const words = fs.readFileSync(f, 'utf8');
+      expect(words).toContain('Animals opens the watch with Motion and sound off.');
+      expect(words).toContain('Download the model');
+      expect(words).not.toContain('Start Monitoring on Animals');
+    }
   });
 
   it('the README names the cloud models the server selects', () => {
@@ -1027,7 +1019,7 @@ describe('the public pages say what the software does', () => {
 describe('the pages that name kinds of animal say what the Animals page does', () => {
   // eslint-disable-next-line @typescript-eslint/no-var-requires
   const { COCO_ANIMAL_CLASSES } = require('@/lib/animal-kinds') as { COCO_ANIMAL_CLASSES: string[] };
-  const animalsPage = app('src', 'app', 'wildlife', 'page.tsx');
+  const animalsPage = component('monitor', 'AnimalWatch.tsx');
   const COUNT_WORDS = ['no', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten'];
 
   it('the home page\'s lead names three kinds and counts the rest from the detector\'s own list', () => {
@@ -1058,15 +1050,8 @@ describe('the pages that name kinds of animal say what the Animals page does', (
 
   it('"one entry a visit" and "sounds once a visit" are what the Animals page does', () => {
     const page = readable(animalsPage);
-    expect(page).toContain('sortIntoVisits(openVisits.current, alertableDetections)');
-    const start = page.indexOf('if (started.length === 0) return;');
-    expect(start).toBeGreaterThan(-1);
-    // Every alert comes after the line that stops a visit that goes on: the save, the voice, the
-    // tone, the notification and the flash.
-    const after = page.slice(start);
-    for (const alert of ['addDetections(kept)', 'tts.speak(', 'playForSeverity(', 'showBrowserNotification(', 'setIsFlashing(true)']) {
-      expect([alert, after.includes(alert), page.indexOf(alert) > start]).toEqual([alert, true, true]);
-    }
+    expect(page).toContain('sortIntoVisits(visits, result.animals)');
+    expect(page).toContain('if (started.length) alertForVisits(');
     // eslint-disable-next-line @typescript-eslint/no-var-requires
     const { VISIT_GAP_MS } = require('@/lib/animal-visits') as { VISIT_GAP_MS: number };
     // "within a minute", as the home page's card says.
@@ -1085,7 +1070,7 @@ describe('the pages that name kinds of animal say what the Animals page does', (
 
   it('the Animals page\'s switches name only the kinds the model knows, read from its own list', () => {
     const page = readable(animalsPage);
-    for (const size of ['large', 'medium', 'small']) expect(page).toContain(`kindsOfSize('${size}')`);
+    expect(page).toContain('COCO_ANIMAL_CLASSES.map');
     expect(findPhrases(UNBACKED_CLAIMS.filter(({ pattern }) => /raccoon/.test(pattern.source)), [animalsPage])).toEqual([]);
   });
 

@@ -6,7 +6,11 @@ import path from 'node:path';
 const modelDirectory = 'https://storage.googleapis.com/tfjs-models/savedmodel/ssdlite_mobilenet_v2/';
 const enlargedText = 'html { font-size: 200% !important; } * { line-height: 1.5 !important; letter-spacing: 0.12em !important; word-spacing: 0.16em !important; }';
 
-async function supplyModel(context, classes) {
+/**
+ * @param {import('playwright').BrowserContext} context
+ * @param {number[]} classes
+ */
+export async function supplyModel(context, classes) {
   const scores = classes.flatMap((id) => Array.from({ length: 90 }, (_, i) => i + 1 === id ? 0.82 : 0));
   const boxes = classes.flatMap((_, i) => [0.2, 0.15 + i * 0.45, 0.8, 0.35 + i * 0.45]);
   const weights = [
@@ -45,10 +49,13 @@ function standInCamera(way) {
       customMessages: [],
     } } }));
   } else {
+    // The watch's Animals check alerts only for the kinds chosen to sound;
+    // the zebra is chosen, so its visit hands the browser a notification.
+    // The base build's Wildlife page reads no such list and notifies anyway.
     localStorage.setItem('safeos-animal-alerts', JSON.stringify({ version: 0, state: { settings: {
       alertMode: 'silent', flashScreen: false, browserNotifications: true, confidenceThreshold: 0.5,
       largeAnimalAlertEnabled: true, cautionAlertEnabled: true, motionThreshold: 0.01,
-      captureFrames: false, maxStoredFrames: 100,
+      captureFrames: false, maxStoredFrames: 100, soundingKinds: ['zebra'],
     } } }));
   }
   Object.defineProperty(navigator.mediaDevices, 'getUserMedia', { value: async () => {
@@ -191,7 +198,7 @@ export async function captureWatchPages(browser, baseUrl, outDir, routes, openCo
       // People's start key read ARM SYSTEM before it read Start watching; the base build of a
       // pull request made before the change shows the old words, so the capture reads either.
       ['/security/', 'people', [1, 1], /^(ARM SYSTEM|Start watching)$/, [390, 1280, 1440]],
-      ['/wildlife/', 'wildlife', [24], 'Start Monitoring', [1280]],
+      ['/wildlife/', 'wildlife', [24], /^Start (Monitoring|watching)$/, [390, 1280]],
     ]) {
       for (const width of widths) {
         await capture(route, look, width, async (context, page, address) => {
@@ -199,6 +206,7 @@ export async function captureWatchPages(browser, baseUrl, outDir, routes, openCo
           await context.addInitScript(standInCamera, route.split('/')[1]);
           await page.goto(address);
           await page.getByRole('button', typeof start === 'string' ? { name: start, exact: true } : { name: start }).first().click({ timeout: 30_000 });
+          const unified = name === 'wildlife' && (await page.locator('main.watch-grid').count()) > 0;
           const notice = await page.waitForFunction(() => window.watchNotice, null, { timeout: 20_000 });
           const suffix = `${width}-${look}.png`;
           const sighting = name === 'people'
@@ -219,7 +227,10 @@ export async function captureWatchPages(browser, baseUrl, outDir, routes, openCo
               throw new Error(`the words of the People alert stand at ${ratios.map((ratio) => ratio.toFixed(2)).join(' and ')}:1 in the ${look} look`);
             }
           }
-          if (name === 'wildlife') {
+          if (unified) {
+            await page.getByRole('article', { name: /^Zebra,/ }).waitFor();
+            await page.screenshot({ path: path.join(outDir, `watch-animals-visit-${suffix}`), fullPage: true });
+          } else if (name === 'wildlife') {
             // The sightings kept until Clear All, with their heading.
             await page.getByRole('button', { name: 'Clear All', exact: true }).locator('xpath=..')
               .screenshot({ path: path.join(outDir, `wildlife-kept-${suffix}`) });
@@ -289,6 +300,10 @@ export async function captureWatchPages(browser, baseUrl, outDir, routes, openCo
         await document.fonts.ready;
         window.dispatchEvent(new Event('resize'));
       });
+      if (route === '/wildlife/' && await page.locator('main.watch-grid').count()) {
+        await page.locator('.watch-bar').screenshot({ path: path.join(outDir, 'wildlife-keys-320-light.png') });
+        return;
+      }
       const row = page.locator(selector);
       if (after) await row.getByRole('button', { name: 'Scroll right', exact: true }).waitFor({ timeout: 5_000 });
       await row.screenshot({ path: path.join(outDir, `${name}-320-light.png`) });

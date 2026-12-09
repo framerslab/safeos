@@ -6,13 +6,16 @@ import { useOnboardingStore } from '@/stores/onboarding-store';
 import { MODEL_CACHE, MODEL_URL } from './detection-model-facts';
 
 export type DetectionModelStatus = 'idle' | 'loading' | 'ready' | 'error';
-const initialState = { status: 'idle' as DetectionModelStatus, error: null as string | null, saved: true };
+const initialState = { status: 'idle' as DetectionModelStatus, error: null as string | null, saved: true, downloadedBytes: 0 };
 let state = initialState;
 let model: ObjectDetection | null = null;
 let loading: Promise<ObjectDetection> | null = null;
 let agreed = false;
 // Set when the browser refuses to store a model response during this load.
 let storageRefused = false;
+let downloadedBytes = 0;
+// Counts the loads begun, so a shard of an earlier load reports no progress.
+let loadAttempt = 0;
 const MODEL_ROUTE = 'safeos-model://coco-ssd-v1';
 export { MODEL_CACHE };
 let routerRegistered = false;
@@ -20,7 +23,7 @@ export const CONSENT_KEY = 'safeos-detection-model-consent';
 const listeners = new Set<() => void>();
 
 function update(status: DetectionModelStatus, error: string | null = null) {
-  state = { status, error, saved: !storageRefused };
+  state = { status, error, saved: !storageRefused, downloadedBytes };
   listeners.forEach(listener => listener());
 }
 
@@ -41,6 +44,7 @@ function refuseStorage(error: unknown) {
 // says the model is not saved instead of reporting a failed download.
 const cachedModelFetch: typeof fetch = async (input, init) => {
   const url = typeof input === 'string' ? input : input instanceof URL ? input.href : input.url;
+  const attempt = loadAttempt;
   let cache: Cache | null = null;
   try {
     if (typeof caches === 'undefined') throw new Error('Cache Storage is unavailable.');
@@ -53,6 +57,12 @@ const cachedModelFetch: typeof fetch = async (input, init) => {
   }
   const response = await fetch(input, init);
   if (!response.ok) throw new Error(`Model download returned HTTP ${response.status}.`);
+  // TensorFlow fetches the shards in parallel: one that arrives after a sibling
+  // failed leaves the error (and its retry) in place.
+  if (attempt === loadAttempt && state.status === 'loading') {
+    downloadedBytes += Number(response.headers?.get('content-length')) || 0;
+    update('loading');
+  }
   if (cache) {
     try { await cache.put(url, response.clone()); } catch (error) { refuseStorage(error); }
   }
@@ -78,6 +88,8 @@ export function loadDetectionModel(): Promise<ObjectDetection> {
   if (model) return Promise.resolve(model);
   if (loading) return loading;
   storageRefused = false;
+  downloadedBytes = 0;
+  loadAttempt += 1;
   update('loading');
   loading = (async () => {
     try {
@@ -115,22 +127,22 @@ export function useDetectionModelStatus() {
   return useSyncExternalStore(subscribe, () => state, () => initialState);
 }
 
-export function useDetectionModel() {
+export function useDetectionModel({ enabled = true, requiresSetup = true } = {}) {
   const snapshot = useSyncExternalStore(subscribe, () => state, () => initialState);
   const setupComplete = useOnboardingStore(s => s.isComplete);
 
   useEffect(() => {
-    if (!setupComplete) return;
+    if (!enabled || (requiresSetup && !setupComplete)) return;
     try { agreed = agreed || localStorage.getItem(CONSENT_KEY) === '1'; } catch { /* Session agreement still works. */ }
     if (agreed) void loadDetectionModel().catch(() => {});
-  }, [setupComplete]);
+  }, [enabled, requiresSetup, setupComplete]);
 
   const download = useCallback(() => {
-    if (!setupComplete) return;
+    if (!enabled || (requiresSetup && !setupComplete)) return;
     agreed = true;
     try { localStorage.setItem(CONSENT_KEY, '1'); } catch { /* Ask again next session if storage is unavailable. */ }
     void loadDetectionModel().catch(() => {});
-  }, [setupComplete]);
+  }, [enabled, requiresSetup, setupComplete]);
 
   return { ...snapshot, setupComplete, download };
 }

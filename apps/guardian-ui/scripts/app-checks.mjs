@@ -746,7 +746,6 @@ export async function checkApp(browser, baseUrl, outDir) {
   }
 
   for (const [route, selector] of [
-    ['/wildlife/', '.way-head__keys'],
     ['/dashboard/', 'nav.phone-bar'],
     ['/404.html', 'main .key-row'],
   ]) {
@@ -1273,7 +1272,7 @@ export async function checkApp(browser, baseUrl, outDir) {
   };
   // 1024 px is the narrowest width where a way's name and its keys share a row.
   for (const width of [...ROW_WIDTHS, 1024]) {
-    for (const route of ['/lost-found/', '/security/', '/wildlife/']) {
+    for (const route of ['/lost-found/', '/security/']) {
       await open({ name: 'a way page, its width', width, look: 'dark' }, async (page, context, check) => {
         await visit(page, route);
         const sideways = await sidewaysScroll(page);
@@ -1285,7 +1284,6 @@ export async function checkApp(browser, baseUrl, outDir) {
         if (!row) throw new Error(`${route} has no row of keys`);
         check(row.offLine.length === 0, `on ${route} the keys ${row.offLine.join(', ')} leave the row's line`);
         check(row.scrolls, `on ${route} the keys' row does not scroll inside itself`);
-        if (route === '/wildlife/' && width === 320) check(row.past > 1, 'the keys fit at 320 px, so their scroll goes unread');
         if (row.past > 1) {
           check(row.marked && row.mask !== 'none', `on ${route} the keys run ${row.past} px past their row with no faded edge`);
           await pressRowArrows(page, '.way-head__keys', check);
@@ -1308,12 +1306,11 @@ export async function checkApp(browser, baseUrl, outDir) {
   // every phone and tablet width in both looks, and the page never scrolls
   // sideways. At 200 per cent text the row keeps its one line and scrolls
   // inside itself with its arrow keys.
-  // Each Watch for option is 48 px tall with its words on one line from
-  // 390 px up; only larger text breaks them.
+  // Each watch switch is at least 56 px tall, and the name fits on one line from 390 px.
   const optionsRead = (page) => page.evaluate(async () => {
     await document.fonts.ready;
-    return [...document.querySelectorAll('.watch-for__option')].map((option) => {
-      const words = option.querySelector('span');
+    return [...document.querySelectorAll('.watch-for__check-row > .watch-switch')].map((option) => {
+      const words = option.querySelector('.watch-switch__name');
       return {
         name: words?.textContent.trim() ?? '',
         height: option.getBoundingClientRect().height,
@@ -1347,10 +1344,10 @@ export async function checkApp(browser, baseUrl, outDir) {
         check(sideways === 0, `at ${width} px /monitor/ scrolls ${sideways} px sideways: ${await pushesPast(page)}`);
         if (width >= 390) {
           const options = await optionsRead(page);
-          check(options.length === 2, `at ${width} px Watch for shows ${options.length} options, not 2`);
+          check(options.length === 3, `at ${width} px Watch for shows ${options.length} options, not 3`);
           for (const option of options) {
             check(option.oneLine, `at ${width} px the option ${option.name} breaks its words onto two lines`);
-            check(option.height <= 48.5, `at ${width} px the option ${option.name} is ${option.height.toFixed(1)} px tall, over 48`);
+            check(option.height >= 55.5, `at ${width} px the option ${option.name} is ${option.height.toFixed(1)} px tall, under 56`);
           }
         }
       });
@@ -1379,7 +1376,7 @@ export async function checkApp(browser, baseUrl, outDir) {
   // These walks are about what the opened part covers, so the key that opens
   // it is pressed wherever the page has put it.
   for (const width of [390, 1280]) {
-    for (const route of ['/security/', '/wildlife/']) {
+    for (const route of ['/security/']) {
       await open({ name: 'a way page, its Settings panel', width, look: 'dark' }, async (page, context, check) => {
         await visit(page, route);
         await page.getByRole('button', { name: 'Settings', exact: true }).dispatchEvent('click');
@@ -1414,17 +1411,13 @@ export async function checkApp(browser, baseUrl, outDir) {
 
   for (const width of [390, 1280]) {
     for (const look of LOOKS) {
-      await open({ name: 'Wildlife movement help', width, look }, async (page, context, check) => {
+      await open({ name: 'Animals opens from the old address', width, look }, async (page, context, check) => {
         await visit(page, '/wildlife/');
-        await page.getByRole('button', { name: 'Settings', exact: true }).click();
-        const slider = page.getByRole('slider', { name: 'Movement to start the check' });
-        const descriptionId = await slider.getAttribute('aria-describedby');
-        const help = page.locator(`#${descriptionId}`);
-        await help.waitFor();
-        const [text] = await help.evaluate(measureText);
-        if (!text) throw new Error('the slider has no visible help text');
-        check(text.size >= 15, `the help text is ${text.size} px, under 15`);
-        check(text.contrast >= 7, `the help text has contrast ${text.contrast.toFixed(2)}:1, under 7:1`);
+        await page.waitForURL(/\/monitor\/\?way=animals/);
+        const animals = page.getByRole('switch', { name: 'Animals', exact: true });
+        const motion = page.getByRole('switch', { name: 'Motion and sound', exact: true });
+        check(await animals.getAttribute('aria-checked') === 'true', 'Animals is off after forwarding');
+        check(await motion.getAttribute('aria-checked') === 'false', 'Motion and sound is on after forwarding');
       });
     }
   }
@@ -1705,6 +1698,7 @@ export async function checkApp(browser, baseUrl, outDir) {
     });
     for (const [route, title] of titles) {
       await visit(page, route);
+      if (route === '/wildlife/') await page.waitForURL('**/monitor/?way=animals');
       const seen = await page.evaluate(head);
       check(seen.title === title, `${route} is titled "${seen.title}", not "${title}"`);
       check(/\bnoindex\b/.test(seen.robots), `${route} carries ${seen.robots ? `the robots tag "${seen.robots}"` : 'no robots tag'}, not one that holds noindex`);
@@ -2319,6 +2313,7 @@ export async function checkApp(browser, baseUrl, outDir) {
       await open({ name: 'way pages, their names', width, look }, async (page, context, check) => {
         for (const [route, name] of WAY_NAMES) {
           await visit(page, route);
+          if (name === 'Animals') await page.waitForURL('**/monitor/?way=animals');
           const heading = await firstHeading(page);
           check(heading === name, `${route} is headed "${heading}", not "${name}"`);
           const title = await page.title();
@@ -3116,7 +3111,7 @@ export async function checkApp(browser, baseUrl, outDir) {
     failed: 'The camera did not start. Press Start watching to try again.',
   };
   const WAY_ROWS = ['Motion and sound', 'Lost and Found', 'People', 'Animals'];
-  const WAY_PATHS = ['/monitor', '/lost-found', '/security', '/wildlife'];
+  const WAY_PATHS = ['/monitor', '/lost-found', '/security', '/monitor'];
   const WAY_IDS = ['monitor', 'lost-found', 'security', 'wildlife'];
   const isGrotesk = (family) => /Space_Grotesk|Space Grotesk/i.test(face(family));
 
@@ -3455,9 +3450,8 @@ export async function checkApp(browser, baseUrl, outDir) {
     }
   }
 
-  // While watching on a phone the picture, the meters and Stop watching come
-  // first, then the alert list: its heading and the newest entry's first line
-  // stand in a 390 by 844 px screen, above the phone bar.
+  // The watch and its alerts share one phone scroller. Scroll to the list
+  // and verify the heading and the first entry clear the phone navigation.
   const newestReading = (page) => page.evaluate(() => {
     const bar = document.querySelector('nav.phone-bar');
     const foot = bar ? bar.getBoundingClientRect().top : window.innerHeight;
@@ -3497,7 +3491,10 @@ export async function checkApp(browser, baseUrl, outDir) {
       const came = await page.locator('.watch-list__new').first().waitFor({ timeout: 20_000 }).then(() => true, () => false);
       check(came, 'no alert came while watching the changing picture');
       if (!came) return;
-      await page.evaluate(async () => { await document.fonts.ready; window.scrollTo(0, 0); });
+      await page.getByRole('heading', { name: 'Alerts', exact: true }).evaluate(async (heading) => {
+        await document.fonts.ready;
+        heading.scrollIntoView({ block: 'center', behavior: 'instant' });
+      });
       await page.waitForTimeout(300);
       const read = await newestReading(page);
       check(read, '/monitor/ has no Stop watching, no heading "Alerts" or no list while watching');
@@ -3567,10 +3564,11 @@ export async function checkApp(browser, baseUrl, outDir) {
       await watchRead(page);
       const counted = await firstScreen(page);
       // The frame's four corner ticks are its drawing, as the dashboard's drawn
-      // frame is; a fully clear colour paints nothing.
-      counted.boxes = counted.boxes.filter((box) => box !== 'i.');
+      // frame is; a fully clear colour paints nothing. A switch's knob is the
+      // switch's own state, counted with its control, not a box of its own.
+      counted.boxes = counted.boxes.filter((box) => box !== 'i.' && box !== 'span.watch-switch__track::before');
       counted.colours = counted.colours.filter((colour) => !/^rgba\(.*,\s*0\)$/.test(colour));
-      check(counted.controls.length <= 8, `the first screen holds ${counted.controls.length} controls, over 8: ${counted.controls.map((name) => `"${name}"`).join(', ')}`);
+      check(counted.controls.length <= 12, `the first screen holds ${counted.controls.length} controls, over 12: ${counted.controls.map((name) => `"${name}"`).join(', ')}`);
       check(counted.styles.length <= 8, `the first screen sets its words in ${counted.styles.length} styles, over 8: ${counted.styles.join('; ')}`);
       check(counted.boxes.length <= 8, `the first screen draws ${counted.boxes.length} rules and boxes, over 8: ${counted.boxes.join(', ')}`);
       const most = look === 'dark' ? 7 : 8;
@@ -3678,7 +3676,7 @@ export async function checkApp(browser, baseUrl, outDir) {
         if (seen.name === 'Show settings') break;
       }
       const at = (name) => order.findIndex((seen) => seen === name || seen.startsWith(name));
-      const wanted = ['Mute alerts', 'Motion and sound', 'Stop watching', 'Camera', 'Show settings'];
+      const wanted = ['Mute alerts', 'Motion and sound', 'Animals', 'Lost and Found', 'What it cannot do', 'Stop watching', 'Camera', 'Show settings'];
       const places = wanted.map(at);
       check(places.every((place) => place >= 0), `Tab does not reach ${wanted.filter((_, i) => places[i] < 0).join(', ')} (reached ${order.join(' > ')})`);
       check(places.every((place, i) => i === 0 || place > places[i - 1]), `Tab reaches them out of order: ${order.join(' > ')}`);
@@ -3736,9 +3734,9 @@ export async function checkApp(browser, baseUrl, outDir) {
           const stop = [...document.querySelectorAll('button')].find((b) => b.textContent.trim() === 'Stop watching')?.getBoundingClientRect() ?? null;
           return {
             heading,
-            options: box('[role="radiogroup"]'),
+            options: box('.watch-for__checks'),
             stop,
-            camera: box('.watch-camera'),
+            camera: box('.watch-camera select'),
             frame: box('.watch-grid__frame'),
             side: box('.watch-grid__side'),
             grid: box('.watch-grid'),
@@ -3752,7 +3750,7 @@ export async function checkApp(browser, baseUrl, outDir) {
             check(read.stop.right <= read.camera.left + 0.5 && sameRow, `at 768 px Stop watching does not stand beside the camera menu (Stop ${Math.round(read.stop.top)} to ${Math.round(read.stop.bottom)} px, the menu ${Math.round(read.camera.top)} to ${Math.round(read.camera.bottom)} px)`);
           } else check(false, 'at 768 px Stop watching or the camera menu is missing');
         } else {
-          check(read.options.top < read.heading.bottom, `at ${width} px the options are not in the bar's row`);
+          check(read.options.left >= read.frame.right - 0.5, `at ${width} px the checks do not stand beside the picture`);
           check(read.side && read.side.left >= read.frame.right - 0.5, `at ${width} px the alert list does not stand beside the picture`);
           const share = read.frame.width / read.grid.width;
           const want = width >= 1440 ? 7 / 12 : 8 / 12;
@@ -4435,7 +4433,7 @@ export async function checkApp(browser, baseUrl, outDir) {
       check(!!early.place && early.place.height >= 52 && early.place.empty, `${said}at once the key's place is ${early.place ? `${early.place.height} px tall and ${early.place.empty ? 'empty' : 'not empty'}` : 'not there'}`);
       const hrefs = early.rows.map((row) => row.href).join(', ');
       check(early.rows.length === 4 && early.rows.every((row) => row.shown), `${said}at once ${early.rows.filter((row) => row.shown).length} of 4 rows are shown`);
-      check(hrefs === '/monitor/, /lost-found/, /security/, /wildlife/', `${said}at once the rows lead to ${hrefs}`);
+      check(hrefs === '/monitor/, /lost-found/, /security/, /monitor/?way=animals', `${said}at once the rows lead to ${hrefs}`);
       await page.waitForTimeout(3_500);
       await page.locator('.dash-key-place .dash-key').waitFor({ timeout: 5_000 }).catch(() => {});
       const late = await read();
@@ -4682,7 +4680,7 @@ export async function checkApp(browser, baseUrl, outDir) {
     check(pathOf(page) === '/monitor', `the press opened ${pathOf(page)}, not /monitor`);
     check(await watchRuns(page), '/monitor/ does not show Stop watching');
     // Watch for names the way the watch runs with.
-    const lostAndFound = page.getByRole('radiogroup', { name: 'Watch for' }).getByRole('radio', { name: 'Lost and Found', exact: true });
+    const lostAndFound = page.getByRole('group', { name: 'Watch for' }).getByRole('switch', { name: 'Lost and Found', exact: true });
     const chosen = (await lostAndFound.count()) === 1 && (await lostAndFound.isChecked());
     check(chosen, 'on /monitor/ Watch for does not show Lost and Found checked');
     const kept = await page.waitForFunction(() => localStorage.getItem('safeos-last-way') === '{"way":"lost-found","pet":"pet-mittens"}', null, { timeout: 10_000 }).then(() => true, () => false);
@@ -4882,6 +4880,12 @@ export async function checkApp(browser, baseUrl, outDir) {
       await openDash(page);
       await pressTo(page, page.locator('section.ways a.way__link').nth(index), WAY_PATHS[index]);
       check(pathOf(page) === WAY_PATHS[index], `the ${name} row opened ${pathOf(page)}, not ${WAY_PATHS[index]}`);
+      if (name === 'Animals') {
+        await page.waitForURL('**/monitor/?way=animals');
+        const animals = page.getByRole('switch', { name: 'Animals', exact: true });
+        await animals.waitFor();
+        check(await animals.isChecked(), 'the Animals row opens the watch with Animals off');
+      }
       const heading = await firstHeading(page).catch(() => 'no heading');
       check(heading === name, `the ${name} row opened a page headed "${heading}"`);
     }
@@ -5070,9 +5074,9 @@ export async function checkApp(browser, baseUrl, outDir) {
       const removed = await page.evaluate(async () => {
         const name = (await caches.keys()).find((key) => key.startsWith('safeos-shell-'));
         const cache = await caches.open(name);
-        return [await cache.delete('/wildlife/'), await cache.delete('/wildlife/index.txt')];
+        return [await cache.delete('/monitor/'), await cache.delete('/monitor/index.txt')];
       });
-      check(removed[0] && removed[1], `the installed copy ${removed[0] ? 'held' : 'did not hold'} /wildlife/ and ${removed[1] ? 'held' : 'did not hold'} /wildlife/index.txt`);
+      check(removed[0] && removed[1], `the installed copy ${removed[0] ? 'held' : 'did not hold'} /monitor/ and ${removed[1] ? 'held' : 'did not hold'} /monitor/index.txt`);
       // The worker asks the network for a file its copy does not hold. With
       // the window offline that request was still answered here, so the
       // worker's own requests are made to fail too, as they do on a device
@@ -5082,7 +5086,7 @@ export async function checkApp(browser, baseUrl, outDir) {
       await worker.evaluate(() => { self.fetch = () => Promise.reject(new TypeError('Failed to fetch')); });
       const answers = [];
       page.on('response', (response) => {
-        if (new URL(response.url()).pathname === '/wildlife/index.txt') answers.push(`${response.status()}${response.fromServiceWorker() ? ' from the worker' : ''}`);
+        if (new URL(response.url()).pathname === '/monitor/index.txt') answers.push(`${response.status()}${response.fromServiceWorker() ? ' from the worker' : ''}`);
       });
       await context.setOffline(true);
       await page.reload({ waitUntil: 'load', timeout: 60_000 });
@@ -5090,8 +5094,8 @@ export async function checkApp(browser, baseUrl, outDir) {
       await page.locator('section.ways a.way__link').nth(3).click();
       await page.waitForFunction((h1) => (document.querySelector('h1')?.textContent || '').replace(/\s+/g, ' ').trim() === h1, OFFLINE_H1, { timeout: 20_000 }).catch(() => {});
       const heading = await page.evaluate(() => (document.querySelector('h1')?.textContent || '').replace(/\s+/g, ' ').trim());
-      check(heading === OFFLINE_H1, `offline, Wildlife with its files gone shows "${heading}", not "${OFFLINE_H1}"`);
-      check(answers.some((answer) => answer.startsWith('503')), `Wildlife's route data answered ${answers.join(', ') || 'nothing'}, not 503`);
+      check(heading === OFFLINE_H1, `offline, the camera watch with its files gone shows "${heading}", not "${OFFLINE_H1}"`);
+      check(answers.some((answer) => answer.startsWith('503')), `the camera watch's route data answered ${answers.join(', ') || 'nothing'}, not 503`);
       await pressTo(page, page.getByRole('link', { name: 'Open dashboard', exact: true }), '/dashboard');
       check(pathOf(page) === '/dashboard', `"Open dashboard" opened ${pathOf(page)}, not /dashboard`);
     });
@@ -6860,7 +6864,7 @@ export async function checkApp(browser, baseUrl, outDir) {
       check(pathOf(page) === '/monitor', `with Mittens saved the key opened ${pathOf(page)}`);
       await noticeStart(page).click({ timeout: 20_000 }).catch(() => check(false, 'the notice before the first watch does not show'));
       check(await watchRuns(page), 'the watch for Mittens does not run');
-      check(await page.getByRole('radio', { name: 'Lost and Found', exact: true }).isChecked().catch(() => false), 'Watch for does not show Lost and Found chosen');
+      check(await page.getByRole('switch', { name: 'Lost and Found', exact: true }).isChecked().catch(() => false), 'Watch for does not show Lost and Found chosen');
       const watched = await page.waitForFunction(() => localStorage.getItem('safeos-last-way') === '{"way":"lost-found","pet":"pet-mittens"}', null, { timeout: 10_000 }).then(() => true, () => false);
       check(watched, `the watch wrote the way ${await page.evaluate(() => localStorage.getItem('safeos-last-way'))}`);
       await page.getByRole('button', { name: 'Stop watching', exact: true }).click();

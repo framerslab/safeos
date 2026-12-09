@@ -148,8 +148,10 @@ export async function checkHeaders(browser, baseUrl) {
         check(rows.every((row) => row.height >= 47.5), `Menu on /guides/, ${look}: a row is under 48 px tall`);
       });
 
+      // /wildlife/ forwards to the watch with Animals on; People keeps the
+      // way head's row of keys.
       for (const [route, selector] of [
-        ['/wildlife/', '.way-head__keys'],
+        ['/security/', '.way-head__keys'],
         ['/dashboard/', '.phone-bar'],
         ['/404.html', 'main .key-row'],
       ]) {
@@ -197,8 +199,12 @@ export async function checkHeaders(browser, baseUrl) {
         check(count === 1, `390 px, ${look}: the page shows ${count} navigations named "App"`);
       });
 
+      // A saved Animals visit is kept in History: the watch lists only the
+      // visits of the watch running now. The row names the kind and how long
+      // it stayed, no word of it is broken over two lines, and it rates no
+      // animal's danger.
       for (const width of [320, 1024, 1280]) {
-        await walk('/wildlife/', width, 'Animals visit', async () => {
+        await walk('/history/', width, 'Animals visit', async () => {
           await page.evaluate(() => localStorage.setItem('safeos-animal-alerts', JSON.stringify({ version: 0, state: {
             detectionHistory: [{
               id: 'bear-1', type: 'bear', displayName: 'Bear', confidence: 0.82, sizeCategory: 'large', dangerLevel: 'extreme',
@@ -206,20 +212,24 @@ export async function checkHeaders(browser, baseUrl) {
             }],
           } })));
           await page.reload({ waitUntil: 'domcontentloaded' });
-          await page.getByText('About 5 minutes', { exact: true }).waitFor();
-          const lines = await page.evaluate(() => {
-            const read = (words) => {
-              const node = [...document.querySelectorAll('main div')].find((one) => one.childElementCount === 0 && one.textContent.trim() === words);
-              if (!node) return null;
+          const row = page.locator('[data-history-row]').filter({ hasText: 'Looks like a bear' });
+          await row.waitFor({ timeout: 10_000 });
+          const read = await row.evaluate((one) => {
+            const description = one.querySelector('.history-row__description');
+            const text = description?.firstChild;
+            const words = text?.textContent ?? '';
+            const broken = [];
+            for (const found of words.matchAll(/\S+/g)) {
               const range = document.createRange();
-              range.selectNodeContents(node);
-              return new Set([...range.getClientRects()].map((box) => Math.round(box.top))).size;
-            };
-            return { name: read('Bear'), length: read('About 5 minutes'), danger: /danger|high risk|caution/i.test(document.querySelector('main')?.textContent ?? '') };
+              range.setStart(text, found.index);
+              range.setEnd(text, found.index + found[0].length);
+              if (new Set([...range.getClientRects()].map((box) => Math.round(box.top))).size > 1) broken.push(found[0]);
+            }
+            return { words, broken, danger: /danger|high risk|caution|extreme/i.test(one.textContent ?? '') };
           });
-          check(lines.name === 1, `Animals, ${width} px, ${look}: "Bear" is broken over ${lines.name} lines`);
-          check(lines.length === 1, `Animals, ${width} px, ${look}: "About 5 minutes" is broken over ${lines.length} lines`);
-          check(!lines.danger, `Animals, ${width} px, ${look}: the page rates the bear's danger`);
+          check(/a bear\. In view about 5 minutes/.test(read.words), `Animals in History, ${width} px, ${look}: the row reads "${read.words}"`);
+          check(read.broken.length === 0, `Animals in History, ${width} px, ${look}: ${read.broken.map((word) => `"${word}"`).join(', ')} broken over two lines`);
+          check(!read.danger, `Animals in History, ${width} px, ${look}: the row rates the bear's danger`);
           await page.evaluate(() => localStorage.removeItem('safeos-animal-alerts'));
         });
       }

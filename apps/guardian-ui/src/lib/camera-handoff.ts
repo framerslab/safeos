@@ -28,7 +28,7 @@ let timer: ReturnType<typeof setTimeout> | null = null;
 
 /** The page where a way's watch runs. Lost and Found's check runs on Motion and sound's page. */
 export function pageOfStart(way: WayId): StartPage {
-  return way === 'security' ? 'security' : way === 'wildlife' ? 'wildlife' : 'monitor';
+  return way === 'security' ? 'security' : 'monitor';
 }
 
 export function closeCamera(camera: MediaStream | null | undefined): void {

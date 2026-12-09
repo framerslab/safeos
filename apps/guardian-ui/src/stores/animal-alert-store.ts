@@ -10,8 +10,8 @@
 import { create } from 'zustand';
 import { createJSONStorage, persist } from 'zustand/middleware';
 import { mergeFrameSettings } from './merge-frame-settings';
-import type { AnimalDetection, SizeCategory, DangerLevel } from '../lib/animal-detection';
-import { guardedStorage, lastWriteRefused } from '../lib/storage-full';
+import type { AnimalDetection, AnimalType, SizeCategory, DangerLevel } from '../lib/animal-detection';
+import { guardedStorage, lastReadRefused, lastWriteRefused } from '../lib/storage-full';
 import { alertsChanged } from '../lib/tab-channel';
 import { MAX_WILDLIFE_SIGHTINGS } from '../lib/storage-limits';
 import { VISIT_SAVE_STEP_MS } from '../lib/animal-visits';
@@ -27,6 +27,8 @@ export interface AnimalAlertSettings {
   largeAnimalAlertEnabled: boolean;
   smallAnimalAlertEnabled: boolean;
   mediumAnimalAlertEnabled: boolean;
+  /** When absent, use the saved choices by size. */
+  soundingKinds?: AnimalType[];
   
   // Enable/disable by danger level
   dangerAlertEnabled: boolean;
@@ -55,7 +57,7 @@ export const DEFAULT_ANIMAL_SETTINGS: AnimalAlertSettings = {
   mediumAnimalAlertEnabled: true,
   dangerAlertEnabled: true,
   cautionAlertEnabled: true,
-  alertMode: 'voice',
+  alertMode: 'sound',
   alertVolume: 80,
   voiceRate: 1.0,
   confidenceThreshold: 0.5,
@@ -590,3 +592,5 @@ export function sortByPriority(detections: AnimalDetection[]): AnimalDetection[]
 
 export default useAnimalAlertStore;
 
+
+export const animalVisitsReadFailed = () => lastReadRefused(STORE_NAME);

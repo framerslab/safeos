@@ -25,10 +25,10 @@ import {
 import { useMonitoringStore } from '@/stores/monitoring-store';
 import { useLostFoundStore, type SubjectProfile } from '@/stores/lost-found-store';
 import { DEFAULT_SECURITY_SETTINGS, useSecurityStore } from '@/stores/security-store';
-import { DEFAULT_ANIMAL_SETTINGS, shouldAlert, useAnimalAlertStore } from '@/stores/animal-alert-store';
+import { DEFAULT_ANIMAL_SETTINGS, useAnimalAlertStore } from '@/stores/animal-alert-store';
 import { useSettingsStore } from '@/stores/settings-store';
 import { useOnboardingStore } from '@/stores/onboarding-store';
-import { installCameraBrowser } from './helpers/camera-browser';
+import { installCameraBrowser, startMonitoring } from './helpers/camera-browser';
 
 jest.mock('next/navigation', () => ({
   useSearchParams: () => new URLSearchParams(),
@@ -57,7 +57,9 @@ jest.mock('@/components/CameraFeed', () => {
       const { enabled, onVideoReady } = props;
       useEffect(() => {
         if (!enabled) return;
-        onVideoReady?.(document.createElement('video'));
+        const video = document.createElement('video');
+        video.srcObject = {} as MediaStream;
+        onVideoReady?.(video);
         return () => onVideoReady?.(null);
       }, [enabled]);
       return null;
@@ -186,6 +188,7 @@ beforeEach(() => {
 
 afterEach(() => {
   cleanup();
+  window.history.replaceState(null, '', '/');
   jest.useRealTimers();
   jest.restoreAllMocks();
 });
@@ -218,14 +221,15 @@ it("opening People's page after it was left starts no watch, only its live pictu
   expect(saveIntrusionFrame).not.toHaveBeenCalled();
 });
 
-it("leaving Wildlife's page stops its watch and its voice", async () => {
-  useAnimalAlertStore.setState({ isMonitoring: true, currentDetections: [sighting()] });
-  const view = render(<WildlifePage />);
+it('leaving the Animals watch ends its visits and spoken alert', async () => {
+  window.history.replaceState(null, '', '/monitor/?way=animals');
+  const view = render(<MonitorPage />);
   await act(async () => {});
+  await startMonitoring();
+  expect(useAnimalAlertStore.getState().isMonitoring).toBe(true);
   view.unmount();
-  const store = useAnimalAlertStore.getState();
-  expect(store.isMonitoring).toBe(false);
-  expect(store.currentDetections).toEqual([]);
+  expect(useAnimalAlertStore.getState().isMonitoring).toBe(false);
+  expect(useAnimalAlertStore.getState().currentDetections).toEqual([]);
   expect(speech().stop).toHaveBeenCalled();
 });
 
@@ -272,7 +276,7 @@ it('names each page as the dashboard names its way', async () => {
     [MonitorPage, 'Motion and sound'],
     [LostFoundPage, 'Lost and Found'],
     [SecurityPage, 'People'],
-    [WildlifePage, 'Animals'],
+    [WildlifePage, 'Opening the watch with Animals on'],
   ];
   for (const [Page, name] of pages) {
     render(<Page />);
@@ -353,14 +357,15 @@ it('a frame whose save lands after People is disarmed is taken back', async () =
 it('a sighting that lands after Wildlife stops counts for nothing', async () => {
   useAnimalAlertStore.setState({ isMonitoring: true, settings: { ...DEFAULT_ANIMAL_SETTINGS, alertMode: 'both' } });
   const deer = sighting();
-  expect(shouldAlert(deer, useAnimalAlertStore.getState().settings)).toBe(true);
-  render(<WildlifePage />);
+  window.history.replaceState(null, '', '/monitor/?way=animals');
+  render(<MonitorPage />);
   await act(async () => {});
+  await startMonitoring();
   const check = held<AnimalDetectionResult | null>();
   animalDetector().processFrame.mockReturnValueOnce(check.promise);
   act(() => { jest.advanceTimersByTime(1000); });
   expect(animalDetector().processFrame).toHaveBeenCalledTimes(1);
-  act(() => useAnimalAlertStore.getState().setMonitoring(false));
+  fireEvent.click(screen.getByRole('button', { name: 'Stop watching' }));
   await act(async () => {
     check.answer({
       animals: [deer],

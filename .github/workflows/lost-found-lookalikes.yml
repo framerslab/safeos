@@ -19,6 +19,10 @@ on:
         description: Turn on Compare only cats
         type: boolean
         default: false
+      animals:
+        description: Run Animals beside Lost and Found
+        type: boolean
+        default: false
       clip:
         description: Measure one clip by ID (leave empty for all)
         type: string
@@ -90,7 +94,7 @@ jobs:
   # where the Playwright this app uses does not install its browsers.
   lookalikes:
     name: Compare Lost and Found with look-alikes
-    if: github.event.action != 'labeled'
+    if: github.event_name != 'pull_request'
     runs-on: ubuntu-24.04
     timeout-minutes: 75
     defaults:
@@ -152,6 +156,7 @@ jobs:
       - name: Play the clips to the watch
         env:
           COMPARE_BY_KIND: ${{ inputs.compare_by_kind && '1' || '0' }}
+          WATCH_ANIMALS: ${{ inputs.animals && '1' || '0' }}
           LOOKALIKE_CLIP: ${{ inputs.clip }}
           CAPTURE_RUN: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
         run: |

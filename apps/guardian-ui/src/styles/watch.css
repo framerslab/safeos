@@ -33,8 +33,8 @@ html:has(.watch) {
 }
 
 /* The page's places. On a phone and a tablet one column: the bar, the nap
-   banner, the frame, the wait line, the controls, the pet card and the alert
-   list, the statement after the list, then the settings. */
+   banner, the frame, the controls, the alert list, the statement and the
+   settings. */
 .watch-grid {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
@@ -42,7 +42,6 @@ html:has(.watch) {
     "bar"
     "nap"
     "frame"
-    "wait"
     "controls"
     "side"
     "statement"
@@ -59,31 +58,12 @@ html:has(.watch) {
 
 .watch-grid__bar { grid-area: bar; }
 .watch-grid__nap { grid-area: nap; }
+.watch-grid__camera { display: contents; }
 .watch-grid__frame { grid-area: frame; }
-.watch-grid__wait { grid-area: wait; }
 .watch-grid__controls { grid-area: controls; }
 .watch-grid__side { grid-area: side; }
 .watch-grid__statement { grid-area: statement; }
 .watch-grid__settings { grid-area: settings; }
-.watch-grid__camera { grid-area: camera; }
-
-/* On a phone while watching, the camera menu steps under the alert list, so
-   the newest alert follows Stop watching in the first screen. */
-@media (max-width: 47.99em) {
-  .watch-grid--camera-after {
-    grid-template-areas:
-      "bar"
-      "nap"
-      "frame"
-      "wait"
-      "controls"
-      "side"
-      "camera"
-      "statement"
-      "settings";
-  }
-}
-
 .watch-comparison {
   display: grid;
   gap: 0.375rem;
@@ -108,9 +88,10 @@ html:has(.watch) {
   justify-content: space-between;
   gap: 0.75rem;
   width: 100%;
-  min-height: 44px;
+  min-height: 3.5rem;
   color: var(--color-steel-50);
-  font-size: var(--type-body-size);
+  font-size: var(--type-word-size);
+  line-height: var(--type-word-line);
   text-align: start;
   cursor: pointer;
 }
@@ -145,7 +126,7 @@ html:has(.watch) {
 
 .watch-comparison__kinds {
   display: flex;
-  flex-wrap: wrap;
+  overflow-x: auto;
   gap: 0.375rem;
   min-width: 0;
 }
@@ -168,30 +149,35 @@ html:has(.watch) {
   }
 }
 
-/* From 64em the picture takes the left 8 of 12 columns and the pet card and
-   the alert list the right 4; a tall list grows the statement's row alone. */
+/* From 64em the picture takes the left 8 of 12 columns. The checks share
+   the frame's top edge, with the alert list below. */
 @media (min-width: 64em) {
   .watch-grid {
     max-width: 75rem;
     grid-template-columns: minmax(0, 8fr) minmax(0, 4fr);
     column-gap: 1.5rem;
-    grid-template-rows: auto auto auto auto auto 1fr auto;
+    row-gap: 0.75rem;
     grid-template-areas:
       "bar bar"
-      "nap side"
-      "frame side"
-      "wait side"
-      "controls side"
-      "statement side"
+      "nap nap"
+      "camera checks"
+      "camera side"
       "settings settings";
   }
 
   .watch-grid > * {
     align-self: start;
   }
+
+  .watch-grid__camera {
+    grid-area: camera;
+    display: grid;
+    grid-template-areas: "frame" "controls" "statement";
+    gap: 0.75rem;
+  }
 }
 
-/* From 90em the left 7 and the right 5, the statement under the list. */
+/* From 90em the left 7 and the right 5. */
 @media (min-width: 90em) {
   .watch {
     --type-body-size: 1.25rem;
@@ -201,15 +187,6 @@ html:has(.watch) {
   .watch-grid {
     max-width: 82.5rem;
     grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
-    grid-template-rows: auto auto auto auto 1fr auto auto;
-    grid-template-areas:
-      "bar bar"
-      "nap side"
-      "frame side"
-      "wait side"
-      "controls side"
-      ". statement"
-      "settings settings";
   }
 }
 
@@ -403,37 +380,35 @@ html:has(.watch) {
 
 /* -----------------------------------------------------------------------------
    The controls under the frame: Stop watching (or Cancel) and the camera menu;
-   across the column on a phone, side by side from 48em.
+   on the same row at every width.
    ----------------------------------------------------------------------------- */
 
 .watch-controls {
-  display: flex;
-  flex-direction: column;
-  gap: 0.75rem;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  row-gap: 0.375rem;
 }
 
-.watch-stop {
-  width: 100%;
+.watch-controls:has(.watch-stop) {
+  grid-template-columns: auto minmax(0, 1fr);
+  column-gap: 0.625rem;
+}
+
+.watch .watch-stop {
+  grid-row: 2;
+  grid-column: 1;
+  align-self: stretch;
+  min-width: 0;
   min-height: 3.25rem;
-}
-
-@media (min-width: 48em) {
-  .watch-controls {
-    flex-direction: row;
-    align-items: flex-end;
-  }
-
-  .watch-stop {
-    flex: none;
-    width: 20rem;
-  }
+  white-space: nowrap;
 }
 
 .watch-camera {
-  display: grid;
-  flex: 1 1 auto;
-  gap: 0.375rem;
-  min-width: 0;
+  display: contents;
+}
+
+.watch-controls:has(.watch-stop) .watch-camera > * {
+  grid-column: 2;
 }
 
 .watch .watch-camera label,
@@ -445,16 +420,21 @@ html:has(.watch) {
 }
 
 .watch .watch-camera label {
+  grid-row: 1;
   font-weight: var(--weight-bold);
   color: var(--color-steel-50);
 }
 
 .watch .watch-camera p {
+  grid-row: 3;
   color: var(--color-steel-50);
 }
 
 .watch .watch-camera select {
+  grid-row: 2;
+  align-self: stretch;
   width: 100%;
+  min-width: 0;
   min-height: 2.75rem;
   padding: 0 0.75rem;
   border: 1px solid var(--color-steel-300);
@@ -805,6 +785,11 @@ html.light .watch .watch-camera select {
   text-wrap: pretty;
 }
 
+.watch-list__notice {
+  display: grid;
+  justify-items: start;
+}
+
 .watch-list__empty {
   display: flex;
   flex-direction: column;
@@ -835,4 +820,26 @@ html.light .watch .watch-camera select {
   display: block;
   height: 1.5rem;
   background: var(--color-steel-800);
+}
+
+@media (min-width: 64em) {
+  .watch-grid__bar,
+  .watch-grid__bar .watch-for {
+    display: contents;
+  }
+
+  .watch-for__top {
+    grid-area: bar;
+  }
+
+  .watch-for__configuration {
+    grid-area: checks;
+    align-self: start;
+    min-width: 0;
+  }
+
+  .watch-grid__side .watch-list__body {
+    max-height: 54vh;
+    overflow-y: auto;
+  }
 }
