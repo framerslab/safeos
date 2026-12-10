@@ -60,7 +60,6 @@
     "@types/express": "^5.0.0",
     "@types/howler": "^2.2.12",
     "@types/node": "^22.9.1",
-    "@types/node-telegram-bot-api": "^0.64.7",
     "@types/simple-peer": "^9.11.8",
     "@types/swagger-ui-express": "^4.1.8",
     "@types/uuid": "^10.0.0",

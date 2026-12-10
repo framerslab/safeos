@@ -2,6 +2,7 @@ import { it, expect } from 'vitest';
 import { createServer } from 'node:http';
 import { once } from 'node:events';
 import type { Socket } from 'node:net';
+import { TimeoutError } from 'node-telegram-bot-api';
 import { TelegramBotService } from '../../src/lib/alerts/telegram.js';
 
 it.each([false, true])('closes unanswered Telegram transport requests (photo: %s)', async photo => {
@@ -15,9 +16,9 @@ it.each([false, true])('closes unanswered Telegram transport requests (photo: %s
   await once(server, 'listening');
   let deadline: ReturnType<typeof setTimeout> | undefined;
   try {
-    const service = new TelegramBotService('123:test-token');
-    const bot = (service as any).bot;
-    bot.options.baseApiUrl = `http://127.0.0.1:${(server.address() as any).port}`;
+    const service = new TelegramBotService('123:test-token', {
+      apiRoot: `http://127.0.0.1:${(server.address() as any).port}`,
+    });
     const received = once(server, 'request');
     const pending = service.sendAlert('12345', {
       severity: 'high', title: 'Alert', message: 'Check the stream', streamId: 'stream',
@@ -28,8 +29,8 @@ it.each([false, true])('closes unanswered Telegram transport requests (photo: %s
     const outcome = await Promise.race([pending, new Promise<string>(resolve => {
       deadline = setTimeout(() => resolve('still pending'), 17000);
     })]);
-    expect(outcome).toBeInstanceOf(Error);
-    expect(String(outcome)).toMatch(/TIMEDOUT/);
+    expect(outcome).toBeInstanceOf(TimeoutError);
+    expect(String(outcome)).toMatch(/timed out/);
     // The SDK must close its transport, not merely stop awaiting delivery.
     for (const socket of sockets) await once(socket, 'close');
     expect(sockets.size).toBe(0);
