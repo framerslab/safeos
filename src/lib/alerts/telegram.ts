@@ -6,7 +6,7 @@
  * @module lib/alerts/telegram
  */
 
-import TelegramBot from 'node-telegram-bot-api';
+import { Api, type TransportOptions } from 'node-telegram-bot-api';
 
 // =============================================================================
 // Types
@@ -25,15 +25,24 @@ interface AlertPayload {
 // =============================================================================
 
 export class TelegramBotService {
-  private bot: TelegramBot | null = null;
+  private bot: Api | null = null;
   private registeredChats: Set<string> = new Set();
 
-  constructor(token = process.env['TELEGRAM_BOT_TOKEN']) {
+  /**
+   * @param token Bot token; without one the service stays uninitialized.
+   * @param transport Extra transport options (tests point `apiRoot` at a local server).
+   */
+  constructor(
+    token = process.env['TELEGRAM_BOT_TOKEN'],
+    transport: Pick<TransportOptions, 'apiRoot' | 'fetch'> = {}
+  ) {
     if (token) {
-      this.bot = new TelegramBot(token, {
-        polling: false,
-        // The SDK supplies the URL; only transport options belong here.
-        request: { timeout: 15000 } as TelegramBot.ConstructorOptions['request'],
+      this.bot = new Api(token, {
+        ...transport,
+        // An unanswered request is aborted (and its connection closed) after 15 s.
+        timeoutMs: 15000,
+        // One attempt per alert, as before: a retry could deliver an alert twice.
+        maxRetries: 0,
       });
       console.log('Telegram bot initialized');
     }
@@ -51,12 +60,16 @@ export class TelegramBotService {
     const message = this.formatMessage(emoji, payload);
 
     if (payload.thumbnailUrl) {
-      await this.bot.sendPhoto(chatId, payload.thumbnailUrl, {
+      await this.bot.sendPhoto({
+        chat_id: chatId,
+        photo: payload.thumbnailUrl,
         caption: message,
         parse_mode: 'Markdown',
       });
     } else {
-      await this.bot.sendMessage(chatId, message, {
+      await this.bot.sendMessage({
+        chat_id: chatId,
+        text: message,
         parse_mode: 'Markdown',
       });
     }
@@ -70,7 +83,9 @@ export class TelegramBotService {
       throw new Error('Telegram bot not initialized');
     }
 
-    await this.bot.sendMessage(chatId, message, {
+    await this.bot.sendMessage({
+      chat_id: chatId,
+      text: message,
       parse_mode: 'Markdown',
     });
   }
@@ -87,8 +102,10 @@ export class TelegramBotService {
       throw new Error('Telegram bot not initialized');
     }
 
-    await this.bot.sendPhoto(chatId, photoUrl, {
-      caption,
+    await this.bot.sendPhoto({
+      chat_id: chatId,
+      photo: photoUrl,
+      ...(caption !== undefined ? { caption } : {}),
       parse_mode: 'Markdown',
     });
   }
