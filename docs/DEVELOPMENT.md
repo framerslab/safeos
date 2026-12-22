@@ -680,9 +680,11 @@ most; the rest wait for the next message. The rules:
 - Before it claims a post, the job looks at the webhook: one Discord says is
   gone (401, 403 or 404) sends and records nothing.
 - The posts are marked told before the message is sent. A message Discord
-  answers with an error, or one that never reached it, is taken back and goes
-  out an hour later (the refusal counts as the hour's try); a message whose
-  answer is lost on the way back stays told, since it may have been posted.
+  answers with an error, or one that never reached it, is taken back (the
+  give-back is pushed up to four times) and goes out an hour later (the
+  refusal counts as the hour's try). A message whose answer is lost on the
+  way back stays told, and so do the posts of a run cut between its claim and
+  its message: either may have been posted, and a post is never told twice.
 - An unreadable sitemap or record sends nothing and changes nothing. Every
   failure is a warning naming its kind; no line holds the webhook address.
 

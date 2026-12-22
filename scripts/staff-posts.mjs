@@ -21,9 +21,11 @@
  *   403 or 404) sends and records nothing.
  * - The posts are marked told before the message is sent, so a run cut in
  *   between never tells them twice. A message Discord answers with an error,
- *   or one that never reached it, is taken back from the record and goes out
- *   an hour later: the refusal counts as the hour's try. A message whose
- *   answer is lost on the way back stays told: it may have been posted.
+ *   or one that never reached it, is taken back from the record (pushed up to
+ *   four times) and goes out an hour later: the refusal counts as the hour's
+ *   try. A message whose answer is lost on the way back stays told, and so do
+ *   posts claimed by a run cut before its message: either may have been
+ *   posted, and a post is never told twice.
  * - Nothing here throws to the caller. A failure is one line naming its kind;
  *   no line holds the webhook address.
  *
@@ -58,6 +60,8 @@ const SUPPRESS_EMBEDS = 1 << 2;
 const READ_TIMEOUT_MS = 20_000;
 const SEND_TIMEOUT_MS = 15_000;
 const READ_TRIES = 3;
+/** How many times a refused message's posts are pushed back before the run gives up on them. */
+const GIVE_BACK_TRIES = 4;
 /** Error codes of a request that never reached Discord: nothing was posted. */
 const NOT_CONNECTED = new Set(['ECONNREFUSED', 'ENOTFOUND', 'EAI_AGAIN', 'ENETUNREACH', 'EHOSTUNREACH', 'UND_ERR_CONNECT_TIMEOUT']);
 const IDENTITY = {
@@ -216,11 +220,13 @@ async function readRecord(cwd, remote) {
 }
 
 /**
- * Pushes a new record as a child of `parent`. A push that is not a fast-forward is refused.
+ * Pushes a new record as a child of `parent`. A push that is not a fast-forward is refused. `tries` pushes are made
+ * before it gives up, `sleep` apart.
  * @param {string} cwd @param {string} remote @param {string} parent @param {Told} record @param {string} message
+ * @param {{ tries?: number, sleep?: (ms: number) => Promise<void> }} [retry]
  * @returns {Promise<string>} the new commit
  */
-async function writeRecord(cwd, remote, parent, record, message) {
+async function writeRecord(cwd, remote, parent, record, message, retry = {}) {
   const body = `${JSON.stringify({ told: [...new Set(record.told)].sort(), lastSentAt: record.lastSentAt }, null, 1)}\n`;
   const blob = await git(['hash-object', '-w', '--stdin'], { cwd, input: body });
   if (blob.code !== 0) throw new Stop('record-unwritable');
@@ -229,9 +235,13 @@ async function writeRecord(cwd, remote, parent, record, message) {
   const commit = await git(['commit-tree', tree.out.trim(), ...(parent ? ['-p', parent] : []), '-m', message], { cwd, env: IDENTITY });
   if (commit.code !== 0) throw new Stop('record-unwritable');
   const sha = commit.out.trim();
-  const pushed = await git(['push', '--quiet', remote, `${sha}:${RECORD_REF}`], { cwd });
-  if (pushed.code !== 0) throw new Stop('record-unwritable');
-  return sha;
+  const tries = retry.tries ?? 1;
+  for (let attempt = 1; attempt <= tries; attempt++) {
+    const pushed = await git(['push', '--quiet', remote, `${sha}:${RECORD_REF}`], { cwd });
+    if (pushed.code === 0) return sha;
+    if (attempt < tries) await (retry.sleep ?? ((ms) => new Promise((resolve) => setTimeout(resolve, ms))))(attempt * 5_000);
+  }
+  throw new Stop('record-unwritable');
 }
 
 /**
@@ -433,6 +443,8 @@ export async function main(options = {}) {
         claimed,
         { told: record.told, lastSentAt: new Date(at).toISOString() },
         `Staff posts: ${listed.length} given back (${outcome.kind})`,
+        // A give-back that fails loses the posts, so it is pushed again before the run gives up.
+        { tries: GIVE_BACK_TRIES, sleep },
       );
     } catch (err) {
       return failed(`refused (${outcome.kind}) and the record was not given back (${err instanceof Stop ? err.kind : 'error'})`, 'refused');
