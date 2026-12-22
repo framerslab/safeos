@@ -431,7 +431,9 @@ export async function main(options = {}) {
       return done('sent', `told ${listed.length} new.`, { told: listed.map((p) => p.url), text });
     }
     if (outcome.result === 'unanswered') {
-      write(`::warning::staff-posts: the message got no answer (${outcome.kind}); its posts stay told, since it may have been posted`);
+      write(
+        `::warning::staff-posts: the message got no answer (${outcome.kind}); these posts stay told, since it may have been posted: ${listed.map((p) => p.url).join(' ')}`,
+      );
       return done('unanswered', `no answer (${outcome.kind}); ${listed.length} kept as told.`, { told: listed.map((p) => p.url), text });
     }
     // Discord did not take it: the posts go out with a later run, and the try counts as the hour's message, so a
@@ -447,6 +449,8 @@ export async function main(options = {}) {
         { tries: GIVE_BACK_TRIES, sleep },
       );
     } catch (err) {
+      // The posts stay told unsent: name them, so they can be posted by hand. Their addresses are public pages.
+      write(`::error::staff-posts: these posts stay marked told but were not sent: ${listed.map((p) => p.url).join(' ')}`);
       return failed(`refused (${outcome.kind}) and the record was not given back (${err instanceof Stop ? err.kind : 'error'})`, 'refused');
     }
     write(`::warning::staff-posts: Discord did not take the message (${outcome.kind}); it is tried again in an hour`);
