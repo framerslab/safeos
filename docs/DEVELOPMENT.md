@@ -466,7 +466,7 @@ pushes. Look-alikes, Phone and Dependencies have their own triggers.
 | `deploy-pages.yml` | Check the published home | After a master deployment, Chromium checks the live home at phone and desktop widths and compares served HTML and the recording inventory with the build, and plays every run |
 | `deploy-pages.yml` | Tell IndexNow what changed | Master only, after the published home's check, and only when the build listed changed addresses: posts them to IndexNow (see "A new page in the sitemap and IndexNow" below). A refusal prints a warning and never fails the deploy |
 | `release-notes.yml` | Post the release to the team's channel | After each master push whose Pages deploy succeeded: one message in the team's Discord releases channel says in plain words what went live, with a link to safeos.sh, tagging nobody (`scripts/release-notes.mjs`; see "Messages to the team's channels" below). A pull request's build posts nothing |
-| `staff-posts.yml` | Tell the team's channel of new posts | After each master push whose Pages deploy succeeded and every hour: each blog post and guide the live sitemap lists for the first time goes to the team's Discord posts channel with its title and link, at most one message an hour, never twice (`scripts/staff-posts.mjs`; see "Messages to the team's channels" below). A failure is a warning and never fails the run |
+| `staff-posts.yml` | Tell the team's channel of new posts | After each master push whose Pages deploy succeeded and every 20 minutes: each blog post and guide the live sitemap lists for the first time goes to the team's Discord posts channel with its title and link, at most one message an hour, never twice (`scripts/staff-posts.mjs`; see "Messages to the team's channels" below). A failure is a warning and never fails the run |
 | `docker-publish.yml` | Build & push | On `master`, builds and pushes `ghcr.io/<owner>/safeos-api` and `ghcr.io/<owner>/safeos-ui` for `linux/amd64` and `linux/arm64` (a 64-bit Raspberry Pi pulls the same tags). Also available by manual dispatch from `master`. Each platform builds on a runner of its own architecture (`ubuntu-24.04` and `ubuntu-24.04-arm`), with no QEMU emulation; on `master` the job "Build & push" of each image joins the two platforms' digests under the tags. This is the only workflow that publishes images |
 | `pictures.yml` | Capture pictures | Screenshots of the web app (see below), with browser checks of the home page and the app's pages for the pull request's own build. A page with a recorded run is captured once each run shows a painted picture, a frame its video has presented or its loaded still, and the capture fails after 15 seconds without one (`apps/guardian-ui/scripts/painted-runs.mjs`). Each use page's first screen is captured again under reduced motion, down to its run's caption (`uses-<use>-still-<width>-<look>.png`); on the pull request's own build that fails when the nap, pet or elderly parent page's first picture of the Watching run is not its alert still. The same walk holds the public header to one row on the guides' index, a guide's page and the contact page at 320, 360, 390, 430, 480, 768, 1024 and 1280 px: no control off the screen, under 44 px tall or set under 13 px, and the links each width holds (`apps/guardian-ui/scripts/header-checks.mjs`). On that build it also opens How it works, the six technical posts, the FAQ, the blog's index, `/uses/`, the five use pages, `/guides/`, every guide's page and `/contact/` at 390 and 1280 px (the use pages, the guides and the contact page at 320 px too) in both looks and fails when a navigation row (the header's row, the page's trail, the links under an article) takes more than one row or a link in it wraps, when the page scrolls sideways, when a heading of the page's words is drawn in the other look's ink, when the served page lacks its canonical address or (except the blog's index) its one JSON-LD graph, or when a word reads under the readability rule: body text (headings and the words of paragraphs and list items) under 18 px or 12:1 against the colour behind it, any other word (links, code, captions, tables, the meta row, the trail, the diagrams' words, the search field's placeholder, a step's numeral) under 15 px or 7:1, a glyph such as the trail's separator under 4.5:1 (`apps/guardian-ui/scripts/article-checks.mjs`, results in `article-checks.json` in the `pictures` artifact) |
 | `pictures.yml` | Capture the home page pictures | Makes stills from the sample clip through Chromium's fake camera, the sharing card and install pictures, and captures each alert picture state |
@@ -655,7 +655,8 @@ nothing is posted) and `RELEASE_NOTES_OPENAI_API_KEY`. A run by hand with
 `head=<sha>` writes the message to the run's summary and posts nothing;
 `-f base=<sha> -f dry_run=false` posts a range again.
 
-**New posts.** `staff-posts.yml` runs after the same deploys and every hour.
+**New posts.** `staff-posts.yml` runs after the same deploys and every 20
+minutes.
 `scripts/staff-posts.mjs` reads `https://safeos.sh/sitemap.xml`; each address
 under `/blog/<slug>/` and `/guides/<slug>/` is a post (the index pages and the
 use pages are not). A post not told before goes to the posts channel with its
@@ -667,14 +668,14 @@ page's `og:title` and its link:
 ```
 
 Several at once are one message, `**3 new posts**` and a line each, ten at
-most; the rest wait for the next hour. The rules:
+most; the rest wait for the next message. The rules:
 - What was told is kept in `told.json` on the ref `refs/staff-feed/posts`: the
   told addresses and the time of the last message. The job pushes it with its
   own token, and a push that is not a fast-forward is refused, so a post is
   claimed by one run only.
 - The first run marks every post the sitemap lists as told and sends nothing.
 - At most one message an hour. A post found within the hour waits for the
-  hourly run after it.
+  first run after the hour is up.
 - A post whose page does not answer yet waits for a later run.
 - The posts are marked told before the message is sent. A message Discord
   answers with an error, or one that never reached it, is taken back and goes

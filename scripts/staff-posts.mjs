@@ -3,7 +3,7 @@
  * scripts/staff-posts.mjs tells the team's Discord posts channel of each blog
  * post and guide safeos.sh publishes for the first time, with its title and
  * link. It tags nobody. .github/workflows/staff-posts.yml runs it after each
- * master deploy of the site and every hour.
+ * master deploy of the site and every 20 minutes.
  *
  * What is published is what the live sitemap lists under /blog/<slug>/ and
  * /guides/<slug>/; the index pages and the use pages are not posts. A post is

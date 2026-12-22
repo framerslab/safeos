@@ -3,8 +3,9 @@
 # Tells the team's Discord posts channel of each blog post and guide safeos.sh
 # publishes for the first time, with its title and link, tagging nobody. It
 # runs after each master deploy of the site that succeeded, so a new post is
-# told once it is live, and every hour, so a post held by the one-message-an-
-# hour rule or by a page that did not answer yet goes out with a later run.
+# told once it is live, and every 20 minutes, so a post held by the
+# one-message-an-hour rule or by a page that did not answer yet goes out soon
+# after the hour is up.
 #
 # scripts/staff-posts.mjs does the work and keeps what it told in told.json on
 # the ref refs/staff-feed/posts, which it pushes with the job's token. The
@@ -22,7 +23,7 @@ on:
     workflows: ['Deploy SafeOS Guardian to GitHub Pages']
     types: [completed]
   schedule:
-    - cron: '17 * * * *'
+    - cron: '7,27,47 * * * *'
   workflow_dispatch:
     inputs:
       dry_run:
@@ -42,8 +43,8 @@ concurrency:
 jobs:
   tell:
     name: Tell the team's channel of new posts
-    # A master push of this repository whose Pages deploy succeeded, the hourly
-    # run, or a run started by hand. A pull request's build deploys nothing.
+    # A master push of this repository whose Pages deploy succeeded, the
+    # scheduled run, or a run started by hand. A pull request's build deploys nothing.
     if: >-
       github.event_name != 'workflow_run' ||
       (github.event.workflow_run.conclusion == 'success' &&

@@ -13,7 +13,7 @@
  * - A message Discord refuses, or a page that does not answer yet, is sent
  *   with a later run; an unreadable sitemap, a dry run or no webhook sends
  *   and records nothing; no output holds the webhook address.
- * - The workflow runs it after each master deploy and every hour.
+ * - The workflow runs it after each master deploy and several times an hour.
  *
  * @module tests/scripts/staff-posts.test
  */
@@ -268,13 +268,13 @@ describe('staff posts', () => {
     expect(lines.join('\n')).not.toContain(SECRET_PART);
   });
 
-  it('runs after each master deploy and every hour, with the posts webhook secret', () => {
+  it('runs after each master deploy and several times an hour, with the posts webhook secret', () => {
     const deploy = readFileSync(new URL('../../.github/workflows/deploy-pages.yml', import.meta.url), 'utf8');
     const workflow = readFileSync(new URL('../../.github/workflows/staff-posts.yml', import.meta.url), 'utf8');
     const name = /^name: (.+)$/m.exec(deploy)?.[1].trim();
     expect(name).toBeTruthy();
     expect(workflow).toContain(`workflows: ['${name}']`);
-    expect(workflow).toMatch(/schedule:\n\s+- cron: '\d+ \* \* \* \*'/);
+    expect(workflow).toMatch(/schedule:\n\s+- cron: '[\d,]+ \* \* \* \*'/);
     expect(workflow).toContain("github.event.workflow_run.conclusion == 'success'");
     expect(workflow).toContain("github.event.workflow_run.event == 'push'");
     expect(workflow).toContain('secrets.DISCORD_POSTS_WEBHOOK_URL');
