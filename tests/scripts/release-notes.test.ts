@@ -46,7 +46,7 @@ interface Post {
 }
 
 /** GitHub, the live site and Discord, answered from a small state. */
-function world(state: { recorded?: string; siteDown?: boolean; discord?: number; branch?: string }) {
+function world(state: { recorded?: string; siteDown?: boolean; discord?: number; branch?: string; squash?: boolean }) {
   const posts: Post[] = [];
   const refs: string[] = [];
   let clock = 0;
@@ -71,20 +71,26 @@ function world(state: { recorded?: string; siteDown?: boolean; discord?: number;
       return json({
         status: 'ahead',
         total_commits: 1,
-        commits: [
-          {
-            sha: B,
-            parents: [{ sha: A }, { sha: 'c'.repeat(40) }],
-            commit: { message: 'Merge pull request #7 from framerslab/feat/feeding-station\n\nA use page for a feeding station' },
-          },
-        ],
+        commits: state.squash
+          ? [
+              // A squash merge on the deployed line, and a commit pushed with no pull request.
+              { sha: 'd'.repeat(40), parents: [{ sha: A }], commit: { message: 'A use page for a feeding station (#7)' } },
+              { sha: B, parents: [{ sha: 'd'.repeat(40) }], commit: { message: 'Fix a typo on the FAQ' } },
+            ]
+          : [
+              {
+                sha: B,
+                parents: [{ sha: A }, { sha: 'c'.repeat(40) }],
+                commit: { message: 'Merge pull request #7 from framerslab/feat/feeding-station\n\nA use page for a feeding station' },
+              },
+            ],
       });
     }
     if (url.includes('/pulls/7')) {
       return json({
         title: 'A use page for a feeding station',
         merged_at: '2026-12-20T10:00:00Z',
-        merge_commit_sha: B,
+        merge_commit_sha: state.squash ? 'd'.repeat(40) : B,
         labels: [],
         body: 'An old phone at the bowl names each cat or dog that comes.',
       });
@@ -153,6 +159,15 @@ describe('release post', () => {
     expect(refused.refs).toEqual([]);
   });
 
+  it('reads a squash merge as its pull request and a commit with none as one change', async () => {
+    const w = world({ recorded: A, squash: true });
+    expect((await w.run({}, 'no bullet')).reason).toBe('posted');
+    const description = w.posts[0].embeds[0].description;
+    expect(description).toContain('A use page for a feeding station (#7)');
+    expect(description).toContain('Fix a typo on the FAQ');
+    expect(w.refs).toEqual(['PATCH b']);
+  });
+
   it('lists the pull request by title when the summary holds no bullet, and posts nothing in a dry run', async () => {
     const w = world({ recorded: A });
     expect((await w.run({}, 'no bullet')).reason).toBe('posted');
@@ -173,6 +188,7 @@ describe('release post', () => {
     expect(post).toContain("github.event.workflow_run.conclusion == 'success'");
     expect(post).toContain("github.event.workflow_run.event == 'push'");
     expect(post).toContain("github.event.workflow_run.head_branch == 'master'");
+    expect(post).toContain('github.event.workflow_run.head_repository.full_name == github.repository');
     expect(post).toContain("SITE_NAMES_NO_COMMIT: 'true'");
     expect(post).toContain('LIVE_URL: https://safeos.sh/');
     expect(post).toContain('secrets.DISCORD_RELEASES_WEBHOOK_URL');

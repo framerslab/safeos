@@ -288,14 +288,14 @@ describe('staff posts', () => {
     expect(lines.join('\n')).not.toContain(SECRET_PART);
   });
 
-  it('gives the posts back after a refusal when the first give-back push is turned away', async () => {
-    // The remote turns away the push its refuse-at file names, counting from one.
+  it('gives the posts back after a refusal when the first give-back push is turned away, and names them when every one is', async () => {
+    // The remote turns away the pushes its refuse-at file names, counting from one.
     writeFileSync(
       join(bare, 'hooks', 'pre-receive'),
       [
         '#!/bin/sh',
         'n=$(cat push-count 2>/dev/null || echo 0); n=$((n + 1)); echo "$n" > push-count',
-        'if [ -f refuse-at ] && [ "$(cat refuse-at)" = "$n" ]; then echo "turned away" >&2; exit 1; fi',
+        'for k in $(cat refuse-at 2>/dev/null); do if [ "$k" = "$n" ]; then echo "turned away" >&2; exit 1; fi; done',
         'exit 0',
         '',
       ].join('\n'),
@@ -313,8 +313,20 @@ describe('staff posts', () => {
 
     world.discordStatus = 200;
     clock += HOUR;
+    // Push 5 claims and sends it.
     expect((await run()).reason).toBe('sent');
     expect(world.sent.at(-1)?.content).toContain('[Refused post]');
+
+    // Push 6 claims the next post; all four give-backs, pushes 7 to 10, are turned away. The post stays told, and
+    // the run names it so it can be posted by hand.
+    clock += HOUR;
+    publish('/blog/lost/', 'Lost post');
+    world.discordStatus = 500;
+    writeFileSync(join(bare, 'refuse-at'), '7 8 9 10');
+    expect((await run()).reason).toBe('refused');
+    expect(record()?.told).toContain(`${origin}/blog/lost/`);
+    expect(lines.some((line) => line.startsWith('::error::') && line.includes(`${origin}/blog/lost/`))).toBe(true);
+    expect(lines.join('\n')).not.toContain(SECRET_PART);
   });
 
   it('runs after each master deploy and several times an hour, with the posts webhook secret', () => {
@@ -326,6 +338,8 @@ describe('staff posts', () => {
     expect(workflow).toMatch(/schedule:\n\s+- cron: '[\d,]+ \* \* \* \*'/);
     expect(workflow).toContain("github.event.workflow_run.conclusion == 'success'");
     expect(workflow).toContain("github.event.workflow_run.event == 'push'");
+    expect(workflow).toContain("github.event.workflow_run.head_branch == 'master'");
+    expect(workflow).toContain('github.event.workflow_run.head_repository.full_name == github.repository');
     expect(workflow).toContain('secrets.DISCORD_POSTS_WEBHOOK_URL');
     expect(workflow).toContain('contents: write');
   });
