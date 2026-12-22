@@ -23,7 +23,7 @@ import { describe, it, expect, beforeEach, afterEach } from 'vitest';
 import { createServer, type Server } from 'http';
 import type { AddressInfo } from 'net';
 import { execFileSync } from 'child_process';
-import { mkdtempSync, mkdirSync, readFileSync, rmSync } from 'fs';
+import { mkdtempSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'fs';
 import { tmpdir } from 'os';
 import { join } from 'path';
 import { main, RECORD_REF } from '../../scripts/staff-posts.mjs';
@@ -286,6 +286,35 @@ describe('staff posts', () => {
     expect(recordCommit()).toBe(before);
 
     expect(lines.join('\n')).not.toContain(SECRET_PART);
+  });
+
+  it('gives the posts back after a refusal when the first give-back push is turned away', async () => {
+    // The remote turns away the push its refuse-at file names, counting from one.
+    writeFileSync(
+      join(bare, 'hooks', 'pre-receive'),
+      [
+        '#!/bin/sh',
+        'n=$(cat push-count 2>/dev/null || echo 0); n=$((n + 1)); echo "$n" > push-count',
+        'if [ -f refuse-at ] && [ "$(cat refuse-at)" = "$n" ]; then echo "turned away" >&2; exit 1; fi',
+        'exit 0',
+        '',
+      ].join('\n'),
+      { mode: 0o755 },
+    );
+    publish('/blog/first/', 'First post');
+    expect((await run()).reason).toBe('first-run');
+
+    publish('/blog/refused/', 'Refused post');
+    world.discordStatus = 500;
+    // Push 2 claims the post; push 3, the first give-back, is turned away.
+    writeFileSync(join(bare, 'refuse-at'), '3');
+    expect((await run()).reason).toBe('refused');
+    expect(record()?.told).not.toContain(`${origin}/blog/refused/`);
+
+    world.discordStatus = 200;
+    clock += HOUR;
+    expect((await run()).reason).toBe('sent');
+    expect(world.sent.at(-1)?.content).toContain('[Refused post]');
   });
 
   it('runs after each master deploy and several times an hour, with the posts webhook secret', () => {
