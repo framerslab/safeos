@@ -1,0 +1,72 @@
+# SafeOS Guardian - Staff posts
+#
+# Tells the team's Discord posts channel of each blog post and guide safeos.sh
+# publishes for the first time, with its title and link, tagging nobody. It
+# runs after each master deploy of the site that succeeded, so a new post is
+# told once it is live, and every hour, so a post held by the one-message-an-
+# hour rule or by a page that did not answer yet goes out with a later run.
+#
+# scripts/staff-posts.mjs does the work and keeps what it told in told.json on
+# the ref refs/staff-feed/posts, which it pushes with the job's token. The
+# first run marks what is published as told and sends nothing. Secret:
+# DISCORD_POSTS_WEBHOOK_URL (unset: nothing is read, recorded or sent). A
+# failure is a warning naming its kind and never fails the run.
+#
+#   gh workflow run staff-posts.yml -R framerslab/safeos                      # dry run: the message in the run's summary
+#   gh workflow run staff-posts.yml -R framerslab/safeos -f dry_run=false     # a real run now
+
+name: Staff posts
+
+on:
+  workflow_run:
+    workflows: ['Deploy SafeOS Guardian to GitHub Pages']
+    types: [completed]
+  schedule:
+    - cron: '17 * * * *'
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: 'Write the message to the run summary; record and send nothing'
+        type: boolean
+        default: true
+
+permissions:
+  contents: write # pushes refs/staff-feed/posts
+
+# One run at a time, none cancelled: the record's push is a fast-forward, so a
+# second run could never claim the same post, and waiting is cheaper.
+concurrency:
+  group: staff-posts
+  cancel-in-progress: false
+
+jobs:
+  tell:
+    name: Tell the team's channel of new posts
+    # A master push of this repository whose Pages deploy succeeded, the hourly
+    # run, or a run started by hand. A pull request's build deploys nothing.
+    if: >-
+      github.event_name != 'workflow_run' ||
+      (github.event.workflow_run.conclusion == 'success' &&
+       github.event.workflow_run.event == 'push' &&
+       github.event.workflow_run.head_branch == 'master' &&
+       github.event.workflow_run.head_repository.full_name == github.repository)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          sparse-checkout: scripts/staff-posts.mjs
+          sparse-checkout-cone-mode: false
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: Tell of new posts
+        env:
+          SITE_URL: https://safeos.sh
+          DRY_RUN: ${{ inputs.dry_run && 'true' || 'false' }}
+          DISCORD_WEBHOOK_URL: ${{ secrets.DISCORD_POSTS_WEBHOOK_URL }}
+        run: node scripts/staff-posts.mjs
