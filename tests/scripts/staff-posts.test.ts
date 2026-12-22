@@ -10,9 +10,10 @@
  *   link, tagging nobody.
  * - One message an hour: posts published within the hour wait, then go in
  *   one message; more than ten go ten at a time.
- * - A message Discord refuses, or a page that does not answer yet, is sent
- *   with a later run; an unreadable sitemap, a dry run or no webhook sends
- *   and records nothing; no output holds the webhook address.
+ * - A message Discord refuses is sent again an hour later, and a page that
+ *   does not answer yet with a later run; an unreadable sitemap, a deleted
+ *   webhook, a dry run or no webhook sends and records nothing; no output
+ *   holds the webhook address.
  * - The workflow runs it after each master deploy and several times an hour.
  *
  * @module tests/scripts/staff-posts.test
@@ -42,6 +43,8 @@ interface World {
   missing: Set<string>;
   siteDown: boolean;
   discordStatus: number;
+  /** The webhook was deleted: Discord answers 404 to a look and to a message. */
+  webhookGone: boolean;
   sent: Sent[];
 }
 
@@ -64,10 +67,19 @@ function sitemap(): string {
 }
 
 beforeEach(async () => {
-  world = { pages: new Map(), missing: new Set(), siteDown: false, discordStatus: 200, sent: [] };
+  world = { pages: new Map(), missing: new Set(), siteDown: false, discordStatus: 200, webhookGone: false, sent: [] };
   server = createServer((req, res) => {
     const path = new URL(req.url ?? '/', 'http://localhost').pathname;
+    if (req.method === 'GET' && path === `/api/webhooks/1/${SECRET_PART}`) {
+      res.writeHead(world.webhookGone ? 404 : 200, { 'Content-Type': 'application/json' });
+      res.end(JSON.stringify(world.webhookGone ? { message: 'Unknown Webhook' } : { id: '1', type: 1 }));
+      return;
+    }
     if (req.method === 'POST' && path === `/api/webhooks/1/${SECRET_PART}`) {
+      if (world.webhookGone) {
+        res.writeHead(404).end();
+        return;
+      }
       let body = '';
       req.on('data', (chunk) => (body += chunk));
       req.on('end', () => {
@@ -230,7 +242,7 @@ describe('staff posts', () => {
     expect(world.sent.map((m) => m.content).join('\n').match(/\[Many \d+\]/g)).toHaveLength(12);
   });
 
-  it('sends a refused message or an unanswered page later, and sends and records nothing without a sitemap, in a dry run or without a webhook', async () => {
+  it('sends a refused message an hour later and an unanswered page later, and sends and records nothing without a sitemap or a live webhook, in a dry run or without a webhook', async () => {
     publish('/blog/first/', 'First post');
     await run();
 
@@ -238,8 +250,14 @@ describe('staff posts', () => {
     world.discordStatus = 500;
     expect((await run()).reason).toBe('refused');
     expect(record()?.told).not.toContain(`${origin}/blog/refused/`);
-    expect(record()?.lastSentAt).toBeNull();
+    // A refused message counts as the hour's try, so a channel that keeps
+    // refusing is tried once an hour, not at every run.
+    expect(record()?.lastSentAt).toBe(new Date(clock).toISOString());
     world.discordStatus = 200;
+    clock += 20 * 60 * 1000;
+    expect((await run()).reason).toBe('held');
+    expect(world.sent).toHaveLength(1);
+    clock += 40 * 60 * 1000;
     expect((await run()).reason).toBe('sent');
     expect(world.sent).toHaveLength(2);
     expect(world.sent[1].content).toContain('[Refused post]');
@@ -262,6 +280,8 @@ describe('staff posts', () => {
     world.siteDown = false;
     expect((await run({ DRY_RUN: 'true' })).reason).toBe('dry-run');
     expect((await run({ DISCORD_WEBHOOK_URL: '' })).reason).toBe('no-webhook');
+    world.webhookGone = true;
+    expect((await run()).reason).toBe('webhook-gone');
     expect(world.sent).toHaveLength(3);
     expect(recordCommit()).toBe(before);
 
