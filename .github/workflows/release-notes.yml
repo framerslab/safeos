@@ -1,0 +1,111 @@
+# SafeOS Guardian - Release post
+#
+# After each deploy of safeos.sh from master, one message in the team's Discord
+# releases channel says in plain words what went live, with a link to the site.
+# It tags nobody. The site names no commit, so what is live is the commit of
+# the Pages deploy run that succeeded (its build, deploy and published-home
+# check), and the message goes out once the site answers. The first run
+# records that commit and posts from the next deploy on; the record is the ref
+# refs/release-notes/last-announced. A deploy that was cancelled or failed
+# posts nothing, and the next one that succeeds covers its commits too.
+#
+# scripts/release-notes.mjs does the work. Secrets: DISCORD_RELEASES_WEBHOOK_URL
+# (unset: nothing is posted) and RELEASE_NOTES_OPENAI_API_KEY (unset: the
+# message lists the pull request titles).
+#
+#   gh workflow run release-notes.yml -R framerslab/safeos -f head=<sha>                                  # dry run: the message in the run's summary
+#   gh workflow run release-notes.yml -R framerslab/safeos -f head=<sha> -f base=<sha> -f dry_run=false   # post a range again
+
+name: Release post
+
+on:
+  workflow_run:
+    workflows: ['Deploy SafeOS Guardian to GitHub Pages']
+    types: [completed]
+  workflow_dispatch:
+    inputs:
+      head:
+        description: 'The deployed commit, all 40 characters'
+        required: true
+      base:
+        description: 'Commit after which the range starts (empty: the last announced commit)'
+        required: false
+        default: ''
+      dry_run:
+        description: 'Write the message to the run summary and post nothing'
+        type: boolean
+        default: true
+
+permissions:
+  contents: write # moves refs/release-notes/last-announced
+  pull-requests: read
+
+concurrency:
+  group: release-notes-${{ inputs.dry_run && github.run_id || 'post' }}
+  cancel-in-progress: false
+
+jobs:
+  announce:
+    name: Post the release to the team's channel
+    # A master push of this repository whose Pages deploy succeeded, or a run
+    # started by hand. A pull request's build runs the same workflow and
+    # deploys nothing, so it posts nothing.
+    if: >-
+      github.event_name == 'workflow_dispatch' ||
+      (github.event.workflow_run.conclusion == 'success' &&
+       github.event.workflow_run.event == 'push' &&
+       github.event.workflow_run.head_branch == 'master' &&
+       github.event.workflow_run.head_repository.full_name == github.repository)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          sparse-checkout: scripts/release-notes.mjs
+          sparse-checkout-cone-mode: false
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: Install AgentOS for the summary call
+        run: |
+          mkdir "$RUNNER_TEMP/notes"
+          cp scripts/release-notes.mjs "$RUNNER_TEMP/notes/"
+          cd "$RUNNER_TEMP/notes"
+          printf '{"private":true,"type":"module"}\n' > package.json
+          # No install scripts run: the summary call needs none. Without AgentOS
+          # the summary call fails inside the script and the message lists the
+          # pull request titles.
+          npm install --no-save --omit=optional --legacy-peer-deps --ignore-scripts --no-audit --no-fund --loglevel=error '@framers/agentos@0.24.7' \
+            || echo "::warning::AgentOS did not install; the message will list the pull request titles"
+
+      - name: The commit that was deployed
+        env:
+          WANTED: ${{ inputs.head }}
+          HEAD: ${{ github.event.workflow_run.head_sha }}
+        run: |
+          sha="${WANTED:-$HEAD}"
+          if ! [[ "$sha" =~ ^[0-9a-f]{40}$ ]]; then
+            echo "::error::the deployed commit must be a full 40-character id"; exit 1
+          fi
+          echo "EXPECT_SHA=$sha" >> "$GITHUB_ENV"
+
+      - name: Summarize what is live and post it
+        env:
+          PRODUCT: SafeOS
+          ABOUT: safeos.sh is SafeOS Guardian, an open-source camera monitor that watches a baby's nap, a pet, an older relative or a lost pet's return in the browser of an old phone or laptop; an optional server that people run themselves sends email, SMS and Telegram alerts.
+          SITES: safeos.sh=https://safeos.sh
+          LIVE_URL: https://safeos.sh/
+          SITE_NAMES_NO_COMMIT: 'true'
+          LIVE_WAIT_MINUTES: '10'
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          BASE_SHA: ${{ inputs.base }}
+          DRY_RUN: ${{ inputs.dry_run && 'true' || 'false' }}
+          DISCORD_WEBHOOK_URL: ${{ secrets.DISCORD_RELEASES_WEBHOOK_URL }}
+          RELEASE_NOTES_OPENAI_API_KEY: ${{ secrets.RELEASE_NOTES_OPENAI_API_KEY }}
+        run: node "$RUNNER_TEMP/notes/release-notes.mjs"
