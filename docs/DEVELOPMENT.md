@@ -677,10 +677,12 @@ most; the rest wait for the next message. The rules:
 - At most one message an hour. A post found within the hour waits for the
   first run after the hour is up.
 - A post whose page does not answer yet waits for a later run.
+- Before it claims a post, the job looks at the webhook: one Discord says is
+  gone (401, 403 or 404) sends and records nothing.
 - The posts are marked told before the message is sent. A message Discord
   answers with an error, or one that never reached it, is taken back and goes
-  out with a later run; a message whose answer is lost on the way back stays
-  told, since it may have been posted.
+  out an hour later (the refusal counts as the hour's try); a message whose
+  answer is lost on the way back stays told, since it may have been posted.
 - An unreadable sitemap or record sends nothing and changes nothing. Every
   failure is a warning naming its kind; no line holds the webhook address.
 

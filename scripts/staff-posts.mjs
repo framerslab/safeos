@@ -17,11 +17,13 @@
  *   run; one message lists ten at most, and the rest go in later messages.
  * - A post whose page does not answer yet waits for a later run. Its title is
  *   the page's og:title, else its <title>, else its address's last part.
+ * - Before a claim, a look at the webhook: one Discord says is gone (401,
+ *   403 or 404) sends and records nothing.
  * - The posts are marked told before the message is sent, so a run cut in
  *   between never tells them twice. A message Discord answers with an error,
  *   or one that never reached it, is taken back from the record and goes out
- *   with a later run. A message whose answer is lost on the way back stays
- *   told: it may have been posted.
+ *   an hour later: the refusal counts as the hour's try. A message whose
+ *   answer is lost on the way back stays told: it may have been posted.
  * - Nothing here throws to the caller. A failure is one line naming its kind;
  *   no line holds the webhook address.
  *
@@ -70,7 +72,7 @@ const IDENTITY = {
  * @typedef {{ url: string, what: string, title: string }} Post
  * @typedef {{ reason: string, told: string[], text?: string }} Outcome
  *   reason: first-run, nothing-new, nothing-ready, held, sent, refused, unanswered, dry-run, no-webhook,
- *   sitemap-unreadable, record-unreadable, record-unwritable
+ *   webhook-gone, sitemap-unreadable, record-unreadable, record-unwritable
  */
 
 /** A failure the run reports by its kind alone. */
@@ -283,6 +285,24 @@ async function send(fetchImpl, webhookUrl, content) {
   }
 }
 
+/**
+ * Whether Discord says the webhook is gone. Anything else, a failed look too, leaves the answer to the message itself.
+ * Reading a webhook by its address needs no other authentication, and ?wait=true makes the message's answer say
+ * whether it was saved (https://docs.discord.com/developers/resources/webhook.md, "Get Webhook with Token" and
+ * "Execute Webhook", read 22 Dec 2026).
+ * @param {(url: string, init?: any) => Promise<any>} fetchImpl @param {string} webhookUrl
+ * @returns {Promise<string>} the kind of answer when it is gone, else an empty string
+ */
+async function webhookGone(fetchImpl, webhookUrl) {
+  try {
+    const res = await fetchImpl(webhookUrl, { method: 'GET', signal: AbortSignal.timeout(SEND_TIMEOUT_MS) });
+    await res.arrayBuffer().catch(() => undefined);
+    return [401, 403, 404].includes(res.status) ? `HTTP ${res.status}` : '';
+  } catch {
+    return '';
+  }
+}
+
 /** @param {string} file @param {string[]} lines */
 function appendLines(file, lines) {
   if (!file) return;
@@ -319,11 +339,11 @@ export async function main(options = {}) {
     appendLines(summary, [`Staff posts: ${line}`]);
     return { reason, told: [], ...more };
   };
-  /** @param {string} kind @returns {Outcome} */
-  const failed = (kind) => {
+  /** @param {string} kind @param {string} [reason] @returns {Outcome} */
+  const failed = (kind, reason = kind) => {
     write(`::warning::staff-posts: ${kind}; nothing was sent`);
     appendLines(summary, [`Staff posts: ${kind}; nothing was sent.`]);
-    return { reason: kind, told: [] };
+    return { reason, told: [] };
   };
 
   try {
@@ -385,6 +405,9 @@ export async function main(options = {}) {
       return done('dry-run', `a real run would send ${listed.length} new.`, { text });
     }
 
+    const gone = await webhookGone(fetchImpl, webhookUrl);
+    if (gone) return failed(`webhook-gone (${gone})`, 'webhook-gone');
+
     // Marked told before the send, so a run cut in between never tells them twice.
     const claimed = await writeRecord(
       cwd,
@@ -401,14 +424,21 @@ export async function main(options = {}) {
       write(`::warning::staff-posts: the message got no answer (${outcome.kind}); its posts stay told, since it may have been posted`);
       return done('unanswered', `no answer (${outcome.kind}); ${listed.length} kept as told.`, { told: listed.map((p) => p.url), text });
     }
-    // Discord did not take it: the posts go out with a later run.
+    // Discord did not take it: the posts go out with a later run, and the try counts as the hour's message, so a
+    // channel that keeps refusing is tried once an hour.
     try {
-      await writeRecord(cwd, remote, claimed, record, `Staff posts: ${listed.length} given back (${outcome.kind})`);
+      await writeRecord(
+        cwd,
+        remote,
+        claimed,
+        { told: record.told, lastSentAt: new Date(at).toISOString() },
+        `Staff posts: ${listed.length} given back (${outcome.kind})`,
+      );
     } catch (err) {
-      return failed(`refused (${outcome.kind}) and the record was not given back (${err instanceof Stop ? err.kind : 'error'})`);
+      return failed(`refused (${outcome.kind}) and the record was not given back (${err instanceof Stop ? err.kind : 'error'})`, 'refused');
     }
-    write(`::warning::staff-posts: Discord did not take the message (${outcome.kind}); a later run sends it`);
-    return done('refused', `Discord did not take the message (${outcome.kind}); ${listed.length} given back for a later run.`);
+    write(`::warning::staff-posts: Discord did not take the message (${outcome.kind}); it is tried again in an hour`);
+    return done('refused', `Discord did not take the message (${outcome.kind}); ${listed.length} given back, tried again in an hour.`);
   } catch (err) {
     return failed(err instanceof Stop ? err.kind : 'error');
   }
