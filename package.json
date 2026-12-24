@@ -34,7 +34,7 @@
     "@anthropic-ai/sdk": "^0.32.1",
     "@framers/sql-storage-adapter": "^0.4.2",
     "better-sqlite3": "^11.6.0",
-    "bullmq": "^5.31.0",
+    "bullmq": "^6.9.0",
     "cors": "^2.8.5",
     "express": "^4.21.1",
     "howler": "^2.2.4",
