@@ -20,11 +20,12 @@
  * - Before a claim, a look at the webhook: one Discord says is gone (401,
  *   403 or 404) sends and records nothing.
  * - The posts are marked told before the message is sent, so a run cut in
- *   between never tells them twice. A message Discord answers with an error,
+ *   between never tells them twice. A message Discord refuses (a 4xx answer),
  *   or one that never reached it, is taken back from the record (pushed up to
  *   four times) and goes out an hour later: the refusal counts as the hour's
- *   try. A message whose answer is lost on the way back stays told, and so do
- *   posts claimed by a run cut before its message: either may have been
+ *   try. A message whose answer is lost on the way back, or is a server or
+ *   gateway error (5xx), stays told and the run names its posts. Posts
+ *   claimed by a run cut before its message stay told too: each may have been
  *   posted, and a post is never told twice.
  * - Nothing here throws to the caller. A failure is one line naming its kind;
  *   no line holds the webhook address.
@@ -263,8 +264,8 @@ async function readPage(fetchImpl, url, sleep, tries = READ_TRIES) {
 }
 
 /**
- * Posts the message. sent: Discord took it; refused: Discord answered with an error, or the request never reached it;
- * unanswered: it may have been posted.
+ * Posts the message. sent: Discord took it; refused: Discord turned it down (4xx), or the request never reached it;
+ * unanswered: it may have been posted (no answer, or a server or gateway error, which can follow a stored message).
  * @param {(url: string, init?: any) => Promise<any>} fetchImpl @param {string} webhookUrl @param {string} content
  * @returns {Promise<{ result: 'sent' | 'refused' | 'unanswered', kind: string }>}
  */
@@ -286,7 +287,7 @@ async function send(fetchImpl, webhookUrl, content) {
     });
     await res.arrayBuffer().catch(() => undefined);
     if (res.status >= 200 && res.status < 300) return { result: 'sent', kind: `HTTP ${res.status}` };
-    return { result: 'refused', kind: `HTTP ${res.status}` };
+    return { result: res.status >= 400 && res.status < 500 ? 'refused' : 'unanswered', kind: `HTTP ${res.status}` };
   } catch (err) {
     const code = String(/** @type {any} */ (err)?.cause?.code ?? /** @type {any} */ (err)?.code ?? '');
     if (NOT_CONNECTED.has(code)) return { result: 'refused', kind: code };
@@ -432,9 +433,9 @@ export async function main(options = {}) {
     }
     if (outcome.result === 'unanswered') {
       write(
-        `::warning::staff-posts: the message got no answer (${outcome.kind}); these posts stay told, since it may have been posted: ${listed.map((p) => p.url).join(' ')}`,
+        `::warning::staff-posts: the message got no clear answer (${outcome.kind}); these posts stay told, since it may have been posted: ${listed.map((p) => p.url).join(' ')}`,
       );
-      return done('unanswered', `no answer (${outcome.kind}); ${listed.length} kept as told.`, { told: listed.map((p) => p.url), text });
+      return done('unanswered', `no clear answer (${outcome.kind}); ${listed.length} kept as told.`, { told: listed.map((p) => p.url), text });
     }
     // Discord did not take it: the posts go out with a later run, and the try counts as the hour's message, so a
     // channel that keeps refusing is tried once an hour.

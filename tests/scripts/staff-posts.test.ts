@@ -10,8 +10,10 @@
  *   link, tagging nobody.
  * - One message an hour: posts published within the hour wait, then go in
  *   one message; more than ten go ten at a time.
- * - A message Discord refuses is sent again an hour later, and a page that
- *   does not answer yet with a later run; an unreadable sitemap, a deleted
+ * - A message Discord refuses (a 4xx answer) is sent again an hour later; one
+ *   answered with a server or gateway error may have been stored, so it is
+ *   never sent again and the run names its posts.
+ * - A page that does not answer yet goes with a later run; an unreadable sitemap, a deleted
  *   webhook, a dry run or no webhook sends and records nothing; no output
  *   holds the webhook address.
  * - The workflow runs it after each master deploy and several times an hour.
@@ -247,7 +249,7 @@ describe('staff posts', () => {
     await run();
 
     publish('/blog/refused/', 'Refused post');
-    world.discordStatus = 500;
+    world.discordStatus = 429;
     expect((await run()).reason).toBe('refused');
     expect(record()?.told).not.toContain(`${origin}/blog/refused/`);
     // A refused message counts as the hour's try, so a channel that keeps
@@ -288,6 +290,29 @@ describe('staff posts', () => {
     expect(lines.join('\n')).not.toContain(SECRET_PART);
   });
 
+  it.each([500, 502, 504, 520])('keeps a post told and names it when the message is stored but the answer is HTTP %i, so it never goes twice', async (status) => {
+    publish('/blog/first/', 'First post');
+    expect((await run()).reason).toBe('first-run');
+
+    // The stub keeps the message and then answers with the error, as a gateway in front of Discord can.
+    publish('/blog/stored/', 'Stored post');
+    world.discordStatus = status;
+    const outcome = await run();
+    expect(world.sent).toHaveLength(1);
+
+    world.discordStatus = 200;
+    clock += HOUR;
+    const later = await run();
+    expect(world.sent).toHaveLength(1);
+    expect(later.reason).toBe('nothing-new');
+    expect(outcome.reason).toBe('unanswered');
+    expect(record()?.told).toContain(`${origin}/blog/stored/`);
+    expect(
+      lines.some((line) => line.startsWith('::warning::') && line.includes(`HTTP ${status}`) && line.includes(`${origin}/blog/stored/`)),
+    ).toBe(true);
+    expect(lines.join('\n')).not.toContain(SECRET_PART);
+  });
+
   it('gives the posts back after a refusal when the first give-back push is turned away, and names them when every one is', async () => {
     // The remote turns away the pushes its refuse-at file names, counting from one.
     writeFileSync(
@@ -305,7 +330,7 @@ describe('staff posts', () => {
     expect((await run()).reason).toBe('first-run');
 
     publish('/blog/refused/', 'Refused post');
-    world.discordStatus = 500;
+    world.discordStatus = 429;
     // Push 2 claims the post; push 3, the first give-back, is turned away.
     writeFileSync(join(bare, 'refuse-at'), '3');
     expect((await run()).reason).toBe('refused');
@@ -321,7 +346,7 @@ describe('staff posts', () => {
     // the run names it so it can be posted by hand.
     clock += HOUR;
     publish('/blog/lost/', 'Lost post');
-    world.discordStatus = 500;
+    world.discordStatus = 429;
     writeFileSync(join(bare, 'refuse-at'), '7 8 9 10');
     expect((await run()).reason).toBe('refused');
     expect(record()?.told).toContain(`${origin}/blog/lost/`);
