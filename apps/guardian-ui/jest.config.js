@@ -26,4 +26,16 @@ const customJestConfig = {
 };
 
 // createJestConfig is exported this way to ensure that next/jest can load the Next.js config
-module.exports = createJestConfig(customJestConfig);
+const nextJestConfig = createJestConfig(customJestConfig);
+
+// parse5 8.x and its sole dependency entities 9.x ship ESM-only builds;
+// allow next/jest to transform them when jsdom is required inside Jest.
+module.exports = async () => {
+  const config = await nextJestConfig();
+  config.transformIgnorePatterns = (config.transformIgnorePatterns ?? ['/node_modules/']).map((pattern) => {
+    if (pattern === '/node_modules/') return '/node_modules/(?!(parse5|entities)/)';
+    const match = pattern.match(/^\/node_modules\/\(\?!\((.+)\)\/\)$/);
+    return match ? `/node_modules/(?!(${match[1]}|parse5|entities)/)` : pattern;
+  });
+  return config;
+};
