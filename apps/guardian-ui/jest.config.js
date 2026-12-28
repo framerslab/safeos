@@ -32,10 +32,9 @@ const nextJestConfig = createJestConfig(customJestConfig);
 // allow next/jest to transform them when jsdom is required inside Jest.
 module.exports = async () => {
   const config = await nextJestConfig();
-  config.transformIgnorePatterns = (config.transformIgnorePatterns ?? ['/node_modules/']).map((pattern) => {
-    if (pattern === '/node_modules/') return '/node_modules/(?!(parse5|entities)/)';
-    const match = pattern.match(/^\/node_modules\/\(\?!\((.+)\)\/\)$/);
-    return match ? `/node_modules/(?!(${match[1]}|parse5|entities)/)` : pattern;
-  });
+  config.transformIgnorePatterns = [
+    '/node_modules/(?!(?:\\.pnpm/)?(?:geist|parse5|entities)[/@])',
+    '^.+\\.module\\.(css|sass|scss)$',
+  ];
   return config;
 };
