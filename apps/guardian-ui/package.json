@@ -72,6 +72,6 @@
     "postcss": "$postcss",
     "protobufjs": "^7.6.6",
     "sharp": "^0.35.6",
-    "tar": "^8.0.5"
+    "tar": "^8.2.3"
   }
 }
