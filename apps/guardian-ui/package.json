@@ -68,10 +68,15 @@
     "typescript": "^5.3.0"
   },
   "overrides": {
+    "js-yaml": "^3.15.3",
     "parse5": "^8.1.1",
     "postcss": "$postcss",
     "protobufjs": "^7.6.6",
+    "rimraf": {
+      "minimatch": "^11.0.31"
+    },
     "sharp": "^0.35.6",
-    "tar": "^8.0.5"
+    "tar": "^8.2.3",
+    "ws": "^8.23.4"
   }
 }
