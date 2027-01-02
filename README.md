@@ -18,6 +18,7 @@
   [![TypeScript](https://img.shields.io/github/package-json/dependency-version/framerslab/safeos/dev/typescript)](https://www.typescriptlang.org/)
   [![PWA](https://img.shields.io/badge/PWA-installable-emerald.svg)](https://web.dev/articles/progressive-web-apps)
   [![Frame](https://img.shields.io/badge/By-Frame-emerald.svg)](https://frame.dev)
+  [![Guarded by GUARDS.md](https://www.guards.md/badge.svg)](https://github.com/framerslab/guards.md)
 </div>
 
 ---
