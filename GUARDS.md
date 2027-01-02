@@ -6,9 +6,7 @@ actions:
   deploy: ask
 deny_paths:
   - "**/.env"
-  - "**/.env.local"
-  - "**/.env.production"
-  - "**/.env.development"
+  - "**/.env.*"
   - "**/*.pem"
   - "**/*.key"
   - "**/*id_rsa*"
@@ -18,4 +16,4 @@ deny_paths:
 
 # GUARDS.md
 
-Repository guardrails for coding agents and MCP tools working on SafeOS (`framerslab/safeos`).
+Repository guardrails policy for SafeOS (`framerslab/safeos`). `.github/workflows/guards.yml` validates this policy in CI via `framerslab/guards.md@v1`; to enforce these rules before local coding-agent or MCP tool calls, run `npx guards-md init --hooks` (and optional `npx guards-md lock`).
